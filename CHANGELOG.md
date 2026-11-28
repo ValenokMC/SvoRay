@@ -21,18 +21,22 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Changed
 
-- **Switching to advanced mode and back is smooth.** The old screen fades out, the window takes
-  its new size and place in one move, and the new screen fades in. Before, the advanced screen
-  first showed squeezed into the phone-sized window, which then grew right, grew down and jumped
-  to the centre. The advanced screen is also built once while the app is idle after start, so
-  its first opening no longer stalls. With animations turned off in Windows the switch is instant.
+- **One window instead of two modes.** There is no longer a simple and an advanced mode with a
+  window that changes shape between them. SvoRay is one window (560×780 by default, never resized
+  by the app itself) with a navigation on the left: Home, Servers, Subscriptions, Routing,
+  Network, Bypassing blocks and App, and at the bottom Log and Support. Home is the familiar main
+  screen. By default the navigation is a narrow strip of icons with their names in tooltips; the
+  ☰ button slides out the full list over the page, and a click beside it, Esc or picking a section
+  puts it back. In a window wider than about 820 points the list can be pinned beside the page,
+  and SvoRay remembers that. The sections other than Home get their content in the next updates;
+  until then every v2rayN setting is under "Classic v2rayN" at the bottom of the navigation.
 
 ### Fixed
 
-- **The simple screen no longer comes back tiny.** When SvoRay was quit while its window was
+- **The window no longer comes back tiny.** When SvoRay was quit while its window was
   minimised (or after starting minimised at logon), it saved the size of the minimised window,
-  and the next start opened a cramped simple screen where everything scrolled. Only the size of
-  the normal window is saved now, and a saved size smaller than the screen allows gives way to the
+  and the next start opened a cramped screen where everything scrolled. Only the size of the
+  normal window is saved now, and a saved size smaller than the window's minimum gives way to the
   default size.
 - **No empty subscription is left behind.** When a subscription pasted on the simple screen
   gives no servers on its first download (no network, a blocked host, a wrong link), it is

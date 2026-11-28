@@ -1878,12 +1878,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayAdministrator" xml:space="preserve">
     <value>Administrator</value>
   </data>
-  <data name="SvoRayAdvancedMode" xml:space="preserve">
-    <value>Advanced mode and settings</value>
-  </data>
-  <data name="SvoRayAdvancedModeTip" xml:space="preserve">
-    <value>Advanced mode: all v2rayN settings</value>
-  </data>
   <data name="SvoRayAllDomainsAlreadyListed" xml:space="preserve">
     <value>All these domains are already in the list.</value>
   </data>
@@ -2096,9 +2090,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayServerListUpdated" xml:space="preserve">
     <value>Server list updated.</value>
-  </data>
-  <data name="SvoRaySimpleMode" xml:space="preserve">
-    <value>Simple mode</value>
   </data>
   <data name="SvoRaySkippedCountSuffix" xml:space="preserve">
     <value> Skipped (already listed): {0}.</value>
@@ -2546,5 +2537,107 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayFreeTurnStateFailed" xml:space="preserve">
     <value>The FreeTurn client kept failing and stopped trying. Check the VK call link (the call must still be on), then connect again.</value>
+  </data>
+  <data name="SvoRayNavHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="SvoRayNavServers" xml:space="preserve">
+    <value>Servers</value>
+  </data>
+  <data name="SvoRayNavSubscriptions" xml:space="preserve">
+    <value>Subscriptions</value>
+  </data>
+  <data name="SvoRayNavRouting" xml:space="preserve">
+    <value>Routing</value>
+  </data>
+  <data name="SvoRayNavNetwork" xml:space="preserve">
+    <value>Network</value>
+  </data>
+  <data name="SvoRayNavBypass" xml:space="preserve">
+    <value>Bypassing blocks</value>
+  </data>
+  <data name="SvoRayNavAppSettings" xml:space="preserve">
+    <value>App</value>
+  </data>
+  <data name="SvoRayNavLog" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="SvoRayNavSupport" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="SvoRayNavClassic" xml:space="preserve">
+    <value>Classic v2rayN</value>
+  </data>
+  <data name="SvoRayNavMenu" xml:space="preserve">
+    <value>Show sections</value>
+  </data>
+  <data name="SvoRayNavClose" xml:space="preserve">
+    <value>Hide sections</value>
+  </data>
+  <data name="SvoRayNavPin" xml:space="preserve">
+    <value>Pin the menu beside the page</value>
+  </data>
+  <data name="SvoRayNavUnpin" xml:space="preserve">
+    <value>Unpin the menu</value>
+  </data>
+  <data name="SvoRayNavVersion" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="SvoRayServersPageDescription" xml:space="preserve">
+    <value>Your servers: the list, delay checks and adding new ones.</value>
+  </data>
+  <data name="SvoRaySubscriptionsPageDescription" xml:space="preserve">
+    <value>Where your servers come from: refresh, remaining traffic and expiry.</value>
+  </data>
+  <data name="SvoRayRoutingPageDescription" xml:space="preserve">
+    <value>Which sites and programs go through the VPN and which go direct.</value>
+  </data>
+  <data name="SvoRayNetworkPageDescription" xml:space="preserve">
+    <value>Proxy mode, access from the local network, TUN, the kill switch and DNS.</value>
+  </data>
+  <data name="SvoRayBypassPageDescription" xml:space="preserve">
+    <value>Fragmentation and the TLS fingerprint, for when your provider gets in the way of the connection.</value>
+  </data>
+  <data name="SvoRayAppSettingsPageDescription" xml:space="preserve">
+    <value>Look, startup, updates, backup and settings for experts.</value>
+  </data>
+  <data name="SvoRayLogPageDescription" xml:space="preserve">
+    <value>The core's log: what happens to the connection.</value>
+  </data>
+  <data name="SvoRaySupportPageDescription" xml:space="preserve">
+    <value>Help, the version and the projects SvoRay is built on.</value>
+  </data>
+  <data name="SvoRayPagePlaceholder" xml:space="preserve">
+    <value>This section moves here in one of the next updates. Until then its settings are in “Classic v2rayN” at the bottom of the menu.</value>
+  </data>
+  <data name="SvoRayOpenClassic" xml:space="preserve">
+    <value>Open Classic v2rayN</value>
+  </data>
+  <data name="SvoRayUnsavedChanges" xml:space="preserve">
+    <value>You have unsaved changes</value>
+  </data>
+  <data name="SvoRayDiscardChanges" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="SvoRaySaveChanges" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SvoRayChangesSaved" xml:space="preserve">
+    <value>Changes saved</value>
+  </data>
+  <data name="SvoRayChangesSaveFailed" xml:space="preserve">
+    <value>Could not save the changes</value>
+  </data>
+  <data name="SvoRaySetBySvoRay" xml:space="preserve">
+    <value>set by SvoRay</value>
+  </data>
+  <data name="SvoRaySetBySvoRayTip" xml:space="preserve">
+    <value>SvoRay sets this value itself every time it connects, so it cannot be changed here.</value>
+  </data>
+  <data name="SvoRayExpertGroup" xml:space="preserve">
+    <value>For experts</value>
+  </data>
+  <data name="SvoRayCloseEditor" xml:space="preserve">
+    <value>Close</value>
   </data>
 </root>
