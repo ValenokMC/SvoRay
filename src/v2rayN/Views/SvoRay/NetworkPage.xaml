@@ -631,6 +631,30 @@
                     </StackPanel>
                 </HeaderedContentControl>
             </StackPanel>
+            <!--  ===== The core's log and sing-box's cache file: for experts only =====  -->
+            <StackPanel x:Name="secCore" Visibility="{Binding IsOn, Source={x:Static svoray:SvoRayExpertMode.Current}, Converter={StaticResource SvoRay.BoolToVisibility}}">
+                <Expander Header="{x:Static resx:ResUI.SvoRayNetCoreGroup}" Style="{StaticResource SvoRay.ExpertGroup}">
+                    <StackPanel>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbSettingsLogEnabledToFile}"
+                            IsChecked="{Binding Settings[CoreBasicItem.LogEnabled]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetCoreLogTip}" />
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbSettingsLogLevel}" Style="{StaticResource Net.Value}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsLogLevel}"
+                                ItemsSource="{x:Static options:SvoRayNetworkOptions.LogLevels}"
+                                SelectedItem="{Binding Settings[CoreBasicItem.Loglevel]}"
+                                Style="{StaticResource Net.Combo}" />
+                        </HeaderedContentControl>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbSettingsEnableCacheFile4Sbox}"
+                            IsChecked="{Binding Settings[CoreBasicItem.EnableCacheFile4Sbox]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetCoreCacheTip}" />
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </svoray:SvoRayPage>

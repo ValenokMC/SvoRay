@@ -2647,6 +2647,18 @@
   <data name="SvoRayNetRouteOnlyTip" xml:space="preserve">
     <value>Найденное имя нужно только для маршрутизации, соединение идёт на исходный адрес.</value>
   </data>
+  <data name="SvoRayNetAnchorCore" xml:space="preserve">
+    <value>Ядро</value>
+  </data>
+  <data name="SvoRayNetCoreGroup" xml:space="preserve">
+    <value>Ядро: журнал и кэш</value>
+  </data>
+  <data name="SvoRayNetCoreLogTip" xml:space="preserve">
+    <value>Ядро дополнительно пишет журнал в файл в папке данных SvoRay.</value>
+  </data>
+  <data name="SvoRayNetCoreCacheTip" xml:space="preserve">
+    <value>sing-box хранит скачанные наборы правил между запусками, поэтому запускается быстрее.</value>
+  </data>
   <data name="SvoRayBypassFragmentGroup" xml:space="preserve">
     <value>Фрагментация</value>
   </data>

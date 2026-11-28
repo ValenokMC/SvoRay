@@ -6897,6 +6897,30 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayNetAnchorCore {
+            get {
+                return ResourceManager.GetString("SvoRayNetAnchorCore", resourceCulture);
+            }
+        }
+
+        public static string SvoRayNetCoreGroup {
+            get {
+                return ResourceManager.GetString("SvoRayNetCoreGroup", resourceCulture);
+            }
+        }
+
+        public static string SvoRayNetCoreLogTip {
+            get {
+                return ResourceManager.GetString("SvoRayNetCoreLogTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayNetCoreCacheTip {
+            get {
+                return ResourceManager.GetString("SvoRayNetCoreCacheTip", resourceCulture);
+            }
+        }
+
         public static string SvoRayBypassFragmentGroup {
             get {
                 return ResourceManager.GetString("SvoRayBypassFragmentGroup", resourceCulture);

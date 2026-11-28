@@ -114,6 +114,9 @@ public class SvoRayNetworkPagesTests
             Key(nameof(Config.Mux4SboxItem), nameof(Mux4SboxItem.Protocol)),
             Key(nameof(Config.HysteriaItem), nameof(HysteriaItem.UpMbps)),
             Key(nameof(Config.HysteriaItem), nameof(HysteriaItem.DownMbps)),
+            Key(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.LogEnabled)),
+            Key(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.Loglevel)),
+            Key(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.EnableCacheFile4Sbox)),
         ];
 
         foreach (var key in basic)
@@ -293,7 +296,9 @@ public class SvoRayNetworkPagesTests
         edit.NormalDNS = "{\"servers\":[\"1.1.1.1\"]}";
 
         var item = new DNSItem();
-        edit.ApplyTo(item);
+        edit.Write(item);
+        edit.HasChanges.Should().BeTrue("nothing is stored until Commit");
+        edit.Commit();
 
         item.CoreType.Should().Be(ECoreType.Xray);
         item.Enabled.Should().BeTrue();
@@ -313,10 +318,52 @@ public class SvoRayNetworkPagesTests
         edit.NormalDNS = "{\"servers\":[{\"type\":\"udp\",\"tag\":\"remote\",\"server\":\"1.1.1.1\"}]}";
 
         var item = new DNSItem();
-        edit.ApplyTo(item);
+        edit.Write(item);
+        edit.Commit();
 
         item.NormalDNS.Should().Contain("\"type\": \"udp\"");
         item.TunDNS.Should().BeEmpty("an empty field stays empty, not \"null\"");
+        edit.HasChanges.Should().BeFalse("the page shows what was stored, normalised");
+    }
+
+    [Test]
+    public void CustomDns_ShouldKeepItsChangesWhenTheStoreFails()
+    {
+        var edit = new SvoRayCustomDnsEdit(ECoreType.Xray);
+        edit.Load(new DNSItem { CoreType = ECoreType.Xray });
+        edit.Enabled = true;
+
+        edit.Write(new DNSItem());
+        // SaveDNSItems failed: no Commit.
+
+        edit.HasChanges.Should().BeTrue();
+        edit.Enabled.Should().BeTrue();
+        edit.Discard();
+        edit.Enabled.Should().BeFalse("the stored row was never replaced");
+    }
+
+    [Test]
+    public void CustomDns_ShouldKeepAnEditMadeWhileStoring()
+    {
+        var edit = new SvoRayCustomDnsEdit(ECoreType.Xray);
+        edit.Load(null);
+        edit.Enabled = true;
+        edit.Write(new DNSItem());
+
+        edit.DomainDNSAddress = "localhost";
+        edit.Commit();
+
+        edit.Enabled.Should().BeTrue();
+        edit.DomainDNSAddress.Should().Be("localhost");
+        edit.HasChanges.Should().BeTrue("the later edit is not stored yet");
+    }
+
+    [Test]
+    public void CustomDns_CommitWithoutWrite_ShouldThrow()
+    {
+        var edit = new SvoRayCustomDnsEdit(ECoreType.Xray);
+
+        edit.Invoking(it => it.Commit()).Should().Throw<InvalidOperationException>();
     }
 
     [Test]

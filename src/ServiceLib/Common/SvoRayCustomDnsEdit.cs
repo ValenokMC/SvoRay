@@ -16,6 +16,9 @@ public sealed class SvoRayCustomDnsEdit : INotifyPropertyChanged
     private Snapshot _original = Snapshot.Empty;
     private Snapshot _current = Snapshot.Empty;
 
+    /// <summary>What the last Write took and what it put in the row, until Commit.</summary>
+    private (Snapshot From, Snapshot Stored)? _written;
+
     public SvoRayCustomDnsEdit(ECoreType coreType)
     {
         if (coreType is not (ECoreType.Xray or ECoreType.sing_box))
@@ -110,10 +113,11 @@ public sealed class SvoRayCustomDnsEdit : INotifyPropertyChanged
             : IsValidSingboxDns(NormalDNS) && IsValidSingboxDns(TunDNS);
 
     /// <summary>
-    /// Writes the values into the row; the caller then stores it (ConfigHandler.SaveDNSItems).
-    /// The written values become the loaded ones.
+    /// Writes the values into the row; the caller then stores it (ConfigHandler.SaveDNSItems) and,
+    /// only once that worked, calls <see cref="Commit"/>. Until then the edit keeps its changes,
+    /// so a store that fails leaves them on the page for another try.
     /// </summary>
-    public void ApplyTo(DNSItem item)
+    public void Write(DNSItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
         item.CoreType = CoreType;
@@ -131,8 +135,27 @@ public sealed class SvoRayCustomDnsEdit : INotifyPropertyChanged
             item.NormalDNS = NormalizeSingboxDns(NormalDNS);
             item.TunDNS = NormalizeSingboxDns(TunDNS);
         }
-        _current = Snapshot.From(item);
-        _original = _current;
+        _written = (_current, Snapshot.From(item));
+    }
+
+    /// <summary>
+    /// The row from the last <see cref="Write"/> is stored: its values become the loaded ones. A
+    /// field the user changed again while it was being stored stays changed.
+    /// </summary>
+    public void Commit()
+    {
+        if (_written is not { } written)
+        {
+            throw new InvalidOperationException("Commit follows a Write.");
+        }
+        var (from, stored) = written;
+        _written = null;
+        _original = stored;
+        if (_current == from)
+        {
+            // What was written, in the form it was stored (sing-box's JSON normalised).
+            _current = stored;
+        }
         Raise();
     }
 

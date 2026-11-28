@@ -49,6 +49,19 @@ public sealed class SvoRayListTextConverter : IValueConverter
 }
 
 /// <summary>
+/// A number field where empty means 0, as in v2rayN's settings window (Hysteria's bandwidth).
+/// Anything else goes on to the setting as typed, which converts it or refuses it.
+/// </summary>
+public sealed class SvoRayEmptyAsZeroConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => System.Convert.ToString(value, CultureInfo.InvariantCulture);
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is string text && string.IsNullOrWhiteSpace(text) ? 0 : value;
+}
+
+/// <summary>
 /// A text field with a button that offers presets, for the values v2rayN offered in an editable
 /// combo box (a TLS fingerprint, a FakeIP range): the user picks one or types their own.
 /// </summary>

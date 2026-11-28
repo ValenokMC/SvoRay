@@ -52,6 +52,8 @@ public static class SvoRayNetworkOptions
 
     public static IReadOnlyList<string> SingboxMuxProtocols => Global.SingboxMuxs;
 
+    public static IReadOnlyList<string> LogLevels => Global.LogLevels;
+
     /// <summary>What Xray's XUDP does with UDP 443 (QUIC); empty leaves it to Xray.</summary>
     public static IReadOnlyList<string> XudpProxyUDP443Policies { get; } = ["reject", "skip", ""];
 

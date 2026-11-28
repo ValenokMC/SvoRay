@@ -32,7 +32,8 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   section that works also restarts the subscription's automatic-update interval.
 - **Network and Bypassing blocks sections.** Network holds the proxy port and its exceptions,
   access from the local network (a separate port with a login; the password is masked), the kill
-  switch (the same switch as on Home), DNS and, for experts, TUN and the inbound. Bypassing blocks
+  switch (the same switch as on Home), DNS and, for experts, TUN, the inbound and the core's log
+  and sing-box's cache file. Bypassing blocks
   holds fragmentation and the TLS fingerprint and, for experts, the fragment parameters, Mux,
   Hysteria's bandwidth and the User-Agent. Each section has links to its groups at the top, and
   the expert groups show only with "Show settings for experts" on. What SvoRay sets itself on

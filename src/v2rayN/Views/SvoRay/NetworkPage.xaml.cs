@@ -26,6 +26,12 @@ public partial class NetworkPage
     private readonly Dictionary<string, ToggleButton> _sniffingSwitches = [];
     private bool _syncing;
 
+    /// <summary>How long after a click the home screen's kill switch messages are shown here.</summary>
+    private static readonly TimeSpan KillSwitchReportTime = TimeSpan.FromSeconds(10);
+
+    private TextBlock? _homeStatus;
+    private DateTime _forwardKillSwitchUntil = DateTime.MinValue;
+
     public NetworkPage()
     {
         Settings = BindSettings(
@@ -76,7 +82,11 @@ public partial class NetworkPage
             "Inbound.UdpEnabled",
             "Inbound.SniffingEnabled",
             DestOverrideKey,
-            "Inbound.RouteOnly");
+            "Inbound.RouteOnly",
+            // The core's log and cache
+            "CoreBasicItem.LogEnabled",
+            "CoreBasicItem.Loglevel",
+            "CoreBasicItem.EnableCacheFile4Sbox");
 
         XrayDns.Changed += (_, _) => OnCustomDnsChanged();
         SingboxDns.Changed += (_, _) => OnCustomDnsChanged();
@@ -90,7 +100,8 @@ public partial class NetworkPage
             (ResUI.SvoRayNetAnchorTun, secTun),
             (ResUI.SvoRayKillSwitch, secKillSwitch),
             (ResUI.SvoRayNetAnchorDns, secDns),
-            (ResUI.SvoRayNetAnchorInbound, secInbound));
+            (ResUI.SvoRayNetAnchorInbound, secInbound),
+            (ResUI.SvoRayNetAnchorCore, secCore));
 
         foreach (var protocol in SvoRayNetworkOptions.SniffingProtocols)
         {
@@ -165,7 +176,6 @@ public partial class NetworkPage
         }
 
         var dnsSaved = await SaveCustomDnsAsync(XrayDns) | await SaveCustomDnsAsync(SingboxDns);
-        SetHasChanges(false);
         var configChanged = Settings.HasChanges;
         var saved = await base.SaveChangesAsync();
         // A config save already reloads a running connection when it needs to; the custom DNS
@@ -194,11 +204,13 @@ public partial class NetworkPage
         }
         var item = await AppManager.Instance.GetDNSItem(edit.CoreType)
             ?? new DNSItem { Remarks = edit.CoreType == ECoreType.Xray ? "V2ray" : "sing-box" };
-        edit.ApplyTo(item);
+        edit.Write(item);
         if (await ConfigHandler.SaveDNSItems(AppManager.Instance.Config, item) != 0)
         {
+            // The edit keeps its changes, so the save bar stays for another try.
             throw new IOException("The custom DNS could not be stored.");
         }
+        edit.Commit();
         return true;
     }
 
@@ -242,7 +254,7 @@ public partial class NetworkPage
     /// <summary>
     /// The page's switch is the home screen's: it flips that one and runs its handler, which saves
     /// the setting, puts the filters up or down and reloads a running connection. What that
-    /// handler reports on the home screen is shown here too.
+    /// handler reports about the kill switch on the home screen is shown here too.
     /// </summary>
     private void TogKillSwitch_Click(object sender, RoutedEventArgs e)
     {
@@ -252,27 +264,35 @@ public partial class NetworkPage
             return;
         }
 
-        var status = main.txtSimpleStatus;
-        var text = DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock));
-        // The home screen sets the text first and the colour after it, so read both a moment later.
-        void Forward(object? s, EventArgs a) => Dispatcher.BeginInvoke(() =>
-        {
-            if (status.Text.IsNotEmpty())
-            {
-                Shell?.ShowStatus(status.Text, ReferenceEquals(status.Foreground, SvoRayPalette.Danger));
-            }
-        });
-        status.Text = string.Empty;
-        text.AddValueChanged(status, Forward);
-        var stop = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
-        stop.Tick += (_, _) =>
-        {
-            stop.Stop();
-            text.RemoveValueChanged(status, Forward);
-        };
-        stop.Start();
+        WatchHomeStatus(main.txtSimpleStatus);
+        _forwardKillSwitchUntil = DateTime.UtcNow + KillSwitchReportTime;
+        // Cleared, so the same message as last time still counts as a new one.
+        main.txtSimpleStatus.Text = string.Empty;
 
         main.togKillSwitch.IsChecked = togKillSwitch.IsChecked;
         main.togKillSwitch.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, main.togKillSwitch));
+    }
+
+    /// <summary>
+    /// Listens to the home screen's status line, once for the page's lifetime, and passes on only
+    /// the kill switch's own messages, and only for a short while after this page's switch was used.
+    /// </summary>
+    private void WatchHomeStatus(TextBlock status)
+    {
+        if (_homeStatus is not null)
+        {
+            return;
+        }
+        _homeStatus = status;
+        DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock)).AddValueChanged(status, (_, _) =>
+        {
+            var text = status.Text;
+            if (DateTime.UtcNow > _forwardKillSwitchUntil
+                || (text != ResUI.SvoRayKillSwitchOn && text != ResUI.SvoRayKillSwitchOff && text != ResUI.SvoRayKillSwitchFailed))
+            {
+                return;
+            }
+            Shell?.ShowStatus(text, isError: text == ResUI.SvoRayKillSwitchFailed);
+        });
     }
 }

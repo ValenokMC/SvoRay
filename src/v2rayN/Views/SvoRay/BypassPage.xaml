@@ -14,6 +14,7 @@
     <svoray:SvoRayPage.Resources>
         <svoray:SvoRayValueTextConverter x:Key="ValueText" />
         <svoray:SvoRayListTextConverter x:Key="ListText" />
+        <svoray:SvoRayEmptyAsZeroConverter x:Key="EmptyAsZero" />
 
         <!--  Row styles of SvoRayPages.xaml whose names wrap instead of being cut off in a narrow window  -->
         <DataTemplate x:Key="Bypass.WrapText">
@@ -207,13 +208,13 @@
                             <TextBox
                                 AutomationProperties.Name="{x:Static resx:ResUI.SvoRayBypassHysteriaUp}"
                                 Style="{StaticResource Bypass.Number}"
-                                Text="{Binding Settings[HysteriaItem.UpMbps], ValidatesOnExceptions=True}" />
+                                Text="{Binding Settings[HysteriaItem.UpMbps], Converter={StaticResource EmptyAsZero}, ValidatesOnExceptions=True}" />
                         </HeaderedContentControl>
                         <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayBypassHysteriaDown}" Style="{StaticResource Bypass.Value}">
                             <TextBox
                                 AutomationProperties.Name="{x:Static resx:ResUI.SvoRayBypassHysteriaDown}"
                                 Style="{StaticResource Bypass.Number}"
-                                Text="{Binding Settings[HysteriaItem.DownMbps], ValidatesOnExceptions=True}" />
+                                Text="{Binding Settings[HysteriaItem.DownMbps], Converter={StaticResource EmptyAsZero}, ValidatesOnExceptions=True}" />
                         </HeaderedContentControl>
                     </StackPanel>
                 </HeaderedContentControl>

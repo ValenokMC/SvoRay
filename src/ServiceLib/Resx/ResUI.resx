@@ -2647,6 +2647,18 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayNetRouteOnlyTip" xml:space="preserve">
     <value>The name found is used for routing only; the connection still goes to the original address.</value>
   </data>
+  <data name="SvoRayNetAnchorCore" xml:space="preserve">
+    <value>Core</value>
+  </data>
+  <data name="SvoRayNetCoreGroup" xml:space="preserve">
+    <value>Core: log and cache</value>
+  </data>
+  <data name="SvoRayNetCoreLogTip" xml:space="preserve">
+    <value>The core also writes its log to a file in SvoRay's data folder.</value>
+  </data>
+  <data name="SvoRayNetCoreCacheTip" xml:space="preserve">
+    <value>sing-box keeps downloaded rule sets between starts, so it starts faster.</value>
+  </data>
   <data name="SvoRayBypassFragmentGroup" xml:space="preserve">
     <value>Fragmentation</value>
   </data>

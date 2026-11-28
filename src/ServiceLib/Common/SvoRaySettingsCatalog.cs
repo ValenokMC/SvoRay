@@ -143,6 +143,10 @@ public static class SvoRaySettingsCatalog
         Expert(nameof(Config.Mux4SboxItem), nameof(Mux4SboxItem.Protocol)),
         Expert(nameof(Config.HysteriaItem), nameof(HysteriaItem.UpMbps)),
         Expert(nameof(Config.HysteriaItem), nameof(HysteriaItem.DownMbps)),
+        // The core's log and sing-box's cache file (Network, "Core: log and cache", for experts).
+        Expert(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.LogEnabled)),
+        Expert(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.Loglevel)),
+        Expert(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.EnableCacheFile4Sbox)),
         // ----- end of the Network and Bypass block -----
 
         // App: read by the app, not the core. Autostart is not listed on purpose: switching it also
