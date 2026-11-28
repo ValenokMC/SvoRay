@@ -174,6 +174,11 @@ public partial class AppSettingsPage
 
     #region Save bar
 
+    /// <summary>
+    /// Checks the numbers (the binder only converts types), then saves the page's own state and
+    /// its config fields with one write of the config and at most one reload. When the file
+    /// cannot be written, everything goes back as it was and the bar stays.
+    /// </summary>
     protected internal override async Task<bool> SaveChangesAsync()
     {
         var invalid = Keys.FirstOrDefault(key => !SvoRayAppSettingsRules.IsValid(key, Settings[key]));
@@ -184,21 +189,45 @@ public partial class AppSettingsPage
         }
 
         var config = AppManager.Instance.Config;
-        // Read before the save writes them: which restart-only fields this save changes.
-        var live = new SvoRaySettingsEdit(SvoRayAppSettingsRules.NeedRestart);
+        // Read before the save writes them: which fields this save changes.
+        var live = new SvoRaySettingsEdit(Keys);
         live.Load(config);
-        var needsRestart = SvoRayAppSettingsRules.NeedRestart.Any(key => !Equals(live.GetValue(key), Settings[key]));
+        var changed = Keys.Where(key => !SameValue(live.GetValue(key), Settings[key])).ToList();
+        var needsRestart = SvoRayAppSettingsRules.NeedsRestart(changed);
+        var baseReloads = changed.Any(key => SvoRaySettingsCatalog.Get(key).ReloadsCore);
+        // The base writes exactly what its binders hold as changed.
+        var baseWrites = Settings.HasChanges || WebDav.HasChanges;
 
+        // The page's own state goes into the config first; the base's save then writes it too.
+        var previousCores = config.CoreTypeItem?.Select(item => new CoreTypeItem { ConfigType = item.ConfigType, CoreType = item.CoreType }).ToList();
+        var previousHotkeys = config.GlobalHotkeys;
         var hotkeysChanged = HotkeysChanged;
-        var coresChanged = _coreTypes.ApplyTo(config).Count > 0;
+        var cores = _coreTypes.ApplyTo(config);
         if (hotkeysChanged)
         {
             config.GlobalHotkeys = SvoRayHotkeys.Merge(_hotkeys);
         }
-        if ((hotkeysChanged || coresChanged) && await ConfigHandler.SaveConfig(config) != 0)
+        var ownChanges = hotkeysChanged || cores.Count > 0;
+
+        try
         {
-            throw new IOException("The config file could not be written.");
+            if (ownChanges && !baseWrites && await ConfigHandler.SaveConfig(config) != 0)
+            {
+                throw new IOException("The config file could not be written.");
+            }
+            if (!await base.SaveChangesAsync())
+            {
+                throw new IOException("The page's settings were not saved.");
+            }
         }
+        catch
+        {
+            config.CoreTypeItem = previousCores ?? [];
+            config.GlobalHotkeys = previousHotkeys;
+            throw;
+        }
+
+        _coreTypes.Commit(cores);
         if (hotkeysChanged)
         {
             _savedHotkeys = SvoRayHotkeys.Merge(config.GlobalHotkeys);
@@ -206,9 +235,9 @@ public partial class AppSettingsPage
         }
         RefreshOwnChanges();
 
-        var saved = await base.SaveChangesAsync();
-        // The core of a protocol is read when the config is built, as after v2rayN's window.
-        if (coresChanged && Shell is { } shell)
+        // The core of a protocol is read when the config is built, as after v2rayN's window;
+        // the base has already reloaded when one of its fields asked for it.
+        if (cores.Count > 0 && !baseReloads && Shell is { } shell)
         {
             await shell.SettingsSavedAsync(reloadsCore: true);
         }
@@ -216,8 +245,12 @@ public partial class AppSettingsPage
         {
             bdRestartNotice.Visibility = Visibility.Visible;
         }
-        return saved;
+        return true;
     }
+
+    /// <summary>As the settings edit compares: an empty text is the same as none.</summary>
+    private static bool SameValue(object? a, object? b)
+        => (a is null or "" && b is null or "") || Equals(a, b);
 
     protected internal override async Task DiscardChangesAsync()
     {
@@ -407,16 +440,22 @@ public partial class AppSettingsPage
         {
             return;
         }
+        var written = WebDav.Apply();
         try
         {
-            await WebDav.SaveAsync();
+            if (written.WrittenKeys.Count > 0 && await ConfigHandler.SaveConfig(AppManager.Instance.Config) != 0)
+            {
+                throw new IOException("The config file could not be written.");
+            }
         }
         catch (Exception ex)
         {
+            written.Undo();
             Logging.SaveLog("SvoRay WebDAV settings", ex);
             Shell?.ShowStatus(ResUI.SvoRayChangesSaveFailed, true);
             return;
         }
+        written.Commit();
         backup.SelectedSource = JsonUtils.DeepCopy(AppManager.Instance.Config.WebDavItem) ?? new WebDavItem();
         Run(command(backup));
     }

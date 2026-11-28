@@ -37,6 +37,9 @@ public class SvoRayAppSettingsTests
         written.Should().Equal(EConfigType.VLESS);
         config.CoreTypeItem.Single(i => i.ConfigType == EConfigType.VLESS).CoreType.Should().Be(ECoreType.sing_box);
         config.CoreTypeItem.Single(i => i.ConfigType == EConfigType.Trojan).CoreType.Should().Be(ECoreType.sing_box);
+        edit.HasChanges.Should().BeTrue("the change counts as saved only once the config file is written");
+
+        edit.Commit(written);
         edit.HasChanges.Should().BeFalse();
     }
 

@@ -74,7 +74,9 @@ public sealed class SvoRayCoreTypeEdit
 
     /// <summary>
     /// Writes the changed protocols into the config (adding an entry where it had none) and
-    /// returns them; the caller saves the config. Protocols the user did not touch stay as they are.
+    /// returns them; protocols the user did not touch stay as they are. Like
+    /// <see cref="SvoRaySettingsEdit.ApplyTo"/>, the edit keeps its changes until
+    /// <see cref="Commit"/> after the config was saved, so a failed save can be tried again.
     /// </summary>
     public IReadOnlyList<EConfigType> ApplyTo(Config config)
     {
@@ -96,14 +98,24 @@ public sealed class SvoRayCoreTypeEdit
             {
                 item.CoreType = value;
             }
-            _original[type] = value;
             written.Add(type);
         }
-        if (written.Count > 0)
+        return written;
+    }
+
+    /// <summary>The config with the applied values was saved: they become the loaded ones.</summary>
+    public void Commit(IEnumerable<EConfigType> written)
+    {
+        var any = false;
+        foreach (var type in written)
+        {
+            _original[type] = _current.GetValueOrDefault(type, ECoreType.Xray);
+            any = true;
+        }
+        if (any)
         {
             Changed?.Invoke(this, EventArgs.Empty);
         }
-        return written;
     }
 }
 
