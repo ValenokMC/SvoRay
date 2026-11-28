@@ -2511,6 +2511,187 @@
   <data name="SvoRayBypassPageDescription" xml:space="preserve">
     <value>Фрагментация и отпечаток TLS, если провайдер мешает подключению.</value>
   </data>
+  <!-- Network and Bypass pages (one-window stage 5) -->
+  <data name="SvoRayValueNotSet" xml:space="preserve">
+    <value>Не задано</value>
+  </data>
+  <data name="SvoRayValueOn" xml:space="preserve">
+    <value>Вкл.</value>
+  </data>
+  <data name="SvoRayValueOff" xml:space="preserve">
+    <value>Выкл.</value>
+  </data>
+  <data name="SvoRayPresetPick" xml:space="preserve">
+    <value>Выбрать из списка</value>
+  </data>
+  <data name="SvoRayFixInvalidFields" xml:space="preserve">
+    <value>Некоторые значения неверны. Исправьте поля, выделенные красным.</value>
+  </data>
+  <data name="SvoRayNetAnchorProxy" xml:space="preserve">
+    <value>Прокси</value>
+  </data>
+  <data name="SvoRayNetAnchorLan" xml:space="preserve">
+    <value>Локальная сеть</value>
+  </data>
+  <data name="SvoRayNetAnchorTun" xml:space="preserve">
+    <value>TUN</value>
+  </data>
+  <data name="SvoRayNetAnchorDns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="SvoRayNetAnchorInbound" xml:space="preserve">
+    <value>Входящие</value>
+  </data>
+  <data name="SvoRayNetProxyGroup" xml:space="preserve">
+    <value>Режим прокси</value>
+  </data>
+  <data name="SvoRayNetLocalPortTip" xml:space="preserve">
+    <value>HTTP и SOCKS на одном порту. Семь следующих портов SvoRay тоже занимает под себя (второй порт, порт для сети, PAC, API ядра).</value>
+  </data>
+  <data name="SvoRayNetExceptions" xml:space="preserve">
+    <value>Исключения</value>
+  </data>
+  <data name="SvoRayNetExceptionsTip" xml:space="preserve">
+    <value>Адреса, которые идут мимо системного прокси, через точку с запятой (;), например localhost;192.168.*</value>
+  </data>
+  <data name="SvoRayNetSecondPortTip" xml:space="preserve">
+    <value>Ещё один порт mixed: локальный порт + 1.</value>
+  </data>
+  <data name="SvoRayNetPacPathTip" xml:space="preserve">
+    <value>Свой PAC-файл для режима PAC системного прокси. Пусто — встроенный.</value>
+  </data>
+  <data name="SvoRayNetProxyTemplate" xml:space="preserve">
+    <value>Шаблон строки прокси</value>
+  </data>
+  <data name="SvoRayNetProxyTemplateTip" xml:space="preserve">
+    <value>Что SvoRay записывает в настройки прокси Windows. «Не задано» — обычные адрес и порт.</value>
+  </data>
+  <data name="SvoRayNetLanGroup" xml:space="preserve">
+    <value>Доступ из локальной сети</value>
+  </data>
+  <data name="SvoRayNetAllowLanTip" xml:space="preserve">
+    <value>Другие устройства в вашей сети смогут пользоваться прокси этого компьютера.</value>
+  </data>
+  <data name="SvoRayNetLanPort" xml:space="preserve">
+    <value>Отдельный порт с логином</value>
+  </data>
+  <data name="SvoRayNetLanPortTip" xml:space="preserve">
+    <value>Сеть получает свой порт (локальный + 2) вместо основного.</value>
+  </data>
+  <data name="SvoRayNetLanLoginTip" xml:space="preserve">
+    <value>Заполните и пользователя, и пароль, иначе порт будет открыт без логина.</value>
+  </data>
+  <data name="SvoRayNetTunGroup" xml:space="preserve">
+    <value>Режим TUN</value>
+  </data>
+  <data name="SvoRayNetTunAbout" xml:space="preserve">
+    <value>Адаптер TUN SvoRay настраивает сам при каждом подключении. То, что он задаёт, показано только для чтения; три значения сразу ниже — ваши.</value>
+  </data>
+  <data name="SvoRayNetTunAddressTip" xml:space="preserve">
+    <value>Меняйте, только если адрес совпадает с адресом вашей сети.</value>
+  </data>
+  <data name="SvoRayNetKillSwitchSame" xml:space="preserve">
+    <value>Тот же переключатель, что на главной. Действует сразу.</value>
+  </data>
+  <data name="SvoRayNetDnsGroup" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="SvoRayNetDnsCustomOn" xml:space="preserve">
+    <value>Свой DNS включён для обоих ядер, поэтому настройки DNS ниже не действуют.</value>
+  </data>
+  <data name="SvoRayNetSystemHostsTip" xml:space="preserve">
+    <value>Имена из файла hosts Windows разрешаются так же, как на этом компьютере.</value>
+  </data>
+  <data name="SvoRayNetHosts" xml:space="preserve">
+    <value>Свои записи hosts</value>
+  </data>
+  <data name="SvoRayNetHostsTip" xml:space="preserve">
+    <value>По одной в строке: имя и адреса, например «example.com 1.2.3.4».</value>
+  </data>
+  <data name="SvoRayNetDirectDns" xml:space="preserve">
+    <value>DNS для прямых подключений</value>
+  </data>
+  <data name="SvoRayNetFakeIpRange" xml:space="preserve">
+    <value>Диапазон FakeIP</value>
+  </data>
+  <data name="SvoRayNetExpectedIpsTip" xml:space="preserve">
+    <value>Проверяет адреса, которые прямой DNS вернул для региональных доменов, и оставляет только ожидаемые, например geoip:ru.</value>
+  </data>
+  <data name="SvoRayNetCustomDnsXray" xml:space="preserve">
+    <value>Свой DNS для Xray</value>
+  </data>
+  <data name="SvoRayNetCustomDnsSingbox" xml:space="preserve">
+    <value>Свой DNS для sing-box</value>
+  </data>
+  <data name="SvoRayNetCustomDnsTip" xml:space="preserve">
+    <value>Заменяет настройки DNS выше для этого ядра.</value>
+  </data>
+  <data name="SvoRayNetDnsDocs" xml:space="preserve">
+    <value>Описание формата</value>
+  </data>
+  <data name="SvoRayNetDnsImport" xml:space="preserve">
+    <value>Вставить встроенный пример</value>
+  </data>
+  <data name="SvoRayNetDnsJsonProxy" xml:space="preserve">
+    <value>DNS для режима прокси (JSON)</value>
+  </data>
+  <data name="SvoRayNetDnsJsonTun" xml:space="preserve">
+    <value>DNS для режима TUN (JSON)</value>
+  </data>
+  <data name="SvoRayNetInboundGroup" xml:space="preserve">
+    <value>Входящие подключения</value>
+  </data>
+  <data name="SvoRayNetSniffingTip" xml:space="preserve">
+    <value>Узнаёт имя сайта по трафику, чтобы работали правила маршрутизации по доменам.</value>
+  </data>
+  <data name="SvoRayNetRouteOnlyTip" xml:space="preserve">
+    <value>Найденное имя нужно только для маршрутизации, соединение идёт на исходный адрес.</value>
+  </data>
+  <data name="SvoRayBypassFragmentGroup" xml:space="preserve">
+    <value>Фрагментация</value>
+  </data>
+  <data name="SvoRayBypassFragment" xml:space="preserve">
+    <value>Дробить TLS-рукопожатие</value>
+  </data>
+  <data name="SvoRayBypassFragmentTip" xml:space="preserve">
+    <value>Отправляет первые пакеты соединения частями, чтобы фильтр провайдера не прочитал имя сайта. Начало соединения может стать чуть медленнее.</value>
+  </data>
+  <data name="SvoRayBypassRangeTip" xml:space="preserve">
+    <value>Байты: число или диапазон, например 50-100; несколько — через запятую.</value>
+  </data>
+  <data name="SvoRayBypassIntervalTip" xml:space="preserve">
+    <value>Миллисекунды: число или диапазон, например 10-20; несколько — через запятую.</value>
+  </data>
+  <data name="SvoRayBypassMaxSplitTip" xml:space="preserve">
+    <value>Сколько частей самое большее: число или диапазон. Пусто — без ограничения.</value>
+  </data>
+  <data name="SvoRayBypassTlsGroup" xml:space="preserve">
+    <value>Маскировка</value>
+  </data>
+  <data name="SvoRayBypassFingerprintTip" xml:space="preserve">
+    <value>На какой браузер похоже TLS-рукопожатие, если сервер не задаёт своё.</value>
+  </data>
+  <data name="SvoRayBypassTransportGroup" xml:space="preserve">
+    <value>Транспорт</value>
+  </data>
+  <data name="SvoRayBypassMuxTip" xml:space="preserve">
+    <value>Mux действует только для серверов, где он включён. Пустое число соединений — значение Xray по умолчанию.</value>
+  </data>
+  <data name="SvoRayBypassHysteriaUp" xml:space="preserve">
+    <value>Hysteria: отдача, Мбит/с</value>
+  </data>
+  <data name="SvoRayBypassHysteriaDown" xml:space="preserve">
+    <value>Hysteria: загрузка, Мбит/с</value>
+  </data>
+  <data name="SvoRayBypassHysteriaTip" xml:space="preserve">
+    <value>Реальная скорость вашего канала; 0 — не задавать.</value>
+  </data>
+  <data name="SvoRayBypassFreeTurn" xml:space="preserve">
+    <value>FreeTurn</value>
+  </data>
+  <data name="SvoRayBypassFreeTurnSoon" xml:space="preserve">
+    <value>WireGuard через серверы звонков ВК. Появится здесь в одной из следующих версий.</value>
+  </data>
   <data name="SvoRayAppSettingsPageDescription" xml:space="preserve">
     <value>Внешний вид, запуск, обновления, резервная копия и настройки для опытных.</value>
   </data>

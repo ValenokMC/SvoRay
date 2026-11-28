@@ -97,8 +97,9 @@ public static class SvoRaySettingsCatalog
         Expert(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.EnableFinalFragment)),
         Expert(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.DefUserAgent)),
         Expert(nameof(Config.Fragment4RayItem), nameof(Fragment4RayItem.Packets)),
-        Expert(nameof(Config.Fragment4RayItem), nameof(Fragment4RayItem.Length)),
-        Expert(nameof(Config.Fragment4RayItem), nameof(Fragment4RayItem.Interval)),
+        // Lengths and Delays, not the old Length and Interval: those are read only to migrate an old config.
+        Expert(nameof(Config.Fragment4RayItem), nameof(Fragment4RayItem.Lengths)),
+        Expert(nameof(Config.Fragment4RayItem), nameof(Fragment4RayItem.Delays)),
         Expert(nameof(Config.Fragment4RayItem), nameof(Fragment4RayItem.MaxSplit)),
 
         // Proxy mode and LAN access.
@@ -108,6 +109,41 @@ public static class SvoRaySettingsCatalog
         Expert(nameof(Config.Inbound), nameof(InItem.UdpEnabled)),
         Expert(nameof(Config.Inbound), nameof(InItem.SniffingEnabled)),
         Expert(nameof(Config.Inbound), nameof(InItem.RouteOnly)),
+
+        // ----- Network and Bypass pages (stage 5): the rest of their settings -----
+        // Not listed, on purpose: the kill switch (SvoRayItem.KillSwitch) is switched at once by the
+        // home screen's handler, which also puts the filters up or down; the custom DNS of Xray and
+        // sing-box are DNSItem rows in the database, not config fields (SvoRayCustomDnsEdit).
+        // Proxy mode: the system proxy is set again by the reload, so these reload too.
+        Basic(nameof(Config.SystemProxyItem), nameof(SystemProxyItem.NotProxyLocalAddress)),
+        Basic(nameof(Config.SystemProxyItem), nameof(SystemProxyItem.SystemProxyExceptions)),
+        Expert(nameof(Config.SystemProxyItem), nameof(SystemProxyItem.CustomSystemProxyPacPath)),
+        Expert(nameof(Config.SystemProxyItem), nameof(SystemProxyItem.SystemProxyAdvancedProtocol)),
+        // LAN access: a port of its own with a login.
+        Basic(nameof(Config.Inbound), nameof(InItem.NewPort4LAN)),
+        Basic(nameof(Config.Inbound), nameof(InItem.User)),
+        Basic(nameof(Config.Inbound), nameof(InItem.Pass)),
+        Expert(nameof(Config.Inbound), nameof(InItem.DestOverride)),
+        // DNS for experts (the three servers above are SvoRay's).
+        Expert(nameof(Config.SimpleDNSItem), nameof(SimpleDNSItem.Strategy4Freedom)),
+        Expert(nameof(Config.SimpleDNSItem), nameof(SimpleDNSItem.Strategy4Proxy)),
+        Expert(nameof(Config.SimpleDNSItem), nameof(SimpleDNSItem.Strategy4ProxyDial)),
+        Expert(nameof(Config.SimpleDNSItem), nameof(SimpleDNSItem.ParallelQuery)),
+        Expert(nameof(Config.SimpleDNSItem), nameof(SimpleDNSItem.ServeStale)),
+        Expert(nameof(Config.SimpleDNSItem), nameof(SimpleDNSItem.EnableHappyEyeballs)),
+        Expert(nameof(Config.SimpleDNSItem), nameof(SimpleDNSItem.FakeIP)),
+        Expert(nameof(Config.SimpleDNSItem), nameof(SimpleDNSItem.FakeIPRange)),
+        Expert(nameof(Config.SimpleDNSItem), nameof(SimpleDNSItem.BlockBindingQuery)),
+        Expert(nameof(Config.SimpleDNSItem), nameof(SimpleDNSItem.DirectExpectedIPs)),
+        Expert(nameof(Config.SimpleDNSItem), nameof(SimpleDNSItem.AddCommonHosts)),
+        // Bypassing blocks for experts: Mux, Hysteria's bandwidth.
+        Expert(nameof(Config.Mux4RayItem), nameof(Mux4RayItem.Concurrency)),
+        Expert(nameof(Config.Mux4RayItem), nameof(Mux4RayItem.XudpConcurrency)),
+        Expert(nameof(Config.Mux4RayItem), nameof(Mux4RayItem.XudpProxyUDP443)),
+        Expert(nameof(Config.Mux4SboxItem), nameof(Mux4SboxItem.Protocol)),
+        Expert(nameof(Config.HysteriaItem), nameof(HysteriaItem.UpMbps)),
+        Expert(nameof(Config.HysteriaItem), nameof(HysteriaItem.DownMbps)),
+        // ----- end of the Network and Bypass block -----
 
         // App: read by the app, not the core. Autostart is not listed on purpose: switching it also
         // registers or removes the logon task (MainWindow's toggle), which a plain write would skip.
