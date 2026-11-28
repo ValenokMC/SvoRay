@@ -16,6 +16,16 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   puts it back. In a window wider than about 820 points the list can be pinned beside the page,
   and SvoRay remembers that. The sections other than Home get their content in the next updates;
   until then every v2rayN setting is under "Classic v2rayN" at the bottom of the navigation.
+- **Routing is a section of the window.** The "Routing →" row on Home opens the Routing section
+  instead of a separate window. It holds what the window had: the server's rules, how the domain
+  list applies, the domains (paste many at once, Enter adds, the set for Russia) and, in a group
+  of its own, the game folders of game mode. Changes wait for "Save" in the bar at the bottom,
+  as in the other sections. With "Show settings for experts" on, a "For experts" group shows
+  v2rayN's rule sets: pick the active set, add, delete, import the built-in ones, set the domain
+  strategy for Xray and sing-box, and edit a set and its rules in a panel inside the window, with
+  a searchable list of servers for a rule's outbound. The "SvoRay" set is marked as created
+  automatically: it can be viewed and copied, not edited, since SvoRay rebuilds it on every save
+  and connect.
 
 ### Fixed
 

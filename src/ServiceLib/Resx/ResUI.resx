@@ -2553,4 +2553,154 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayCloseEditor" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="SvoRayRoutingDomainsGroup" xml:space="preserve">
+    <value>DOMAINS</value>
+  </data>
+  <data name="SvoRayGameModeGroup" xml:space="preserve">
+    <value>GAME MODE</value>
+  </data>
+  <data name="SvoRayRoutingExpertGroup" xml:space="preserve">
+    <value>For experts: v2rayN rule sets</value>
+  </data>
+  <data name="SvoRayRoutingSetsTip" xml:space="preserve">
+    <value>v2rayN's rule sets. Changes here are stored at once. SvoRay builds the “SvoRay” set itself from the settings above and switches it on at every connect, so another active set lasts until the next connect.</value>
+  </data>
+  <data name="SvoRayRoutingSetsCaption" xml:space="preserve">
+    <value>RULE SETS</value>
+  </data>
+  <data name="SvoRayRoutingSetActive" xml:space="preserve">
+    <value>active</value>
+  </data>
+  <data name="SvoRayRoutingSetActions" xml:space="preserve">
+    <value>Rule set actions</value>
+  </data>
+  <data name="SvoRayRoutingImportBuiltin" xml:space="preserve">
+    <value>Import built-in rule sets</value>
+  </data>
+  <data name="SvoRayRoutingImportBuiltinTip" xml:space="preserve">
+    <value>Adds v2rayN's own sets (Whitelist, Blacklist, Global) once more</value>
+  </data>
+  <data name="SvoRayRoutingStrategySaved" xml:space="preserve">
+    <value>Domain strategy saved</value>
+  </data>
+  <data name="SvoRayRoutingSetView" xml:space="preserve">
+    <value>View rules</value>
+  </data>
+  <data name="SvoRayRoutingSetEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="SvoRayRoutingSetCopy" xml:space="preserve">
+    <value>Copy rule set</value>
+  </data>
+  <data name="SvoRayRoutingSetActivated" xml:space="preserve">
+    <value>Active rule set: “{0}”</value>
+  </data>
+  <data name="SvoRayRoutingSetActivatedUntilConnectSuffix" xml:space="preserve">
+    <value>. SvoRay switches its own set back on at the next connect.</value>
+  </data>
+  <data name="SvoRayRoutingSetRemoveQuestion" xml:space="preserve">
+    <value>Delete the rule set “{0}”?</value>
+  </data>
+  <data name="SvoRayRoutingSetRemoved" xml:space="preserve">
+    <value>Rule set “{0}” deleted</value>
+  </data>
+  <data name="SvoRayRoutingBuiltinImported" xml:space="preserve">
+    <value>Built-in rule sets added</value>
+  </data>
+  <data name="SvoRayRoutingCopyWord" xml:space="preserve">
+    <value>copy</value>
+  </data>
+  <data name="SvoRayRoutingSetCopied" xml:space="preserve">
+    <value>Copy created: “{0}”</value>
+  </data>
+  <data name="SvoRayRoutingSetSaved" xml:space="preserve">
+    <value>Rule set “{0}” saved</value>
+  </data>
+  <data name="SvoRayRoutingSetNotSaved" xml:space="preserve">
+    <value>The rule set changes were not saved</value>
+  </data>
+  <data name="SvoRayRoutingRuleTitle" xml:space="preserve">
+    <value>Rule</value>
+  </data>
+  <data name="SvoRayRoutingSetUnnamed" xml:space="preserve">
+    <value>Untitled</value>
+  </data>
+  <data name="SvoRayRoutingSetRuleCount" xml:space="preserve">
+    <value>Rules: {0}</value>
+  </data>
+  <data name="SvoRayRoutingSetAutomatic" xml:space="preserve">
+    <value>created automatically, changes will be overwritten</value>
+  </data>
+  <data name="SvoRayRoutingSetAutomaticNotice" xml:space="preserve">
+    <value>This set is created automatically from SvoRay's routing settings; changes would be overwritten. It can only be viewed or copied, and the copy can be edited.</value>
+  </data>
+  <data name="SvoRayRoutingImport" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="SvoRayRoutingNoRules" xml:space="preserve">
+    <value>No rules yet</value>
+  </data>
+  <data name="SvoRayRoutingRuleEnabled" xml:space="preserve">
+    <value>Rule enabled</value>
+  </data>
+  <data name="SvoRayRoutingRuleActions" xml:space="preserve">
+    <value>Rule actions</value>
+  </data>
+  <data name="SvoRayRoutingRulesKeysTip" xml:space="preserve">
+    <value>Rules apply from the top down. Double-click or Enter to edit, Delete to remove, Ctrl+C to copy the selected ones; T, U, D, B move to the top, up, down, to the bottom.</value>
+  </data>
+  <data name="SvoRayRoutingRulesReadOnlyTip" xml:space="preserve">
+    <value>Rules apply from the top down. Ctrl+C copies the selected ones to the clipboard.</value>
+  </data>
+  <data name="SvoRayRoutingRulesCaption" xml:space="preserve">
+    <value>RULES · {0}</value>
+  </data>
+  <data name="SvoRayRoutingRulesExported" xml:space="preserve">
+    <value>Rules copied: {0}</value>
+  </data>
+  <data name="SvoRayRoutingRuleRemoveQuestion" xml:space="preserve">
+    <value>Delete the rule “{0}”?</value>
+  </data>
+  <data name="SvoRayRoutingRulesRemoveQuestion" xml:space="preserve">
+    <value>Delete the selected rules ({0})?</value>
+  </data>
+  <data name="SvoRayRoutingImportAppend" xml:space="preserve">
+    <value>Add to the rules</value>
+  </data>
+  <data name="SvoRayRoutingImportReplace" xml:space="preserve">
+    <value>Replace all rules</value>
+  </data>
+  <data name="SvoRayRoutingDownloadingRules" xml:space="preserve">
+    <value>Downloading the rules…</value>
+  </data>
+  <data name="SvoRayRoutingImportFailed" xml:space="preserve">
+    <value>Could not import rules: nothing found, or not in v2rayN's rule format</value>
+  </data>
+  <data name="SvoRayRoutingImported" xml:space="preserve">
+    <value>Imported. Rules in the set: {0}</value>
+  </data>
+  <data name="SvoRayRoutingReservedName" xml:space="preserve">
+    <value>The name “SvoRay” belongs to the set SvoRay creates itself</value>
+  </data>
+  <data name="SvoRayRoutingSortInvalid" xml:space="preserve">
+    <value>Sort must be a whole number</value>
+  </data>
+  <data name="SvoRayRoutingRuleUnnamed" xml:space="preserve">
+    <value>Untitled</value>
+  </data>
+  <data name="SvoRayRoutingAutoSort" xml:space="preserve">
+    <value>Sort the lists on save</value>
+  </data>
+  <data name="SvoRayRoutingSearchProfile" xml:space="preserve">
+    <value>Search by name or address</value>
+  </data>
+  <data name="SvoRayRoutingNoProfileFound" xml:space="preserve">
+    <value>Nothing found</value>
+  </data>
+  <data name="SvoRayRoutingRuleDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="SvoRayRoutingProfileNameNotUnique" xml:space="preserve">
+    <value>name is not unique</value>
+  </data>
 </root>

@@ -101,6 +101,15 @@ public static class SvoRaySettingsCatalog
         Expert(nameof(Config.Fragment4RayItem), nameof(Fragment4RayItem.Interval)),
         Expert(nameof(Config.Fragment4RayItem), nameof(Fragment4RayItem.MaxSplit)),
 
+        // Routing: the user's own choices, then v2rayN's domain strategies for experts. The rule
+        // set SvoRay builds from the choices is DB state (SvoRayRoutingSets), not a key here.
+        Basic(nameof(Config.SvoRayItem), nameof(SvoRayItem.UseServerRouting)),
+        Basic(nameof(Config.SvoRayItem), nameof(SvoRayItem.RoutingMode)),
+        Basic(nameof(Config.SvoRayItem), nameof(SvoRayItem.RuleDomains)),
+        Basic(nameof(Config.SvoRayItem), nameof(SvoRayItem.CustomGameFolders)),
+        Expert(nameof(Config.RoutingBasicItem), nameof(RoutingBasicItem.DomainStrategy)),
+        Expert(nameof(Config.RoutingBasicItem), nameof(RoutingBasicItem.DomainStrategy4Singbox)),
+
         // Proxy mode and LAN access.
         Basic(nameof(Config.Inbound), nameof(InItem.LocalPort)),
         Basic(nameof(Config.Inbound), nameof(InItem.AllowLANConn)),

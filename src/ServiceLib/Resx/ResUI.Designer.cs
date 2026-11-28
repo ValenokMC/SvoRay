@@ -6710,5 +6710,305 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayCloseEditor", resourceCulture);
             }
         }
+
+        public static string SvoRayRoutingDomainsGroup {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingDomainsGroup", resourceCulture);
+            }
+        }
+
+        public static string SvoRayGameModeGroup {
+            get {
+                return ResourceManager.GetString("SvoRayGameModeGroup", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingExpertGroup {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingExpertGroup", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetsTip {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetsTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetsCaption {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetsCaption", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetActive {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetActive", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetActions {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetActions", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingImportBuiltin {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingImportBuiltin", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingImportBuiltinTip {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingImportBuiltinTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingStrategySaved {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingStrategySaved", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetView {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetView", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetEdit {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetEdit", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetCopy {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetCopy", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetActivated {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetActivated", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetActivatedUntilConnectSuffix {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetActivatedUntilConnectSuffix", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetRemoveQuestion {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetRemoveQuestion", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetRemoved {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetRemoved", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingBuiltinImported {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingBuiltinImported", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingCopyWord {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingCopyWord", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetCopied {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetCopied", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetSaved {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetSaved", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetNotSaved {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetNotSaved", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingRuleTitle {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingRuleTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetUnnamed {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetUnnamed", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetRuleCount {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetRuleCount", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetAutomatic {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetAutomatic", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetAutomaticNotice {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetAutomaticNotice", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingImport {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingImport", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingNoRules {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingNoRules", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingRuleEnabled {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingRuleEnabled", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingRuleActions {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingRuleActions", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingRulesKeysTip {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingRulesKeysTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingRulesReadOnlyTip {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingRulesReadOnlyTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingRulesCaption {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingRulesCaption", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingRulesExported {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingRulesExported", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingRuleRemoveQuestion {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingRuleRemoveQuestion", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingRulesRemoveQuestion {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingRulesRemoveQuestion", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingImportAppend {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingImportAppend", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingImportReplace {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingImportReplace", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingDownloadingRules {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingDownloadingRules", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingImportFailed {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingImportFailed", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingImported {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingImported", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingReservedName {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingReservedName", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSortInvalid {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSortInvalid", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingRuleUnnamed {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingRuleUnnamed", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingAutoSort {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingAutoSort", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSearchProfile {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSearchProfile", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingNoProfileFound {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingNoProfileFound", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingRuleDone {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingRuleDone", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingProfileNameNotUnique {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingProfileNameNotUnique", resourceCulture);
+            }
+        }
     }
 }
