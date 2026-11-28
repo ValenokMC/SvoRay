@@ -234,7 +234,10 @@
                         Style="{StaticResource SvoRay.Caption}"
                         Text="{x:Static resx:ResUI.SvoRayRoutingSetsTip}" />
 
-                    <HeaderedContentControl Header="{x:Static resx:ResUI.TbdomainStrategy}" Style="{StaticResource SvoRay.SettingValue}">
+                    <HeaderedContentControl
+                        Header="{x:Static resx:ResUI.TbdomainStrategy}"
+                        Style="{StaticResource SvoRay.SettingValue}"
+                        Tag="{x:Static resx:ResUI.SvoRayRoutingStrategyTip}">
                         <ComboBox
                             x:Name="cmbDomainStrategy"
                             Width="170"
@@ -289,7 +292,7 @@
                                                 <TextBlock
                                                     FontSize="11"
                                                     Foreground="{x:Static common:SvoRayPalette.Accent}"
-                                                    Text="{x:Static resx:ResUI.SvoRayRoutingSetActive}" />
+                                                    Text="{Binding ActiveText}" />
                                             </Border>
                                         </StackPanel>
                                         <TextBlock

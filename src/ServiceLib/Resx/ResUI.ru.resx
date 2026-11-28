@@ -2700,4 +2700,10 @@
   <data name="SvoRayRoutingProfileNameNotUnique" xml:space="preserve">
     <value>имя не уникально</value>
   </data>
+  <data name="SvoRayRoutingSetActiveUntilConnect" xml:space="preserve">
+    <value>активен до подключения</value>
+  </data>
+  <data name="SvoRayRoutingStrategyTip" xml:space="preserve">
+    <value>Набор правил со своей стратегией заменяет эту, пока он активен; набор «SvoRay» берёт стратегию, которую передаёт подписка.</value>
+  </data>
 </root>

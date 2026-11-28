@@ -7005,5 +7005,17 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayRoutingProfileNameNotUnique", resourceCulture);
             }
         }
+
+        public static string SvoRayRoutingSetActiveUntilConnect {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetActiveUntilConnect", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingStrategyTip {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingStrategyTip", resourceCulture);
+            }
+        }
     }
 }

@@ -2700,4 +2700,10 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayRoutingProfileNameNotUnique" xml:space="preserve">
     <value>name is not unique</value>
   </data>
+  <data name="SvoRayRoutingSetActiveUntilConnect" xml:space="preserve">
+    <value>active until you connect</value>
+  </data>
+  <data name="SvoRayRoutingStrategyTip" xml:space="preserve">
+    <value>A rule set with a strategy of its own overrides this one while it is active; the “SvoRay” set takes the one the subscription sends.</value>
+  </data>
 </root>

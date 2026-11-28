@@ -602,4 +602,10 @@ public sealed class RoutingSetRow(RoutingItemModel model, bool isAutomatic)
     public Brush IconBrush => Model.IsActive ? SvoRayPalette.Accent : SvoRayPalette.TextSecondary;
 
     public Visibility ActiveVisibility => Model.IsActive ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>
+    /// SvoRay switches its own set back on at every connect (SvoRayRoutingHandler.ApplyAsync), so
+    /// another active set is said to last until then.
+    /// </summary>
+    public string ActiveText => IsAutomatic ? ResUI.SvoRayRoutingSetActive : ResUI.SvoRayRoutingSetActiveUntilConnect;
 }
