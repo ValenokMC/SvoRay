@@ -16,6 +16,20 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   puts it back. In a window wider than about 820 points the list can be pinned beside the page,
   and SvoRay remembers that. The sections other than Home get their content in the next updates;
   until then every v2rayN setting is under "Classic v2rayN" at the bottom of the navigation.
+- **App, Log and Support sections.** *App* holds the look (theme, accent colour, font size,
+  language), startup (autostart and starting hidden in the tray, moved here from the main screen),
+  SvoRay's own update (moved from the main screen's footer), the geo file update interval and
+  backup to and restore from a file. With the new "Show settings for experts" switch it also
+  shows the font, hardware acceleration, restarting as administrator, rule sources, v2rayN's core
+  and geo checker (with a warning that SvoRay pins the core versions itself), WebDAV backup with a
+  masked password, hotkeys, test addresses, data tools, the core of each protocol and the full
+  config templates (with a warning that they turn off SvoRay's routing). Hotkeys can now switch
+  the VPN on or off and switch Proxy/TUN instead of setting v2rayN's system proxy modes, and they
+  work as soon as they are saved. Settings are saved with the "Save" bar; only the fields that
+  were changed are written. *Log* shows the core log with a filter, copy, clear, pause and
+  scrolling; for experts it also shows sing-box's connections and proxies while sing-box runs.
+  *Support* has the support bot, the version, "Powered by v2rayN" and the cores' websites. The
+  main screen no longer has the language switch, the autostart row and the update footer.
 
 ### Fixed
 

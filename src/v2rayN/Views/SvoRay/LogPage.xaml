@@ -3,27 +3,496 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:conv="clr-namespace:v2rayN.Converters"
+    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay">
-    <!--  Placeholder until its stage of the one-window redesign lands (log: the core log, connections and proxies for sing-box experts).  -->
-    <ScrollViewer Style="{StaticResource SvoRay.PageScroll}">
-        <StackPanel Style="{StaticResource SvoRay.PageColumn}">
-            <HeaderedContentControl
-                Content="{x:Static resx:ResUI.SvoRayLogPageDescription}"
-                Header="{x:Static resx:ResUI.SvoRayNavLog}"
-                Style="{StaticResource SvoRay.PageHeader}" />
-            <Border Style="{StaticResource SvoRay.Notice}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SvoRay.Caption}" Text="{x:Static resx:ResUI.SvoRayPagePlaceholder}" />
-                    <Button
-                        x:Name="btnOpenClassic"
-                        Margin="-10,8,0,0"
-                        HorizontalAlignment="Left"
-                        Content="{x:Static resx:ResUI.SvoRayOpenClassic}"
-                        Foreground="{x:Static common:SvoRayPalette.Accent}"
-                        Style="{StaticResource SvoRay.GhostButton}" />
+    <!--
+        The Log section (plan 2.8): the core log of v2rayN's MsgView and, for experts while
+        sing-box runs, its Connections and Proxies views. The view models are the window's own
+        (MsgViewModel, ClashConnectionsViewModel, ClashProxiesViewModel).
+    -->
+    <svoray:SvoRayPage.Resources>
+        <conv:DelayColorConverter x:Key="Log.DelayColor" />
+
+        <!--  A flat list in the page's card: rows highlight on hover and when selected  -->
+        <Style x:Key="Log.ListItem" TargetType="{x:Type ListBoxItem}">
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                        <Border
+                            x:Name="Row"
+                            Padding="{TemplateBinding Padding}"
+                            Background="Transparent"
+                            CornerRadius="8">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{x:Static common:SvoRayPalette.SurfaceHover}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{x:Static common:SvoRayPalette.AccentSurface}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{x:Static common:SvoRayPalette.SurfaceHover}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Log.List" TargetType="{x:Type ListBox}">
+            <Setter Property="Background" Value="{x:Static common:SvoRayPalette.Surface}" />
+            <Setter Property="BorderBrush" Value="{x:Static common:SvoRayPalette.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource Log.ListItem}" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ListBox}">
+                        <Border
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="12">
+                            <ScrollViewer Focusable="False">
+                                <ItemsPresenter />
+                            </ScrollViewer>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style
+            x:Key="Log.Combo"
+            BasedOn="{StaticResource SvoRay.ComboBox}"
+            TargetType="{x:Type ComboBox}">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="MinWidth" Value="110" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+
+        <!--  The switches above a list, side by side in one card  -->
+        <Style x:Key="Log.Switches" TargetType="{x:Type Border}">
+            <Setter Property="Margin" Value="0,8,0,8" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="Background" Value="{x:Static common:SvoRayPalette.Surface}" />
+            <Setter Property="BorderBrush" Value="{x:Static common:SvoRayPalette.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+
+        <Style
+            x:Key="Log.Switch"
+            BasedOn="{StaticResource SvoRay.SettingSwitch}"
+            TargetType="{x:Type ToggleButton}">
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Margin" Value="0,-1,0,0" />
+        </Style>
+    </svoray:SvoRayPage.Resources>
+
+    <Grid Margin="18,14,18,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <HeaderedContentControl
+            Margin="0,0,0,12"
+            Content="{x:Static resx:ResUI.SvoRayLogPageDescription}"
+            Header="{x:Static resx:ResUI.SvoRayNavLog}"
+            Style="{StaticResource SvoRay.PageHeader}" />
+
+        <!--  Tabs, for experts while sing-box runs; otherwise a line on why they are not there  -->
+        <StackPanel Grid.Row="1" Margin="0,0,0,10">
+            <Border
+                x:Name="bdTabs"
+                HorizontalAlignment="Left"
+                Style="{StaticResource SvoRay.SegmentHost}"
+                Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton
+                        x:Name="rdoTabLog"
+                        Content="{x:Static resx:ResUI.SvoRayLogTabLog}"
+                        GroupName="SvoRayLogTabs"
+                        IsChecked="True"
+                        Style="{StaticResource SvoRaySegmentButton}" />
+                    <RadioButton
+                        x:Name="rdoTabConnections"
+                        Content="{x:Static resx:ResUI.TbConnections}"
+                        GroupName="SvoRayLogTabs"
+                        Style="{StaticResource SvoRaySegmentButton}" />
+                    <RadioButton
+                        x:Name="rdoTabProxies"
+                        Content="{x:Static resx:ResUI.TbProxies}"
+                        GroupName="SvoRayLogTabs"
+                        Style="{StaticResource SvoRaySegmentButton}" />
                 </StackPanel>
             </Border>
+            <TextBlock
+                x:Name="txtSingboxOnly"
+                Style="{StaticResource SvoRay.Caption}"
+                Text="{x:Static resx:ResUI.SvoRayLogSingboxOnly}"
+                Visibility="Collapsed" />
         </StackPanel>
-    </ScrollViewer>
+
+        <!--  ===== The core log (MsgView) =====  -->
+        <Grid x:Name="pnlLog" Grid.Row="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <svoray:SvoRayPresetField x:Name="fldFilter" Text="{Binding MsgFilter, UpdateSourceTrigger=PropertyChanged}" />
+                <Button
+                    x:Name="btnCopyAll"
+                    Grid.Column="1"
+                    Margin="8,0,0,0"
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuMsgViewCopyAll}"
+                    Style="{StaticResource SvoRay.IconButton}"
+                    ToolTip="{x:Static resx:ResUI.menuMsgViewCopyAll}">
+                    <materialDesign:PackIcon
+                        Width="18"
+                        Height="18"
+                        Kind="ContentCopy" />
+                </Button>
+                <Button
+                    x:Name="btnClear"
+                    Grid.Column="2"
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuMsgViewClear}"
+                    Style="{StaticResource SvoRay.IconButton}"
+                    ToolTip="{x:Static resx:ResUI.menuMsgViewClear}">
+                    <materialDesign:PackIcon
+                        Width="18"
+                        Height="18"
+                        Kind="DeleteSweepOutline" />
+                </Button>
+            </Grid>
+            <Border Grid.Row="1" Style="{StaticResource Log.Switches}">
+                <UniformGrid Columns="2">
+                    <ToggleButton
+                        x:Name="togAutoRefresh"
+                        Content="{x:Static resx:ResUI.SvoRayLogPause}"
+                        IsChecked="{Binding AutoRefresh}"
+                        Style="{StaticResource Log.Switch}" />
+                    <ToggleButton
+                        x:Name="togScrollToEnd"
+                        Content="{x:Static resx:ResUI.SvoRayLogScroll}"
+                        IsChecked="True"
+                        Style="{StaticResource Log.Switch}" />
+                </UniformGrid>
+            </Border>
+            <TextBox
+                x:Name="txtMsg"
+                Grid.Row="2"
+                Height="Auto"
+                Padding="10,8"
+                VerticalContentAlignment="Top"
+                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayLogTabLog}"
+                FontFamily="Consolas, Cascadia Mono, Courier New"
+                FontSize="12"
+                HorizontalScrollBarVisibility="Auto"
+                IsReadOnly="True"
+                IsReadOnlyCaretVisible="False"
+                Style="{StaticResource SvoRay.TextField}"
+                TextWrapping="NoWrap"
+                VerticalScrollBarVisibility="Auto">
+                <TextBox.ContextMenu>
+                    <ContextMenu Style="{StaticResource SvoRay.ContextMenu}">
+                        <MenuItem
+                            x:Name="menuSelectAll"
+                            Header="{x:Static resx:ResUI.menuMsgViewSelectAll}"
+                            Style="{StaticResource SvoRay.MenuItem}" />
+                        <MenuItem
+                            x:Name="menuCopy"
+                            Header="{x:Static resx:ResUI.menuMsgViewCopy}"
+                            Style="{StaticResource SvoRay.MenuItem}" />
+                        <MenuItem
+                            x:Name="menuCopyAll"
+                            Header="{x:Static resx:ResUI.menuMsgViewCopyAll}"
+                            Style="{StaticResource SvoRay.MenuItem}" />
+                        <MenuItem
+                            x:Name="menuClear"
+                            Header="{x:Static resx:ResUI.menuMsgViewClear}"
+                            Style="{StaticResource SvoRay.MenuItem}" />
+                    </ContextMenu>
+                </TextBox.ContextMenu>
+            </TextBox>
+        </Grid>
+
+        <!--  ===== sing-box connections (ClashConnectionsView) =====  -->
+        <Grid
+            x:Name="pnlConnections"
+            Grid.Row="2"
+            Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox
+                    x:Name="txtHostFilter"
+                    AutomationProperties.Name="{x:Static resx:ResUI.ConnectionsHostFilterTitle}"
+                    Style="{StaticResource SvoRay.SettingTextField}"
+                    Tag="{x:Static resx:ResUI.ConnectionsHostFilterTitle}"
+                    Text="{Binding HostFilter, UpdateSourceTrigger=PropertyChanged}" />
+                <Button
+                    x:Name="btnCloseAll"
+                    Grid.Column="1"
+                    Margin="8,0,0,0"
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuConnectionCloseAll}"
+                    Command="{Binding ConnectionCloseAllCmd}"
+                    Style="{StaticResource SvoRay.IconButton}"
+                    ToolTip="{x:Static resx:ResUI.menuConnectionCloseAll}">
+                    <materialDesign:PackIcon
+                        Width="18"
+                        Height="18"
+                        Kind="CloseBoxMultipleOutline" />
+                </Button>
+            </Grid>
+            <Border Grid.Row="1" Style="{StaticResource Log.Switches}">
+                <ToggleButton
+                    Content="{x:Static resx:ResUI.TbAutoRefresh}"
+                    IsChecked="{Binding AutoRefresh}"
+                    Style="{StaticResource Log.Switch}" />
+            </Border>
+            <Grid Grid.Row="2">
+                <ListBox
+                    x:Name="lstConnections"
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbConnections}"
+                    ItemsSource="{Binding ConnectionItems}"
+                    SelectedItem="{Binding SelectedSource}"
+                    Style="{StaticResource Log.List}">
+                    <ListBox.ContextMenu>
+                        <ContextMenu Style="{StaticResource SvoRay.ContextMenu}">
+                            <MenuItem
+                                Command="{Binding ConnectionCloseCmd}"
+                                Header="{x:Static resx:ResUI.menuConnectionClose}"
+                                Style="{StaticResource SvoRay.MenuItem}" />
+                            <MenuItem
+                                Command="{Binding ConnectionCloseAllCmd}"
+                                Header="{x:Static resx:ResUI.menuConnectionCloseAll}"
+                                Style="{StaticResource SvoRay.MenuItem}" />
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock
+                                        Style="{StaticResource SvoRay.Body}"
+                                        Text="{Binding Host}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Margin="0,2,0,0"
+                                        Style="{StaticResource SvoRay.Caption}"
+                                        Text="{Binding Chain}"
+                                        TextTrimming="CharacterEllipsis"
+                                        TextWrapping="NoWrap" />
+                                    <TextBlock
+                                        Style="{StaticResource SvoRay.Caption}"
+                                        TextTrimming="CharacterEllipsis"
+                                        TextWrapping="NoWrap">
+                                        <Run Text="{Binding Network, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Type, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Elapsed, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ProcessPath, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <Button
+                                    Grid.Column="1"
+                                    Margin="8,0,-4,0"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="{x:Static resx:ResUI.menuConnectionClose}"
+                                    Click="BtnCloseConnection_Click"
+                                    Style="{StaticResource SvoRay.IconButton}"
+                                    ToolTip="{x:Static resx:ResUI.menuConnectionClose}">
+                                    <materialDesign:PackIcon
+                                        Width="16"
+                                        Height="16"
+                                        Kind="Close" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock
+                    x:Name="txtNoConnections"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    IsHitTestVisible="False"
+                    Style="{StaticResource SvoRay.Caption}"
+                    Text="{x:Static resx:ResUI.SvoRayLogNoConnections}" />
+            </Grid>
+        </Grid>
+
+        <!--  ===== sing-box proxies (ClashProxiesView) =====  -->
+        <Grid
+            x:Name="pnlProxies"
+            Grid.Row="2"
+            Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <WrapPanel>
+                <ComboBox
+                    x:Name="cmbRuleMode"
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuRulemode}"
+                    ItemsSource="{Binding ClashModes}"
+                    SelectedItem="{Binding RuleModeSelected}"
+                    Style="{StaticResource Log.Combo}"
+                    ToolTip="{x:Static resx:ResUI.menuRulemode}" />
+                <ComboBox
+                    x:Name="cmbSorting"
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbSorting}"
+                    SelectedIndex="{Binding SortingSelected}"
+                    Style="{StaticResource Log.Combo}"
+                    ToolTip="{x:Static resx:ResUI.TbSorting}">
+                    <ComboBoxItem Content="{x:Static resx:ResUI.TbSortingDelay}" />
+                    <ComboBoxItem Content="{x:Static resx:ResUI.TbSortingName}" />
+                    <ComboBoxItem Content="{x:Static resx:ResUI.TbSortingDefault}" />
+                </ComboBox>
+                <Button
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuProxiesReload}"
+                    Command="{Binding ProxiesReloadCmd}"
+                    Style="{StaticResource SvoRay.IconButton}"
+                    ToolTip="{x:Static resx:ResUI.menuProxiesReload}">
+                    <materialDesign:PackIcon
+                        Width="18"
+                        Height="18"
+                        Kind="Refresh" />
+                </Button>
+                <Button
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuDelaytest}"
+                    Command="{Binding GroupProxiesDelayTestCmd}"
+                    Style="{StaticResource SvoRay.IconButton}"
+                    ToolTip="{x:Static resx:ResUI.menuDelaytest}">
+                    <materialDesign:PackIcon
+                        Width="18"
+                        Height="18"
+                        Kind="SpeedometerSlow" />
+                </Button>
+            </WrapPanel>
+            <Border Grid.Row="1" Style="{StaticResource Log.Switches}">
+                <ToggleButton
+                    Content="{x:Static resx:ResUI.TbAutoRefresh}"
+                    IsChecked="{Binding AutoRefresh}"
+                    Style="{StaticResource Log.Switch}" />
+            </Border>
+            <TextBlock
+                Grid.Row="2"
+                Style="{StaticResource SvoRay.Label}"
+                Text="{x:Static resx:ResUI.SvoRayLogGroups}" />
+            <ListBox
+                Grid.Row="3"
+                MaxHeight="170"
+                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayLogGroups}"
+                ItemsSource="{Binding ProxyGroups}"
+                SelectedItem="{Binding SelectedGroup}"
+                Style="{StaticResource Log.List}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock
+                                Style="{StaticResource SvoRay.Body}"
+                                Text="{Binding Name}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Style="{StaticResource SvoRay.Caption}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap">
+                                <Run Text="{Binding Type, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Now, Mode=OneWay}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock
+                Grid.Row="4"
+                Margin="4,12,0,6"
+                Style="{StaticResource SvoRay.Label}"
+                Text="{x:Static resx:ResUI.SvoRayLogNodes}" />
+            <ListBox
+                x:Name="lstProxyDetails"
+                Grid.Row="5"
+                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayLogNodes}"
+                ItemsSource="{Binding ProxyDetails}"
+                SelectedItem="{Binding SelectedDetail}"
+                Style="{StaticResource Log.List}">
+                <ListBox.ContextMenu>
+                    <ContextMenu Style="{StaticResource SvoRay.ContextMenu}">
+                        <MenuItem
+                            Command="{Binding ProxyDelayTestCmd}"
+                            Header="{x:Static resx:ResUI.menuDelaytest}"
+                            Style="{StaticResource SvoRay.MenuItem}" />
+                        <MenuItem
+                            Command="{Binding ProxiesSelectActivityCmd}"
+                            Header="{x:Static resx:ResUI.menuProxiesSelectActivity}"
+                            Style="{StaticResource SvoRay.MenuItem}" />
+                    </ContextMenu>
+                </ListBox.ContextMenu>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <materialDesign:PackIcon
+                                Width="16"
+                                Height="16"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Foreground="{x:Static common:SvoRayPalette.Accent}"
+                                Kind="Check"
+                                Visibility="{Binding IsActive, Converter={StaticResource SvoRay.BoolToVisibility}}" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock
+                                    Style="{StaticResource SvoRay.Body}"
+                                    Text="{Binding Name}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock Style="{StaticResource SvoRay.Caption}" Text="{Binding Type}" />
+                            </StackPanel>
+                            <TextBlock
+                                Grid.Column="2"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{Binding Delay, Converter={StaticResource Log.DelayColor}}"
+                                Text="{Binding DelayName}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </Grid>
 </svoray:SvoRayPage>

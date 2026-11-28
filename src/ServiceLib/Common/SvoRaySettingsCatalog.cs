@@ -113,6 +113,37 @@ public static class SvoRaySettingsCatalog
         // registers or removes the logon task (MainWindow's toggle), which a plain write would skip.
         Basic(nameof(Config.SvoRayItem), nameof(SvoRayItem.ShowExpertSettings), reloadsCore: false),
         Expert(nameof(Config.GuiItem), nameof(GUIItem.EnableHWA), reloadsCore: false),
+
+        // App page (AppSettingsPage). Theme, accent, font size and language are not here: they
+        // apply at once through v2rayN's ThemeSettingViewModel and the home screen's language
+        // code, as before. Core per protocol (a list) and hotkeys have edits of their own
+        // (SvoRayCoreTypeEdit, SvoRayHotkeys); the full config templates live in the database.
+        Basic(nameof(Config.UiItem), nameof(UIItem.AutoHideStartup), reloadsCore: false),
+        Basic(nameof(Config.GuiItem), nameof(GUIItem.AutoUpdateInterval), reloadsCore: false),
+        Expert(nameof(Config.UiItem), nameof(UIItem.CurrentFontFamily), reloadsCore: false),
+        Expert(nameof(Config.ConstItem), nameof(ConstItem.GeoSourceUrl), reloadsCore: false),
+        // The sing-box config names its rule sets by this address.
+        Expert(nameof(Config.ConstItem), nameof(ConstItem.SrsSourceUrl)),
+        Expert(nameof(Config.ConstItem), nameof(ConstItem.RouteRulesTemplateSourceUrl), reloadsCore: false),
+        Expert(nameof(Config.GuiItem), nameof(GUIItem.RootCertProvider), reloadsCore: false),
+        Expert(nameof(Config.WebDavItem), nameof(WebDavItem.Url), reloadsCore: false),
+        Expert(nameof(Config.WebDavItem), nameof(WebDavItem.UserName), reloadsCore: false),
+        Expert(nameof(Config.WebDavItem), nameof(WebDavItem.Password), reloadsCore: false),
+        Expert(nameof(Config.WebDavItem), nameof(WebDavItem.DirName), reloadsCore: false),
+        // Xray's balancer probes servers at the delay test address.
+        Expert(nameof(Config.SpeedTestItem), nameof(SpeedTestItem.SpeedPingTestUrl)),
+        Expert(nameof(Config.SpeedTestItem), nameof(SpeedTestItem.SpeedTestUrl), reloadsCore: false),
+        Expert(nameof(Config.SpeedTestItem), nameof(SpeedTestItem.UdpTestTarget), reloadsCore: false),
+        Expert(nameof(Config.SpeedTestItem), nameof(SpeedTestItem.IPAPIUrl), reloadsCore: false),
+        Expert(nameof(Config.SpeedTestItem), nameof(SpeedTestItem.SpeedTestTimeout), reloadsCore: false),
+        Expert(nameof(Config.SpeedTestItem), nameof(SpeedTestItem.MixedConcurrencyCount), reloadsCore: false),
+        // Traffic statistics are part of the core's config (its stats API).
+        Expert(nameof(Config.GuiItem), nameof(GUIItem.EnableStatistics)),
+        Expert(nameof(Config.GuiItem), nameof(GUIItem.DisplayRealTimeSpeed)),
+        Expert(nameof(Config.GuiItem), nameof(GUIItem.TrayMenuServersLimit), reloadsCore: false),
+        Expert(nameof(Config.UiItem), nameof(UIItem.DoubleClick2Activate), reloadsCore: false),
+        Expert(nameof(Config.UiItem), nameof(UIItem.EnableDragDropSort), reloadsCore: false),
+        Expert(nameof(Config.GuiItem), nameof(GUIItem.KeepOlderDedupl), reloadsCore: false),
     ];
 
     private static readonly Dictionary<string, SvoRaySetting> ByKey =

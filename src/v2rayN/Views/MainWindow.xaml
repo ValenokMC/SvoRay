@@ -557,13 +557,6 @@
                                 </Button>
                             </StackPanel>
                         </Grid>
-                        <TextBlock
-                            x:Name="txtLanguageRestartNotice"
-                            Margin="0,6,0,0"
-                            Style="{StaticResource SvoRay.Caption}"
-                            Text="{x:Static resx:ResUI.SvoRayLanguageRestartNotice}"
-                            TextAlignment="Right"
-                            Visibility="Collapsed" />
                     </StackPanel>
 
                     <!--
@@ -1088,23 +1081,6 @@
                                     </StackPanel>
                                 </ToggleButton>
 
-                                <ToggleButton
-                                    x:Name="togAutoStart"
-                                    Margin="0,8,0,0"
-                                    AutomationProperties.HelpText="{x:Static resx:ResUI.SvoRayAutoStartTip}"
-                                    AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAutoStart}"
-                                    Style="{StaticResource SvoRay.SwitchRow}">
-                                    <ToggleButton.ToolTip>
-                                        <ToolTip MaxWidth="320">
-                                            <TextBlock Text="{x:Static resx:ResUI.SvoRayAutoStartTip}" TextWrapping="Wrap" />
-                                        </ToolTip>
-                                    </ToggleButton.ToolTip>
-                                    <StackPanel Orientation="Horizontal">
-                                        <materialDesign:PackIcon Kind="RocketLaunchOutline" Style="{StaticResource SvoRay.RowIcon}" />
-                                        <TextBlock Style="{StaticResource SvoRay.Body}" Text="{x:Static resx:ResUI.SvoRayAutoStart}" />
-                                    </StackPanel>
-                                </ToggleButton>
-
                                 <Button
                                     x:Name="btnSimpleRouting"
                                     Margin="0,8,0,0"
@@ -1173,67 +1149,6 @@
                             TextWrapping="Wrap" />
                     </Border>
 
-                    <!--  Footer: SvoRay's own update on the left, language on the right  -->
-                    <Grid Grid.Row="2" Margin="0,10,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Button
-                            x:Name="btnAppUpdate"
-                            Margin="-8,0,8,0"
-                            HorizontalAlignment="Left"
-                            Style="{StaticResource SvoRay.GhostButton}"
-                            ToolTip="{x:Static resx:ResUI.SvoRayUpdateTip}">
-                            <StackPanel Orientation="Horizontal">
-                                <Ellipse
-                                    x:Name="dotAppUpdate"
-                                    Width="7"
-                                    Height="7"
-                                    Margin="0,0,7,0"
-                                    VerticalAlignment="Center"
-                                    Fill="{x:Static common:SvoRayPalette.Accent}"
-                                    Visibility="Collapsed" />
-                                <materialDesign:PackIcon
-                                    x:Name="icoAppUpdate"
-                                    Width="15"
-                                    Height="15"
-                                    Margin="0,0,6,0"
-                                    VerticalAlignment="Center"
-                                    Kind="Update" />
-                                <TextBlock
-                                    x:Name="txtAppUpdate"
-                                    VerticalAlignment="Center"
-                                    Text="{x:Static resx:ResUI.SvoRayCheckForUpdates}"
-                                    TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                        </Button>
-                        <Border
-                            Grid.Column="1"
-                            Padding="2"
-                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayLanguage}"
-                            Style="{StaticResource SvoRay.SegmentHost}"
-                            ToolTip="{x:Static resx:ResUI.SvoRayLanguageTip}">
-                            <UniformGrid Rows="1">
-                                <RadioButton
-                                    x:Name="rdoLanguageRu"
-                                    Height="24"
-                                    Padding="8,0"
-                                    Content="RU"
-                                    FontSize="11"
-                                    GroupName="SvoRayLanguage"
-                                    Style="{StaticResource SvoRaySegmentButton}" />
-                                <RadioButton
-                                    x:Name="rdoLanguageEn"
-                                    Height="24"
-                                    Padding="8,0"
-                                    Content="EN"
-                                    FontSize="11"
-                                    GroupName="SvoRayLanguage"
-                                    Style="{StaticResource SvoRaySegmentButton}" />
-                            </UniformGrid>
-                        </Border>
-                    </Grid>
                 </Grid>
             </Grid>
 

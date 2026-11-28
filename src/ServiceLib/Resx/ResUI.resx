@@ -2553,4 +2553,307 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayCloseEditor" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="SvoRayAppExpertGroupTitle" xml:space="preserve">
+    <value>For experts</value>
+  </data>
+  <data name="SvoRayAppExpertSwitch" xml:space="preserve">
+    <value>Show settings for experts</value>
+  </data>
+  <data name="SvoRayAppExpertSwitchTip" xml:space="preserve">
+    <value>Adds what most people never need: hotkeys, tests, data, cores, config templates.</value>
+  </data>
+  <data name="SvoRayAppLook" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="SvoRayAppTheme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="SvoRayAppThemeTip" xml:space="preserve">
+    <value>For now it changes the classic v2rayN interface; SvoRay's own sections stay dark.</value>
+  </data>
+  <data name="SvoRayAppThemeSystem" xml:space="preserve">
+    <value>As in Windows</value>
+  </data>
+  <data name="SvoRayAppThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="SvoRayAppThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="SvoRayAppAccent" xml:space="preserve">
+    <value>Accent colour</value>
+  </data>
+  <data name="SvoRayAppFontSize" xml:space="preserve">
+    <value>Font size</value>
+  </data>
+  <data name="SvoRayAppLookAtOnce" xml:space="preserve">
+    <value>Theme, colour and size apply at once.</value>
+  </data>
+  <data name="SvoRayAppFont" xml:space="preserve">
+    <value>Font</value>
+  </data>
+  <data name="SvoRayAppFontTip" xml:space="preserve">
+    <value>Fonts from the guiFonts folder; empty is the default. Takes effect after a restart.</value>
+  </data>
+  <data name="SvoRayAppStartup" xml:space="preserve">
+    <value>Startup</value>
+  </data>
+  <data name="SvoRayAppStartHidden" xml:space="preserve">
+    <value>Start hidden in the tray</value>
+  </data>
+  <data name="SvoRayAppStartHiddenTip" xml:space="preserve">
+    <value>The window does not open at start; SvoRay waits in the tray.</value>
+  </data>
+  <data name="SvoRayAppHwa" xml:space="preserve">
+    <value>Hardware acceleration</value>
+  </data>
+  <data name="SvoRayAppNeedsRestart" xml:space="preserve">
+    <value>Takes effect after a restart.</value>
+  </data>
+  <data name="SvoRayAppRebootAsAdmin" xml:space="preserve">
+    <value>Restart as administrator</value>
+  </data>
+  <data name="SvoRayAppUpdates" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="SvoRayAppSvoRayUpdate" xml:space="preserve">
+    <value>SvoRay update</value>
+  </data>
+  <data name="SvoRayAppGeoInterval" xml:space="preserve">
+    <value>Update geo files every, hours</value>
+  </data>
+  <data name="SvoRayAppGeoIntervalTip" xml:space="preserve">
+    <value>0 is off: the ranges SvoRay needs come with each of its releases.</value>
+  </data>
+  <data name="SvoRayAppSubscriptionUpdates" xml:space="preserve">
+    <value>Subscription updates</value>
+  </data>
+  <data name="SvoRayAppSubscriptionUpdatesTag" xml:space="preserve">
+    <value>set per subscription</value>
+  </data>
+  <data name="SvoRayAppGeoSource" xml:space="preserve">
+    <value>Geo files source</value>
+  </data>
+  <data name="SvoRayAppSrsSource" xml:space="preserve">
+    <value>sing-box rule sets source</value>
+  </data>
+  <data name="SvoRayAppRulesSource" xml:space="preserve">
+    <value>Routing rules source</value>
+  </data>
+  <data name="SvoRayAppSourceDefault" xml:space="preserve">
+    <value>Empty is v2rayN's default.</value>
+  </data>
+  <data name="SvoRayAppRootCert" xml:space="preserve">
+    <value>Root certificates for downloads</value>
+  </data>
+  <data name="SvoRayAppRootCertTip" xml:space="preserve">
+    <value>Only for what the app itself downloads; the core checks certificates on its own.</value>
+  </data>
+  <data name="SvoRayAppCoreUpdates" xml:space="preserve">
+    <value>Core and geo file updates</value>
+  </data>
+  <data name="SvoRayAppCoreUpdatesWarning" xml:space="preserve">
+    <value>SvoRay pins the Xray and sing-box versions it was tested with and installs them with each of its own updates. A core updated here replaces the tested one until SvoRay's next update.</value>
+  </data>
+  <data name="SvoRayAppUpdateViaProxy" xml:space="preserve">
+    <value>Download through the VPN</value>
+  </data>
+  <data name="SvoRayAppPreRelease" xml:space="preserve">
+    <value>Pre-releases</value>
+  </data>
+  <data name="SvoRayAppBackup" xml:space="preserve">
+    <value>Backup</value>
+  </data>
+  <data name="SvoRayAppBackupTip" xml:space="preserve">
+    <value>Settings, servers and subscriptions in one ZIP file.</value>
+  </data>
+  <data name="SvoRayAppRestoreConfirm" xml:space="preserve">
+    <value>Restore the settings from this copy? SvoRay saves a copy of the current ones, then restarts with the restored ones.</value>
+  </data>
+  <data name="SvoRayAppRestoreConfirmButton" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="SvoRayAppWebDav" xml:space="preserve">
+    <value>WebDAV</value>
+  </data>
+  <data name="SvoRayAppWebDavUrl" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="SvoRayAppWebDavUser" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="SvoRayAppWebDavPassword" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="SvoRayAppWebDavFolder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="SvoRayAppWebDavFolderTip" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="SvoRayAppWebDavCheck" xml:space="preserve">
+    <value>Check the connection</value>
+  </data>
+  <data name="SvoRayAppWebDavBackup" xml:space="preserve">
+    <value>Back up to WebDAV</value>
+  </data>
+  <data name="SvoRayAppWebDavRestore" xml:space="preserve">
+    <value>Restore from WebDAV</value>
+  </data>
+  <data name="SvoRayAppHotkeys" xml:space="preserve">
+    <value>Hotkeys</value>
+  </data>
+  <data name="SvoRayAppHotkeysTip" xml:space="preserve">
+    <value>Click a field and press the combination. Saved hotkeys work at once.</value>
+  </data>
+  <data name="SvoRayAppHotkeyShowWindow" xml:space="preserve">
+    <value>Show or hide the window</value>
+  </data>
+  <data name="SvoRayAppHotkeyToggleVpn" xml:space="preserve">
+    <value>Turn the VPN on or off</value>
+  </data>
+  <data name="SvoRayAppHotkeySwitchMode" xml:space="preserve">
+    <value>Switch Proxy / TUN</value>
+  </data>
+  <data name="SvoRayAppHotkeysClear" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="SvoRayAppTests" xml:space="preserve">
+    <value>Tests</value>
+  </data>
+  <data name="SvoRayAppDelayTestUrl" xml:space="preserve">
+    <value>Delay test address</value>
+  </data>
+  <data name="SvoRayAppSpeedTestUrl" xml:space="preserve">
+    <value>Speed test address</value>
+  </data>
+  <data name="SvoRayAppUdpTestTarget" xml:space="preserve">
+    <value>UDP test address</value>
+  </data>
+  <data name="SvoRayAppIpTestUrl" xml:space="preserve">
+    <value>IP check address</value>
+  </data>
+  <data name="SvoRayAppTestTimeout" xml:space="preserve">
+    <value>Speed test timeout, s</value>
+  </data>
+  <data name="SvoRayAppTestThreads" xml:space="preserve">
+    <value>Parallel tests</value>
+  </data>
+  <data name="SvoRayAppData" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="SvoRayAppOpenDataFolder" xml:space="preserve">
+    <value>Open the data folder</value>
+  </data>
+  <data name="SvoRayAppClearStatistics" xml:space="preserve">
+    <value>Clear the traffic statistics</value>
+  </data>
+  <data name="SvoRayAppStatisticsCleared" xml:space="preserve">
+    <value>Statistics cleared</value>
+  </data>
+  <data name="SvoRayAppStatistics" xml:space="preserve">
+    <value>Traffic statistics</value>
+  </data>
+  <data name="SvoRayAppRealTimeSpeed" xml:space="preserve">
+    <value>Show the speed in real time</value>
+  </data>
+  <data name="SvoRayAppTrayLimit" xml:space="preserve">
+    <value>Servers in the tray menu</value>
+  </data>
+  <data name="SvoRayAppUwpLoopback" xml:space="preserve">
+    <value>Let Store apps use the proxy</value>
+  </data>
+  <data name="SvoRayAppUwpLoopbackTag" xml:space="preserve">
+    <value>UWP loopback</value>
+  </data>
+  <data name="SvoRayAppDoubleClick" xml:space="preserve">
+    <value>Double click makes a server active</value>
+  </data>
+  <data name="SvoRayAppDragDrop" xml:space="preserve">
+    <value>Sort servers by dragging</value>
+  </data>
+  <data name="SvoRayAppKeepOlder" xml:space="preserve">
+    <value>Removing duplicates keeps the older entry</value>
+  </data>
+  <data name="SvoRayAppCores" xml:space="preserve">
+    <value>Cores</value>
+  </data>
+  <data name="SvoRayAppCoresTip" xml:space="preserve">
+    <value>Which core runs each protocol.</value>
+  </data>
+  <data name="SvoRayAppTemplateWarning" xml:space="preserve">
+    <value>A full config template replaces the config SvoRay builds: SvoRay's routing (the rules for Russia, game mode, the subscription's rules) and its DNS stop working while it is on.</value>
+  </data>
+  <data name="SvoRayAppTemplateXray" xml:space="preserve">
+    <value>Xray config template</value>
+  </data>
+  <data name="SvoRayAppTemplateSingbox" xml:space="preserve">
+    <value>sing-box config template</value>
+  </data>
+  <data name="SvoRayAppTemplateOn" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="SvoRayAppTemplateOff" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="SvoRayAppTemplateConfig" xml:space="preserve">
+    <value>Config</value>
+  </data>
+  <data name="SvoRayAppTemplateTunConfig" xml:space="preserve">
+    <value>Config for TUN</value>
+  </data>
+  <data name="SvoRayAppTemplateSaved" xml:space="preserve">
+    <value>Templates saved</value>
+  </data>
+  <data name="SvoRayAppRestartNotice" xml:space="preserve">
+    <value>Some of the saved settings take effect after SvoRay restarts.</value>
+  </data>
+  <data name="SvoRayAppInvalidValue" xml:space="preserve">
+    <value>Some numbers are out of range: none can be negative, the timeout and the tray limit must be above 0, parallel tests at least {0}.</value>
+  </data>
+  <data name="SvoRayAppPresets" xml:space="preserve">
+    <value>Suggestions</value>
+  </data>
+  <data name="SvoRayLogTabLog" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="SvoRayLogCopied" xml:space="preserve">
+    <value>Log copied</value>
+  </data>
+  <data name="SvoRayLogPause" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="SvoRayLogScroll" xml:space="preserve">
+    <value>Scroll to the end</value>
+  </data>
+  <data name="SvoRayLogSingboxOnly" xml:space="preserve">
+    <value>Connections and proxies are shown while sing-box is running.</value>
+  </data>
+  <data name="SvoRayLogGroups" xml:space="preserve">
+    <value>Groups</value>
+  </data>
+  <data name="SvoRayLogNodes" xml:space="preserve">
+    <value>Servers of the group</value>
+  </data>
+  <data name="SvoRayLogNoConnections" xml:space="preserve">
+    <value>No connections</value>
+  </data>
+  <data name="SvoRaySupportBot" xml:space="preserve">
+    <value>Write to support</value>
+  </data>
+  <data name="SvoRaySupportAbout" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="SvoRaySupportVersion" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="SvoRaySupportProject" xml:space="preserve">
+    <value>SvoRay on GitHub</value>
+  </data>
+  <data name="SvoRaySupportPoweredBy" xml:space="preserve">
+    <value>Powered by v2rayN</value>
+  </data>
+  <data name="SvoRaySupportCoresTip" xml:space="preserve">
+    <value>SvoRay ships these cores at versions it pins and tests.</value>
+  </data>
 </root>

@@ -67,9 +67,6 @@ public partial class MainWindow
     /// <summary>Set while the mode radio buttons are being set from the config rather than by the user.</summary>
     private bool _suppressModeEvents;
 
-    /// <summary>Prevents restoring the saved language from being treated as a user change.</summary>
-    private bool _suppressLanguageEvents;
-
     private ESvoRayConnectionState _trayState = ESvoRayConnectionState.Off;
 
     public MainWindow()
@@ -95,7 +92,6 @@ public partial class MainWindow
         DataObject.AddPastingHandler(txtSubscriptionUrl, TxtSubscriptionUrl_Pasting);
         btnUpdateSubscriptions.Click += BtnUpdateSubscriptions_Click;
         btnAddSource.Click += BtnAddSource_Click;
-        btnAppUpdate.Click += BtnAppUpdate_Click;
         iconProxyHelp.ToolTipOpening += (_, _) => FitModeHint(iconProxyHelp);
         iconTunHelp.ToolTipOpening += (_, _) => FitModeHint(iconTunHelp);
         btnCheckPing.Click += BtnCheckPing_Click;
@@ -115,12 +111,9 @@ public partial class MainWindow
         btnSimpleRouting.Click += BtnSimpleRouting_Click;
         togGameMode.Click += TogGameMode_Click;
         togKillSwitch.Click += TogKillSwitch_Click;
-        togAutoStart.Click += TogAutoStart_Click;
         togSvoRayConnect.Click += TogSvoRayConnect_Click;
         rdoModeProxy.Checked += async (_, _) => await ApplyModeAsync(ESvoRayMode.Proxy);
         rdoModeTun.Checked += async (_, _) => await ApplyModeAsync(ESvoRayMode.Tun);
-        rdoLanguageRu.Checked += async (_, _) => await ApplyLanguageAsync("ru");
-        rdoLanguageEn.Checked += async (_, _) => await ApplyLanguageAsync("en");
         menuTrayToggle.Click += MenuTrayToggle_Click;
         menuShowWindow.Click += (_, _) => ShowHideWindow(true);
         menuTrayExit.Click += MenuTrayExit_Click;
@@ -336,11 +329,6 @@ public partial class MainWindow
     /// </summary>
     private void InitSimpleMode()
     {
-        _suppressLanguageEvents = true;
-        rdoLanguageRu.IsChecked = _config.UiItem.CurrentLanguage.Equals("ru", StringComparison.OrdinalIgnoreCase);
-        rdoLanguageEn.IsChecked = rdoLanguageRu.IsChecked != true;
-        _suppressLanguageEvents = false;
-
         _suppressModeEvents = true;
         rdoModeProxy.IsChecked = _config.SvoRayItem.Mode == ESvoRayMode.Proxy;
         rdoModeTun.IsChecked = _config.SvoRayItem.Mode == ESvoRayMode.Tun;
@@ -349,7 +337,6 @@ public partial class MainWindow
         UpdateRoutingSummary();
         UpdateGameModeView();
         togKillSwitch.IsChecked = _config.SvoRayItem.KillSwitch;
-        togAutoStart.IsChecked = _config.GuiItem.AutoRun;
         _ = RefreshServerRoutingFlagAsync();
     }
 
@@ -399,12 +386,16 @@ public partial class MainWindow
         }
     }
 
-    private async Task ApplyLanguageAsync(string language)
+    /// <summary>
+    /// Stores the language for the next start (the App page's RU/EN switch; it used to sit in the
+    /// home screen's footer). Returns false when the config could not be saved: the language
+    /// stays as it was.
+    /// </summary>
+    private async Task<bool> ApplyLanguageAsync(string language)
     {
-        if (_suppressLanguageEvents
-            || _config.UiItem.CurrentLanguage.Equals(language, StringComparison.OrdinalIgnoreCase))
+        if (_config.UiItem.CurrentLanguage.Equals(language, StringComparison.OrdinalIgnoreCase))
         {
-            return;
+            return true;
         }
 
         var previous = _config.UiItem.CurrentLanguage;
@@ -412,21 +403,13 @@ public partial class MainWindow
         try
         {
             await ConfigHandler.SaveConfig(_config);
-            txtLanguageRestartNotice.Text = ResUI.SvoRayLanguageRestartNotice;
-            txtLanguageRestartNotice.Foreground = SvoRayPalette.Warning;
-            txtLanguageRestartNotice.Visibility = Visibility.Visible;
+            return true;
         }
         catch (Exception ex)
         {
             Logging.SaveLog("SvoRay language", ex);
             _config.UiItem.CurrentLanguage = previous;
-            _suppressLanguageEvents = true;
-            rdoLanguageRu.IsChecked = previous.Equals("ru", StringComparison.OrdinalIgnoreCase);
-            rdoLanguageEn.IsChecked = rdoLanguageRu.IsChecked != true;
-            _suppressLanguageEvents = false;
-            txtLanguageRestartNotice.Text = ResUI.SvoRayLanguageSaveFailed;
-            txtLanguageRestartNotice.Foreground = SvoRayPalette.Danger;
-            txtLanguageRestartNotice.Visibility = Visibility.Visible;
+            return false;
         }
     }
 
@@ -1162,13 +1145,11 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Registers or removes the logon task. The switch shows what was actually done: if Windows
-    /// refuses, it goes back to where it was.
+    /// Registers or removes the logon task (the App page's autostart switch). Returns what was
+    /// actually done, for the switch to show: if Windows refuses, it goes back to where it was.
     /// </summary>
-    private async void TogAutoStart_Click(object sender, RoutedEventArgs e)
+    private async Task<bool> SetAutoStartAsync(bool enable)
     {
-        var enable = togAutoStart.IsChecked == true;
-        togAutoStart.IsEnabled = false;
         try
         {
             _config.GuiItem.AutoRun = enable;
@@ -1177,19 +1158,15 @@ public partial class MainWindow
                 throw new InvalidOperationException("the logon task was not registered");
             }
             await ConfigHandler.SaveConfig(_config);
-            ShowSimpleStatus(enable ? ResUI.SvoRayAutoStartOn : ResUI.SvoRayAutoStartOff, false);
+            ShowStatus(enable ? ResUI.SvoRayAutoStartOn : ResUI.SvoRayAutoStartOff, false);
         }
         catch (Exception ex)
         {
             Logging.SaveLog("SvoRay autostart", ex);
             _config.GuiItem.AutoRun = !enable;
-            ShowSimpleStatus(ResUI.SvoRayAutoStartFailed, true);
+            ShowStatus(ResUI.SvoRayAutoStartFailed, true);
         }
-        finally
-        {
-            togAutoStart.IsChecked = _config.GuiItem.AutoRun;
-            togAutoStart.IsEnabled = true;
-        }
+        return _config.GuiItem.AutoRun;
     }
 
     /// <summary>
@@ -1333,7 +1310,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Asks GitHub for the latest release and updates the footer button.</summary>
+    /// <summary>Asks GitHub for the latest release and updates the App page's update row.</summary>
     private async Task<bool> CheckAppUpdateAsync(bool manual)
     {
         if (_appUpdateBusy)
@@ -1344,7 +1321,7 @@ public partial class MainWindow
         _appUpdateBusy = true;
         if (manual)
         {
-            txtAppUpdate.Text = ResUI.SvoRayCheckingUpdates;
+            _appUpdateState.Text = ResUI.SvoRayCheckingUpdates;
         }
         try
         {
@@ -1353,7 +1330,7 @@ public partial class MainWindow
             {
                 if (manual)
                 {
-                    ShowSimpleStatus(ResUI.SvoRayUpdateCheckFailed, true);
+                    ShowStatus(ResUI.SvoRayUpdateCheckFailed, true);
                 }
                 return false;
             }
@@ -1377,8 +1354,9 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The footer button: "Update to X.Y.Z" with a mint dot when a newer release is known,
-    /// "Up to date" after a check that found none, "Check for updates" before any check.
+    /// The update row of the App page (it used to be the home screen's footer button): "Update
+    /// to X.Y.Z" with a mint dot when a newer release is known, "Up to date" after a check that
+    /// found none, "Check for updates" before any check.
     /// </summary>
     private void ShowAppUpdateState()
     {
@@ -1386,16 +1364,14 @@ public partial class MainWindow
             ?? SvoRayAppUpdate.ParseVersion(_config.SvoRayItem.AvailableUpdateVersion);
         var newer = known is not null && known > CurrentVersion;
 
-        dotAppUpdate.Visibility = newer ? Visibility.Visible : Visibility.Collapsed;
-        icoAppUpdate.Visibility = newer ? Visibility.Collapsed : Visibility.Visible;
-        txtAppUpdate.Foreground = newer ? SvoRayPalette.Accent : SvoRayPalette.TextSecondary;
-        txtAppUpdate.Text = newer
+        _appUpdateState.IsNewer = newer;
+        _appUpdateState.Text = newer
             ? string.Format(ResUI.SvoRayUpdateTo, known!.ToString(3))
             : _config.SvoRayItem.LastUpdateCheck > 0 ? ResUI.SvoRayLatestVersion : ResUI.SvoRayCheckForUpdates;
-        AutomationProperties.SetName(btnAppUpdate, txtAppUpdate.Text);
     }
 
-    private async void BtnAppUpdate_Click(object sender, RoutedEventArgs e)
+    /// <summary>The App page's update row: checks when needed, then offers the install window.</summary>
+    private async Task RunAppUpdateAsync()
     {
         if (_appUpdateBusy)
         {
@@ -1429,10 +1405,10 @@ public partial class MainWindow
     private async Task InstallAppUpdateAsync(SvoRayRelease release)
     {
         _appUpdateBusy = true;
-        btnAppUpdate.IsEnabled = false;
+        _appUpdateState.IsBusy = true;
         var progress = new Progress<double>(value =>
-            txtAppUpdate.Text = string.Format(ResUI.SvoRayDownloadingUpdate, (int)Math.Round(value * 100)));
-        txtAppUpdate.Text = string.Format(ResUI.SvoRayDownloadingUpdate, 0);
+            _appUpdateState.Text = string.Format(ResUI.SvoRayDownloadingUpdate, (int)Math.Round(value * 100)));
+        _appUpdateState.Text = string.Format(ResUI.SvoRayDownloadingUpdate, 0);
 
         SvoRayVerifiedInstaller? installer = null;
         try
@@ -1458,14 +1434,14 @@ public partial class MainWindow
         catch (SvoRayUpdateException ex)
         {
             Logging.SaveLog($"SvoRay update: {ex.Failure}");
-            ShowSimpleStatus(ex.Failure == ESvoRayUpdateFailure.HashMismatch
+            ShowStatus(ex.Failure == ESvoRayUpdateFailure.HashMismatch
                 ? ResUI.SvoRayUpdateHashMismatch
                 : ResUI.SvoRayUpdateDownloadFailed, true);
         }
         catch (Exception ex)
         {
             Logging.SaveLog($"SvoRay update install failed: {ex.GetType().Name}");
-            ShowSimpleStatus(ResUI.SvoRayUpdateLaunchFailed, true);
+            ShowStatus(ResUI.SvoRayUpdateLaunchFailed, true);
             // The core was stopped for the installer that did not start: bring the connection back.
             await ViewModel.Reload();
         }
@@ -1473,7 +1449,7 @@ public partial class MainWindow
         {
             installer?.Dispose();
             _appUpdateBusy = false;
-            btnAppUpdate.IsEnabled = true;
+            _appUpdateState.IsBusy = false;
             ShowAppUpdateState();
         }
     }
@@ -1777,6 +1753,15 @@ public partial class MainWindow
         {
             case EGlobalHotkey.ShowForm:
                 ShowHideWindow(null);
+                break;
+
+            // SvoRay's own (SvoRayHotkeys): the tray menu's toggle and the home screen's selector.
+            case SvoRayHotkeys.ToggleVpn:
+                MenuTrayToggle_Click(this, new RoutedEventArgs());
+                break;
+
+            case SvoRayHotkeys.SwitchMode:
+                SwitchModeByHotkey();
                 break;
 
             case EGlobalHotkey.SystemProxyClear:
