@@ -9,7 +9,7 @@ namespace ServiceLib.Tests.CoreConfig.Singbox;
 using AwesomeAssertions;
 
 /// <summary>SvoRay's checks on the sing-box config, beyond what upstream's tests cover.</summary>
-[NotInParallel(nameof(SvoRayCoreConfigSingboxTests))]
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class SvoRayCoreConfigSingboxTests
 {
     [Test]
