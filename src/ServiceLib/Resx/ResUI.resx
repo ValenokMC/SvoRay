@@ -2686,6 +2686,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayBypassHysteriaTip" xml:space="preserve">
     <value>The real speed of your line; 0 leaves it unset.</value>
   </data>
+  <data name="SvoRayBypassTransportInvalid" xml:space="preserve">
+    <value>Mux limits must be empty or above zero, and Hysteria speeds zero or more.</value>
+  </data>
   <data name="SvoRayBypassFreeTurn" xml:space="preserve">
     <value>FreeTurn</value>
   </data>

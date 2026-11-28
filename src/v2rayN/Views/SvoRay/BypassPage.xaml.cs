@@ -13,6 +13,8 @@ public partial class BypassPage
     private const string MuxConcurrencyKey = "Mux4RayItem.Concurrency";
     private const string XudpConcurrencyKey = "Mux4RayItem.XudpConcurrency";
     private const string XudpUdp443Key = "Mux4RayItem.XudpProxyUDP443";
+    private const string HysteriaUpKey = "HysteriaItem.UpMbps";
+    private const string HysteriaDownKey = "HysteriaItem.DownMbps";
 
     public BypassPage()
     {
@@ -29,8 +31,8 @@ public partial class BypassPage
             XudpConcurrencyKey,
             XudpUdp443Key,
             "Mux4SboxItem.Protocol",
-            "HysteriaItem.UpMbps",
-            "HysteriaItem.DownMbps");
+            HysteriaUpKey,
+            HysteriaDownKey);
 
         InitializeComponent();
         DataContext = this;
@@ -61,10 +63,16 @@ public partial class BypassPage
             return false;
         }
 
-        // Stored as v2rayN's settings window stores them: no concurrency and no UDP 443 policy
-        // rather than 0 and an empty text, so Xray keeps its defaults.
-        Settings[MuxConcurrencyKey] = SvoRayNetworkOptions.NormalizeMuxConcurrency(Settings[MuxConcurrencyKey] as int?);
-        Settings[XudpConcurrencyKey] = SvoRayNetworkOptions.NormalizeMuxConcurrency(Settings[XudpConcurrencyKey] as int?);
+        if (!SvoRayNetworkOptions.IsValidMuxConcurrency(Settings[MuxConcurrencyKey] as int?)
+            || !SvoRayNetworkOptions.IsValidMuxConcurrency(Settings[XudpConcurrencyKey] as int?)
+            || Settings[HysteriaUpKey] is not int up || !SvoRayNetworkOptions.IsValidBandwidth(up)
+            || Settings[HysteriaDownKey] is not int down || !SvoRayNetworkOptions.IsValidBandwidth(down))
+        {
+            Shell?.ShowStatus(ResUI.SvoRayBypassTransportInvalid, true);
+            return false;
+        }
+
+        // Stored as v2rayN's settings window stores it: no policy rather than an empty text.
         if (Settings[XudpUdp443Key] is string { Length: 0 })
         {
             Settings[XudpUdp443Key] = null;

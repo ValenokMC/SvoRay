@@ -2686,6 +2686,9 @@
   <data name="SvoRayBypassHysteriaTip" xml:space="preserve">
     <value>Реальная скорость вашего канала; 0 — не задавать.</value>
   </data>
+  <data name="SvoRayBypassTransportInvalid" xml:space="preserve">
+    <value>Лимиты Mux должны быть пустыми или больше нуля, а скорости Hysteria — от нуля и выше.</value>
+  </data>
   <data name="SvoRayBypassFreeTurn" xml:space="preserve">
     <value>FreeTurn</value>
   </data>

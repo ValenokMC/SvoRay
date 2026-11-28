@@ -6975,6 +6975,12 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayBypassTransportInvalid {
+            get {
+                return ResourceManager.GetString("SvoRayBypassTransportInvalid", resourceCulture);
+            }
+        }
+
         public static string SvoRayBypassFreeTurn {
             get {
                 return ResourceManager.GetString("SvoRayBypassFreeTurn", resourceCulture);

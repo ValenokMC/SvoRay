@@ -218,12 +218,29 @@ public class SvoRayNetworkPagesTests
     }
 
     [Test]
-    public void MuxConcurrency_ShouldBeStoredAsNothingUnlessPositive()
+    public void MuxLimits_ShouldBeEmptyOrPositive()
     {
-        SvoRayNetworkOptions.NormalizeMuxConcurrency(8).Should().Be(8);
-        SvoRayNetworkOptions.NormalizeMuxConcurrency(0).Should().BeNull();
-        SvoRayNetworkOptions.NormalizeMuxConcurrency(-1).Should().BeNull();
-        SvoRayNetworkOptions.NormalizeMuxConcurrency(null).Should().BeNull();
+        SvoRayNetworkOptions.IsValidMuxConcurrency(8).Should().BeTrue();
+        SvoRayNetworkOptions.IsValidMuxConcurrency(null).Should().BeTrue("empty keeps Xray's default");
+        SvoRayNetworkOptions.IsValidMuxConcurrency(0).Should().BeFalse();
+        SvoRayNetworkOptions.IsValidMuxConcurrency(-1).Should().BeFalse();
+    }
+
+    [Test]
+    public void HysteriaSpeeds_ShouldNotBeNegative()
+    {
+        SvoRayNetworkOptions.IsValidBandwidth(0).Should().BeTrue("zero leaves the speed unset");
+        SvoRayNetworkOptions.IsValidBandwidth(100).Should().BeTrue();
+        SvoRayNetworkOptions.IsValidBandwidth(-5).Should().BeFalse();
+    }
+
+    [Test]
+    [Arguments(1, true)]
+    [Arguments(65535, true)]
+    [Arguments(65536, false)]
+    public void LocalPort_ShouldBeWithinThePortRange(int port, bool valid)
+    {
+        SvoRayNetworkOptions.IsValidLocalPort(port).Should().Be(valid);
     }
 
     [Test]

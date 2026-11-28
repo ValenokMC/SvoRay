@@ -84,10 +84,11 @@ public static class SvoRayNetworkOptions
     /// <summary>The local port is a port number SvoRay can listen on.</summary>
     public static bool IsValidLocalPort(int port) => port > 0 && port < Global.MaxPort;
 
-    /// <summary>
-    /// A Mux concurrency as v2rayN stores it: a positive number, or nothing for Xray's default.
-    /// </summary>
-    public static int? NormalizeMuxConcurrency(int? value) => value > 0 ? value : null;
+    /// <summary>A Mux limit: empty for Xray's default, or a positive number of connections.</summary>
+    public static bool IsValidMuxConcurrency(int? value) => value is null or > 0;
+
+    /// <summary>A Hysteria speed in Mbit/s: zero leaves it unset, a negative one makes no sense.</summary>
+    public static bool IsValidBandwidth(int value) => value >= 0;
 
     /// <summary>
     /// The sniffing types with one switched on or off, in the order the page lists them; a type
