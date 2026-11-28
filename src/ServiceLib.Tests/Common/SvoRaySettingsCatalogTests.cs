@@ -9,6 +9,60 @@ using AwesomeAssertions;
 public class SvoRaySettingsCatalogTests
 {
     [Test]
+    public void WrittenOnConnect_ShouldMatchWhatPrepareAsyncWrites()
+    {
+        // PrepareAsync lives in the WPF app, which this project cannot reference, so its source is
+        // read instead: every "config.Item.Property = ..." in its body. The helpers it calls keep
+        // bookkeeping of their own (the routing profile id, the suspended adapter), not settings a
+        // page shows, and are not part of this list.
+        var source = File.ReadAllText(FindRepoFile("src", "v2rayN", "Manager", "SvoRayService.cs"));
+        var body = MethodBody(source, "public static async Task PrepareAsync(Config config)");
+
+        var written = Regex.Matches(body, @"\bconfig\.(\w+)\.(\w+)\s*=(?!=)")
+            .Select(match => SvoRaySettingsCatalog.KeyOf(match.Groups[1].Value, match.Groups[2].Value))
+            .Distinct()
+            .ToList();
+
+        written.Should().NotBeEmpty();
+        written.Should().BeEquivalentTo(SvoRaySettingsCatalog.WrittenOnConnect,
+            "every field PrepareAsync writes must be listed as set by SvoRay, and nothing else");
+    }
+
+    private static string FindRepoFile(params string[] parts)
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            var path = Path.Combine([dir.FullName, .. parts]);
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+        throw new FileNotFoundException($"{Path.Combine(parts)} not found above {AppContext.BaseDirectory}");
+    }
+
+    /// <summary>The text between the braces of the method that starts with the signature.</summary>
+    private static string MethodBody(string source, string signature)
+    {
+        var start = source.IndexOf(signature, StringComparison.Ordinal);
+        if (start < 0)
+        {
+            throw new InvalidOperationException($"'{signature}' not found; update this test with the method.");
+        }
+        var open = source.IndexOf('{', start);
+        var depth = 0;
+        for (var i = open; i < source.Length; i++)
+        {
+            depth += source[i] switch { '{' => 1, '}' => -1, _ => 0 };
+            if (depth == 0)
+            {
+                return source[(open + 1)..i];
+            }
+        }
+        throw new InvalidOperationException($"The body of '{signature}' does not close.");
+    }
+
+    [Test]
     public void EveryKey_ShouldNameARealConfigProperty()
     {
         foreach (var setting in SvoRaySettingsCatalog.All)

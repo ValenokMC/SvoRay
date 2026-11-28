@@ -99,6 +99,28 @@ public class SvoRayWindowLayoutTests
     }
 
     [Test]
+    public void For_ShouldKeepASavedSizeOnAWorkAreaLowerThanTheMinimum()
+    {
+        // 1366x768 at 125 %: about 1093x576. The window can be at most 576 high, so the size the
+        // user left it at is that high, and it has to come back instead of the default.
+        var bounds = SvoRayWindowLayout.For(700, 576, 0, 0, 1093, 576);
+
+        bounds.Width.Should().Be(700);
+        bounds.Height.Should().Be(576);
+        bounds.MinHeight.Should().Be(576);
+        bounds.Left.Should().Be(196.5);
+    }
+
+    [Test]
+    public void For_ShouldStillDropAMinimisedSizeOnALowWorkArea()
+    {
+        var bounds = SvoRayWindowLayout.For(158, 26, 0, 0, 1093, 576);
+
+        bounds.Width.Should().Be(SvoRayWindowLayout.DefaultWidth);
+        bounds.Height.Should().Be(576);
+    }
+
+    [Test]
     [Arguments(true, 820d, true)]
     [Arguments(true, 1200d, true)]
     [Arguments(true, 819d, false)]

@@ -31,14 +31,14 @@ public static class SvoRayWindowLayout
     public static SvoRayWindowBounds For(double? savedWidth, double? savedHeight,
         double workLeft, double workTop, double workWidth, double workHeight)
     {
-        if (!IsUsableSavedSize(savedWidth, savedHeight))
+        var minWidth = Math.Min(MinWidth, workWidth);
+        var minHeight = Math.Min(MinHeight, workHeight);
+        if (!IsUsableSavedSize(savedWidth, savedHeight, minWidth, minHeight))
         {
             savedWidth = null;
             savedHeight = null;
         }
 
-        var minWidth = Math.Min(MinWidth, workWidth);
-        var minHeight = Math.Min(MinHeight, workHeight);
         var width = Math.Min(Math.Max(savedWidth ?? DefaultWidth, minWidth), workWidth);
         var height = Math.Min(Math.Max(savedHeight ?? DefaultHeight, minHeight), workHeight);
 
@@ -53,7 +53,13 @@ public static class SvoRayWindowLayout
     /// exit. Pushed up to the minimum it gave a cramped window that scrolls, so it is dropped for
     /// the default instead. No size at all is usable: it means the default.
     /// </summary>
-    public static bool IsUsableSavedSize(double? savedWidth, double? savedHeight)
+    /// <remarks>
+    /// The minimum is the one the window really had: on a work area lower than
+    /// <see cref="MinHeight"/> (a 1366x768 laptop at 125 %, about 576 high) the window can be no
+    /// taller than the work area, and the size the user left it at must still count.
+    /// </remarks>
+    public static bool IsUsableSavedSize(double? savedWidth, double? savedHeight,
+        double minWidth = MinWidth, double minHeight = MinHeight)
     {
         if (savedWidth is null && savedHeight is null)
         {
@@ -64,7 +70,7 @@ public static class SvoRayWindowLayout
         {
             return false;
         }
-        return width >= MinWidth && height >= MinHeight;
+        return width >= minWidth && height >= minHeight;
     }
 
     /// <summary>

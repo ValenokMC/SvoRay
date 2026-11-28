@@ -233,13 +233,15 @@ public partial class MainWindow : ISvoRayShell
         Stop(NavScrim, OpacityProperty, 0);
         NavScrim.Visibility = Visibility.Collapsed;
 
+        // While it lies over the page (the XAML default, Cycle), Tab stays inside the panel;
+        // docked beside the page it is part of the window's ordinary tab order.
+        KeyboardNavigation.SetTabNavigation(NavDrawer, docked ? KeyboardNavigationMode.Continue : KeyboardNavigationMode.Cycle);
         if (docked)
         {
             colNavigation.Width = new GridLength(NavPanelWidth);
             NavRail.Visibility = Visibility.Collapsed;
             NavDrawer.Visibility = Visibility.Visible;
             btnNavClose.Visibility = Visibility.Collapsed;
-            KeyboardNavigation.SetTabNavigation(NavDrawer, KeyboardNavigationMode.Continue);
         }
         else
         {
@@ -247,8 +249,6 @@ public partial class MainWindow : ISvoRayShell
             NavRail.Visibility = Visibility.Visible;
             NavDrawer.Visibility = Visibility.Collapsed;
             btnNavClose.Visibility = Visibility.Visible;
-            // While it lies over the page, Tab stays inside the panel.
-            KeyboardNavigation.SetTabNavigation(NavDrawer, KeyboardNavigationMode.Cycle);
         }
 
         if (focusInNav)
@@ -341,14 +341,16 @@ public partial class MainWindow : ISvoRayShell
         {
             return;
         }
-        if (_editorOpen)
-        {
-            CloseEditor();
-            e.Handled = true;
-        }
-        else if (_navOpen)
+        // The panel slides out over an open editor, so it is the one on top and goes first. The
+        // editor is not closed when the panel opens: it may hold edits.
+        if (_navOpen)
         {
             CloseNav();
+            e.Handled = true;
+        }
+        else if (_editorOpen)
+        {
+            CloseEditor();
             e.Handled = true;
         }
     }

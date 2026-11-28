@@ -38,8 +38,8 @@ public sealed record SvoRaySetting(string Key, ESvoRaySettingLevel Level, bool S
 /// Adding a setting to a page: add it here first (with <see cref="KeyOf"/> and nameof, so a
 /// rename in the config breaks the build, not the page), then look it up by the same key.
 /// Looking up a key that is not here throws: an unlisted setting is a mistake to fix, not a
-/// default to guess. The tests check that every key names a real config property and that every
-/// field PrepareAsync writes is listed as set by SvoRay.
+/// default to guess. The tests check that every key names a real config property, and they read
+/// PrepareAsync's source to check that the fields it assigns are exactly <see cref="WrittenOnConnect"/>.
 /// </remarks>
 public static class SvoRaySettingsCatalog
 {

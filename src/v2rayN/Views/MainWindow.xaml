@@ -364,7 +364,14 @@
                     </ToolBar>
                 </ToolBarTray>
 
-                <ContentControl x:Name="contentStatusBarView" DockPanel.Dock="Bottom" />
+                <!--  v2rayN's status bar is one row of fixed-width parts, wider than the page area; it scrolls sideways rather than clipping  -->
+                <ScrollViewer
+                    DockPanel.Dock="Bottom"
+                    Focusable="False"
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Disabled">
+                    <ContentControl x:Name="contentStatusBarView" />
+                </ScrollViewer>
 
                 <Grid>
                     <Grid x:Name="gridMain" Visibility="Collapsed">
@@ -1416,6 +1423,7 @@
                     Background="{x:Static common:SvoRayPalette.Surface}"
                     BorderBrush="{x:Static common:SvoRayPalette.Border}"
                     BorderThickness="0,0,1,0"
+                    KeyboardNavigation.TabNavigation="Cycle"
                     TextElement.FontFamily="{StaticResource SvoRay.Font}"
                     Visibility="Collapsed">
                     <Border.RenderTransform>
