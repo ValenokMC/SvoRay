@@ -32,8 +32,26 @@ public class WindowBase<TViewModel> : ReactiveWindow<TViewModel> where TViewMode
 
         try
         {
-            ConfigHandler.SaveWindowSizeItem(AppManager.Instance.Config, GetType().Name, Width, Height);
+            if (NormalSize() is { } size)
+            {
+                ConfigHandler.SaveWindowSizeItem(AppManager.Instance.Config, GetType().Name, size.Width, size.Height);
+            }
         }
         catch { }
+    }
+
+    /// <summary>
+    /// The size the window has in the normal state, or returns to from a minimised or maximised
+    /// one; null when there is none. Width and Height of a minimised window measure the taskbar
+    /// stub (about 160x28), and saved as the window's size they brought it back that small.
+    /// </summary>
+    protected Size? NormalSize()
+    {
+        if (WindowState == WindowState.Normal)
+        {
+            return new Size(Width, Height);
+        }
+        var restore = RestoreBounds;
+        return restore.IsEmpty || restore.Width <= 0 || restore.Height <= 0 ? null : restore.Size;
     }
 }

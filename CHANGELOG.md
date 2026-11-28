@@ -5,8 +5,21 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Changed
+
+- **Switching to advanced mode and back is smooth.** The old screen fades out, the window takes
+  its new size and place in one move, and the new screen fades in. Before, the advanced screen
+  first showed squeezed into the phone-sized window, which then grew right, grew down and jumped
+  to the centre. The advanced screen is also built once while the app is idle after start, so
+  its first opening no longer stalls. With animations turned off in Windows the switch is instant.
+
 ### Fixed
 
+- **The simple screen no longer comes back tiny.** When SvoRay was quit while its window was
+  minimised (or after starting minimised at logon), it saved the size of the minimised window,
+  and the next start opened a cramped simple screen where everything scrolled. Only the size of
+  the normal window is saved now, and a saved size smaller than the screen allows gives way to the
+  default size.
 - **No empty subscription is left behind.** When a subscription pasted on the simple screen
   gives no servers on its first download (no network, a blocked host, a wrong link), it is
   removed again. Left in place, the automatic refresh from 0.6.6 later filled it in, and the
