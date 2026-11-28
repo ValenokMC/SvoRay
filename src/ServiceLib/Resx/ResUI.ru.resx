@@ -2563,7 +2563,7 @@
     <value>Для опытных: наборы правил v2rayN</value>
   </data>
   <data name="SvoRayRoutingSetsTip" xml:space="preserve">
-    <value>Наборы правил v2rayN. Изменения здесь сохраняются сразу. Набор «SvoRay» SvoRay собирает сам из настроек выше и включает при каждом подключении, поэтому другой активный набор действует до следующего подключения.</value>
+    <value>Наборы правил v2rayN. Действия с наборами сохраняются сразу, доменная стратегия — кнопкой «Сохранить». Набор «SvoRay» SvoRay собирает сам из настроек выше и включает при каждом подключении, поэтому другой активный набор действует до следующего подключения.</value>
   </data>
   <data name="SvoRayRoutingSetsCaption" xml:space="preserve">
     <value>НАБОРЫ ПРАВИЛ</value>
@@ -2579,9 +2579,6 @@
   </data>
   <data name="SvoRayRoutingImportBuiltinTip" xml:space="preserve">
     <value>Добавляет встроенные наборы v2rayN (Whitelist, Blacklist, Global) ещё раз</value>
-  </data>
-  <data name="SvoRayRoutingStrategySaved" xml:space="preserve">
-    <value>Доменная стратегия сохранена</value>
   </data>
   <data name="SvoRayRoutingSetView" xml:space="preserve">
     <value>Посмотреть правила</value>

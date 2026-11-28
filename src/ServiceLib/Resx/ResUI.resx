@@ -2563,7 +2563,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>For experts: v2rayN rule sets</value>
   </data>
   <data name="SvoRayRoutingSetsTip" xml:space="preserve">
-    <value>v2rayN's rule sets. Changes here are stored at once. SvoRay builds the “SvoRay” set itself from the settings above and switches it on at every connect, so another active set lasts until the next connect.</value>
+    <value>v2rayN's rule sets. An action on a set is stored at once; the domain strategies wait for “Save”. SvoRay builds the “SvoRay” set itself from the settings above and switches it on at every connect, so another active set lasts until the next connect.</value>
   </data>
   <data name="SvoRayRoutingSetsCaption" xml:space="preserve">
     <value>RULE SETS</value>
@@ -2579,9 +2579,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayRoutingImportBuiltinTip" xml:space="preserve">
     <value>Adds v2rayN's own sets (Whitelist, Blacklist, Global) once more</value>
-  </data>
-  <data name="SvoRayRoutingStrategySaved" xml:space="preserve">
-    <value>Domain strategy saved</value>
   </data>
   <data name="SvoRayRoutingSetView" xml:space="preserve">
     <value>View rules</value>

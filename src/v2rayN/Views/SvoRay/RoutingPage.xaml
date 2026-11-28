@@ -221,8 +221,8 @@
             </HeaderedContentControl>
 
             <!--
-                v2rayN's rule sets. Each action here is stored at once, as in v2rayN's own window;
-                the save bar is only for the choices above.
+                v2rayN's rule sets. An action on a set is stored at once, as in v2rayN's own window;
+                the domain strategies are config fields and wait for the save bar like the choices above.
             -->
             <Expander
                 x:Name="expExpert"
@@ -238,6 +238,7 @@
                         <ComboBox
                             x:Name="cmbDomainStrategy"
                             Width="170"
+                            SelectedItem="{Binding Settings[RoutingBasicItem.DomainStrategy]}"
                             AutomationProperties.Name="{x:Static resx:ResUI.TbdomainStrategy}"
                             Style="{StaticResource Routing.ComboBox}" />
                     </HeaderedContentControl>
@@ -245,6 +246,7 @@
                         <ComboBox
                             x:Name="cmbDomainStrategy4Singbox"
                             Width="170"
+                            SelectedItem="{Binding Settings[RoutingBasicItem.DomainStrategy4Singbox]}"
                             AutomationProperties.Name="{x:Static resx:ResUI.TbdomainStrategy4Singbox}"
                             Style="{StaticResource Routing.ComboBox}" />
                     </HeaderedContentControl>

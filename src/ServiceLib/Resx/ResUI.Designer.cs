@@ -6765,11 +6765,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayRoutingStrategySaved {
-            get {
-                return ResourceManager.GetString("SvoRayRoutingStrategySaved", resourceCulture);
-            }
-        }
 
         public static string SvoRayRoutingSetView {
             get {

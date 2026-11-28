@@ -31,7 +31,11 @@ public partial class RoutingPage
 
     public RoutingPage()
     {
+        // v2rayN's domain strategies are config fields: they go through the binder and the save
+        // bar (page contract, point 5), not through RoutingSettingViewModel's own auto-save.
+        Settings = BindSettings(DomainStrategyKey, DomainStrategy4SingboxKey);
         InitializeComponent();
+        DataContext = this;
         SvoRayPanelDialogs.EnsureInstalled();
 
         lstDomains.ItemsSource = _draft.Domains;
@@ -65,8 +69,6 @@ public partial class RoutingPage
 
         cmbDomainStrategy.ItemsSource = Global.DomainStrategies;
         cmbDomainStrategy4Singbox.ItemsSource = Global.DomainStrategies4Sbox;
-        cmbDomainStrategy.SelectionChanged += async (_, _) => await DomainStrategyChangedAsync();
-        cmbDomainStrategy4Singbox.SelectionChanged += async (_, _) => await DomainStrategyChangedAsync();
         expExpert.Expanded += (_, _) => LoadSets();
         lstRoutingSets.PreviewMouseLeftButtonUp += LstRoutingSets_PreviewMouseLeftButtonUp;
         lstRoutingSets.KeyDown += async (_, e) =>
@@ -80,6 +82,15 @@ public partial class RoutingPage
         btnAddSet.Click += (_, _) => OpenSetEditor(new RoutingItem(), readOnly: false);
         btnImportBuiltinSets.Click += async (_, _) => await ImportBuiltinSetsAsync();
     }
+
+    private static readonly string DomainStrategyKey =
+        SvoRaySettingsCatalog.KeyOf(nameof(Config.RoutingBasicItem), nameof(RoutingBasicItem.DomainStrategy));
+
+    private static readonly string DomainStrategy4SingboxKey =
+        SvoRaySettingsCatalog.KeyOf(nameof(Config.RoutingBasicItem), nameof(RoutingBasicItem.DomainStrategy4Singbox));
+
+    /// <summary>The config fields of the page (the domain strategies), for the XAML to bind to.</summary>
+    public SvoRaySettingsBinder Settings { get; }
 
     private ISvoRayRoutingHost? Host => Shell as ISvoRayRoutingHost;
 
@@ -117,25 +128,30 @@ public partial class RoutingPage
             return false;
         }
 
-        _draft.ApplyTo(_config.SvoRayItem);
-        await host.ApplyRoutingAsync();
-        _draft.Load(_config.SvoRayItem);
-        SetHasChanges(false);
-
-        // SvoRay's own set was just rebuilt: its rule count in the experts' list moves too.
-        if (_sets is not null)
+        // The strategies first: the rebuild below then reloads with them in place.
+        if (!await base.SaveChangesAsync())
         {
-            await _sets.RefreshRoutingItems();
+            return false;
+        }
+        if (_draft.HasChanges)
+        {
+            _draft.ApplyTo(_config.SvoRayItem);
+            await host.ApplyRoutingAsync();
+            _draft.Load(_config.SvoRayItem);
+            SetHasChanges(false);
+
+            // SvoRay's own set was just rebuilt: its rule count in the experts' list moves too.
+            await RefreshSetsAsync();
         }
         return true;
     }
 
-    protected internal override Task DiscardChangesAsync()
+    protected internal override async Task DiscardChangesAsync()
     {
         txtDomain.Clear();
         _draft.Load(_config.SvoRayItem);
         SetHasChanges(false);
-        return Task.CompletedTask;
+        await base.DiscardChangesAsync();
     }
 
     #region Basic: the user's routing choices
@@ -276,8 +292,9 @@ public partial class RoutingPage
     #region For experts: v2rayN's rule sets
 
     /// <summary>
-    /// A fresh view model each time the list is shown, so the strategies and sets changed in the
-    /// classic interface meanwhile are not overwritten with stale ones.
+    /// A fresh view model each time the list is shown, so sets changed in the classic interface
+    /// meanwhile show as they are. Only its list and set commands are used: its domain strategy
+    /// properties save themselves on change, so the page binds the strategies itself.
     /// </summary>
     private void LoadSets()
     {
@@ -290,17 +307,6 @@ public partial class RoutingPage
         _sets = new RoutingSettingViewModel();
         _sets.RoutingItems.CollectionChanged += RoutingItems_CollectionChanged;
         _setsInteraction = _sets.ShowYesNoInteraction.RegisterHandler(interaction => interaction.SetOutput(_confirmed));
-
-        _syncing = true;
-        try
-        {
-            cmbDomainStrategy.SelectedItem = _sets.DomainStrategy;
-            cmbDomainStrategy4Singbox.SelectedItem = _sets.DomainStrategy4Singbox ?? string.Empty;
-        }
-        finally
-        {
-            _syncing = false;
-        }
         ShowSetRows();
     }
 
@@ -337,20 +343,6 @@ public partial class RoutingPage
             ShowStatus(ResUI.SvoRayRoutingSaveFailed, true);
         }
         await RefreshSetsAsync();
-    }
-
-    private async Task DomainStrategyChangedAsync()
-    {
-        if (_syncing || _sets is null)
-        {
-            return;
-        }
-        _sets.DomainStrategy = cmbDomainStrategy.SelectedItem as string ?? _sets.DomainStrategy;
-        _sets.DomainStrategy4Singbox = cmbDomainStrategy4Singbox.SelectedItem as string ?? string.Empty;
-        // The view model stores a change itself; once more here so the reload below cannot run first.
-        await _sets.SaveSettingsAsync();
-        await AfterSetsChangedAsync(affectsCore: true);
-        ShowStatus(ResUI.SvoRayRoutingStrategySaved, false);
     }
 
     private async void LstRoutingSets_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
