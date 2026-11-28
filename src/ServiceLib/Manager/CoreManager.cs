@@ -103,7 +103,16 @@ public class CoreManager
         var fileName = Utils.GetBinConfigPath(Global.CoreConfigFileName);
         // Writing the config starts the AmneziaWG relays it points at; the old core keeps its own until it stops.
         AwgRelayManager.Instance.MarkStale();
-        var result = await CoreConfigHandler.GenerateClientConfig(mainContext, fileName);
+        SvoRayFreeTurnManager.Instance.MarkStale();
+        RetResult result;
+        string? preConfig;
+        // Only the config the core will run may start FreeTurn clients (a delay test must not).
+        using (SvoRayFreeTurnManager.AllowStart())
+        {
+            result = await CoreConfigHandler.GenerateClientConfig(mainContext, fileName);
+            // The pre core's config is generated again when it starts; this copy is only compared.
+            preConfig = preContext is null ? null : (await CoreConfigHandler.GenerateClientConfig(preContext, null)).Data?.ToString();
+        }
         if (result.Success != true)
         {
             await UpdateFunc(true, result.Msg);
@@ -111,8 +120,6 @@ public class CoreManager
         }
         SwitchTiming.Mark("config generated");
 
-        // The pre core's config is generated again when it starts; this copy is only compared.
-        var preConfig = preContext is null ? null : (await CoreConfigHandler.GenerateClientConfig(preContext, null)).Data?.ToString();
         var newDigest = CoreSwitchPlanner.ReadConfigDigest(result.Data?.ToString(),
             preContext is null ? null : preConfig ?? string.Empty);
         var coresAlive = IsCoreRunning && (preContext is null
@@ -136,6 +143,8 @@ public class CoreManager
         SwitchTiming.Mark($"decision: {switchKind}{(newShape != null ? " (switchable config)" : "")}");
         if (switchKind == ECoreSwitchKind.HotSwitch && await TryHotSwitchAsync(newShape!))
         {
+            // A switchable config never holds a FreeTurn profile, so a client left from before is unused.
+            SvoRayFreeTurnManager.Instance.StopStale();
             _runningConfigDigest = newDigest;
             await UpdateFunc(true, $"{node.GetSummary()}");
             return false;
@@ -152,6 +161,7 @@ public class CoreManager
         }
         await StopProcesses();
         AwgRelayManager.Instance.StopStale();
+        SvoRayFreeTurnManager.Instance.StopStale();
         SwitchTiming.Mark("old core stopped");
 
         var removedTunDevices = false;
@@ -312,6 +322,7 @@ public class CoreManager
     {
         await StopProcesses();
         AwgRelayManager.Instance.StopAll();
+        SvoRayFreeTurnManager.Instance.StopAll();
     }
 
     private async Task StopProcesses()

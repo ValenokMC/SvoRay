@@ -1,0 +1,148 @@
+using System.Windows.Controls;
+using ServiceLib.Services;
+
+namespace v2rayN.Views;
+
+/// <summary>
+/// Adds FreeTurn connections, keeps their VK call link and shows what the FreeTurn client is
+/// doing. The work is in <see cref="SvoRayFreeTurnSettings"/>; this only shows it.
+/// </summary>
+public partial class SvoRayFreeTurnPanel : UserControl
+{
+    private List<ProfileItem> _profiles = [];
+    private string? _captchaUrl;
+
+    /// <summary>The profile to show first, when the panel opens for one.</summary>
+    public string? SelectIndexId { get; set; }
+
+    public SvoRayFreeTurnPanel()
+    {
+        InitializeComponent();
+
+        btnAdd.Click += async (_, _) => await AddAsync();
+        btnSave.Click += async (_, _) => await SaveAsync();
+        btnCaptcha.Click += (_, _) => OpenCaptcha();
+        cmbProfiles.SelectionChanged += (_, _) => ShowSelected();
+        Loaded += async (_, _) =>
+        {
+            SvoRayFreeTurnManager.Instance.Changed += OnClientsChanged;
+            borderMissingClient.Visibility = SvoRayFreeTurnManager.Instance.InstalledClientExe() is null
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            await ReloadAsync(SelectIndexId);
+        };
+        Unloaded += (_, _) => SvoRayFreeTurnManager.Instance.Changed -= OnClientsChanged;
+    }
+
+    /// <summary>Shows <paramref name="indexId"/>, for a panel that is already open.</summary>
+    public async Task ShowProfileAsync(string? indexId)
+    {
+        await ReloadAsync(indexId);
+    }
+
+    private async Task ReloadAsync(string? selectIndexId)
+    {
+        var keep = selectIndexId ?? (cmbProfiles.SelectedItem as ProfileItem)?.IndexId;
+        _profiles = await SvoRayFreeTurnSettings.LoadProfilesAsync();
+        cmbProfiles.ItemsSource = _profiles;
+        cmbProfiles.SelectedItem = _profiles.FirstOrDefault(p => p.IndexId == keep) ?? _profiles.FirstOrDefault();
+
+        var any = _profiles.Count > 0;
+        txtNoProfiles.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+        panelProfile.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        ShowSelected();
+    }
+
+    private async Task AddAsync()
+    {
+        btnAdd.IsEnabled = false;
+        try
+        {
+            var (profile, message) = await SvoRayFreeTurnSettings.ImportAsync(AppManager.Instance.Config, txtLink.Text, null);
+            ShowResult(txtAddResult, message, profile is null);
+            if (profile is not null)
+            {
+                txtLink.Clear();
+                await ReloadAsync(profile.IndexId);
+                txtCallLink.Focus();
+            }
+        }
+        finally
+        {
+            btnAdd.IsEnabled = true;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (cmbProfiles.SelectedItem is not ProfileItem profile)
+        {
+            return;
+        }
+        btnSave.IsEnabled = false;
+        try
+        {
+            var (saved, reconnect, message) = await SvoRayFreeTurnSettings.SaveCallLinkAsync(
+                AppManager.Instance.Config, profile, txtCallLink.Text);
+            ShowResult(txtCallResult, message, !saved);
+            if (reconnect)
+            {
+                SvoRayFreeTurnManager.ReloadRequested.Publish();
+            }
+            ShowStatus();
+        }
+        finally
+        {
+            btnSave.IsEnabled = true;
+        }
+    }
+
+    private void ShowSelected()
+    {
+        if (cmbProfiles.SelectedItem is not ProfileItem profile)
+        {
+            return;
+        }
+        txtCallLink.Text = profile.GetProtocolExtra().FreeTurnCallLink ?? string.Empty;
+        txtCallResult.Text = ResUI.SvoRayFreeTurnCallLinkHelp;
+        txtCallResult.Foreground = SvoRayPalette.TextSecondary;
+        var clientId = SvoRayFreeTurnSettings.DescribeClientId(profile);
+        txtClientId.Text = clientId ?? string.Empty;
+        txtClientId.Visibility = clientId is null ? Visibility.Collapsed : Visibility.Visible;
+        ShowStatus();
+    }
+
+    private void ShowStatus()
+    {
+        if (cmbProfiles.SelectedItem is not ProfileItem profile)
+        {
+            return;
+        }
+        var status = SvoRayFreeTurnManager.Instance.GetStatuses().FirstOrDefault(s => s.IndexId == profile.IndexId);
+        txtStatus.Text = SvoRayFreeTurnSettings.DescribeState(profile, status);
+        txtStatus.Foreground = status?.State == ESvoRayFreeTurnState.Connected ? SvoRayPalette.Accent : SvoRayPalette.Text;
+        _captchaUrl = status?.State == ESvoRayFreeTurnState.WaitingForCaptcha ? status.CaptchaUrl : null;
+        btnCaptcha.Visibility = _captchaUrl is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnClientsChanged()
+    {
+        Dispatcher.BeginInvoke(ShowStatus);
+    }
+
+    private void OpenCaptcha()
+    {
+        // Only the client's own page on this computer; the address comes from its log.
+        if (Uri.TryCreate(_captchaUrl, UriKind.Absolute, out var uri) && uri.IsLoopback)
+        {
+            ProcUtils.ProcessStart(uri.AbsoluteUri);
+        }
+    }
+
+    private static void ShowResult(TextBlock target, string message, bool isError)
+    {
+        target.Text = message;
+        target.Foreground = isError ? SvoRayPalette.Danger : SvoRayPalette.TextSecondary;
+        target.Visibility = message.IsNullOrEmpty() ? Visibility.Collapsed : Visibility.Visible;
+    }
+}

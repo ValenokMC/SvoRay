@@ -1804,6 +1804,15 @@ public static class ConfigHandler
         }
 
         await SaveConfig(config);
+
+        // A FreeTurn link pasted by hand rarely carries the call link: ask for it right away.
+        var freeTurnWithoutCall = isSub ? null : lstAdd.FirstOrDefault(item =>
+            SvoRayFreeTurnFmt.GetLink(item)?.NeedsCallLink == true
+            && !SvoRayFreeTurnLink.IsCallLink(item.GetProtocolExtra().FreeTurnCallLink));
+        if (freeTurnWithoutCall is not null)
+        {
+            SvoRayFreeTurnManager.SetupRequested.Publish(freeTurnWithoutCall.IndexId);
+        }
         return countServers;
     }
 

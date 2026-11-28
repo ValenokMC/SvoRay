@@ -281,6 +281,7 @@ public partial class MainWindowViewModel : MyReactiveObject
             ProfilesViewModel.ReloadRequested.AsObservable(),
             StatusBarViewModel.ReloadRequested.AsObservable(),
             CheckUpdateViewModel.ReloadRequested.AsObservable(),
+            SvoRayFreeTurnManager.ReloadRequested.AsObservable(),
         };
 
         foreach (var reloadRequested in vmReloadRequestedList)

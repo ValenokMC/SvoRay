@@ -64,6 +64,12 @@ public partial class App
         var mainWindow = (MainWindow)viewFor;
         mainWindow.Show();
         MainWindow = mainWindow;
+
+        // A FreeTurn connection without its VK call link: ask for it in the FreeTurn window.
+        SvoRayFreeTurnManager.SetupRequested
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Subscribe(async indexId => await SvoRayFreeTurnWindow.ShowForAsync(indexId));
     }
 
     private void App_DispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

@@ -329,6 +329,12 @@ public partial class CoreConfigSingboxService
             }
         }
 
+        // The FreeTurn client reaches VK itself; through the tunnel it would wait on its own relay.
+        if (SvoRayFreeTurnManager.Instance.InstalledClientExe() is { } freeTurnExe)
+        {
+            directExeSet.Add(freeTurnExe);
+        }
+
         return directExeSet.ToList();
     }
 

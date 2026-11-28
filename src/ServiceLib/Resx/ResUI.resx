@@ -2460,4 +2460,88 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="menuAddMasqueServer" xml:space="preserve">
     <value>Add [MASQUE]</value>
   </data>
+  <data name="SvoRayFreeTurnLinkInvalid" xml:space="preserve">
+    <value>This is not a FreeTurn link, or it is damaged.</value>
+  </data>
+  <data name="SvoRayFreeTurnTcpModeUnsupported" xml:space="preserve">
+    <value>This FreeTurn link is for the TCP mode (through Xray). SvoRay connects only with links that carry WireGuard for now.</value>
+  </data>
+  <data name="SvoRayFreeTurnNoWireGuard" xml:space="preserve">
+    <value>The FreeTurn link has no WireGuard settings. Ask the server owner for a link with WireGuard inside.</value>
+  </data>
+  <data name="SvoRayFreeTurnAmneziaUnsupported" xml:space="preserve">
+    <value>FreeTurn links with AmneziaWG are not supported yet.</value>
+  </data>
+  <data name="SvoRayFreeTurnTitle" xml:space="preserve">
+    <value>FreeTurn: through VK calls</value>
+  </data>
+  <data name="SvoRayFreeTurnDescription" xml:space="preserve">
+    <value>Connects through the relay of VK calls. It works when the mobile operator lets only whitelisted sites through. You need a FreeTurn link from the server owner and a VK call link.</value>
+  </data>
+  <data name="SvoRayFreeTurnLinkLabel" xml:space="preserve">
+    <value>FreeTurn link</value>
+  </data>
+  <data name="SvoRayFreeTurnAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="SvoRayFreeTurnAdded" xml:space="preserve">
+    <value>The connection “{0}” is added. Pick it on the main screen to connect.</value>
+  </data>
+  <data name="SvoRayFreeTurnProfileLabel" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="SvoRayFreeTurnNoProfiles" xml:space="preserve">
+    <value>There are no FreeTurn connections yet. Paste a link above.</value>
+  </data>
+  <data name="SvoRayFreeTurnCallLinkLabel" xml:space="preserve">
+    <value>VK call link</value>
+  </data>
+  <data name="SvoRayFreeTurnCallLinkHelp" xml:space="preserve">
+    <value>Start a call in VK, copy its link and do not end the call.</value>
+  </data>
+  <data name="SvoRayFreeTurnCallLinkInvalid" xml:space="preserve">
+    <value>A link like https://… is needed, without spaces.</value>
+  </data>
+  <data name="SvoRayFreeTurnSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SvoRayFreeTurnSaved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="SvoRayFreeTurnSavedReconnect" xml:space="preserve">
+    <value>Saved. Reconnecting.</value>
+  </data>
+  <data name="SvoRayFreeTurnClientId" xml:space="preserve">
+    <value>Client ID: {0}. The server owner adds it to the allowed list.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateIdle" xml:space="preserve">
+    <value>Not running: it starts when you connect to this server.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateStarting" xml:space="preserve">
+    <value>Getting access to the VK relay…</value>
+  </data>
+  <data name="SvoRayFreeTurnStateCaptcha" xml:space="preserve">
+    <value>VK asks for a captcha. Press “Open captcha” and solve it in the browser.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateConnected" xml:space="preserve">
+    <value>Connected through the VK relay.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateRestarting" xml:space="preserve">
+    <value>The FreeTurn client stopped; starting it again…</value>
+  </data>
+  <data name="SvoRayFreeTurnNeedsCallLink" xml:space="preserve">
+    <value>Enter the VK call link.</value>
+  </data>
+  <data name="SvoRayFreeTurnLastError" xml:space="preserve">
+    <value>Last error: {0}</value>
+  </data>
+  <data name="SvoRayFreeTurnOpenCaptcha" xml:space="preserve">
+    <value>Open captcha</value>
+  </data>
+  <data name="SvoRayFreeTurnClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="SvoRayFreeTurnMissingClient" xml:space="preserve">
+    <value>The FreeTurn client is missing from the program folder. Reinstall SvoRay.</value>
+  </data>
 </root>

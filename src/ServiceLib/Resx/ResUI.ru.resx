@@ -2460,4 +2460,88 @@
   <data name="SvoRayAutoStartFailed" xml:space="preserve">
     <value>Не удалось изменить автозапуск</value>
   </data>
+  <data name="SvoRayFreeTurnLinkInvalid" xml:space="preserve">
+    <value>Это не ссылка FreeTurn, или в ней ошибка.</value>
+  </data>
+  <data name="SvoRayFreeTurnTcpModeUnsupported" xml:space="preserve">
+    <value>Эта ссылка FreeTurn для режима TCP (через Xray). Пока SvoRay подключается только по ссылкам со встроенным WireGuard.</value>
+  </data>
+  <data name="SvoRayFreeTurnNoWireGuard" xml:space="preserve">
+    <value>В ссылке FreeTurn нет настроек WireGuard. Попросите у владельца сервера ссылку со встроенным WireGuard.</value>
+  </data>
+  <data name="SvoRayFreeTurnAmneziaUnsupported" xml:space="preserve">
+    <value>Ссылки FreeTurn с AmneziaWG пока не поддерживаются.</value>
+  </data>
+  <data name="SvoRayFreeTurnTitle" xml:space="preserve">
+    <value>FreeTurn: через звонки ВК</value>
+  </data>
+  <data name="SvoRayFreeTurnDescription" xml:space="preserve">
+    <value>Подключение через релей звонков ВКонтакте. Работает, когда оператор пускает только сайты из белого списка. Нужны ссылка FreeTurn от владельца сервера и ссылка на звонок ВК.</value>
+  </data>
+  <data name="SvoRayFreeTurnLinkLabel" xml:space="preserve">
+    <value>Ссылка FreeTurn</value>
+  </data>
+  <data name="SvoRayFreeTurnAdd" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="SvoRayFreeTurnAdded" xml:space="preserve">
+    <value>Подключение «{0}» добавлено. Выберите его на главной, чтобы подключиться.</value>
+  </data>
+  <data name="SvoRayFreeTurnProfileLabel" xml:space="preserve">
+    <value>Подключение</value>
+  </data>
+  <data name="SvoRayFreeTurnNoProfiles" xml:space="preserve">
+    <value>Подключений FreeTurn пока нет. Вставьте ссылку выше.</value>
+  </data>
+  <data name="SvoRayFreeTurnCallLinkLabel" xml:space="preserve">
+    <value>Ссылка на звонок ВК</value>
+  </data>
+  <data name="SvoRayFreeTurnCallLinkHelp" xml:space="preserve">
+    <value>Создайте звонок в ВК, скопируйте ссылку на него и не завершайте звонок.</value>
+  </data>
+  <data name="SvoRayFreeTurnCallLinkInvalid" xml:space="preserve">
+    <value>Нужна ссылка вида https://…, без пробелов.</value>
+  </data>
+  <data name="SvoRayFreeTurnSave" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="SvoRayFreeTurnSaved" xml:space="preserve">
+    <value>Сохранено.</value>
+  </data>
+  <data name="SvoRayFreeTurnSavedReconnect" xml:space="preserve">
+    <value>Сохранено. Подключаюсь заново.</value>
+  </data>
+  <data name="SvoRayFreeTurnClientId" xml:space="preserve">
+    <value>Client ID: {0}. Владелец сервера добавляет его в список разрешённых.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateIdle" xml:space="preserve">
+    <value>Не запущено: включится, когда вы подключитесь к этому серверу.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateStarting" xml:space="preserve">
+    <value>Получаю доступ к релею ВК…</value>
+  </data>
+  <data name="SvoRayFreeTurnStateCaptcha" xml:space="preserve">
+    <value>ВК просит капчу. Нажмите «Открыть капчу» и решите её в браузере.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateConnected" xml:space="preserve">
+    <value>Подключено через релей ВК.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateRestarting" xml:space="preserve">
+    <value>Клиент FreeTurn остановился, перезапускаю…</value>
+  </data>
+  <data name="SvoRayFreeTurnNeedsCallLink" xml:space="preserve">
+    <value>Укажите ссылку на звонок ВК.</value>
+  </data>
+  <data name="SvoRayFreeTurnLastError" xml:space="preserve">
+    <value>Последняя ошибка: {0}</value>
+  </data>
+  <data name="SvoRayFreeTurnOpenCaptcha" xml:space="preserve">
+    <value>Открыть капчу</value>
+  </data>
+  <data name="SvoRayFreeTurnClose" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="SvoRayFreeTurnMissingClient" xml:space="preserve">
+    <value>Клиент FreeTurn не найден в папке программы. Переустановите SvoRay.</value>
+  </data>
 </root>

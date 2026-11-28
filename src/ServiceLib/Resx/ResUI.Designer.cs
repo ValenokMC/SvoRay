@@ -6524,5 +6524,173 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayAutoStartFailed", resourceCulture);
             }
         }
+
+        public static string SvoRayFreeTurnLinkInvalid {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnLinkInvalid", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnTcpModeUnsupported {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnTcpModeUnsupported", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnNoWireGuard {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnNoWireGuard", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnAmneziaUnsupported {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnAmneziaUnsupported", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnTitle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnDescription {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnDescription", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnLinkLabel {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnLinkLabel", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnAdd {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnAdd", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnAdded {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnAdded", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnProfileLabel {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnProfileLabel", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnNoProfiles {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnNoProfiles", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnCallLinkLabel {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCallLinkLabel", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnCallLinkHelp {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCallLinkHelp", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnCallLinkInvalid {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCallLinkInvalid", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnSave {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnSave", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnSaved {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnSaved", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnSavedReconnect {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnSavedReconnect", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnClientId {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnClientId", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStateIdle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStateIdle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStateStarting {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStateStarting", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStateCaptcha {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStateCaptcha", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStateConnected {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStateConnected", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStateRestarting {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStateRestarting", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnNeedsCallLink {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnNeedsCallLink", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnLastError {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnLastError", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnOpenCaptcha {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnOpenCaptcha", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnClose {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnClose", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnMissingClient {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnMissingClient", resourceCulture);
+            }
+        }
     }
 }
