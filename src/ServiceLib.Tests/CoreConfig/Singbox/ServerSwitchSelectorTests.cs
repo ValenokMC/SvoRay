@@ -8,7 +8,7 @@ namespace ServiceLib.Tests.CoreConfig.Singbox;
 // Inside the namespace: this scope is searched first, so Should() binds to AwesomeAssertions, not to TUnit's global Should().
 using AwesomeAssertions;
 
-[NotInParallel(nameof(ServerSwitchSelectorTests))]
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class ServerSwitchSelectorTests
 {
     private const string SubId = "sub-1";

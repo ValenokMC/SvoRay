@@ -14,7 +14,7 @@ using AwesomeAssertions;
 /// batch. MainWindow registers a fallback handler as well; these tests pin down that the view model
 /// raises the interaction only while it is activated, which is what MsgView does.
 /// </summary>
-[NotInParallel(nameof(SvoRayMsgViewTests))]
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class SvoRayMsgViewTests
 {
     // ReactiveUI 24 has to be built before WhenAnyValue works; the apps do it at startup.
