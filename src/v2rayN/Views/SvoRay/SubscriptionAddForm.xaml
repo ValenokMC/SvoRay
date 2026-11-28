@@ -1,0 +1,132 @@
+<UserControl
+    x:Class="v2rayN.Views.SvoRay.SubscriptionAddForm"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib">
+    <!--
+        "Add subscription" in the side panel, in two forms: a link, imported the way the home
+        screen imports it, with what the provider may need for the first download under "More
+        options"; or a group without a link, for servers added by hand.
+    -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/SvoRay/SubscriptionStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <ScrollViewer Style="{StaticResource SvoRay.PageScroll}">
+        <StackPanel Margin="18,8,18,18">
+            <!--  A link  -->
+            <StackPanel x:Name="pnlLink">
+                <TextBlock
+                    Margin="0,0,0,12"
+                    Style="{StaticResource SvoRay.Caption}"
+                    Text="{x:Static resx:ResUI.SvoRaySubsAddHint}" />
+                <TextBlock Style="{StaticResource SvoRay.Label}" Text="{x:Static resx:ResUI.SvoRaySubsUrl}" />
+                <TextBox
+                    x:Name="txtUrl"
+                    AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsUrl}"
+                    Style="{StaticResource SvoRay.TextField}"
+                    Tag="https://…" />
+
+                <!--  Shown to everyone (not only experts): a provider may ask for these before it serves anything  -->
+                <Expander
+                    x:Name="expOptions"
+                    Margin="0,12,0,0"
+                    Header="{x:Static resx:ResUI.SvoRaySubsMoreOptions}"
+                    Style="{StaticResource SvoRay.ExpertGroup}"
+                    Visibility="Visible">
+                    <StackPanel>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsUserAgent}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsUserAgentTip}">
+                            <TextBox
+                                x:Name="txtUserAgent"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsUserAgent}"
+                                Style="{StaticResource SvoRaySubs.Field}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsHeaders}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SubRequestHeadersTips}">
+                            <TextBox
+                                x:Name="txtRequestHeaders"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsHeaders}"
+                                FontFamily="Consolas"
+                                Style="{StaticResource SvoRaySubs.LongField}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsConvert}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsConvertTip}">
+                            <ComboBox
+                                x:Name="cmbConvertTarget"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsConvert}"
+                                Style="{StaticResource SvoRaySubs.Choice}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsFilter}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsFilterTip}">
+                            <TextBox
+                                x:Name="txtFilter"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsFilter}"
+                                Style="{StaticResource SvoRaySubs.Field}" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </Expander>
+
+                <TextBlock
+                    x:Name="txtLinkError"
+                    Margin="2,8,0,0"
+                    Style="{StaticResource SvoRaySubs.Error}" />
+                <Button
+                    x:Name="btnAdd"
+                    Margin="0,16,0,0"
+                    IsDefault="True"
+                    Style="{StaticResource SvoRay.PrimaryButton}">
+                    <TextBlock x:Name="txtAddButton" Text="{x:Static resx:ResUI.SvoRaySubsAddButton}" />
+                </Button>
+                <Button
+                    x:Name="btnShowGroup"
+                    Margin="-10,10,0,0"
+                    HorizontalAlignment="Left"
+                    Content="{x:Static resx:ResUI.SvoRaySubsCreateGroupLink}"
+                    Foreground="{x:Static common:SvoRayPalette.Accent}"
+                    Style="{StaticResource SvoRay.GhostButton}" />
+            </StackPanel>
+
+            <!--  A group without a link  -->
+            <StackPanel x:Name="pnlGroup" Visibility="Collapsed">
+                <TextBlock
+                    Margin="0,0,0,12"
+                    Style="{StaticResource SvoRay.Caption}"
+                    Text="{x:Static resx:ResUI.SvoRaySubsGroupHint}" />
+                <TextBlock Style="{StaticResource SvoRay.Label}" Text="{x:Static resx:ResUI.SvoRaySubsName}" />
+                <TextBox
+                    x:Name="txtGroupName"
+                    AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsName}"
+                    Style="{StaticResource SvoRay.TextField}" />
+                <TextBlock
+                    x:Name="txtGroupError"
+                    Margin="2,8,0,0"
+                    Style="{StaticResource SvoRaySubs.Error}" />
+                <Button
+                    x:Name="btnCreateGroup"
+                    Margin="0,16,0,0"
+                    Content="{x:Static resx:ResUI.SvoRaySubsCreateGroupButton}"
+                    Style="{StaticResource SvoRay.PrimaryButton}" />
+                <Button
+                    x:Name="btnShowLink"
+                    Margin="-10,10,0,0"
+                    HorizontalAlignment="Left"
+                    Content="{x:Static resx:ResUI.SvoRaySubsBackToLink}"
+                    Foreground="{x:Static common:SvoRayPalette.Accent}"
+                    Style="{StaticResource SvoRay.GhostButton}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

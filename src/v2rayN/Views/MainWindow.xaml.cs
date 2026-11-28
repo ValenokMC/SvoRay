@@ -471,6 +471,14 @@ public partial class MainWindow
     /// </summary>
     private void ShowSimpleStatus(string message, bool isError)
     {
+        // The home screen's actions also run from other pages (removing a subscription on the
+        // Subscriptions page): there the shell's notice says it, as home's line is not on screen.
+        if (_currentPage != SvoRay.SvoRayPageKey.Home)
+        {
+            ShowStatus(message, isError);
+            return;
+        }
+
         txtSimpleStatus.Text = message;
         txtSimpleStatus.Foreground = isError ? SvoRayPalette.Danger : SvoRayPalette.TextSecondary;
         bdSimpleStatus.Visibility = Visibility.Visible;

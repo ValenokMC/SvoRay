@@ -3,27 +3,220 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay">
-    <!--  Placeholder until its stage of the one-window redesign lands (subscriptions: cards with quota and expiry, refresh, edit).  -->
+    <!--
+        The Subscriptions section (one-window plan, 2.3): one card per subscription with its
+        traffic, expiry and refresh, and at the top "Add subscription", "Update all" and the one
+        choice of how subscriptions download. Replaces v2rayN's SubSettingWindow, SubEditWindow
+        and the update items of its "Subscription group" menu; the editor and the share panel
+        open in the shell's side panel.
+    -->
+    <svoray:SvoRayPage.Resources>
+        <!--  A subscription's card  -->
+        <Style x:Key="Card" TargetType="{x:Type Border}">
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="Padding" Value="14,12,8,6" />
+            <Setter Property="Background" Value="{x:Static common:SvoRayPalette.Surface}" />
+            <Setter Property="BorderBrush" Value="{x:Static common:SvoRayPalette.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+        <!--  The card's actions: an icon and a short word  -->
+        <Style
+            x:Key="CardAction"
+            BasedOn="{StaticResource SvoRay.GhostButton}"
+            TargetType="{x:Type Button}">
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="Margin" Value="0,0,2,0" />
+        </Style>
+        <Style x:Key="CardActionIcon" TargetType="{x:Type materialDesign:PackIcon}">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </svoray:SvoRayPage.Resources>
+
     <ScrollViewer Style="{StaticResource SvoRay.PageScroll}">
         <StackPanel Style="{StaticResource SvoRay.PageColumn}">
             <HeaderedContentControl
                 Content="{x:Static resx:ResUI.SvoRaySubscriptionsPageDescription}"
                 Header="{x:Static resx:ResUI.SvoRayNavSubscriptions}"
                 Style="{StaticResource SvoRay.PageHeader}" />
-            <Border Style="{StaticResource SvoRay.Notice}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SvoRay.Caption}" Text="{x:Static resx:ResUI.SvoRayPagePlaceholder}" />
-                    <Button
-                        x:Name="btnOpenClassic"
-                        Margin="-10,8,0,0"
-                        HorizontalAlignment="Left"
-                        Content="{x:Static resx:ResUI.SvoRayOpenClassic}"
-                        Foreground="{x:Static common:SvoRayPalette.Accent}"
-                        Style="{StaticResource SvoRay.GhostButton}" />
-                </StackPanel>
+
+            <!--  Add, update all, and how to download  -->
+            <Grid x:Name="Toolbar" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button
+                    x:Name="btnAdd"
+                    Margin="-10,0,0,0"
+                    AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsAdd}"
+                    Foreground="{x:Static common:SvoRayPalette.Accent}"
+                    Style="{StaticResource SvoRay.GhostButton}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Plus" Style="{StaticResource CardActionIcon}" />
+                        <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRaySubsAdd}" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="btnUpdateAll"
+                    Grid.Column="2"
+                    AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsUpdateAll}"
+                    Style="{StaticResource SvoRay.SmallPrimaryButton}">
+                    <!--  The primary button's template has no padding of its own  -->
+                    <StackPanel Margin="12,0" Orientation="Horizontal">
+                        <materialDesign:PackIcon
+                            Kind="Refresh"
+                            RenderTransformOrigin="0.5,0.5"
+                            Style="{StaticResource CardActionIcon}">
+                            <materialDesign:PackIcon.RenderTransform>
+                                <RotateTransform x:Name="rotUpdateAll" />
+                            </materialDesign:PackIcon.RenderTransform>
+                        </materialDesign:PackIcon>
+                        <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRaySubsUpdateAll}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!--
+                How every update from this page downloads. Replaces v2rayN's four menu items
+                (all or the current group, through the proxy or not): the group is the card's
+                own "Update", the route is this choice.
+            -->
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource SvoRay.Caption}"
+                    Text="{x:Static resx:ResUI.SvoRaySubsRouteTip}" />
+                <Border Grid.Column="1" Style="{StaticResource SvoRay.SegmentHost}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton
+                            x:Name="rdoDirect"
+                            Content="{x:Static resx:ResUI.SvoRaySubsDirect}"
+                            GroupName="SvoRaySubsRoute"
+                            IsChecked="True"
+                            Style="{StaticResource SvoRaySegmentButton}"
+                            ToolTip="{x:Static resx:ResUI.SvoRaySubsDirectTip}" />
+                        <RadioButton
+                            x:Name="rdoViaVpn"
+                            Content="{x:Static resx:ResUI.SvoRaySubsViaVpn}"
+                            GroupName="SvoRaySubsRoute"
+                            Style="{StaticResource SvoRaySegmentButton}"
+                            ToolTip="{x:Static resx:ResUI.SvoRaySubsViaVpnTip}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border
+                x:Name="bdEmpty"
+                Style="{StaticResource SvoRay.Notice}"
+                Visibility="Collapsed">
+                <TextBlock Style="{StaticResource SvoRay.Caption}" Text="{x:Static resx:ResUI.SvoRaySubsEmpty}" />
             </Border>
+
+            <ItemsControl x:Name="lstCards" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type svoray:SubscriptionCardModel}">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        FontSize="14"
+                                        FontWeight="SemiBold"
+                                        Foreground="{x:Static common:SvoRayPalette.Text}"
+                                        Text="{Binding Title}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Margin="12,0,6,0"
+                                        VerticalAlignment="Center"
+                                        Style="{StaticResource SvoRay.Caption}"
+                                        Text="{Binding ServersText}" />
+                                </Grid>
+                                <TextBlock
+                                    Margin="0,6,0,0"
+                                    FontSize="12.5"
+                                    Foreground="{Binding UsageBrush}"
+                                    Text="{Binding UsageText}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{Binding UsageVisibility}" />
+                                <TextBlock
+                                    Margin="0,2,0,0"
+                                    FontSize="12.5"
+                                    Foreground="{Binding ExpiryBrush}"
+                                    Text="{Binding ExpiryText}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{Binding ExpiryVisibility}" />
+                                <TextBlock
+                                    Margin="0,2,0,0"
+                                    Style="{StaticResource SvoRay.Caption}"
+                                    Text="{Binding RefreshText}" />
+                                <DockPanel Margin="-8,6,0,0">
+                                    <!--  Remove sits apart from the rest, an icon with its name in the tooltip, so the row fits a 460 px window  -->
+                                    <Button
+                                        AutomationProperties.Name="{Binding RemoveName}"
+                                        Click="BtnRemove_Click"
+                                        DockPanel.Dock="Right"
+                                        Foreground="{x:Static common:SvoRayPalette.Danger}"
+                                        Style="{StaticResource SvoRay.IconButton}"
+                                        ToolTip="{x:Static resx:ResUI.SvoRayRemove}">
+                                        <materialDesign:PackIcon
+                                            Width="18"
+                                            Height="18"
+                                            Kind="DeleteOutline" />
+                                    </Button>
+                                    <WrapPanel>
+                                        <Button
+                                            AutomationProperties.Name="{Binding UpdateName}"
+                                            Click="BtnUpdate_Click"
+                                            IsEnabled="{Binding CanUpdate}"
+                                            Style="{StaticResource CardAction}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <materialDesign:PackIcon Kind="Refresh" Style="{StaticResource CardActionIcon}" />
+                                                <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRaySubsUpdate}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button
+                                            AutomationProperties.Name="{Binding ShareName}"
+                                            Click="BtnShare_Click"
+                                            IsEnabled="{Binding CanShare}"
+                                            Style="{StaticResource CardAction}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <materialDesign:PackIcon Kind="QrcodeScan" Style="{StaticResource CardActionIcon}" />
+                                                <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRaySubsShare}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button
+                                            AutomationProperties.Name="{Binding EditName}"
+                                            Click="BtnEdit_Click"
+                                            Style="{StaticResource CardAction}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <materialDesign:PackIcon Kind="PencilOutline" Style="{StaticResource CardActionIcon}" />
+                                                <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRaySubsEdit}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </WrapPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
     </ScrollViewer>
 </svoray:SvoRayPage>

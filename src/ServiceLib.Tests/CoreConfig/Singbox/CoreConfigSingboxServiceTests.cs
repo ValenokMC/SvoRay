@@ -1,5 +1,6 @@
 namespace ServiceLib.Tests.CoreConfig.Singbox;
 
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class CoreConfigSingboxServiceTests
 {
     [Test]

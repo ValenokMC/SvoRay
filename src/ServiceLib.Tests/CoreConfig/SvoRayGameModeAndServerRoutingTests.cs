@@ -13,7 +13,7 @@ using AwesomeAssertions;
 /// Game mode and the subscription's routing profile in the simple screen's rule set, and how
 /// both reach the two cores.
 /// </summary>
-[NotInParallel(nameof(SvoRayGameModeAndServerRoutingTests))]
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class SvoRayGameModeAndServerRoutingTests
 {
     private const string GameFolder = "C:/Program Files (x86)/Steam/";
