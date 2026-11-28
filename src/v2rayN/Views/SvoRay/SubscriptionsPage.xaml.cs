@@ -48,8 +48,9 @@ public partial class SubscriptionsPage
                 .ToList();
             lstCards.ItemsSource = cards;
             bdEmpty.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            // With nothing to update, the button would only report a failed download.
-            btnUpdateAll.IsEnabled = cards.Count > 0;
+            // With nothing it could download (none, all turned off, groups without a link), the
+            // button would only report a failed download.
+            btnUpdateAll.IsEnabled = cards.Any(card => card.CanUpdate);
         }
         catch (Exception ex)
         {
@@ -106,36 +107,56 @@ public partial class SubscriptionsPage
     private void BtnAdd_Click(object sender, RoutedEventArgs e)
     {
         var form = new SubscriptionAddForm();
-        form.AddRequested += async (_, url) =>
+        form.AddRequested += async (_, request) => await RunAddAsync(form, async actions =>
         {
-            if (Actions is not { } actions)
+            // Downloads directly whatever the route chosen above, and picks the new provider's
+            // first server: both are the home screen's import, which this reuses as it is.
+            var result = await actions.AddSubscriptionAsync(request.Url, request.Options);
+            return result switch
             {
-                return;
-            }
-            form.SetBusy(true);
-            SetBusy(true);
-            try
-            {
-                if (await actions.AddSubscriptionAsync(url))
-                {
-                    form.Clear();
-                    Shell?.CloseEditor();
-                    Shell?.ShowStatus(ResUI.SvoRayServerListUpdated, false);
-                }
-                else
-                {
-                    form.ShowError(ResUI.SvoRayImportFailed);
-                }
-            }
-            finally
-            {
-                form.SetBusy(false);
-                SetBusy(false);
-                await RefreshCardsAsync();
-            }
-        };
-        // The private link must not stay in the form once the panel is gone.
+                ESvoRaySubscriptionAddResult.Added => (ResUI.SvoRaySubsAdded, true),
+                ESvoRaySubscriptionAddResult.Refreshed => (ResUI.SvoRaySubsAlreadyRefreshed, true),
+                ESvoRaySubscriptionAddResult.AlreadyThere => (ResUI.SvoRaySubsAlreadyNotRefreshed, false),
+                _ => (ResUI.SvoRaySubsNoServers, false)
+            };
+        });
+        form.GroupRequested += async (_, name) => await RunAddAsync(form, async actions =>
+            await actions.CreateGroupAsync(name)
+                ? (ResUI.SvoRaySubsGroupCreated, true)
+                : (ResUI.SvoRaySubsGroupFailed, false));
+        // What was typed must not stay in the form once the panel is gone.
         Shell?.ShowEditor(ResUI.SvoRaySubsAdd, form, form.Clear);
+    }
+
+    /// <summary>Runs an add from the form; on success closes the panel and says so, otherwise says why in the form.</summary>
+    private async Task RunAddAsync(SubscriptionAddForm form, Func<ISvoRaySubscriptionActions, Task<(string Message, bool Done)>> add)
+    {
+        if (_busy || Actions is not { } actions)
+        {
+            return;
+        }
+        form.SetBusy(true);
+        SetBusy(true);
+        try
+        {
+            var (message, done) = await add(actions);
+            if (done)
+            {
+                form.Clear();
+                Shell?.CloseEditor();
+                Shell?.ShowStatus(message, false);
+            }
+            else
+            {
+                form.ShowError(message);
+            }
+        }
+        finally
+        {
+            form.SetBusy(false);
+            SetBusy(false);
+            await RefreshCardsAsync();
+        }
     }
 
     #endregion Add
@@ -241,8 +262,10 @@ public sealed class SubscriptionCardModel
         {
             ESvoRaySubscriptionUpdate.Automatic => string.Format(ResUI.SvoRaySubsAutoEvery, FormatInterval(card.IntervalMinutes)),
             ESvoRaySubscriptionUpdate.Manual => ResUI.SvoRaySubsAutoOff,
+            ESvoRaySubscriptionUpdate.NoLink => ResUI.SvoRaySubsNoLinkGroup,
             _ => ResUI.SvoRaySubsUpdatesOff
         };
+        CanUpdate = card.CanUpdate;
         RefreshText = card.LastUpdated is { } updated
             ? string.Format(ResUI.SvoRaySubsUpdated, updated.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)) + " · " + update
             : update;
@@ -258,6 +281,9 @@ public sealed class SubscriptionCardModel
     /// <summary>The private link; only the share panel shows it.</summary>
     public string Url { get; }
 
+    /// <summary>A group without a link has nothing to share.</summary>
+    public bool CanShare => Url.IsNotEmpty();
+
     public string Title { get; }
     public int ServerCount { get; }
     public string ServersText { get; }
@@ -268,6 +294,9 @@ public sealed class SubscriptionCardModel
     public Brush ExpiryBrush { get; }
     public Visibility ExpiryVisibility => ExpiryText is null ? Visibility.Collapsed : Visibility.Visible;
     public string RefreshText { get; }
+
+    /// <summary>"Update" would download something: off for a turned-off subscription or a group without a link.</summary>
+    public bool CanUpdate { get; }
 
     // Names for screen readers: four buttons per card would otherwise all read the same.
     public string UpdateName { get; }

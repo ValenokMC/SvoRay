@@ -2630,7 +2630,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>{0} min</value>
   </data>
   <data name="SvoRaySubsAddHint" xml:space="preserve">
-    <value>The https:// link from your provider. SvoRay downloads its servers at once; a link that brings no servers is not kept.</value>
+    <value>The https:// link from your provider. SvoRay downloads its servers at once, directly, and switches to its first server; a link that brings no servers is not kept.</value>
   </data>
   <data name="SvoRaySubsUrl" xml:space="preserve">
     <value>Subscription link</value>
@@ -2751,5 +2751,44 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRaySubsNone" xml:space="preserve">
     <value>None</value>
+  </data>
+  <data name="SvoRaySubsMoreOptions" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="SvoRaySubsCreateGroupLink" xml:space="preserve">
+    <value>Create a group without a link</value>
+  </data>
+  <data name="SvoRaySubsGroupHint" xml:space="preserve">
+    <value>A group for servers you add by hand. You can move servers into it under Servers.</value>
+  </data>
+  <data name="SvoRaySubsCreateGroupButton" xml:space="preserve">
+    <value>Create group</value>
+  </data>
+  <data name="SvoRaySubsBackToLink" xml:space="preserve">
+    <value>Add by link instead</value>
+  </data>
+  <data name="SvoRaySubsNameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="SvoRaySubsAdded" xml:space="preserve">
+    <value>Subscription added.</value>
+  </data>
+  <data name="SvoRaySubsAlreadyRefreshed" xml:space="preserve">
+    <value>This subscription is already there; its server list was updated.</value>
+  </data>
+  <data name="SvoRaySubsAlreadyNotRefreshed" xml:space="preserve">
+    <value>This subscription is already there, but it could not be updated now. Check the connection and try again.</value>
+  </data>
+  <data name="SvoRaySubsNoServers" xml:space="preserve">
+    <value>No servers came from this link, so it was not added. Check the link and the connection; some providers also need the settings under «More options».</value>
+  </data>
+  <data name="SvoRaySubsGroupCreated" xml:space="preserve">
+    <value>Group created.</value>
+  </data>
+  <data name="SvoRaySubsGroupFailed" xml:space="preserve">
+    <value>Could not create the group.</value>
+  </data>
+  <data name="SvoRaySubsNoLinkGroup" xml:space="preserve">
+    <value>group without a link</value>
   </data>
 </root>

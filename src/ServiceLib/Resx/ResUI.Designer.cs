@@ -7106,5 +7106,83 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRaySubsNone", resourceCulture);
             }
         }
+
+        public static string SvoRaySubsMoreOptions {
+            get {
+                return ResourceManager.GetString("SvoRaySubsMoreOptions", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsCreateGroupLink {
+            get {
+                return ResourceManager.GetString("SvoRaySubsCreateGroupLink", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsGroupHint {
+            get {
+                return ResourceManager.GetString("SvoRaySubsGroupHint", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsCreateGroupButton {
+            get {
+                return ResourceManager.GetString("SvoRaySubsCreateGroupButton", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsBackToLink {
+            get {
+                return ResourceManager.GetString("SvoRaySubsBackToLink", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsNameRequired {
+            get {
+                return ResourceManager.GetString("SvoRaySubsNameRequired", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsAdded {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAdded", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsAlreadyRefreshed {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAlreadyRefreshed", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsAlreadyNotRefreshed {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAlreadyNotRefreshed", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsNoServers {
+            get {
+                return ResourceManager.GetString("SvoRaySubsNoServers", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsGroupCreated {
+            get {
+                return ResourceManager.GetString("SvoRaySubsGroupCreated", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsGroupFailed {
+            get {
+                return ResourceManager.GetString("SvoRaySubsGroupFailed", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsNoLinkGroup {
+            get {
+                return ResourceManager.GetString("SvoRaySubsNoLinkGroup", resourceCulture);
+            }
+        }
     }
 }

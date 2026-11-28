@@ -2630,7 +2630,7 @@
     <value>{0} мин</value>
   </data>
   <data name="SvoRaySubsAddHint" xml:space="preserve">
-    <value>Ссылка https:// от провайдера. SvoRay сразу скачает серверы; ссылку, по которой серверов нет, не сохранит.</value>
+    <value>Ссылка https:// от провайдера. SvoRay сразу скачает серверы напрямую и переключится на первый из них; ссылку, по которой серверов нет, не сохранит.</value>
   </data>
   <data name="SvoRaySubsUrl" xml:space="preserve">
     <value>Ссылка на подписку</value>
@@ -2751,5 +2751,44 @@
   </data>
   <data name="SvoRaySubsNone" xml:space="preserve">
     <value>Нет</value>
+  </data>
+  <data name="SvoRaySubsMoreOptions" xml:space="preserve">
+    <value>Дополнительно</value>
+  </data>
+  <data name="SvoRaySubsCreateGroupLink" xml:space="preserve">
+    <value>Создать группу без ссылки</value>
+  </data>
+  <data name="SvoRaySubsGroupHint" xml:space="preserve">
+    <value>Группа для серверов, добавленных вручную. Серверы переносятся в неё в разделе «Серверы».</value>
+  </data>
+  <data name="SvoRaySubsCreateGroupButton" xml:space="preserve">
+    <value>Создать группу</value>
+  </data>
+  <data name="SvoRaySubsBackToLink" xml:space="preserve">
+    <value>Добавить по ссылке</value>
+  </data>
+  <data name="SvoRaySubsNameRequired" xml:space="preserve">
+    <value>Введите название.</value>
+  </data>
+  <data name="SvoRaySubsAdded" xml:space="preserve">
+    <value>Подписка добавлена.</value>
+  </data>
+  <data name="SvoRaySubsAlreadyRefreshed" xml:space="preserve">
+    <value>Эта подписка уже есть; список её серверов обновлён.</value>
+  </data>
+  <data name="SvoRaySubsAlreadyNotRefreshed" xml:space="preserve">
+    <value>Эта подписка уже есть, но обновить её сейчас не удалось. Проверьте соединение и повторите.</value>
+  </data>
+  <data name="SvoRaySubsNoServers" xml:space="preserve">
+    <value>По ссылке не пришло ни одного сервера, поэтому она не добавлена. Проверьте ссылку и соединение; некоторым провайдерам нужны ещё настройки из «Дополнительно».</value>
+  </data>
+  <data name="SvoRaySubsGroupCreated" xml:space="preserve">
+    <value>Группа создана.</value>
+  </data>
+  <data name="SvoRaySubsGroupFailed" xml:space="preserve">
+    <value>Не удалось создать группу.</value>
+  </data>
+  <data name="SvoRaySubsNoLinkGroup" xml:space="preserve">
+    <value>группа без ссылки</value>
   </data>
 </root>

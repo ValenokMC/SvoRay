@@ -11,10 +11,14 @@ namespace v2rayN.Views.SvoRay;
 public interface ISvoRaySubscriptionActions
 {
     /// <summary>
-    /// Imports a subscription link as the home screen's "Add" does: downloads it at once and
-    /// keeps it only when it brought servers. Returns whether it did.
+    /// Adds a subscription link the way the home screen's "Add" does (downloads it at once,
+    /// directly, and selects its first server), with <paramref name="options"/> stored before the
+    /// first download, and keeps a new link only when it brought servers.
     /// </summary>
-    Task<bool> AddSubscriptionAsync(string url);
+    Task<ESvoRaySubscriptionAddResult> AddSubscriptionAsync(string url, SvoRaySubscriptionOptions options);
+
+    /// <summary>Creates a group without a link, for servers added by hand. Returns whether it was stored.</summary>
+    Task<bool> CreateGroupAsync(string name);
 
     /// <summary>
     /// Refreshes one subscription, or every one for a null <paramref name="subId"/>, directly or

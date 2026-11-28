@@ -32,12 +32,6 @@ public partial class SubscriptionEditor
 
     public event EventHandler? Cancelled;
 
-    /// <summary>One entry of a selector: the stored value and what the user reads.</summary>
-    private sealed record Choice(string Value, string Text)
-    {
-        public override string ToString() => Text;
-    }
-
     private sealed record IntervalChoice(int Minutes)
     {
         public override string ToString() => SubscriptionCardModel.FormatInterval(Minutes);
@@ -59,34 +53,16 @@ public partial class SubscriptionEditor
         togEnabled.IsChecked = sub.Enabled;
         txtMoreUrl.Text = sub.MoreUrl ?? string.Empty;
         txtFilter.Text = sub.Filter ?? string.Empty;
-        FillChoices(cmbConvertTarget, Global.SubConvertTargets, sub.ConvertTarget);
+        SubscriptionChoices.FillConvertTargets(cmbConvertTarget, sub.ConvertTarget);
         txtUserAgent.Text = sub.UserAgent ?? string.Empty;
         txtRequestHeaders.Text = sub.RequestHeaders ?? string.Empty;
         txtSort.Text = sub.Sort.ToString(CultureInfo.InvariantCulture);
         pickPrev.Text = _viewModel.PrevProfile ?? string.Empty;
         pickNext.Text = _viewModel.NextProfile ?? string.Empty;
-        // As SubEditWindow: every core but v2rayN itself, and none.
-        var cores = Utils.GetEnumNames<ECoreType>().Where(name => name != nameof(ECoreType.v2rayN)).Prepend(string.Empty);
-        FillChoices(cmbCustomCoreType, cores, _viewModel.CustomCoreType);
+        SubscriptionChoices.FillCores(cmbCustomCoreType, _viewModel.CustomCoreType);
         txtPreSocksPort.Text = sub.PreSocksPort?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         txtMemo.Text = sub.Memo ?? string.Empty;
     }
-
-    /// <summary>The values, "None" for the empty one, and the stored value even when it is not among them.</summary>
-    private static void FillChoices(System.Windows.Controls.ComboBox box, IEnumerable<string> values, string? current)
-    {
-        var list = values.Distinct().ToList();
-        var value = current ?? string.Empty;
-        if (!list.Contains(value))
-        {
-            list.Add(value);
-        }
-        var choices = list.Select(item => new Choice(item, item.IsNullOrEmpty() ? ResUI.SvoRaySubsNone : item)).ToList();
-        box.ItemsSource = choices;
-        box.SelectedItem = choices.First(choice => choice.Value == value);
-    }
-
-    private static string ValueOf(System.Windows.Controls.ComboBox box) => (box.SelectedItem as Choice)?.Value ?? string.Empty;
 
     private async Task LoadProfilesAsync()
     {
@@ -108,37 +84,53 @@ public partial class SubscriptionEditor
         txtError.Visibility = Visibility.Visible;
     }
 
-    /// <summary>The checks of SubEditViewModel.SaveSubAsync that stop a save, and the two numbers.</summary>
-    private string? Check(out int sort, out int? socksPort)
+    /// <summary>
+    /// The checks of SubEditViewModel.SaveSubAsync that stop a save, plus the one it only reports
+    /// (plain http to a public host, which "Add subscription" refuses too), and the two numbers.
+    /// </summary>
+    private string? Check(SubItem stored, out int sort, out int? socksPort)
     {
-        sort = 0;
-        socksPort = null;
+        sort = stored.Sort;
+        socksPort = stored.PreSocksPort;
         if (txtName.Text.TrimEx().IsNullOrEmpty())
         {
             return ResUI.PleaseFillRemarks;
         }
         var url = txtUrl.Text.TrimEx();
-        if (url.IsNotEmpty() && Utils.TryUri(url) is null)
+        if (url.IsNotEmpty())
         {
-            return ResUI.InvalidUrlTip;
+            switch (SvoRaySubscriptionLink.Check(url))
+            {
+                case ESvoRaySubscriptionLinkCheck.NotALink:
+                    return ResUI.InvalidUrlTip;
+
+                case ESvoRaySubscriptionLinkCheck.Insecure:
+                    return ResUI.SvoRaySubsInsecure;
+            }
         }
         if (!HttpRequestHeadersHelper.TryParse(txtRequestHeaders.Text, out _))
         {
             return ResUI.SubRequestHeadersInvalid;
         }
-        var sortText = txtSort.Text.TrimEx();
-        if (sortText.IsNotEmpty() && !int.TryParse(sortText, NumberStyles.Integer, CultureInfo.InvariantCulture, out sort))
+        if (!SvoRaySubscriptionEdit.TryNumber(stored.Sort, txtSort.Text, out sort))
         {
             return ResUI.SvoRaySubsSortInvalid;
         }
         var portText = txtPreSocksPort.Text.TrimEx();
-        if (portText.IsNotEmpty())
+        if (portText != (stored.PreSocksPort?.ToString(CultureInfo.InvariantCulture) ?? string.Empty))
         {
-            if (!int.TryParse(portText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var port) || port is < 1 or > 65535)
+            if (portText.IsNullOrEmpty())
+            {
+                socksPort = null;
+            }
+            else if (int.TryParse(portText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var port) && port is >= 1 and <= 65535)
+            {
+                socksPort = port;
+            }
+            else
             {
                 return ResUI.SvoRaySubsPortInvalid;
             }
-            socksPort = port;
         }
         return null;
     }
@@ -150,28 +142,30 @@ public partial class SubscriptionEditor
             return;
         }
         txtError.Visibility = Visibility.Collapsed;
-        if (Check(out var sort, out var socksPort) is { } problem)
+        var sub = _viewModel.SelectedSource;
+        if (Check(sub, out var sort, out var socksPort) is { } problem)
         {
             ShowError(problem);
             return;
         }
 
-        var sub = _viewModel.SelectedSource;
-        sub.Remarks = txtName.Text.TrimEx();
-        sub.Url = txtUrl.Text.TrimEx();
+        // A field the user did not touch keeps its stored value exactly; an edited one is
+        // trimmed, except the name filter, a regular expression where a space can matter.
+        sub.Remarks = SvoRaySubscriptionEdit.Text(sub.Remarks, txtName.Text, trim: true);
+        sub.Url = SvoRaySubscriptionEdit.Text(sub.Url, txtUrl.Text, trim: true);
         sub.AutoUpdateInterval = togAuto.IsChecked == true && cmbInterval.SelectedItem is IntervalChoice interval ? interval.Minutes : 0;
         sub.Enabled = togEnabled.IsChecked == true;
-        sub.MoreUrl = txtMoreUrl.Text.TrimEx();
-        sub.Filter = txtFilter.Text.TrimEx();
-        sub.ConvertTarget = ValueOf(cmbConvertTarget);
-        sub.UserAgent = txtUserAgent.Text.TrimEx();
-        sub.RequestHeaders = txtRequestHeaders.Text.TrimEx();
+        sub.MoreUrl = SvoRaySubscriptionEdit.Text(sub.MoreUrl, txtMoreUrl.Text, trim: true);
+        sub.Filter = SvoRaySubscriptionEdit.Text(sub.Filter, txtFilter.Text, trim: false);
+        sub.ConvertTarget = SvoRaySubscriptionEdit.Text(sub.ConvertTarget, SubscriptionChoices.ValueOf(cmbConvertTarget), trim: false);
+        sub.UserAgent = SvoRaySubscriptionEdit.Text(sub.UserAgent, txtUserAgent.Text, trim: true);
+        sub.RequestHeaders = SvoRaySubscriptionEdit.Text(sub.RequestHeaders, txtRequestHeaders.Text, trim: true);
         sub.Sort = sort;
         sub.PreSocksPort = socksPort;
-        sub.Memo = txtMemo.Text.TrimEx();
-        _viewModel.PrevProfile = pickPrev.Text;
-        _viewModel.NextProfile = pickNext.Text;
-        _viewModel.CustomCoreType = ValueOf(cmbCustomCoreType);
+        sub.Memo = SvoRaySubscriptionEdit.Text(sub.Memo, txtMemo.Text, trim: false);
+        _viewModel.PrevProfile = SvoRaySubscriptionEdit.Text(_viewModel.PrevProfile, pickPrev.Text, trim: true);
+        _viewModel.NextProfile = SvoRaySubscriptionEdit.Text(_viewModel.NextProfile, pickNext.Text, trim: true);
+        _viewModel.CustomCoreType = SvoRaySubscriptionEdit.Text(_viewModel.CustomCoreType, SubscriptionChoices.ValueOf(cmbCustomCoreType), trim: false) ?? string.Empty;
 
         // SaveCmd closes its window through RequestClose when the subscription was stored.
         var stored = false;

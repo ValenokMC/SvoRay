@@ -53,10 +53,10 @@ public partial class SvoRayProfilePicker
         set => _profiles = value ?? [];
     }
 
-    /// <summary>The name in the field; empty for none.</summary>
+    /// <summary>The name in the field as typed; empty for none.</summary>
     public string Text
     {
-        get => txtName.Text.TrimEx();
+        get => txtName.Text;
         set
         {
             _settingText = true;

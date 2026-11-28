@@ -10,13 +10,13 @@ public class SvoRaySubscriptionPageTests
     private const long Gb = 1L << 30;
     private static readonly DateTimeOffset Now = new(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
 
-    private static SubItem Sub(string? usage = null, long updateTime = 0, bool enabled = true, int interval = 360) => new()
+    private static SubItem Sub(string? usage = null, long lastSuccess = 0, bool enabled = true, int interval = 360, string url = "https://example.com/sub") => new()
     {
         Id = "sub1",
         Remarks = "Provider",
-        Url = "https://example.com/sub",
+        Url = url,
         UsageInfo = usage,
-        UpdateTime = updateTime,
+        LastSuccessTime = lastSuccess,
         Enabled = enabled,
         AutoUpdateInterval = interval,
     };
@@ -121,12 +121,22 @@ public class SvoRaySubscriptionPageTests
     }
 
     [Test]
-    public void Card_ShouldReadTheLastUpdateTime()
+    public void Card_ShouldShowTheLastDownloadThatBroughtServers()
     {
         var updated = Now.AddHours(-2).ToUnixTimeSeconds();
 
-        SvoRaySubscriptionCard.For(Sub(updateTime: updated), 1, Now).LastUpdated.Should().Be(DateTimeOffset.FromUnixTimeSeconds(updated));
-        SvoRaySubscriptionCard.For(Sub(updateTime: 0), 1, Now).LastUpdated.Should().BeNull();
+        SvoRaySubscriptionCard.For(Sub(lastSuccess: updated), 1, Now).LastUpdated.Should().Be(DateTimeOffset.FromUnixTimeSeconds(updated));
+        SvoRaySubscriptionCard.For(Sub(lastSuccess: 0), 1, Now).LastUpdated.Should().BeNull();
+    }
+
+    [Test]
+    public void Card_ShouldNotShowTheSchedulersTime()
+    {
+        // The scheduler sets UpdateTime back after a failed attempt: it is no "updated at".
+        var sub = Sub(lastSuccess: 0);
+        sub.UpdateTime = Now.AddMinutes(-330).ToUnixTimeSeconds();
+
+        SvoRaySubscriptionCard.For(sub, 1, Now).LastUpdated.Should().BeNull();
     }
 
     [Test]
@@ -137,6 +147,27 @@ public class SvoRaySubscriptionPageTests
         SvoRaySubscriptionCard.For(Sub(interval: 0), 1, Now).Update.Should().Be(ESvoRaySubscriptionUpdate.Manual);
         // "Enable update" off wins: UpdateProcess skips it even when asked by hand.
         SvoRaySubscriptionCard.For(Sub(enabled: false, interval: 360), 1, Now).Update.Should().Be(ESvoRaySubscriptionUpdate.Off);
+    }
+
+    [Test]
+    [Arguments("")]
+    [Arguments(null)]
+    [Arguments("ftp://example.com/list")]
+    public void Card_GroupWithoutALink_ShouldHaveNothingToUpdate(string? url)
+    {
+        var card = SvoRaySubscriptionCard.For(Sub(url: url!), 3, Now);
+
+        card.Update.Should().Be(ESvoRaySubscriptionUpdate.NoLink);
+        card.CanUpdate.Should().BeFalse();
+    }
+
+    [Test]
+    public void Card_ShouldOnlyOfferUpdateWhereUpdateProcessDownloads()
+    {
+        SvoRaySubscriptionCard.For(Sub(interval: 360), 1, Now).CanUpdate.Should().BeTrue();
+        SvoRaySubscriptionCard.For(Sub(interval: 0), 1, Now).CanUpdate.Should().BeTrue();
+        SvoRaySubscriptionCard.For(Sub(enabled: false), 1, Now).CanUpdate.Should().BeFalse();
+        SvoRaySubscriptionCard.For(Sub(url: "http://192.168.1.10/sub"), 1, Now).CanUpdate.Should().BeTrue();
     }
 
     [Test]
@@ -242,6 +273,92 @@ public class SvoRaySubscriptionPageTests
     }
 
     #endregion Server picker
+
+    #region Add
+
+    [Test]
+    [Arguments(false, true, 0L, 100L, ESvoRaySubscriptionAddResult.Added)]
+    [Arguments(false, false, 0L, 0L, ESvoRaySubscriptionAddResult.NoServers)]
+    [Arguments(true, true, 50L, 100L, ESvoRaySubscriptionAddResult.Refreshed)]
+    // The import says "success" for a link already there whose download failed: it still has servers.
+    [Arguments(true, true, 50L, 50L, ESvoRaySubscriptionAddResult.AlreadyThere)]
+    [Arguments(true, false, 50L, 50L, ESvoRaySubscriptionAddResult.NoServers)]
+    public void Add_ShouldTellWhatHappened(bool existed, bool imported, long before, long after, ESvoRaySubscriptionAddResult expected)
+    {
+        SvoRaySubscriptionAdd.Outcome(existed, imported, before, after).Should().Be(expected);
+    }
+
+    [Test]
+    public void Add_OnlyADownloadThatWorked_ShouldCountAsARefresh()
+    {
+        SvoRaySubscriptionAdd.CountsAsRefresh(ESvoRaySubscriptionAddResult.Added).Should().BeTrue();
+        SvoRaySubscriptionAdd.CountsAsRefresh(ESvoRaySubscriptionAddResult.Refreshed).Should().BeTrue();
+        SvoRaySubscriptionAdd.CountsAsRefresh(ESvoRaySubscriptionAddResult.AlreadyThere).Should().BeFalse();
+        SvoRaySubscriptionAdd.CountsAsRefresh(ESvoRaySubscriptionAddResult.NoServers).Should().BeFalse();
+    }
+
+    [Test]
+    public void AddOptions_ShouldSetWhatWasFilledIn()
+    {
+        var sub = new SubItem { UserAgent = "", ConvertTarget = null };
+
+        new SvoRaySubscriptionOptions(" Happ/1.0 ", " {\"X-hwid\": \"1\"} ", "clash", " ^(DE|NL) ").ApplyTo(sub);
+
+        sub.UserAgent.Should().Be("Happ/1.0");
+        sub.RequestHeaders.Should().Be("{\"X-hwid\": \"1\"}");
+        sub.ConvertTarget.Should().Be("clash");
+        sub.Filter.Should().Be(" ^(DE|NL) ", "a space can be part of a regular expression");
+    }
+
+    [Test]
+    public void AddOptions_ShouldLeaveEmptyOnesAsTheyAre()
+    {
+        var sub = new SubItem { UserAgent = "kept", RequestHeaders = null, ConvertTarget = null, Filter = null };
+
+        new SvoRaySubscriptionOptions("", null, "", "").ApplyTo(sub);
+
+        sub.UserAgent.Should().Be("kept");
+        sub.RequestHeaders.Should().BeNull();
+        sub.ConvertTarget.Should().BeNull();
+        sub.Filter.Should().BeNull();
+    }
+
+    #endregion Add
+
+    #region Edit
+
+    [Test]
+    public void Edit_UntouchedText_ShouldKeepTheStoredValue()
+    {
+        SvoRaySubscriptionEdit.Text(" spaced ", " spaced ", trim: true).Should().Be(" spaced ");
+        SvoRaySubscriptionEdit.Text(null, "", trim: true).Should().BeNull();
+    }
+
+    [Test]
+    public void Edit_ChangedText_ShouldBeTrimmedOnlyWhenAsked()
+    {
+        SvoRaySubscriptionEdit.Text("old", "  new  ", trim: true).Should().Be("new");
+        SvoRaySubscriptionEdit.Text("old", "  new  ", trim: false).Should().Be("  new  ");
+        SvoRaySubscriptionEdit.Text("old", "", trim: true).Should().Be("");
+    }
+
+    [Test]
+    [Arguments(5, "5", true, 5)]
+    [Arguments(5, "", true, 5)]
+    [Arguments(5, "  ", true, 5)]
+    [Arguments(5, " 7 ", true, 7)]
+    [Arguments(5, "-2", true, -2)]
+    [Arguments(5, "seven", false, 0)]
+    public void Edit_Number_ShouldKeepTheStoredValueUnlessANewOneIsTyped(int stored, string text, bool ok, int expected)
+    {
+        SvoRaySubscriptionEdit.TryNumber(stored, text, out var value).Should().Be(ok);
+        if (ok)
+        {
+            value.Should().Be(expected);
+        }
+    }
+
+    #endregion Edit
 
     #region Fields
 

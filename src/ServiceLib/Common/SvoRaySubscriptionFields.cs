@@ -35,13 +35,15 @@ public static class SvoRaySubscriptionFields
     ];
 
     /// <summary>
-    /// Not edited by the user: the key, the time of the last refresh (shown on the card), and what
-    /// the provider sends with each download (support link, routing, traffic and expiry, title).
+    /// Not edited by the user: the key, the scheduler's time and the time of the last download that
+    /// brought servers (shown on the card), and what the provider sends with each download
+    /// (support link, routing, traffic and expiry, title).
     /// </summary>
     public static IReadOnlyList<string> NotEditable { get; } =
     [
         nameof(SubItem.Id),
         nameof(SubItem.UpdateTime),
+        nameof(SubItem.LastSuccessTime),
         nameof(SubItem.SupportUrl),
         nameof(SubItem.RoutingProfile),
         nameof(SubItem.UsageInfo),

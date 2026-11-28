@@ -10,30 +10,75 @@ namespace v2rayN.Views;
 public partial class MainWindow : ISvoRaySubscriptionActions
 {
     /// <inheritdoc />
-    async Task<bool> ISvoRaySubscriptionActions.AddSubscriptionAsync(string url)
+    async Task<ESvoRaySubscriptionAddResult> ISvoRaySubscriptionActions.AddSubscriptionAsync(string url, SvoRaySubscriptionOptions options)
     {
         if (ViewModel is not { } viewModel)
         {
-            return false;
+            return ESvoRaySubscriptionAddResult.NoServers;
         }
+        string? createdId = null;
         try
         {
-            // The home screen's "Add": downloads at once and drops a new link that brought no
-            // servers (MainWindowViewModel.ImportSubscriptionAndRefreshAsync).
-            if (!await viewModel.ImportSubscriptionAndRefreshAsync(url, replaceCurrent: false))
+            var existing = await FindSubscriptionAsync(url);
+            var lastBefore = existing?.LastSuccessTime ?? 0;
+            if (existing is null)
             {
-                return false;
+                // Stored before the first download, with what the provider may need for it
+                // (User-Agent, headers, conversion); v2rayN's own add names it as usual.
+                if (await ConfigHandler.AddSubItem(_config, url) != 0
+                    || await FindSubscriptionAsync(url) is not { } created)
+                {
+                    return ESvoRaySubscriptionAddResult.NoServers;
+                }
+                options.ApplyTo(created);
+                await ConfigHandler.AddSubItem(_config, created);
+                createdId = created.Id;
             }
-            var added = (await AppManager.Instance.SubItems() ?? [])
-                .FirstOrDefault(item => string.Equals(item.Url.TrimEx(), url.TrimEx(), StringComparison.OrdinalIgnoreCase));
-            await MarkRefreshedAsync(added?.Id);
+
+            // The home screen's "Add": downloads, picks the new provider's first server, reloads.
+            var imported = await viewModel.ImportSubscriptionAndRefreshAsync(url, replaceCurrent: false);
+            var after = await FindSubscriptionAsync(url);
+            var result = SvoRaySubscriptionAdd.Outcome(existing is not null, imported, lastBefore, after?.LastSuccessTime ?? 0);
+
+            if (result == ESvoRaySubscriptionAddResult.NoServers && createdId is not null)
+            {
+                // As the import does for a link it added itself: an empty entry is not kept.
+                await DropEmptyAsync(viewModel, createdId);
+            }
+            else if (SvoRaySubscriptionAdd.CountsAsRefresh(result))
+            {
+                await MarkRefreshedAsync(after?.Id);
+            }
             await RefreshServerRoutingFlagAsync();
-            return true;
+            return result;
         }
         catch (Exception ex)
         {
             // The failure kind only: the exception message can echo the private URL.
             Logging.SaveLog($"SvoRay subscriptions page import failed: {ex.GetType().Name}");
+            if (createdId is not null)
+            {
+                await DropEmptyAsync(viewModel, createdId);
+            }
+            return ESvoRaySubscriptionAddResult.NoServers;
+        }
+    }
+
+    /// <inheritdoc />
+    async Task<bool> ISvoRaySubscriptionActions.CreateGroupAsync(string name)
+    {
+        try
+        {
+            if (await ConfigHandler.AddSubItem(_config, new SubItem { Id = string.Empty, Remarks = name, Url = string.Empty }) != 0)
+            {
+                return false;
+            }
+            await ((ISvoRaySubscriptionActions)this).ApplySubscriptionEditAsync();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay create subscription group", ex);
             return false;
         }
     }
@@ -52,9 +97,14 @@ public partial class MainWindow : ISvoRaySubscriptionActions
             // throw; the handler reports it through the result. The handler rebuilds the
             // routing and reloads the core only when the config really changed, and the
             // config holds only the selected server, so this does not restart it per list.
-            var ids = subId.IsNotEmpty()
-                ? [subId!]
-                : (await AppManager.Instance.SubItems() ?? []).Select(item => item.Id).ToList();
+            // Only those UpdateProcess would download: a turned-off one or a group without a
+            // link is skipped there and would only count as a failure here.
+            var now = DateTimeOffset.Now;
+            var ids = (await AppManager.Instance.SubItems() ?? [])
+                .Where(item => subId.IsNullOrEmpty() || item.Id == subId)
+                .Where(item => SvoRaySubscriptionCard.For(item, 0, now).CanUpdate)
+                .Select(item => item.Id)
+                .ToList();
             var updated = false;
             foreach (var id in ids)
             {
@@ -98,6 +148,28 @@ public partial class MainWindow : ISvoRaySubscriptionActions
         catch (Exception ex)
         {
             Logging.SaveLog("SvoRay subscription edit refresh", ex);
+        }
+    }
+
+    /// <summary>The subscription with this link, matched as the home screen's import matches it.</summary>
+    private static async Task<SubItem?> FindSubscriptionAsync(string url)
+    {
+        return (await AppManager.Instance.SubItems() ?? [])
+            .FirstOrDefault(item => string.Equals(item.Url.TrimEx(), url.TrimEx(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static async Task DropEmptyAsync(MainWindowViewModel viewModel, string subId)
+    {
+        try
+        {
+            if (await ConfigHandler.RemoveSubscriptionIfEmpty(_config, subId))
+            {
+                await viewModel.RefreshSimpleUiAsync(keepCoreIfUnchanged: true);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay drop empty subscription", ex);
         }
     }
 

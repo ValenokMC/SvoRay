@@ -13,13 +13,16 @@ public enum ESvoRaySubscriptionUpdate
     /// Not at all: v2rayN's "Enable update" is off, so even "Update" and "Update all" skip it
     /// (SubscriptionHandler.UpdateProcess).
     /// </summary>
-    Off
+    Off,
+
+    /// <summary>A group without a link, holding servers added by hand: there is nothing to download.</summary>
+    NoLink
 }
 
 /// <summary>
 /// What the card of one subscription shows, worked out from the stored subscription: its name,
 /// the traffic left and the expiry date from the same <c>Subscription-Userinfo</c> header the
-/// home screen's usage line reads, when it was last refreshed and how it refreshes. The page
+/// home screen's usage line reads, when a download last brought servers and how it refreshes. The page
 /// turns this into text; the rules (what is "low", what is "expired") live here and are tested.
 /// </summary>
 public sealed record SvoRaySubscriptionCard(
@@ -50,6 +53,9 @@ public sealed record SvoRaySubscriptionCard(
 
     public bool ExpiresSoon => DaysLeft is > 0 and <= ExpirySoonDays;
 
+    /// <summary>Whether "Update" can do anything for it; UpdateProcess skips the others.</summary>
+    public bool CanUpdate => Update is ESvoRaySubscriptionUpdate.Automatic or ESvoRaySubscriptionUpdate.Manual;
+
     /// <param name="sub">The stored subscription.</param>
     /// <param name="serverCount">How many servers it brought.</param>
     /// <param name="now">The current time, for the days left.</param>
@@ -61,8 +67,11 @@ public sealed record SvoRaySubscriptionCard(
             ? expiry <= now ? 0 : (int)Math.Ceiling((expiry - now).TotalDays)
             : null;
 
-        var update = !sub.Enabled
-            ? ESvoRaySubscriptionUpdate.Off
+        // The same test as SubscriptionHandler's: only an http(s) link is downloaded.
+        var url = sub.Url.TrimEx();
+        var hasLink = url.StartsWith(Global.HttpsProtocol) || url.StartsWith(Global.HttpProtocol);
+        var update = !hasLink ? ESvoRaySubscriptionUpdate.NoLink
+            : !sub.Enabled ? ESvoRaySubscriptionUpdate.Off
             : sub.AutoUpdateInterval > 0 ? ESvoRaySubscriptionUpdate.Automatic : ESvoRaySubscriptionUpdate.Manual;
 
         return new SvoRaySubscriptionCard(
@@ -71,7 +80,8 @@ public sealed record SvoRaySubscriptionCard(
             usage,
             expiresAt,
             daysLeft,
-            FromUnixSeconds(sub.UpdateTime),
+            // Not UpdateTime: the scheduler sets that back after a failure, and only it stamps it.
+            FromUnixSeconds(sub.LastSuccessTime),
             update,
             Math.Max(0, sub.AutoUpdateInterval));
     }

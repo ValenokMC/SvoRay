@@ -184,6 +184,7 @@
                                         <Button
                                             AutomationProperties.Name="{Binding UpdateName}"
                                             Click="BtnUpdate_Click"
+                                            IsEnabled="{Binding CanUpdate}"
                                             Style="{StaticResource CardAction}">
                                             <StackPanel Orientation="Horizontal">
                                                 <materialDesign:PackIcon Kind="Refresh" Style="{StaticResource CardActionIcon}" />
@@ -193,6 +194,7 @@
                                         <Button
                                             AutomationProperties.Name="{Binding ShareName}"
                                             Click="BtnShare_Click"
+                                            IsEnabled="{Binding CanShare}"
                                             Style="{StaticResource CardAction}">
                                             <StackPanel Orientation="Horizontal">
                                                 <materialDesign:PackIcon Kind="QrcodeScan" Style="{StaticResource CardActionIcon}" />
