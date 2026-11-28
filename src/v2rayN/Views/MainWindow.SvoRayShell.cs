@@ -191,7 +191,7 @@ public partial class MainWindow : ISvoRayShell
         if (page is not null)
         {
             page.HasChangesChanged += ShownPage_HasChangesChanged;
-            page.OnShown();
+            page.Show();
         }
         UpdateSaveBar();
     }
@@ -473,6 +473,22 @@ public partial class MainWindow : ISvoRayShell
             _savingPage = false;
             btnSaveChanges.IsEnabled = btnDiscardChanges.IsEnabled = true;
             UpdateSaveBar();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task SettingsSavedAsync(bool reloadsCore)
+    {
+        if (ViewModel is not { } viewModel)
+        {
+            return;
+        }
+        // As after v2rayN's settings windows (MainWindowViewModel.OptionSettingAsync), except that
+        // the reload waits for the VPN to be on, like the game mode switch on the home screen.
+        await viewModel.StatusBarViewModel.InboundDisplayStatus();
+        if (reloadsCore && _lastConnectionState is not ESvoRayConnectionState.Off)
+        {
+            await viewModel.Reload();
         }
     }
 

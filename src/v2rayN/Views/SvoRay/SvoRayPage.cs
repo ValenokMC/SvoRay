@@ -20,14 +20,23 @@ namespace v2rayN.Views.SvoRay;
     3. The shell calls OnShown each time the page comes up and OnHidden when another one replaces
        it. Shell gives the page the window's services: Navigate to another section, ShowEditor for
        the panel that slides in from the right, ShowStatus for a short notice.
-    4. A settings page edits a copy and reports it with SetHasChanges(true). While the page is
-       shown and has changes, the shell shows the sticky bar "Unsaved changes - Discard / Save";
-       Save calls SaveChangesAsync (return false to keep the bar, for example when a value is
-       invalid), Discard calls DiscardChangesAsync. Both are expected to SetHasChanges(false) when
-       they succeed; the shell does not guess.
-    5. Which setting is basic, which is for experts and which SvoRay rewrites on connect (shown
-       read-only, "set by SvoRay") comes from ServiceLib's SvoRaySettingsCatalog; the "for experts"
-       switch itself is SvoRayExpertMode.Current.
+    4. While the page is shown and has unsaved changes (HasChanges), the shell shows the sticky
+       bar "Unsaved changes - Discard / Save". Save calls SaveChangesAsync (return false to keep
+       the bar, for example when a value is invalid), Discard calls DiscardChangesAsync.
+    5. Config settings: a page does not use v2rayN's OptionSettingViewModel or DNSSettingViewModel
+       for them (they save every field they loaded, so two long-lived pages would undo each other).
+       It calls BindSettings once with the catalog keys it shows and binds its controls to the
+       returned SvoRaySettingsBinder (Settings[Inbound.LocalPort]). From then on the base class does
+       the rest: each showing reads the live config (the user's unsaved changes stay), the changed
+       state drives the save bar, Save writes back only the changed fields, saves the config and
+       reloads a running connection when a changed field needs it, Discard puts the values back.
+       A page that validates overrides SaveChangesAsync, checks, then returns base.SaveChangesAsync().
+       State of its own (not a config field) is reported with SetHasChanges and saved by the page's
+       own override; the save bar shows when either has changes.
+    6. Which setting is basic, which is for experts and which SvoRay rewrites on connect (shown
+       read-only, "set by SvoRay") comes from ServiceLib's SvoRaySettingsCatalog; a key must be
+       listed there before a page binds it. The "for experts" switch itself is
+       SvoRayExpertMode.Current.
 */
 
 /// <summary>What the window offers the page it shows. See the page contract above.</summary>
@@ -48,6 +57,13 @@ public interface ISvoRayShell
 
     /// <summary>A short notice at the bottom of the window, the same one the home screen uses.</summary>
     void ShowStatus(string message, bool isError);
+
+    /// <summary>
+    /// What v2rayN's settings windows do after a save: refresh the ports the status shows and, when
+    /// <paramref name="reloadsCore"/> and the VPN is on, reload the connection so the core reads the
+    /// new values. Called by <see cref="SvoRaySettingsBinder"/>; a page rarely calls it itself.
+    /// </summary>
+    Task SettingsSavedAsync(bool reloadsCore);
 }
 
 /// <summary>
@@ -72,21 +88,55 @@ public class SvoRayPage : UserControl
     /// <summary>The window that shows the page; set before the first <see cref="OnShown"/>.</summary>
     public ISvoRayShell? Shell { get; internal set; }
 
+    private readonly List<SvoRaySettingsBinder> _settings = [];
+    private bool _ownChanges;
+
     /// <summary>Whether the page holds edits that are not saved yet.</summary>
     public bool HasChanges { get; private set; }
 
     /// <summary>Raised when <see cref="HasChanges"/> changes; the shell shows or hides the save bar.</summary>
     public event EventHandler? HasChangesChanged;
 
-    /// <summary>Reports whether the page holds unsaved edits.</summary>
+    /// <summary>
+    /// Reports unsaved state of the page's own, beyond the config fields of
+    /// <see cref="BindSettings"/>, which report themselves.
+    /// </summary>
     protected void SetHasChanges(bool hasChanges)
     {
+        _ownChanges = hasChanges;
+        RefreshHasChanges();
+    }
+
+    /// <summary>
+    /// The config fields the page shows, by catalog key; call once, in the constructor. See point 5
+    /// of the page contract above.
+    /// </summary>
+    protected SvoRaySettingsBinder BindSettings(params string[] keys)
+    {
+        var binder = new SvoRaySettingsBinder(this, keys);
+        _settings.Add(binder);
+        return binder;
+    }
+
+    internal void RefreshHasChanges()
+    {
+        var hasChanges = _ownChanges || _settings.Any(binder => binder.HasChanges);
         if (HasChanges == hasChanges)
         {
             return;
         }
         HasChanges = hasChanges;
         HasChangesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>What the shell runs on every showing: fresh config values, then <see cref="OnShown"/>.</summary>
+    internal void Show()
+    {
+        foreach (var binder in _settings)
+        {
+            binder.Load();
+        }
+        OnShown();
     }
 
     /// <summary>Called each time the page is shown, the first time included.</summary>
@@ -101,9 +151,28 @@ public class SvoRayPage : UserControl
 
     /// <summary>
     /// "Save" on the save bar. Returns whether the changes were saved; on false the bar stays.
+    /// The base saves the fields of <see cref="BindSettings"/>; a page with state of its own saves
+    /// that, calls SetHasChanges(false) and returns base.SaveChangesAsync().
     /// </summary>
-    protected internal virtual Task<bool> SaveChangesAsync() => Task.FromResult(true);
+    protected internal virtual async Task<bool> SaveChangesAsync()
+    {
+        foreach (var binder in _settings)
+        {
+            await binder.SaveAsync();
+        }
+        return true;
+    }
 
-    /// <summary>"Discard" on the save bar: puts the page back to the saved values.</summary>
-    protected internal virtual Task DiscardChangesAsync() => Task.CompletedTask;
+    /// <summary>
+    /// "Discard" on the save bar: puts the page back to the saved values. The base does it for the
+    /// fields of <see cref="BindSettings"/>; a page with state of its own resets that too.
+    /// </summary>
+    protected internal virtual Task DiscardChangesAsync()
+    {
+        foreach (var binder in _settings)
+        {
+            binder.Discard();
+        }
+        return Task.CompletedTask;
+    }
 }

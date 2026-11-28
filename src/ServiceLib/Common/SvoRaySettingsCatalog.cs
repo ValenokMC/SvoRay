@@ -18,7 +18,11 @@ public enum ESvoRaySettingLevel
 /// so an edit would be lost without a word. Such a setting is shown read-only, marked
 /// "set by SvoRay", never as an editable field.
 /// </param>
-public sealed record SvoRaySetting(string Key, ESvoRaySettingLevel Level, bool SetBySvoRay = false)
+/// <param name="ReloadsCore">
+/// The core reads the value when it starts, so a saved change reloads a running connection, as
+/// v2rayN's settings windows do after saving. False for what only the app itself reads.
+/// </param>
+public sealed record SvoRaySetting(string Key, ESvoRaySettingLevel Level, bool SetBySvoRay = false, bool ReloadsCore = true)
 {
     public bool IsVisible(bool showExpert) => Level == ESvoRaySettingLevel.Basic || showExpert;
 
@@ -92,6 +96,10 @@ public static class SvoRaySettingsCatalog
         Basic(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.DefFingerprint)),
         Expert(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.EnableFinalFragment)),
         Expert(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.DefUserAgent)),
+        Expert(nameof(Config.Fragment4RayItem), nameof(Fragment4RayItem.Packets)),
+        Expert(nameof(Config.Fragment4RayItem), nameof(Fragment4RayItem.Length)),
+        Expert(nameof(Config.Fragment4RayItem), nameof(Fragment4RayItem.Interval)),
+        Expert(nameof(Config.Fragment4RayItem), nameof(Fragment4RayItem.MaxSplit)),
 
         // Proxy mode and LAN access.
         Basic(nameof(Config.Inbound), nameof(InItem.LocalPort)),
@@ -101,10 +109,10 @@ public static class SvoRaySettingsCatalog
         Expert(nameof(Config.Inbound), nameof(InItem.SniffingEnabled)),
         Expert(nameof(Config.Inbound), nameof(InItem.RouteOnly)),
 
-        // App.
-        Basic(nameof(Config.SvoRayItem), nameof(SvoRayItem.ShowExpertSettings)),
-        Basic(nameof(Config.GuiItem), nameof(GUIItem.AutoRun)),
-        Expert(nameof(Config.GuiItem), nameof(GUIItem.EnableHWA)),
+        // App: read by the app, not the core. Autostart is not listed on purpose: switching it also
+        // registers or removes the logon task (MainWindow's toggle), which a plain write would skip.
+        Basic(nameof(Config.SvoRayItem), nameof(SvoRayItem.ShowExpertSettings), reloadsCore: false),
+        Expert(nameof(Config.GuiItem), nameof(GUIItem.EnableHWA), reloadsCore: false),
     ];
 
     private static readonly Dictionary<string, SvoRaySetting> ByKey =
@@ -129,11 +137,11 @@ public static class SvoRaySettingsCatalog
     /// <summary>Whether a page must show the setting read-only ("set by SvoRay").</summary>
     public static bool IsReadOnly(string key) => Get(key).SetBySvoRay;
 
-    private static SvoRaySetting Basic(string item, string property)
-        => new(KeyOf(item, property), ESvoRaySettingLevel.Basic);
+    private static SvoRaySetting Basic(string item, string property, bool reloadsCore = true)
+        => new(KeyOf(item, property), ESvoRaySettingLevel.Basic, ReloadsCore: reloadsCore);
 
-    private static SvoRaySetting Expert(string item, string property)
-        => new(KeyOf(item, property), ESvoRaySettingLevel.Expert);
+    private static SvoRaySetting Expert(string item, string property, bool reloadsCore = true)
+        => new(KeyOf(item, property), ESvoRaySettingLevel.Expert, ReloadsCore: reloadsCore);
 
     private static SvoRaySetting SetBySvoRay(string item, string property, ESvoRaySettingLevel level)
         => new(KeyOf(item, property), level, SetBySvoRay: true);
