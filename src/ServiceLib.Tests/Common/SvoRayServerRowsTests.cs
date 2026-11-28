@@ -43,6 +43,20 @@ public class SvoRayServerRowsTests
     }
 
     [Test]
+    public void SortColumns_ShouldOfferEverySortableColumnOfTheOldTable()
+    {
+        var all = SvoRayServerRows.SortColumns(statistics: true, ipInfo: true).Select(column => column.Column).ToList();
+
+        all.Should().OnlyHaveUniqueItems();
+        all.Should().BeEquivalentTo(Enum.GetValues<EServerColName>().Where(column => column != EServerColName.Def),
+            "every column v2rayN's table could be sorted by stays sortable");
+
+        var plain = SvoRayServerRows.SortColumns(statistics: false, ipInfo: false).Select(column => column.Column).ToList();
+        plain.Should().NotContain([EServerColName.IpInfo, EServerColName.TodayUp, EServerColName.TotalDown]);
+        plain.First().Should().Be(EServerColName.Remarks);
+    }
+
+    [Test]
     public void ProtocolName_ShouldSpellTheProtocolsAsPeopleDo()
     {
         SvoRayServerRows.ProtocolName(EConfigType.Anytls).Should().Be("AnyTLS");

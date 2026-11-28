@@ -7102,6 +7102,42 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayServersSortBy {
+            get {
+                return ResourceManager.GetString("SvoRayServersSortBy", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersSortByTip {
+            get {
+                return ResourceManager.GetString("SvoRayServersSortByTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersGenGroupNeedsSub {
+            get {
+                return ResourceManager.GetString("SvoRayServersGenGroupNeedsSub", resourceCulture);
+            }
+        }
+
+        public static string SvoRayEditorDiscardQuestion {
+            get {
+                return ResourceManager.GetString("SvoRayEditorDiscardQuestion", resourceCulture);
+            }
+        }
+
+        public static string SvoRayEditorDiscard {
+            get {
+                return ResourceManager.GetString("SvoRayEditorDiscard", resourceCulture);
+            }
+        }
+
+        public static string SvoRayLinksCopied {
+            get {
+                return ResourceManager.GetString("SvoRayLinksCopied", resourceCulture);
+            }
+        }
+
         public static string SvoRaySubsAdd {
             get {
                 return ResourceManager.GetString("SvoRaySubsAdd", resourceCulture);

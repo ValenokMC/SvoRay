@@ -40,6 +40,9 @@ public partial class ServersPage
     /// <summary>The servers to select again once the list comes back after a command.</summary>
     private HashSet<string>? _keepSelection;
 
+    /// <summary>A server just added in the panel, checked once the list is back (it may have become the default).</summary>
+    private string? _reloadIfDefault;
+
     /// <summary>The question the next ShowYesNoInteraction asks instead of v2rayN's generic one.</summary>
     private string? _pendingQuestion;
 
@@ -205,8 +208,7 @@ public partial class ServersPage
 
         var subs = _vm.SubItems.Where(sub => sub.Id.IsNotEmpty()).ToList();
         _subIds = subs.Select(sub => sub.Id).ToHashSet();
-        var all = await AppManager.Instance.ProfileModels(string.Empty, string.Empty) ?? [];
-        var hasStandalone = all.Any(profile => SvoRayServerRows.IsStandalone(profile, _subIds));
+        var hasStandalone = await HasStandaloneAsync();
 
         _chips = SvoRayServerRows.Chips(subs, hasStandalone, ResUI.AllGroupServers, ResUI.SvoRayStandaloneServers);
         _rowText.SourceLabels = _chips
@@ -327,17 +329,41 @@ public partial class ServersPage
         }
         UpdateEmptyState();
         _ = RefreshStandaloneChipAsync();
+
+        // A server added from the panel: the refresh above (GetProfileItemsEx) makes it the
+        // default when there was none; then the core reloads with it, as after v2rayN's AddServerAsync.
+        if (_reloadIfDefault is { } added)
+        {
+            _reloadIfDefault = null;
+            if (added == _config.IndexId)
+            {
+                _vm.ReloadRequested.Publish();
+            }
+        }
     }
 
     /// <summary>A server moved out of every subscription (or into one) adds or drops the standalone chip.</summary>
     private async Task RefreshStandaloneChipAsync()
     {
-        var all = await AppManager.Instance.ProfileModels(string.Empty, string.Empty) ?? [];
-        var hasStandalone = all.Any(profile => SvoRayServerRows.IsStandalone(profile, _subIds));
+        var hasStandalone = await HasStandaloneAsync();
         if (hasStandalone != _chips.Any(chip => chip.Kind == ESvoRayServerChipKind.Standalone))
         {
             await RebuildChipsAsync();
         }
+    }
+
+    /// <summary>
+    /// Whether some server belongs to no subscription. Without any subscription every server is
+    /// such a one and «All» already shows them, so there is no chip for them and no query.
+    /// </summary>
+    private async Task<bool> HasStandaloneAsync()
+    {
+        if (_subIds.Count == 0)
+        {
+            return false;
+        }
+        var all = await AppManager.Instance.ProfileModels(string.Empty, string.Empty) ?? [];
+        return all.Any(profile => SvoRayServerRows.IsStandalone(profile, _subIds));
     }
 
     private void UpdateEmptyState()
@@ -642,6 +668,15 @@ public partial class ServersPage
         return menu;
     }
 
+    /// <summary>A menu line that cannot be used here, with the reason in its tooltip.</summary>
+    private static MenuItem Disabled(MenuItem item, string reason)
+    {
+        item.IsEnabled = false;
+        item.ToolTip = reason;
+        ToolTipService.SetShowOnDisabled(item, true);
+        return item;
+    }
+
     private MenuItem Caption(string text) => new()
     {
         Header = text,
@@ -688,6 +723,13 @@ public partial class ServersPage
         menu.Items.Add(Item(ResUI.SvoRayServersStopTest, PackIconKind.StopCircleOutline, () => _vm?.ServerSpeedtestStop(), "Esc"));
         menu.Items.Add(Line());
         menu.Items.Add(Item(ResUI.SvoRayServersSortByResult, PackIconKind.SortAscending, () => _ = RunAsync(() => _vm!.SortServer(nameof(EServerColName.DelayVal))), enabled: listWide, disabledTip: tip));
+        // The column headers of v2rayN's table: the same column again sorts the other way.
+        var columns = SvoRayServerRows.SortColumns(_config.GuiItem.EnableStatistics, _config.SpeedTestItem.IPAPIUrl.IsNotEmpty())
+            .Select(column => (object)Item(column.Label, null, () => _ = RunAsync(() => _vm!.SortServer(column.Column.ToString()))))
+            .ToArray();
+        var sortBy = Submenu(ResUI.SvoRayServersSortBy, PackIconKind.Sort, columns);
+        sortBy.ToolTip = ResUI.SvoRayServersSortByTip;
+        menu.Items.Add(listWide ? sortBy : Disabled(sortBy, tip));
         menu.Items.Add(Item(ResUI.menuRemoveDuplicateServer, PackIconKind.ContentDuplicate, RemoveDuplicates, enabled: listWide, disabledTip: tip));
         menu.Items.Add(Item(ResUI.SvoRayServersRemoveInvalid, PackIconKind.DeleteSweepOutline, () => _ = RemoveInvalidAsync(), enabled: listWide, disabledTip: tip));
     }
@@ -726,11 +768,13 @@ public partial class ServersPage
 
         if (one)
         {
-            menu.Items.Add(Submenu(ResUI.SvoRayServerMove, PackIconKind.SwapVertical,
+            var move = Submenu(ResUI.SvoRayServerMove, PackIconKind.SwapVertical,
                 Item(ResUI.menuMoveTop, PackIconKind.ArrowCollapseUp, () => _ = MoveAsync(EMove.Top), "T"),
                 Item(ResUI.menuMoveUp, PackIconKind.ArrowUp, () => _ = MoveAsync(EMove.Up), "U"),
                 Item(ResUI.menuMoveDown, PackIconKind.ArrowDown, () => _ = MoveAsync(EMove.Down), "D"),
-                Item(ResUI.menuMoveBottom, PackIconKind.ArrowCollapseDown, () => _ = MoveAsync(EMove.Bottom), "B")));
+                Item(ResUI.menuMoveBottom, PackIconKind.ArrowCollapseDown, () => _ = MoveAsync(EMove.Bottom), "B"));
+            // v2rayN moves within the whole list, and this chip hides the subscriptions' servers.
+            menu.Items.Add(InStandaloneChip ? Disabled(move, ResUI.SvoRayServersListWideOnly) : move);
         }
         var groups = _vm.SubItems
             .Select(sub => (object)Item(
@@ -749,9 +793,13 @@ public partial class ServersPage
                 Item(ResUI.SvoRayExportConfigClipboard, null, () => RunCommand(_vm.Export2ClientConfigClipboardCmd), enabled: one),
                 Item(ResUI.SvoRayExportBase64, null, () => _ = RunSelectedAsync(() => _vm.Export2ShareUrlAsync(true))),
                 Item(ResUI.SvoRayExportInner, null, () => _ = RunSelectedAsync(() => _vm.Export2InnerUrlAsync()))));
-            menu.Items.Add(Submenu(ResUI.SvoRayServerGenGroup, PackIconKind.SourceMerge,
+            // ConfigHandler.AddGroupAllServer / AddGroupRegionServer build the group from one subscription.
+            var genGroup = Submenu(ResUI.SvoRayServerGenGroup, PackIconKind.SourceMerge,
                 Item(ResUI.menuAllServers, null, () => RunCommand(_vm.GenGroupAllServerCmd)),
-                Item(ResUI.menuGenRegionGroup, null, () => RunCommand(_vm.GenGroupRegionServerCmd))));
+                Item(ResUI.menuGenRegionGroup, null, () => RunCommand(_vm.GenGroupRegionServerCmd)));
+            menu.Items.Add(_chip?.Kind == ESvoRayServerChipKind.Subscription
+                ? genGroup
+                : Disabled(genGroup, ResUI.SvoRayServersGenGroupNeedsSub));
         }
 
         menu.Items.Add(Line());
@@ -810,9 +858,27 @@ public partial class ServersPage
 
     private Task ShareAsync() => RunSelectedAsync(() => _vm!.ShareServerAsync());
 
-    private Task CopyLinkAsync() => RunSelectedAsync(() => _vm!.Export2ShareUrlAsync(false));
+    /// <summary>Copies the share links; v2rayN only writes that to its log, so the page says it.</summary>
+    private async Task CopyLinkAsync()
+    {
+        // Groups and custom configs have no share link.
+        var links = SelectedRows().Count(row => !row.ConfigType.IsComplexType());
+        await RunSelectedAsync(() => _vm!.Export2ShareUrlAsync(false));
+        if (links > 0)
+        {
+            Shell?.ShowStatus(links == 1 ? ResUI.SvoRayLinkCopied : string.Format(ResUI.SvoRayLinksCopied, links), false);
+        }
+    }
 
-    private Task MoveAsync(EMove move) => RunSelectedAsync(() => _vm!.MoveServer(move));
+    private Task MoveAsync(EMove move)
+    {
+        if (InStandaloneChip)
+        {
+            Shell?.ShowStatus(ResUI.SvoRayServersListWideOnly, false);
+            return Task.CompletedTask;
+        }
+        return RunSelectedAsync(() => _vm!.MoveServer(move));
+    }
 
     private void MoveToGroup(SubItem sub)
     {
@@ -878,7 +944,15 @@ public partial class ServersPage
             return;
         }
         _pendingQuestion = ResUI.SvoRayServerRemoveQuestion;
-        RunCommand(_vm.RemoveDuplicateServerCmd, RxVoid.Default);
+        try
+        {
+            RunCommand(_vm.RemoveDuplicateServerCmd, RxVoid.Default);
+        }
+        finally
+        {
+            // The question is asked synchronously at the start of the command, or not at all.
+            _pendingQuestion = null;
+        }
     }
 
     /// <summary>v2rayN removes these without asking; SvoRay asks first.</summary>
@@ -954,13 +1028,11 @@ public partial class ServersPage
         var title = isNew
             ? string.Format(ResUI.SvoRayNewServerTitle, SvoRayServerRows.ProtocolName(item.ConfigType))
             : ResUI.SvoRayEditServerTitle;
-        var keep = isNew ? null : new HashSet<string> { item.IndexId };
-
         if (SvoRayServerRows.EditorFor(item.ConfigType) == ESvoRayServerEditor.Custom)
         {
             var custom = new AddServer2ViewModel(item);
             var editor = new CustomServerEditor(custom);
-            editor.Saved += (_, _) => AfterSave(custom.SelectedSource.IndexId, keep);
+            editor.Saved += (_, _) => AfterSave(custom.SelectedSource.IndexId, isNew);
             editor.Cancelled += (_, _) => Shell.CloseEditor();
             Shell.ShowEditor(title, editor, () =>
             {
@@ -969,26 +1041,36 @@ public partial class ServersPage
                 {
                     _ = _vm.RefreshServers();
                 }
-            });
+            }, () => !editor.HasEdits || ConfirmDiscard());
             return;
         }
 
         var standard = new AddServerViewModel(item);
         var serverEditor = new ServerEditor(standard);
-        serverEditor.Saved += (_, _) => AfterSave(standard.SelectedSource.IndexId, keep);
+        serverEditor.Saved += (_, _) => AfterSave(standard.SelectedSource.IndexId, isNew);
         serverEditor.Cancelled += (_, _) => Shell.CloseEditor();
-        Shell.ShowEditor(title, serverEditor);
+        Shell.ShowEditor(title, serverEditor, canClose: () => !serverEditor.HasEdits || ConfirmDiscard());
     }
 
-    /// <summary>What ProfilesViewModel.EditServerAsync does once its window says "saved".</summary>
-    private void AfterSave(string? indexId, HashSet<string>? keep)
+    /// <summary>
+    /// What v2rayN does once its editor window says "saved": ProfilesViewModel.EditServerAsync for
+    /// an edited server, MainWindowViewModel.AddServerAsync for a new one.
+    /// </summary>
+    private void AfterSave(string? indexId, bool isNew)
     {
         Shell?.CloseEditor();
         if (_vm is null)
         {
             return;
         }
-        _keepSelection = keep ?? (indexId.IsNotEmpty() ? [indexId!] : null);
+        _keepSelection = indexId.IsNotEmpty() ? [indexId!] : null;
+        if (isNew)
+        {
+            // The first server becomes the default only in the refresh; AfterRefresh checks then.
+            _reloadIfDefault = indexId;
+            _ = _vm.RefreshServers();
+            return;
+        }
         _ = _vm.RefreshServers();
         if (indexId.IsNotEmpty() && indexId == _config.IndexId)
         {
@@ -997,11 +1079,16 @@ public partial class ServersPage
         }
     }
 
-    private bool Confirm(string question)
+    private bool Confirm(string question) => Confirm(question, ResUI.SvoRayRemove);
+
+    private bool Confirm(string question, string confirm)
     {
         var owner = Window.GetWindow(this);
-        return owner is not null && SvoRayConfirmWindow.Ask(owner, question, ResUI.SvoRayRemove);
+        return owner is not null && SvoRayConfirmWindow.Ask(owner, question, confirm);
     }
+
+    /// <summary>Asked before an editor with changes is closed by Esc, a click beside it or another section.</summary>
+    private bool ConfirmDiscard() => Confirm(ResUI.SvoRayEditorDiscardQuestion, ResUI.SvoRayEditorDiscard);
 
     #endregion Actions
 
@@ -1091,12 +1178,20 @@ public partial class ServersPage
         });
     }
 
+    /// <summary>
+    /// An action of the details panel, on that server: a refresh since the panel opened has put
+    /// new row objects in the list, so the row is found again by its id. Gone means nothing to do.
+    /// </summary>
     private async Task SelectAndRun(ProfileItemModel row, Func<Task> action)
     {
-        if (_view?.Contains(row) == true)
+        var current = _view?.Cast<ProfileItemModel>().FirstOrDefault(item => item.IndexId == row.IndexId);
+        if (current is null)
         {
-            lstServers.SelectedItem = row;
+            Shell?.ShowStatus(ResUI.PleaseSelectServer, true);
+            return;
         }
+        lstServers.SelectedItems.Clear();
+        lstServers.SelectedItem = current;
         await action();
     }
 

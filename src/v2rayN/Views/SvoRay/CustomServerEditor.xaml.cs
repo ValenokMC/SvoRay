@@ -12,6 +12,9 @@ public partial class CustomServerEditor
     /// <summary>"Cancel" was pressed.</summary>
     public event EventHandler? Cancelled;
 
+    /// <summary>The user changed a field since the editor opened (the page asks before closing it).</summary>
+    public bool HasEdits { get; private set; }
+
     public CustomServerEditor(AddServer2ViewModel vm)
     {
         InitializeComponent();
@@ -40,6 +43,7 @@ public partial class CustomServerEditor
         vm.RequestClose += (_, _) => Dispatcher.Invoke(() => Saved?.Invoke(this, EventArgs.Empty));
         btnCancel.Click += (_, _) => Cancelled?.Invoke(this, EventArgs.Empty);
         ServerEditor.NameFields(this);
+        ServerEditor.TrackEdits(this, () => HasEdits = true);
         Loaded += (_, _) => txtRemarks.Focus();
     }
 }

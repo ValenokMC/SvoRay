@@ -86,6 +86,39 @@ public static class SvoRayServerRows
         EConfigType.ProxyChain,
     ];
 
+    /// <summary>
+    /// «Sort by…»: the columns of v2rayN's server table a click on the header sorted by
+    /// (ProfilesView, ConfigHandler.SortServers), with their names. Traffic only while statistics
+    /// are on and the IP information only when its test is set up, as the columns were shown.
+    /// </summary>
+    public static List<(EServerColName Column, string Label)> SortColumns(bool statistics, bool ipInfo)
+    {
+        var columns = new List<(EServerColName Column, string Label)>
+        {
+            (EServerColName.Remarks, ResUI.LvRemarks),
+            (EServerColName.ConfigType, ResUI.SvoRayServerProtocol),
+            (EServerColName.Address, ResUI.LvAddress),
+            (EServerColName.Port, ResUI.LvPort),
+            (EServerColName.Network, ResUI.GbTransport),
+            (EServerColName.StreamSecurity, ResUI.LvTLS),
+            (EServerColName.SubRemarks, ResUI.SvoRayServerSource),
+            (EServerColName.DelayVal, ResUI.SvoRayServerDelay),
+            (EServerColName.SpeedVal, ResUI.SvoRayServerSpeed),
+        };
+        if (ipInfo)
+        {
+            columns.Add((EServerColName.IpInfo, ResUI.LvTestIpInfo));
+        }
+        if (statistics)
+        {
+            columns.Add((EServerColName.TodayUp, ResUI.LvTodayUploadDataAmount));
+            columns.Add((EServerColName.TodayDown, ResUI.LvTodayDownloadDataAmount));
+            columns.Add((EServerColName.TotalUp, ResUI.LvTotalUploadDataAmount));
+            columns.Add((EServerColName.TotalDown, ResUI.LvTotalDownloadDataAmount));
+        }
+        return columns;
+    }
+
     /// <summary>Where a server of this kind is edited.</summary>
     public static ESvoRayServerEditor EditorFor(EConfigType configType) => configType switch
     {

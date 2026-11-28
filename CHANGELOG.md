@@ -26,8 +26,9 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   traffic are in the server's side panel instead of table columns. A server is edited in a panel
   inside the window with every field v2rayN had, grouped into main, transport and TLS/Reality; the
   fields for experts, the export and the policy-group commands show with "Show settings for
-  experts" on. Policy groups and proxy chains still open their own window for now. Removing the
-  servers that failed a check now asks first.
+  experts" on. Policy groups and proxy chains still open their own window for now. The list can
+  be sorted by any column the old table had. Removing the servers that failed a check now asks
+  first, and so does closing an editor that holds unsaved changes.
 - **Subscriptions section.** Each subscription is a card with its name, the number of servers,
   the traffic left and the expiry date the provider reports, when a download last brought its
   servers and how often it updates by itself, and the buttons Update, Share (QR code and link),

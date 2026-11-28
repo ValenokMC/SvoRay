@@ -2748,6 +2748,24 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayGroupEditorInWindow" xml:space="preserve">
     <value>Policy groups and proxy chains open in their own window for now.</value>
   </data>
+  <data name="SvoRayServersSortBy" xml:space="preserve">
+    <value>Sort by</value>
+  </data>
+  <data name="SvoRayServersSortByTip" xml:space="preserve">
+    <value>Pick the same column again for the reverse order</value>
+  </data>
+  <data name="SvoRayServersGenGroupNeedsSub" xml:space="preserve">
+    <value>Pick a subscription first: the group is made of its servers</value>
+  </data>
+  <data name="SvoRayEditorDiscardQuestion" xml:space="preserve">
+    <value>Close without saving? The changes to this server will be lost.</value>
+  </data>
+  <data name="SvoRayEditorDiscard" xml:space="preserve">
+    <value>Don't save</value>
+  </data>
+  <data name="SvoRayLinksCopied" xml:space="preserve">
+    <value>{0} links copied</value>
+  </data>
   <!-- SvoRay: the Subscriptions page -->
   <data name="SvoRaySubsAdd" xml:space="preserve">
     <value>Add subscription</value>

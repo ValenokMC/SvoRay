@@ -22,6 +22,9 @@ public partial class ServerEditor
     /// <summary>"Cancel" was pressed.</summary>
     public event EventHandler? Cancelled;
 
+    /// <summary>The user changed a field since the editor opened (the page asks before closing it).</summary>
+    public bool HasEdits { get; private set; }
+
     public ServerEditor(AddServerViewModel vm)
     {
         InitializeComponent();
@@ -61,7 +64,30 @@ public partial class ServerEditor
         btnCancel.Click += (_, _) => Cancelled?.Invoke(this, EventArgs.Empty);
         vm.RequestClose += (_, _) => Dispatcher.Invoke(() => Saved?.Invoke(this, EventArgs.Empty));
         NameFields(this);
+        TrackEdits(this, () => HasEdits = true);
         Loaded += (_, _) => txtRemarks.Focus();
+    }
+
+    /// <summary>
+    /// Calls <paramref name="edited"/> on the first change the user makes to a field. Starts once
+    /// the editor is on screen and its bindings have filled the fields, so loading is not an edit.
+    /// </summary>
+    internal static void TrackEdits(FrameworkElement editor, Action edited)
+    {
+        var tracking = false;
+        RoutedEventHandler changed = (_, _) =>
+        {
+            if (tracking)
+            {
+                tracking = false;
+                edited();
+            }
+        };
+        editor.AddHandler(TextBoxBase.TextChangedEvent, changed);
+        editor.AddHandler(Selector.SelectionChangedEvent, changed);
+        editor.AddHandler(ToggleButton.CheckedEvent, changed);
+        editor.AddHandler(ToggleButton.UncheckedEvent, changed);
+        editor.Loaded += (_, _) => editor.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () => tracking = true);
     }
 
     /// <summary>

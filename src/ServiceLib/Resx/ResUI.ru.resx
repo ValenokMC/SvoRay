@@ -2748,6 +2748,24 @@
   <data name="SvoRayGroupEditorInWindow" xml:space="preserve">
     <value>Группы политик и цепочки прокси пока открываются в отдельном окне.</value>
   </data>
+  <data name="SvoRayServersSortBy" xml:space="preserve">
+    <value>Сортировать по</value>
+  </data>
+  <data name="SvoRayServersSortByTip" xml:space="preserve">
+    <value>Повторный выбор того же столбца сортирует в обратном порядке</value>
+  </data>
+  <data name="SvoRayServersGenGroupNeedsSub" xml:space="preserve">
+    <value>Сначала выберите подписку: группа собирается из её серверов</value>
+  </data>
+  <data name="SvoRayEditorDiscardQuestion" xml:space="preserve">
+    <value>Закрыть без сохранения? Изменения сервера пропадут.</value>
+  </data>
+  <data name="SvoRayEditorDiscard" xml:space="preserve">
+    <value>Не сохранять</value>
+  </data>
+  <data name="SvoRayLinksCopied" xml:space="preserve">
+    <value>Скопировано ссылок: {0}</value>
+  </data>
   <!-- SvoRay: the Subscriptions page -->
   <data name="SvoRaySubsAdd" xml:space="preserve">
     <value>Добавить подписку</value>
