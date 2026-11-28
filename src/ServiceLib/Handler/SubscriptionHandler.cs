@@ -45,6 +45,7 @@ public static class SubscriptionHandler
                 if (await ProcessDownloadResult(config, item.Id, result, hashCode, updateFunc))
                 {
                     successCount++;
+                    await SvoRaySubscriptionRefresh.MarkSucceededAsync(item.Id, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                 }
 
                 await updateFunc?.Invoke(false, "-------------------------------------------------------");

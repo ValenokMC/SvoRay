@@ -2,6 +2,18 @@ namespace ServiceLib.Tests.CoreConfig;
 
 internal static class CoreConfigTestFactory
 {
+    /// <summary>
+    /// The <c>NotInParallel</c> key for every test class that binds or reads the process-wide
+    /// <see cref="AppManager"/> config. With a key of its own, one class could bind its config
+    /// while another was generating from the one it bound.
+    /// </summary>
+    public const string AppManagerConfigKey = "AppManagerConfig";
+
+    /// <summary>
+    /// Makes <paramref name="config"/> the one <see cref="AppManager"/> hands out. The calling
+    /// class must be marked <c>[NotInParallel(AppManagerConfigKey)]</c> (or plain
+    /// <c>[NotInParallel]</c>, which runs it alone).
+    /// </summary>
     public static void BindAppManagerConfig(Config config)
     {
         var field = typeof(AppManager).GetField("_config", BindingFlags.Instance | BindingFlags.NonPublic);
