@@ -15,17 +15,6 @@ namespace v2rayN.Views;
 
 public partial class MainWindow
 {
-    // The two window shapes live in SvoRayWindowLayout (ServiceLib), where their arithmetic is tested.
-    private const double SimpleMaxWidth = SvoRayWindowLayout.SimpleMaxWidth;
-
-    /// <summary>
-    /// How long the old screen takes to fade out and the new one to fade in on a mode switch.
-    /// Short on purpose: long enough to hide the resize, short enough not to feel like a wait.
-    /// </summary>
-    private static readonly Duration ModeFadeOut = new(TimeSpan.FromMilliseconds(110));
-
-    private static readonly Duration ModeFadeIn = new(TimeSpan.FromMilliseconds(160));
-
     private const long MaxConfigFileBytes = 256 * 1024;
 
     private static Config _config;
@@ -81,9 +70,6 @@ public partial class MainWindow
     /// <summary>Prevents restoring the saved language from being treated as a user change.</summary>
     private bool _suppressLanguageEvents;
 
-    private Size? _simpleSize;
-    private Size? _advancedSize;
-
     private ESvoRayConnectionState _trayState = ESvoRayConnectionState.Off;
 
     public MainWindow()
@@ -102,8 +88,6 @@ public partial class MainWindow
         menuCheckUpdate.Click += MenuCheckUpdate_Click;
         btnNewUpdate.Click += MenuCheckUpdate_Click;
         menuBackupAndRestore.Click += MenuBackupAndRestore_Click;
-        btnAdvancedMode.Click += (_, _) => ShowAdvancedMode();
-        btnSimpleMode.Click += (_, _) => ShowSimpleMode();
         btnImportSubscriptionSimple.Click += BtnImportSubscriptionSimple_Click;
         btnImportFileSimple.Click += BtnImportFileSimple_Click;
         rdoImportLink.Checked += (_, _) => ShowImportKind(file: false);
@@ -235,8 +219,8 @@ public partial class MainWindow
                 .Subscribe(ApplyTrayState)
                 .DisposeWith(disposables);
 
-            // Registered here, not in StatusBarView: that view only exists in advanced mode,
-            // so in simple mode this interaction previously had no handler at all.
+            // Registered here, not in StatusBarView: that view only exists in the classic v2rayN
+            // section, so without it this interaction previously had no handler at all.
             ViewModel.StatusBarViewModel.DispatcherRefreshIconInteraction.RegisterHandler(interaction =>
             {
                 Application.Current?.Dispatcher.Invoke(() => ApplyTrayState(_trayState), DispatcherPriority.Normal);
@@ -313,6 +297,7 @@ public partial class MainWindow
         var appVersion = typeof(MainWindow).Assembly.GetName().Version;
         var displayVersion = appVersion is null ? "dev" : $"{appVersion.Major}.{appVersion.Minor}.{appVersion.Build}";
         Title = $"SvoRay · {displayVersion} · {(Utils.IsAdministrator() ? ResUI.SvoRayAdministrator : ResUI.SvoRayStandardMode)}";
+        InitShell(displayVersion);
         if (_config.UiItem.AutoHideStartup || App.StartedAtLogon)
         {
             WindowState = WindowState.Minimized;
@@ -446,151 +431,6 @@ public partial class MainWindow
     }
 
     #region Event
-
-    private void ShowAdvancedMode() => _ = SwitchModeAsync(simple: false);
-
-    private void ShowSimpleMode() => _ = SwitchModeAsync(simple: true);
-
-    /// <summary>Set while a mode switch runs, so a second click does not start another one.</summary>
-    private bool _modeSwitching;
-
-    /// <summary>
-    /// Switches between the simple and the advanced screen without the jerk the plain swap had:
-    /// the old screen fades out, the window takes its new size and place in one move while
-    /// nothing is drawn on it, and the new screen fades in. Before, the advanced screen first
-    /// showed squeezed into the phone-sized window, which then grew right, grew down and jumped
-    /// to the centre, each step drawn on its own. Without client-area animations (a Windows
-    /// setting) or with the window hidden or minimised, the switch is instant, still in one move.
-    /// </summary>
-    private async Task SwitchModeAsync(bool simple)
-    {
-        FrameworkElement from = simple ? AdvancedPanel : SimplePanel;
-        FrameworkElement to = simple ? SimplePanel : AdvancedPanel;
-        if (_modeSwitching || to.Visibility == Visibility.Visible)
-        {
-            return;
-        }
-
-        _modeSwitching = true;
-        try
-        {
-            // Each mode keeps the size the user last left it at, for the session; a minimised or
-            // maximised window gives the size it returns to, never its current one.
-            if (NormalSize() is { } size)
-            {
-                if (simple)
-                {
-                    _advancedSize = size;
-                }
-                else
-                {
-                    _simpleSize = size;
-                }
-            }
-
-            var animate = IsVisible && WindowState != WindowState.Minimized && SystemParameters.ClientAreaAnimation;
-            if (animate)
-            {
-                await FadeAsync(from, 0, ModeFadeOut);
-            }
-
-            from.Visibility = Visibility.Collapsed;
-            ResetOpacity(from);
-            // The window shows through while the screens fade, so it takes the colour of the
-            // screen that comes next: the advanced one can be light.
-            Background = simple ? SvoRayPalette.Background : (Brush)FindResource("SvoRay.Brush.Background");
-            to.Opacity = animate ? 0 : 1;
-            to.Visibility = Visibility.Visible;
-            ApplyWindowSize(simple);
-
-            if (animate)
-            {
-                // The new screen is laid out at its final size before it starts to appear.
-                await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
-                await FadeAsync(to, 1, ModeFadeIn);
-            }
-            ResetOpacity(to);
-        }
-        finally
-        {
-            _modeSwitching = false;
-        }
-    }
-
-    private static Task FadeAsync(UIElement element, double to, Duration duration)
-    {
-        var done = new TaskCompletionSource();
-        var fade = new DoubleAnimation(to, duration) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-        fade.Completed += (_, _) => done.TrySetResult();
-        element.BeginAnimation(OpacityProperty, fade);
-        return done.Task;
-    }
-
-    /// <summary>Drops the animation that holds the opacity and leaves the element fully opaque.</summary>
-    private static void ResetOpacity(UIElement element)
-    {
-        element.BeginAnimation(OpacityProperty, null);
-        element.Opacity = 1;
-    }
-
-    /// <summary>
-    /// Gives the window the shape of a mode (see <see cref="SvoRayWindowLayout"/>). The limits are
-    /// loosened first, because the old mode's limits would clamp the new size on the way (the
-    /// phone width cap on a desktop window). Then a normal window gets its new size and place in
-    /// a single SetWindowPos, so Windows draws no in-between frame: no growing right, then down,
-    /// then a jump to the centre. Last come the new mode's limits, which the new size already
-    /// meets. A maximised or not yet shown window only gets the size it restores to.
-    /// </summary>
-    private void ApplyWindowSize(bool simple)
-    {
-        var work = SystemParameters.WorkArea;
-        var saved = simple ? _simpleSize : _advancedSize;
-        var bounds = SvoRayWindowLayout.For(simple, saved?.Width, saved?.Height,
-            work.Left, work.Top, work.Width, work.Height);
-
-        MaxWidth = double.PositiveInfinity;
-        MinWidth = SvoRayWindowLayout.RelaxedMinWidth;
-        MinHeight = SvoRayWindowLayout.RelaxedMinHeight;
-
-        if (WindowState == WindowState.Normal)
-        {
-            MoveWindowAtOnce(bounds);
-            // WPF's own properties are set to the same rectangle afterwards, which keeps them in
-            // step; with the window already there they move nothing.
-            Left = bounds.Left;
-            Top = bounds.Top;
-        }
-        Width = bounds.Width;
-        Height = bounds.Height;
-
-        MinWidth = bounds.MinWidth;
-        MinHeight = bounds.MinHeight;
-        MaxWidth = bounds.MaxWidth;
-    }
-
-    private void MoveWindowAtOnce(SvoRayWindowBounds bounds)
-    {
-        var hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd == IntPtr.Zero || PresentationSource.FromVisual(this)?.CompositionTarget is not { } target)
-        {
-            return;
-        }
-
-        // WPF works in device-independent units, SetWindowPos in pixels of this monitor.
-        var toDevice = target.TransformToDevice;
-        SetWindowPos(hwnd, IntPtr.Zero,
-            (int)Math.Round(bounds.Left * toDevice.M11), (int)Math.Round(bounds.Top * toDevice.M22),
-            (int)Math.Round(bounds.Width * toDevice.M11), (int)Math.Round(bounds.Height * toDevice.M22),
-            SwpNoZOrder | SwpNoActivate | SwpNoOwnerZOrder);
-    }
-
-    private const uint SwpNoZOrder = 0x0004;
-    private const uint SwpNoActivate = 0x0010;
-    private const uint SwpNoOwnerZOrder = 0x0200;
-
-    [LibraryImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
 
     private void UpdateSimpleImportState(bool hasProfiles)
     {
@@ -1854,6 +1694,7 @@ public partial class MainWindow
     private void UpdateSimpleConnectionState(ESvoRayConnectionState state)
     {
         _lastConnectionState = state;
+        UpdateNavStatus(state);
         UpdateForwardingGuard(state);
         UpdateKillSwitch();
         UpdateCoreWatch(state);
@@ -2074,48 +1915,15 @@ public partial class MainWindow
 
     protected override void OnLoaded(object? sender, RoutedEventArgs e)
     {
-        // The base restores one remembered size for the window as a whole, which is the wrong
-        // shape for whichever mode it did not come from. Keep it only when it still fits the
-        // mode that is about to be shown, then let that mode decide; a size below the mode's
-        // minimum (an old save of a minimised window) gives way to the default there.
-        base.OnLoaded(sender, e);
-        var restored = new Size(Width, Height);
-        if (SimplePanel.Visibility == Visibility.Visible)
-        {
-            if (restored.Width <= SimpleMaxWidth)
-            {
-                _simpleSize = restored;
-            }
-        }
-        else
-        {
-            _advancedSize = restored;
-        }
-        ApplyWindowSize(SimplePanel.Visibility == Visibility.Visible);
+        // Not the base: it takes any remembered size, a minimised window's 160x28 included. The
+        // window has one shape (SvoRayWindowLayout), which also drops a size below the minimum.
+        ApplyWindowBounds();
 
         if (_config.UiItem.AutoHideStartup || App.StartedAtLogon)
         {
             ShowHideWindow(false);
         }
         RestoreUI();
-        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, PrebuildAdvancedPanel);
-    }
-
-    /// <summary>
-    /// Builds the advanced screen once, while the app is idle after start: its first showing
-    /// used to apply every template (server table, tabs, toolbar) at the moment of the switch and
-    /// stall the fade. Hidden takes part in layout without being drawn or clickable; the panel is
-    /// collapsed again right after, so nothing on screen changes.
-    /// </summary>
-    private void PrebuildAdvancedPanel()
-    {
-        if (AdvancedPanel.Visibility != Visibility.Collapsed || _modeSwitching)
-        {
-            return;
-        }
-        AdvancedPanel.Visibility = Visibility.Hidden;
-        AdvancedPanel.UpdateLayout();
-        AdvancedPanel.Visibility = Visibility.Collapsed;
     }
 
     private void RestoreUI()

@@ -1920,12 +1920,6 @@
   <data name="SvoRayAdministrator" xml:space="preserve">
     <value>Администратор</value>
   </data>
-  <data name="SvoRayAdvancedMode" xml:space="preserve">
-    <value>Расширенный режим и настройки</value>
-  </data>
-  <data name="SvoRayAdvancedModeTip" xml:space="preserve">
-    <value>Расширенный режим: все настройки v2rayN</value>
-  </data>
   <data name="SvoRayAllDomainsAlreadyListed" xml:space="preserve">
     <value>Все эти домены уже в списке.</value>
   </data>
@@ -2138,9 +2132,6 @@
   </data>
   <data name="SvoRayServerListUpdated" xml:space="preserve">
     <value>Список серверов обновлён.</value>
-  </data>
-  <data name="SvoRaySimpleMode" xml:space="preserve">
-    <value>Простой режим</value>
   </data>
   <data name="SvoRaySkippedCountSuffix" xml:space="preserve">
     <value> Пропущено (уже в списке): {0}.</value>
@@ -2459,5 +2450,107 @@
   </data>
   <data name="SvoRayAutoStartFailed" xml:space="preserve">
     <value>Не удалось изменить автозапуск</value>
+  </data>
+  <data name="SvoRayNavHome" xml:space="preserve">
+    <value>Главная</value>
+  </data>
+  <data name="SvoRayNavServers" xml:space="preserve">
+    <value>Серверы</value>
+  </data>
+  <data name="SvoRayNavSubscriptions" xml:space="preserve">
+    <value>Подписки</value>
+  </data>
+  <data name="SvoRayNavRouting" xml:space="preserve">
+    <value>Маршрутизация</value>
+  </data>
+  <data name="SvoRayNavNetwork" xml:space="preserve">
+    <value>Сеть</value>
+  </data>
+  <data name="SvoRayNavBypass" xml:space="preserve">
+    <value>Обход блокировок</value>
+  </data>
+  <data name="SvoRayNavAppSettings" xml:space="preserve">
+    <value>Приложение</value>
+  </data>
+  <data name="SvoRayNavLog" xml:space="preserve">
+    <value>Журнал</value>
+  </data>
+  <data name="SvoRayNavSupport" xml:space="preserve">
+    <value>Поддержка</value>
+  </data>
+  <data name="SvoRayNavClassic" xml:space="preserve">
+    <value>Классический v2rayN</value>
+  </data>
+  <data name="SvoRayNavMenu" xml:space="preserve">
+    <value>Показать разделы</value>
+  </data>
+  <data name="SvoRayNavClose" xml:space="preserve">
+    <value>Скрыть разделы</value>
+  </data>
+  <data name="SvoRayNavPin" xml:space="preserve">
+    <value>Закрепить меню рядом со страницей</value>
+  </data>
+  <data name="SvoRayNavUnpin" xml:space="preserve">
+    <value>Открепить меню</value>
+  </data>
+  <data name="SvoRayNavVersion" xml:space="preserve">
+    <value>Версия {0}</value>
+  </data>
+  <data name="SvoRayServersPageDescription" xml:space="preserve">
+    <value>Список серверов, проверка задержки и добавление новых.</value>
+  </data>
+  <data name="SvoRaySubscriptionsPageDescription" xml:space="preserve">
+    <value>Откуда приходят серверы: обновление, остаток трафика и срок.</value>
+  </data>
+  <data name="SvoRayRoutingPageDescription" xml:space="preserve">
+    <value>Какие сайты и программы идут через VPN, а какие напрямую.</value>
+  </data>
+  <data name="SvoRayNetworkPageDescription" xml:space="preserve">
+    <value>Режим прокси, доступ из локальной сети, TUN, kill switch и DNS.</value>
+  </data>
+  <data name="SvoRayBypassPageDescription" xml:space="preserve">
+    <value>Фрагментация и отпечаток TLS, если провайдер мешает подключению.</value>
+  </data>
+  <data name="SvoRayAppSettingsPageDescription" xml:space="preserve">
+    <value>Внешний вид, запуск, обновления, резервная копия и настройки для опытных.</value>
+  </data>
+  <data name="SvoRayLogPageDescription" xml:space="preserve">
+    <value>Журнал ядра: что происходит с подключением.</value>
+  </data>
+  <data name="SvoRaySupportPageDescription" xml:space="preserve">
+    <value>Помощь, версия и проекты, на которых построен SvoRay.</value>
+  </data>
+  <data name="SvoRayPagePlaceholder" xml:space="preserve">
+    <value>Этот раздел переедет сюда в одном из следующих обновлений. Пока его настройки — в «Классический v2rayN» внизу меню.</value>
+  </data>
+  <data name="SvoRayOpenClassic" xml:space="preserve">
+    <value>Открыть «Классический v2rayN»</value>
+  </data>
+  <data name="SvoRayUnsavedChanges" xml:space="preserve">
+    <value>Есть несохранённые изменения</value>
+  </data>
+  <data name="SvoRayDiscardChanges" xml:space="preserve">
+    <value>Отменить</value>
+  </data>
+  <data name="SvoRaySaveChanges" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="SvoRayChangesSaved" xml:space="preserve">
+    <value>Изменения сохранены</value>
+  </data>
+  <data name="SvoRayChangesSaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить изменения</value>
+  </data>
+  <data name="SvoRaySetBySvoRay" xml:space="preserve">
+    <value>задаёт SvoRay</value>
+  </data>
+  <data name="SvoRaySetBySvoRayTip" xml:space="preserve">
+    <value>SvoRay выставляет это значение сам при каждом подключении, поэтому здесь его не изменить.</value>
+  </data>
+  <data name="SvoRayExpertGroup" xml:space="preserve">
+    <value>Для опытных</value>
+  </data>
+  <data name="SvoRayCloseEditor" xml:space="preserve">
+    <value>Закрыть</value>
   </data>
 </root>

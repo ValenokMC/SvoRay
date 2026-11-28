@@ -404,4 +404,16 @@ public class SvoRayItem
     /// user switches it on. See <see cref="SvoRayKillSwitch"/>.
     /// </summary>
     public bool KillSwitch { get; set; }
+
+    /// <summary>
+    /// Keeps the navigation panel docked beside the page instead of sliding out over it. Only
+    /// takes effect while the window is wide enough (see <see cref="SvoRayWindowLayout"/>).
+    /// </summary>
+    public bool NavigationPinned { get; set; }
+
+    /// <summary>
+    /// "Show settings for experts": off by default, so the pages show only what an ordinary user
+    /// needs. Which setting is basic and which is for experts is in <see cref="SvoRaySettingsCatalog"/>.
+    /// </summary>
+    public bool ShowExpertSettings { get; set; }
 }
