@@ -42,7 +42,10 @@ public class SvoRayFreeTurnManagerTests
     [Before(Test)]
     public void SetUp()
     {
-        _exe = Path.Combine(Path.GetTempPath(), $"svoray-freeturn-{Guid.NewGuid():N}.exe");
+        // Next to the test assembly, never under a folder an environment variable names.
+        var folder = Path.Combine(AppContext.BaseDirectory, "freeturn-tests");
+        Directory.CreateDirectory(folder);
+        _exe = Path.Combine(folder, $"svoray-freeturn-{Guid.NewGuid():N}.exe");
         File.WriteAllText(_exe, string.Empty);
         var manager = SvoRayFreeTurnManager.Instance;
         manager.StopAll();
@@ -61,7 +64,7 @@ public class SvoRayFreeTurnManagerTests
         var manager = SvoRayFreeTurnManager.Instance;
         manager.StopAll();
         manager.CreateClient = settings => new SvoRayFreeTurnClient(settings);
-        manager.FindClientExe = () => Path.Combine(Utils.GetBinPath(""), SvoRayFreeTurnManager.ClientFolder, SvoRayFreeTurnManager.ClientExeName);
+        manager.FindClientExe = SvoRayFreeTurnManager.DefaultClientExe;
         File.Delete(_exe);
     }
 

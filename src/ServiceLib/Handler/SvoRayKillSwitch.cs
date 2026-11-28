@@ -345,6 +345,12 @@ public static class SvoRayKillSwitch
             Logging.SaveLog($"{_tag}: could not list the cores: {ex.GetType().Name}");
         }
 
+        // The FreeTurn client runs from the program folder, not from the bin folder above.
+        if (SvoRayFreeTurnManager.Instance.InstalledClientExe() is { } freeTurn)
+        {
+            apps.Add(freeTurn);
+        }
+
         return apps
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.OrdinalIgnoreCase)

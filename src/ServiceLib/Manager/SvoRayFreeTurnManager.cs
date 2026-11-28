@@ -49,8 +49,17 @@ public sealed class SvoRayFreeTurnManager
     public Func<SvoRayFreeTurnClientSettings, ISvoRayFreeTurnClient> CreateClient { get; set; } =
         settings => new SvoRayFreeTurnClient(settings);
 
-    /// <summary>The FreeTurn client SvoRay ships; replaced in tests.</summary>
-    public Func<string> FindClientExe { get; set; } = () => Path.Combine(Utils.GetBinPath(""), ClientFolder, ClientExeName);
+    /// <summary>
+    /// The FreeTurn client SvoRay ships, in the program folder; replaced in tests. Not the copy in
+    /// the data folder the cores run from: SvoRay runs elevated, and only administrators can
+    /// change the program folder, while any program of the user can write to the data folder.
+    /// </summary>
+    public Func<string> FindClientExe { get; set; } = DefaultClientExe;
+
+    public static string DefaultClientExe()
+    {
+        return Path.Combine(Utils.GetBaseDirectory("bin"), ClientFolder, ClientExeName);
+    }
 
     /// <summary>The client's path when it is installed; for the TUN rule that sends its own traffic around the tunnel.</summary>
     public string? InstalledClientExe()
