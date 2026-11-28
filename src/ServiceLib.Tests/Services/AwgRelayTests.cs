@@ -9,7 +9,7 @@ using AwesomeAssertions;
 /// Runs the relay against a stand-in WireGuard server on loopback. Kept in one class with the
 /// manager tests, because <see cref="AwgRelayManager"/> is a process-wide singleton.
 /// </summary>
-[NotInParallel(nameof(AwgRelayTests))]
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class AwgRelayTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);

@@ -26,6 +26,20 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   a searchable list of servers for a rule's outbound. The "SvoRay" set is marked as created
   automatically: it can be viewed and copied, not edited, since SvoRay rebuilds it on every save
   and connect.
+- **Subscriptions section.** Each subscription is a card with its name, the number of servers,
+  the traffic left and the expiry date the provider reports, when a download last brought its
+  servers and how often it updates by itself, and the buttons Update, Share (QR code and link),
+  Edit and Remove. At the top are "Add subscription", "Update all" and one choice of how to
+  download: directly or through the VPN; it replaces the four update items of v2rayN's
+  subscription menu. Adding and removing work as on the home screen: a link that brings no
+  servers is not kept, a new one is downloaded directly and its first server is selected, and
+  removing asks first. Under "More options" a new link can get the User-Agent, HTTP headers,
+  conversion and name filter some providers need before they serve anything, and a group
+  without a link can be created for servers added by hand. Editing opens in a panel inside the
+  window: name, link and automatic update for everyone, and for experts the extra links, name
+  filter, conversion, User-Agent, HTTP headers, order, previous and next proxy (picked from a
+  searchable list), the core and SOCKS port for custom configs, and a note. An update from this
+  section that works also restarts the subscription's automatic-update interval.
 
 ### Fixed
 
