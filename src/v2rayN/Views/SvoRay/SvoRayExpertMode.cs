@@ -27,7 +27,13 @@ public sealed class SvoRayExpertMode : INotifyPropertyChanged
             return;
         }
         item.ShowExpertSettings = on;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsOn)));
+        Refresh();
         await ConfigHandler.SaveConfig(AppManager.Instance.Config);
     }
+
+    /// <summary>
+    /// Tells the bindings the config value may have changed; for a page that saved it through
+    /// SvoRaySettingsBinder rather than <see cref="SetAsync"/>.
+    /// </summary>
+    internal void Refresh() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsOn)));
 }

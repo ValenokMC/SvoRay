@@ -53,31 +53,14 @@ public sealed class SvoRaySettingsBinder : INotifyPropertyChanged
     /// <summary>Whether to show the setting, given the "for experts" switch as it is now.</summary>
     public bool IsVisible(string key) => _edit.IsVisible(key, SvoRayExpertMode.Current.IsOn);
 
-    /// <summary>Takes the live values; the user's unsaved changes stay. The shell calls this on every showing.</summary>
+    /// <summary>Takes the live values; the user's unsaved changes stay. The page calls this on every showing.</summary>
     internal void Load() => _edit.Load(AppManager.Instance.Config);
 
     internal void Discard() => _edit.Discard();
 
     /// <summary>
-    /// Writes the changed fields into the live config and saves it, as v2rayN's settings windows
-    /// do; then the shell refreshes what the status shows and, when a changed field needs it,
-    /// reloads a running connection. Throws when the config file could not be written.
+    /// Writes the changed fields into the live config, for the page to save once for all its
+    /// binders (<see cref="SvoRayPage.SaveChangesAsync"/>), then commit or undo.
     /// </summary>
-    internal async Task SaveAsync()
-    {
-        var config = AppManager.Instance.Config;
-        var result = _edit.ApplyTo(config);
-        if (result.WrittenKeys.Count == 0)
-        {
-            return;
-        }
-        if (await ConfigHandler.SaveConfig(config) != 0)
-        {
-            throw new IOException("The config file could not be written.");
-        }
-        if (_page.Shell is { } shell)
-        {
-            await shell.SettingsSavedAsync(result.ReloadsCore);
-        }
-    }
+    internal SvoRaySettingsApplyResult Apply() => _edit.ApplyTo(AppManager.Instance.Config);
 }
