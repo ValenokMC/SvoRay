@@ -1,0 +1,546 @@
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using MaterialDesignThemes.Wpf;
+using v2rayN.Views.SvoRay;
+
+namespace v2rayN.Views;
+
+/// <summary>
+/// The window as a shell: the navigation on the left and one section at a time on the right.
+/// The navigation is a 56 px icon rail; its menu button slides a 220 px panel with the section
+/// names out over the page, which is dimmed but not laid out again. A click beside the panel,
+/// Esc or picking a section puts it back. In a window wide enough the panel can be pinned
+/// beside the page instead (SvoRayItem.NavigationPinned); a narrower window falls back to the
+/// rail. The window never changes its own size (SvoRayWindowLayout).
+/// </summary>
+/// <remarks>
+/// The sections and the contract a page follows are in Views/SvoRay (SvoRayPages, SvoRayPage).
+/// Home is the simple screen of SimplePanel and Classic the old v2rayN interface of AdvancedPanel;
+/// both are still driven by the rest of MainWindow.
+/// </remarks>
+public partial class MainWindow : ISvoRayShell
+{
+    private const double NavRailWidth = 56;
+    private const double NavPanelWidth = 220;
+    private const double EditorWidth = 400;
+    private const double ScrimOpacity = 0.32;
+    private static readonly Duration SlideDuration = new(TimeSpan.FromMilliseconds(150));
+
+    private IReadOnlyList<SvoRayPageInfo> _pages = [];
+    private readonly Dictionary<SvoRayPageKey, SvoRayPage> _pageInstances = [];
+    private readonly Dictionary<SvoRayPageKey, (RadioButton Rail, RadioButton Panel)> _navItems = [];
+    private SvoRayPageKey _currentPage = SvoRayPageKey.Home;
+
+    /// <summary>The SvoRay page on screen; null for home and the classic interface.</summary>
+    private SvoRayPage? _shownPage;
+
+    /// <summary>The panel stands beside the page (pinned in a wide window).</summary>
+    private bool _navDocked;
+
+    /// <summary>The panel is slid out over the page.</summary>
+    private bool _navOpen;
+
+    private bool _editorOpen;
+    private Action? _editorClosed;
+    private bool _savingPage;
+    private DispatcherTimer? _shellStatusTimer;
+
+    private void InitShell(string displayVersion)
+    {
+        txtNavVersion.Text = string.Format(ResUI.SvoRayNavVersion, displayVersion);
+
+        _pages = SvoRayPages.Create();
+        foreach (var page in _pages)
+        {
+            var items = CreateNavItems(page);
+            _navItems[page.Key] = items;
+            (page.Placement == SvoRayNavPlacement.Top ? navRailTop : navRailBottom).Children.Add(items.Rail);
+            (page.Placement == SvoRayNavPlacement.Top ? navDrawerTop : navDrawerBottom).Children.Add(items.Panel);
+        }
+
+        btnNavMenu.Click += (_, _) => OpenNav();
+        btnNavClose.Click += (_, _) => CloseNav();
+        togNavPin.Click += TogNavPin_Click;
+        NavScrim.MouseLeftButtonDown += (_, _) => CloseNav();
+        EditorScrim.MouseLeftButtonDown += (_, _) => CloseEditor();
+        btnCloseEditor.Click += (_, _) => CloseEditor();
+        btnSaveChanges.Click += BtnSaveChanges_Click;
+        btnDiscardChanges.Click += BtnDiscardChanges_Click;
+        SizeChanged += (_, _) => UpdateNavMode();
+        PageArea.SizeChanged += (_, _) => FitEditorWidth();
+        // Bubbling, not Preview: an open selector or a text field gets Esc first.
+        KeyDown += Shell_KeyDown;
+
+        UpdateNavMode();
+        UpdateNavStatus(ESvoRayConnectionState.Off);
+        SelectNavItems(SvoRayPageKey.Home);
+    }
+
+    #region Window
+
+    /// <summary>
+    /// Gives the window its one shape: the size the user left it at, or the default, within the
+    /// minimum and the work area (SvoRayWindowLayout, where this is tested).
+    /// </summary>
+    private void ApplyWindowBounds()
+    {
+        var work = SystemParameters.WorkArea;
+        var saved = ConfigHandler.GetWindowSizeItem(_config, GetType().Name);
+        var bounds = SvoRayWindowLayout.For(saved?.Width, saved?.Height,
+            work.Left, work.Top, work.Width, work.Height);
+
+        MinWidth = bounds.MinWidth;
+        MinHeight = bounds.MinHeight;
+        Width = bounds.Width;
+        Height = bounds.Height;
+        Left = bounds.Left;
+        Top = bounds.Top;
+    }
+
+    #endregion Window
+
+    #region Navigation
+
+    private (RadioButton Rail, RadioButton Panel) CreateNavItems(SvoRayPageInfo page)
+    {
+        var rail = new RadioButton
+        {
+            GroupName = "SvoRayNavRail",
+            Style = (Style)FindResource("SvoRay.NavRailItem"),
+            Content = NavIcon(page.Icon),
+            ToolTip = page.Title
+        };
+        AutomationProperties.SetName(rail, page.Title);
+        ToolTipService.SetPlacement(rail, PlacementMode.Right);
+        rail.Click += (_, _) => Navigate(page.Key);
+
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(NavIcon(page.Icon));
+        row.Children.Add(new TextBlock
+        {
+            Margin = new Thickness(14, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Text = page.Title,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        var panel = new RadioButton
+        {
+            GroupName = "SvoRayNavPanel",
+            Style = (Style)FindResource("SvoRay.NavItem"),
+            Content = row
+        };
+        AutomationProperties.SetName(panel, page.Title);
+        panel.Click += (_, _) => Navigate(page.Key);
+
+        return (rail, panel);
+    }
+
+    private static PackIcon NavIcon(PackIconKind kind) => new()
+    {
+        Kind = kind,
+        Width = 20,
+        Height = 20,
+        VerticalAlignment = VerticalAlignment.Center
+    };
+
+    /// <inheritdoc />
+    public void Navigate(SvoRayPageKey key)
+    {
+        if (key != _currentPage)
+        {
+            ShowSection(key);
+        }
+        SelectNavItems(key);
+        // Picking a section, the current one included, puts the slid-out panel back.
+        CloseNav();
+    }
+
+    private void ShowSection(SvoRayPageKey key)
+    {
+        var info = _pages.First(page => page.Key == key);
+        CloseEditor();
+        HideShellStatus();
+
+        if (_shownPage is { } previous)
+        {
+            previous.HasChangesChanged -= ShownPage_HasChangesChanged;
+            previous.OnHidden();
+        }
+
+        SvoRayPage? page = null;
+        if (info.Create is { } create)
+        {
+            if (!_pageInstances.TryGetValue(key, out page))
+            {
+                page = create();
+                page.Shell = this;
+                _pageInstances[key] = page;
+            }
+        }
+
+        SimplePanel.Visibility = key == SvoRayPageKey.Home ? Visibility.Visible : Visibility.Collapsed;
+        AdvancedPanel.Visibility = key == SvoRayPageKey.Classic ? Visibility.Visible : Visibility.Collapsed;
+        SvoRayPageHost.Content = page;
+        SvoRayPageHost.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
+
+        _currentPage = key;
+        _shownPage = page;
+        if (page is not null)
+        {
+            page.HasChangesChanged += ShownPage_HasChangesChanged;
+            page.OnShown();
+        }
+        UpdateSaveBar();
+    }
+
+    private void SelectNavItems(SvoRayPageKey key)
+    {
+        foreach (var (itemKey, items) in _navItems)
+        {
+            items.Rail.IsChecked = itemKey == key;
+            items.Panel.IsChecked = itemKey == key;
+        }
+    }
+
+    /// <summary>
+    /// Docks the panel or turns it back into the rail as the window width and the pin allow, and
+    /// offers the pin only where docking is possible. Runs on every resize; it changes nothing
+    /// while the mode stays the same, so a slid-out panel stays out.
+    /// </summary>
+    private void UpdateNavMode()
+    {
+        var pinned = _config.SvoRayItem.NavigationPinned;
+        togNavPin.Visibility = SvoRayWindowLayout.CanDockNavigation(ActualWidth) ? Visibility.Visible : Visibility.Collapsed;
+        togNavPin.IsChecked = pinned;
+        icoNavPin.Kind = pinned ? PackIconKind.Pin : PackIconKind.PinOutline;
+        var pinText = pinned ? ResUI.SvoRayNavUnpin : ResUI.SvoRayNavPin;
+        togNavPin.ToolTip = pinText;
+        AutomationProperties.SetName(togNavPin, pinText);
+
+        var docked = SvoRayWindowLayout.IsNavigationDocked(pinned, ActualWidth);
+        if (docked == _navDocked)
+        {
+            return;
+        }
+
+        var focusInNav = NavDrawer.IsKeyboardFocusWithin || NavRail.IsKeyboardFocusWithin;
+        _navDocked = docked;
+        _navOpen = false;
+        Stop(NavDrawerSlide, TranslateTransform.XProperty, 0);
+        Stop(NavScrim, OpacityProperty, 0);
+        NavScrim.Visibility = Visibility.Collapsed;
+
+        if (docked)
+        {
+            colNavigation.Width = new GridLength(NavPanelWidth);
+            NavRail.Visibility = Visibility.Collapsed;
+            NavDrawer.Visibility = Visibility.Visible;
+            btnNavClose.Visibility = Visibility.Collapsed;
+            KeyboardNavigation.SetTabNavigation(NavDrawer, KeyboardNavigationMode.Continue);
+        }
+        else
+        {
+            colNavigation.Width = new GridLength(NavRailWidth);
+            NavRail.Visibility = Visibility.Visible;
+            NavDrawer.Visibility = Visibility.Collapsed;
+            btnNavClose.Visibility = Visibility.Visible;
+            // While it lies over the page, Tab stays inside the panel.
+            KeyboardNavigation.SetTabNavigation(NavDrawer, KeyboardNavigationMode.Cycle);
+        }
+
+        if (focusInNav)
+        {
+            (docked ? _navItems[_currentPage].Panel : _navItems[_currentPage].Rail).Focus();
+        }
+    }
+
+    private async void TogNavPin_Click(object sender, RoutedEventArgs e)
+    {
+        _config.SvoRayItem.NavigationPinned = togNavPin.IsChecked == true;
+        UpdateNavMode();
+        try
+        {
+            await ConfigHandler.SaveConfig(_config);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay navigation pin", ex);
+        }
+    }
+
+    private void OpenNav()
+    {
+        if (_navDocked || _navOpen)
+        {
+            return;
+        }
+
+        var from = NavDrawer.Visibility == Visibility.Visible ? NavDrawerSlide.X : -NavPanelWidth;
+        _navOpen = true;
+        NavDrawer.Visibility = Visibility.Visible;
+        NavScrim.Visibility = Visibility.Visible;
+        NavScrim.IsHitTestVisible = true;
+        Slide(NavDrawerSlide, TranslateTransform.XProperty, from, 0);
+        Slide(NavScrim, OpacityProperty, NavScrim.Opacity, ScrimOpacity);
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (_navOpen)
+            {
+                _navItems[_currentPage].Panel.Focus();
+            }
+        });
+    }
+
+    private void CloseNav()
+    {
+        if (_navDocked || !_navOpen)
+        {
+            return;
+        }
+
+        _navOpen = false;
+        // The keyboard user lands where the panel came from, not on nothing.
+        if (NavDrawer.IsKeyboardFocusWithin)
+        {
+            _navItems[_currentPage].Rail.Focus();
+        }
+        NavScrim.IsHitTestVisible = false;
+        Slide(NavDrawerSlide, TranslateTransform.XProperty, NavDrawerSlide.X, -NavPanelWidth, () =>
+        {
+            if (!_navOpen && !_navDocked)
+            {
+                NavDrawer.Visibility = Visibility.Collapsed;
+                NavScrim.Visibility = Visibility.Collapsed;
+            }
+        });
+        Slide(NavScrim, OpacityProperty, NavScrim.Opacity, 0);
+    }
+
+    private void UpdateNavStatus(ESvoRayConnectionState state)
+    {
+        var (brush, text) = state switch
+        {
+            ESvoRayConnectionState.On => (SvoRayPalette.Accent, ResUI.SvoRayVpnOn),
+            ESvoRayConnectionState.Connecting => (SvoRayPalette.Warning, ResUI.SvoRayConnecting),
+            ESvoRayConnectionState.Error => (SvoRayPalette.Danger, ResUI.SvoRayConnectionError),
+            _ => (SvoRayPalette.TextMuted, ResUI.SvoRayVpnOff)
+        };
+        dotRailStatus.Fill = brush;
+        dotDrawerStatus.Fill = brush;
+        txtNavStatus.Text = text;
+        bdRailStatus.ToolTip = text;
+        AutomationProperties.SetName(bdRailStatus, text);
+    }
+
+    private void Shell_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || e.Handled)
+        {
+            return;
+        }
+        if (_editorOpen)
+        {
+            CloseEditor();
+            e.Handled = true;
+        }
+        else if (_navOpen)
+        {
+            CloseNav();
+            e.Handled = true;
+        }
+    }
+
+    #endregion Navigation
+
+    #region Editor panel
+
+    /// <inheritdoc />
+    public void ShowEditor(string title, FrameworkElement content, Action? closed = null)
+    {
+        if (_editorOpen)
+        {
+            var replaced = _editorClosed;
+            _editorClosed = null;
+            replaced?.Invoke();
+        }
+
+        CloseNav();
+        txtEditorTitle.Text = title;
+        EditorContent.Content = content;
+        _editorClosed = closed;
+        FitEditorWidth();
+
+        var from = EditorLayer.Visibility == Visibility.Visible ? EditorSlide.X : EditorPanel.Width;
+        _editorOpen = true;
+        EditorLayer.Visibility = Visibility.Visible;
+        EditorScrim.IsHitTestVisible = true;
+        Slide(EditorSlide, TranslateTransform.XProperty, from, 0);
+        Slide(EditorScrim, OpacityProperty, EditorScrim.Opacity, ScrimOpacity);
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (_editorOpen)
+            {
+                EditorPanel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            }
+        });
+    }
+
+    /// <inheritdoc />
+    public void CloseEditor()
+    {
+        if (!_editorOpen)
+        {
+            return;
+        }
+
+        _editorOpen = false;
+        EditorScrim.IsHitTestVisible = false;
+        Slide(EditorSlide, TranslateTransform.XProperty, EditorSlide.X, EditorPanel.Width, () =>
+        {
+            if (!_editorOpen)
+            {
+                EditorLayer.Visibility = Visibility.Collapsed;
+                EditorContent.Content = null;
+            }
+        });
+        Slide(EditorScrim, OpacityProperty, EditorScrim.Opacity, 0);
+
+        var closed = _editorClosed;
+        _editorClosed = null;
+        closed?.Invoke();
+    }
+
+    /// <summary>The panel takes 400 px, or the whole page where the page is narrower.</summary>
+    private void FitEditorWidth()
+    {
+        if (PageArea.ActualWidth > 0)
+        {
+            EditorPanel.Width = Math.Min(EditorWidth, PageArea.ActualWidth);
+        }
+    }
+
+    #endregion Editor panel
+
+    #region Save bar
+
+    private void ShownPage_HasChangesChanged(object? sender, EventArgs e) => UpdateSaveBar();
+
+    private void UpdateSaveBar()
+    {
+        SaveBar.Visibility = _shownPage?.HasChanges == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void BtnSaveChanges_Click(object sender, RoutedEventArgs e)
+    {
+        await RunSaveBarActionAsync(async page =>
+        {
+            if (!await page.SaveChangesAsync())
+            {
+                return;
+            }
+            ShowStatus(ResUI.SvoRayChangesSaved, false);
+        });
+    }
+
+    private async void BtnDiscardChanges_Click(object sender, RoutedEventArgs e)
+    {
+        await RunSaveBarActionAsync(page => page.DiscardChangesAsync());
+    }
+
+    private async Task RunSaveBarActionAsync(Func<SvoRayPage, Task> action)
+    {
+        if (_shownPage is not { } page || _savingPage)
+        {
+            return;
+        }
+
+        _savingPage = true;
+        btnSaveChanges.IsEnabled = btnDiscardChanges.IsEnabled = false;
+        try
+        {
+            await action(page);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay page save bar", ex);
+            ShowStatus(ResUI.SvoRayChangesSaveFailed, true);
+        }
+        finally
+        {
+            _savingPage = false;
+            btnSaveChanges.IsEnabled = btnDiscardChanges.IsEnabled = true;
+            UpdateSaveBar();
+        }
+    }
+
+    #endregion Save bar
+
+    #region Status
+
+    /// <inheritdoc />
+    public void ShowStatus(string message, bool isError)
+    {
+        if (_currentPage == SvoRayPageKey.Home)
+        {
+            ShowSimpleStatus(message, isError);
+            return;
+        }
+
+        txtShellStatus.Text = message;
+        txtShellStatus.Foreground = isError ? SvoRayPalette.Danger : SvoRayPalette.TextSecondary;
+        bdShellStatus.Visibility = Visibility.Visible;
+        _shellStatusTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _shellStatusTimer.Tick -= ShellStatusTimer_Tick;
+        _shellStatusTimer.Tick += ShellStatusTimer_Tick;
+        _shellStatusTimer.Stop();
+        _shellStatusTimer.Start();
+    }
+
+    private void ShellStatusTimer_Tick(object? sender, EventArgs e) => HideShellStatus();
+
+    private void HideShellStatus()
+    {
+        _shellStatusTimer?.Stop();
+        bdShellStatus.Visibility = Visibility.Collapsed;
+    }
+
+    #endregion Status
+
+    #region Animation
+
+    /// <summary>
+    /// Slides a transform or fades an element; both are composited, nothing is laid out again.
+    /// Instant when Windows has client-area animations turned off.
+    /// </summary>
+    private static void Slide(IAnimatable target, DependencyProperty property, double from, double to, Action? completed = null)
+    {
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            Stop(target, property, to);
+            completed?.Invoke();
+            return;
+        }
+
+        var animation = new DoubleAnimation(from, to, SlideDuration)
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        if (completed is not null)
+        {
+            animation.Completed += (_, _) => completed();
+        }
+        target.BeginAnimation(property, animation);
+    }
+
+    /// <summary>Drops a running or held animation and leaves the property at a value.</summary>
+    private static void Stop(IAnimatable target, DependencyProperty property, double value)
+    {
+        target.BeginAnimation(property, null);
+        ((DependencyObject)target).SetValue(property, value);
+    }
+
+    #endregion Animation
+}

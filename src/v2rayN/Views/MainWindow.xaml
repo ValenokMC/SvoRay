@@ -13,10 +13,10 @@
     xmlns:view="clr-namespace:v2rayN.Views"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="SvoRay"
-    Width="420"
+    Width="560"
     Height="780"
-    MinWidth="360"
-    MinHeight="560"
+    MinWidth="460"
+    MinHeight="600"
     x:TypeArguments="vms:MainWindowViewModel"
     Icon="/Resources/SvoRay.ico"
     ResizeMode="CanResizeWithGrip"
@@ -42,6 +42,26 @@
         SnackbarMessageQueue="{Binding ElementName=MainSnackbar, Path=MessageQueue}"
         Style="{StaticResource MaterialDesignEmbeddedDialogHost}">
         <Grid>
+            <!--
+                One window, one shape (SvoRayWindowLayout). A 56 px icon rail on the left; the menu
+                button slides the 220 px panel with the section names out over the page, which only
+                dims. A window wide enough can pin the panel beside the page instead. The shell's
+                code is MainWindow.SvoRayShell.cs; the pages and their contract are in Views/SvoRay.
+            -->
+            <Grid x:Name="ShellRoot">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="colNavigation" Width="56" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Grid x:Name="PageArea" Grid.Column="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid x:Name="PageHost">
+            <!--  The classic v2rayN interface, a section of its own until every feature has a SvoRay page  -->
             <DockPanel
                 x:Name="AdvancedPanel"
                 Background="{DynamicResource SvoRay.Brush.Background}"
@@ -327,12 +347,6 @@
                             </MenuItem>
                         </Menu>
 
-                        <Button
-                            x:Name="btnSimpleMode"
-                            Margin="10,0,2,0"
-                            Content="{x:Static resx:ResUI.SvoRaySimpleMode}"
-                            Style="{StaticResource SvoRay.Adv.Button}" />
-
                         <materialDesign:PopupBox
                             Padding="-2"
                             HorizontalAlignment="Right"
@@ -475,7 +489,7 @@
             </DockPanel>
 
             <!--
-                Simple mode. One focal element - the connect button - and a short list of rows
+                The home section. One focal element - the connect button - and a short list of rows
                 under it, the way a phone's settings read. Everything is a flat solid surface from
                 SvoRayTheme.xaml; there are no effects or gradients to redraw while the window
                 moves or animates (see the header of that file).
@@ -525,6 +539,7 @@
                             <StackPanel Grid.Column="2" Orientation="Horizontal">
                                 <Button
                                     x:Name="btnSupport"
+                                    Margin="0,0,-6,0"
                                     AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySupport}"
                                     Style="{StaticResource SvoRay.IconButton}"
                                     ToolTip="{x:Static resx:ResUI.SvoRaySupportTip}">
@@ -532,17 +547,6 @@
                                         Width="19"
                                         Height="19"
                                         Kind="HelpCircleOutline" />
-                                </Button>
-                                <Button
-                                    x:Name="btnAdvancedMode"
-                                    Margin="2,0,-6,0"
-                                    AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAdvancedMode}"
-                                    Style="{StaticResource SvoRay.IconButton}"
-                                    ToolTip="{x:Static resx:ResUI.SvoRayAdvancedModeTip}">
-                                    <materialDesign:PackIcon
-                                        Width="19"
-                                        Height="19"
-                                        Kind="TuneVariant" />
                                 </Button>
                             </StackPanel>
                         </Grid>
@@ -1224,6 +1228,273 @@
                         </Border>
                     </Grid>
                 </Grid>
+            </Grid>
+
+                        <!--  Every other section: a SvoRayPage, made on its first showing and kept  -->
+                        <ContentControl
+                            x:Name="SvoRayPageHost"
+                            Focusable="False"
+                            Visibility="Collapsed" />
+                    </Grid>
+
+                    <!--  Short notices of the sections other than home, which keeps its own toast  -->
+                    <Border
+                        x:Name="bdShellStatus"
+                        Margin="12,0,12,14"
+                        Panel.ZIndex="1"
+                        Padding="14,9"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        Background="{x:Static common:SvoRayPalette.SurfacePressed}"
+                        BorderBrush="{x:Static common:SvoRayPalette.BorderStrong}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        IsHitTestVisible="False"
+                        TextElement.FontFamily="{StaticResource SvoRay.Font}"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="txtShellStatus"
+                            Style="{StaticResource SvoRay.Caption}"
+                            TextAlignment="Center" />
+                    </Border>
+
+                    <!--  The sticky bar of a page with unsaved edits (SvoRayPage.HasChanges)  -->
+                    <Border
+                        x:Name="SaveBar"
+                        Grid.Row="1"
+                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayUnsavedChanges}"
+                        Style="{StaticResource SvoRay.SaveBar}"
+                        TextElement.FontFamily="{StaticResource SvoRay.Font}"
+                        Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Style="{StaticResource SvoRay.Body}"
+                                Text="{x:Static resx:ResUI.SvoRayUnsavedChanges}"
+                                TextTrimming="CharacterEllipsis" />
+                            <Button
+                                x:Name="btnDiscardChanges"
+                                Grid.Column="1"
+                                Height="34"
+                                Margin="8,0,4,0"
+                                Content="{x:Static resx:ResUI.SvoRayDiscardChanges}"
+                                Style="{StaticResource SvoRay.GhostButton}" />
+                            <Button
+                                x:Name="btnSaveChanges"
+                                Grid.Column="2"
+                                Content="{x:Static resx:ResUI.SvoRaySaveChanges}"
+                                Style="{StaticResource SvoRay.SmallPrimaryButton}" />
+                        </Grid>
+                    </Border>
+
+                    <!--  The editor panel: slides in from the right over the page (ISvoRayShell.ShowEditor)  -->
+                    <Grid
+                        x:Name="EditorLayer"
+                        Grid.RowSpan="2"
+                        Panel.ZIndex="2"
+                        Visibility="Collapsed">
+                        <Rectangle
+                            x:Name="EditorScrim"
+                            Fill="Black"
+                            Opacity="0" />
+                        <Border
+                            x:Name="EditorPanel"
+                            Width="400"
+                            HorizontalAlignment="Right"
+                            Background="{x:Static common:SvoRayPalette.Background}"
+                            BorderBrush="{x:Static common:SvoRayPalette.BorderStrong}"
+                            BorderThickness="1,0,0,0"
+                            KeyboardNavigation.TabNavigation="Cycle"
+                            TextElement.FontFamily="{StaticResource SvoRay.Font}"
+                            TextElement.Foreground="{x:Static common:SvoRayPalette.Text}">
+                            <Border.RenderTransform>
+                                <TranslateTransform x:Name="EditorSlide" />
+                            </Border.RenderTransform>
+                            <Border.Resources>
+                                <Style BasedOn="{StaticResource SvoRay.ToolTip}" TargetType="{x:Type ToolTip}" />
+                            </Border.Resources>
+                            <DockPanel>
+                                <Grid Margin="18,8,8,4" DockPanel.Dock="Top">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        x:Name="txtEditorTitle"
+                                        VerticalAlignment="Center"
+                                        FontFamily="{StaticResource SvoRay.DisplayFont}"
+                                        FontSize="16"
+                                        FontWeight="SemiBold"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <Button
+                                        x:Name="btnCloseEditor"
+                                        Grid.Column="1"
+                                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayCloseEditor}"
+                                        Style="{StaticResource SvoRay.IconButton}"
+                                        ToolTip="{x:Static resx:ResUI.SvoRayCloseEditor}">
+                                        <materialDesign:PackIcon
+                                            Width="18"
+                                            Height="18"
+                                            Kind="Close" />
+                                    </Button>
+                                </Grid>
+                                <ContentPresenter x:Name="EditorContent" />
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+
+                <!--  The icon rail: the default look of the navigation  -->
+                <Border
+                    x:Name="NavRail"
+                    Grid.Column="0"
+                    Background="{x:Static common:SvoRayPalette.Surface}"
+                    BorderBrush="{x:Static common:SvoRayPalette.Border}"
+                    BorderThickness="0,0,1,0">
+                    <Border.Resources>
+                        <Style BasedOn="{StaticResource SvoRay.ToolTip}" TargetType="{x:Type ToolTip}" />
+                    </Border.Resources>
+                    <DockPanel Margin="0,8">
+                        <Button
+                            x:Name="btnNavMenu"
+                            Margin="0,0,0,8"
+                            HorizontalAlignment="Center"
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayNavMenu}"
+                            DockPanel.Dock="Top"
+                            Style="{StaticResource SvoRay.NavButton}"
+                            ToolTip="{x:Static resx:ResUI.SvoRayNavMenu}">
+                            <materialDesign:PackIcon
+                                Width="20"
+                                Height="20"
+                                Kind="Menu" />
+                        </Button>
+                        <StackPanel DockPanel.Dock="Bottom">
+                            <StackPanel x:Name="navRailBottom" />
+                            <Border
+                                x:Name="bdRailStatus"
+                                Width="40"
+                                Height="26"
+                                Margin="0,6,0,0"
+                                HorizontalAlignment="Center"
+                                Background="Transparent">
+                                <Ellipse
+                                    x:Name="dotRailStatus"
+                                    Width="8"
+                                    Height="8"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Fill="{x:Static common:SvoRayPalette.TextMuted}" />
+                            </Border>
+                        </StackPanel>
+                        <ScrollViewer
+                            Focusable="False"
+                            HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Hidden">
+                            <StackPanel x:Name="navRailTop" />
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+                <!--  Dims the page while the panel is out; a click on it puts the panel back  -->
+                <Rectangle
+                    x:Name="NavScrim"
+                    Grid.ColumnSpan="2"
+                    Fill="Black"
+                    Opacity="0"
+                    Visibility="Collapsed" />
+
+                <!--  The wide panel: over the page when slid out, beside it when pinned  -->
+                <Border
+                    x:Name="NavDrawer"
+                    Grid.ColumnSpan="2"
+                    Width="220"
+                    HorizontalAlignment="Left"
+                    Background="{x:Static common:SvoRayPalette.Surface}"
+                    BorderBrush="{x:Static common:SvoRayPalette.Border}"
+                    BorderThickness="0,0,1,0"
+                    TextElement.FontFamily="{StaticResource SvoRay.Font}"
+                    Visibility="Collapsed">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="NavDrawerSlide" />
+                    </Border.RenderTransform>
+                    <Border.Resources>
+                        <Style BasedOn="{StaticResource SvoRay.ToolTip}" TargetType="{x:Type ToolTip}" />
+                    </Border.Resources>
+                    <DockPanel Margin="0,8">
+                        <Grid Margin="8,0,8,8" DockPanel.Dock="Top">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button
+                                x:Name="btnNavClose"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayNavClose}"
+                                Style="{StaticResource SvoRay.NavButton}"
+                                ToolTip="{x:Static resx:ResUI.SvoRayNavClose}">
+                                <materialDesign:PackIcon
+                                    Width="20"
+                                    Height="20"
+                                    Kind="Menu" />
+                            </Button>
+                            <TextBlock
+                                Grid.Column="1"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource SvoRay.DisplayFont}"
+                                FontSize="15"
+                                FontWeight="SemiBold"
+                                Foreground="{x:Static common:SvoRayPalette.Text}"
+                                Text="SvoRay" />
+                            <ToggleButton
+                                x:Name="togNavPin"
+                                Grid.Column="2"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayNavPin}"
+                                Style="{StaticResource SvoRay.NavButton}"
+                                ToolTip="{x:Static resx:ResUI.SvoRayNavPin}"
+                                Visibility="Collapsed">
+                                <materialDesign:PackIcon
+                                    x:Name="icoNavPin"
+                                    Width="18"
+                                    Height="18"
+                                    Kind="PinOutline" />
+                            </ToggleButton>
+                        </Grid>
+                        <StackPanel DockPanel.Dock="Bottom">
+                            <StackPanel x:Name="navDrawerBottom" />
+                            <StackPanel Margin="25,10,12,0" Orientation="Horizontal">
+                                <Ellipse
+                                    x:Name="dotDrawerStatus"
+                                    Width="8"
+                                    Height="8"
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
+                                    Fill="{x:Static common:SvoRayPalette.TextMuted}" />
+                                <TextBlock
+                                    x:Name="txtNavStatus"
+                                    Style="{StaticResource SvoRay.Caption}"
+                                    Text="{x:Static resx:ResUI.SvoRayVpnOff}"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="NoWrap" />
+                            </StackPanel>
+                            <TextBlock
+                                x:Name="txtNavVersion"
+                                Margin="43,2,12,0"
+                                FontSize="11"
+                                Foreground="{x:Static common:SvoRayPalette.TextMuted}" />
+                        </StackPanel>
+                        <ScrollViewer
+                            Focusable="False"
+                            HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Hidden">
+                            <StackPanel x:Name="navDrawerTop" />
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
             </Grid>
 
             <!--

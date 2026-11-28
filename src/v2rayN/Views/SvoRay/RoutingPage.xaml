@@ -1,0 +1,29 @@
+<svoray:SvoRayPage
+    x:Class="v2rayN.Views.SvoRay.RoutingPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay">
+    <!--  Placeholder until its stage of the one-window redesign lands (routing: server rules, domains, game mode, v2rayN rule sets for experts).  -->
+    <ScrollViewer Style="{StaticResource SvoRay.PageScroll}">
+        <StackPanel Style="{StaticResource SvoRay.PageColumn}">
+            <HeaderedContentControl
+                Content="{x:Static resx:ResUI.SvoRayRoutingPageDescription}"
+                Header="{x:Static resx:ResUI.SvoRayNavRouting}"
+                Style="{StaticResource SvoRay.PageHeader}" />
+            <Border Style="{StaticResource SvoRay.Notice}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SvoRay.Caption}" Text="{x:Static resx:ResUI.SvoRayPagePlaceholder}" />
+                    <Button
+                        x:Name="btnOpenClassic"
+                        Margin="-10,8,0,0"
+                        HorizontalAlignment="Left"
+                        Content="{x:Static resx:ResUI.SvoRayOpenClassic}"
+                        Foreground="{x:Static common:SvoRayPalette.Accent}"
+                        Style="{StaticResource SvoRay.GhostButton}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</svoray:SvoRayPage>

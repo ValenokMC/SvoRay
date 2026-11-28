@@ -57,6 +57,8 @@ internal static class SvoRayService
     /// Writes everything the selected simple mode needs into the config. The caller then flips
     /// the switch the mode actually uses - the TUN flag or the system proxy - through the
     /// status bar view model, so the shared v2rayN plumbing stays the single owner of both.
+    /// Every field written here is listed in SvoRaySettingsCatalog.WrittenOnConnect, so the pages
+    /// show it read-only ("set by SvoRay"); a field added here goes there too.
     /// </summary>
     public static async Task PrepareAsync(Config config)
     {
