@@ -41,6 +41,12 @@ public static class SvoRayWindowLayout
     public static SvoRayWindowBounds For(bool simple, double? savedWidth, double? savedHeight,
         double workLeft, double workTop, double workWidth, double workHeight)
     {
+        if (!IsUsableSavedSize(simple, savedWidth, savedHeight))
+        {
+            savedWidth = null;
+            savedHeight = null;
+        }
+
         double width, height, minWidth, minHeight, maxWidth;
         if (simple)
         {
@@ -62,5 +68,28 @@ public static class SvoRayWindowLayout
         var left = workLeft + ((workWidth - width) / 2);
         var top = workTop + ((workHeight - height) / 2);
         return new SvoRayWindowBounds(left, top, width, height, minWidth, minHeight, maxWidth);
+    }
+
+    /// <summary>
+    /// Whether a remembered size can stand for the mode. A size below the mode's minimum never
+    /// came from the user, whom the minimum stops: it is what a minimised window measures (about
+    /// 160x28), written on exit. Pushed up to the minimum it gave a cramped window that scrolls,
+    /// so it is dropped for the mode's default instead. No size at all is usable: it means the
+    /// default.
+    /// </summary>
+    public static bool IsUsableSavedSize(bool simple, double? savedWidth, double? savedHeight)
+    {
+        if (savedWidth is null && savedHeight is null)
+        {
+            return true;
+        }
+        if (savedWidth is not { } width || savedHeight is not { } height
+            || !double.IsFinite(width) || !double.IsFinite(height))
+        {
+            return false;
+        }
+        return simple
+            ? width >= SimpleMinWidth && height >= SimpleMinHeight
+            : width >= AdvancedMinWidth && height >= AdvancedMinHeight;
     }
 }

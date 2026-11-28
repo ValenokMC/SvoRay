@@ -32,14 +32,52 @@ public class SvoRayWindowLayoutTests
     [Test]
     public void For_ShouldHoldEachModeToItsLimits()
     {
-        // A desktop-sized value never reaches simple mode, and a phone-sized one never advanced mode.
-        var simple = SvoRayWindowLayout.For(true, 1400, 300, WorkLeft, WorkTop, WorkWidth, WorkHeight);
+        // A desktop width never reaches simple mode, and a size taller than the screen fits it.
+        var simple = SvoRayWindowLayout.For(true, 1400, 700, WorkLeft, WorkTop, WorkWidth, WorkHeight);
         simple.Width.Should().Be(SvoRayWindowLayout.SimpleMaxWidth);
-        simple.Height.Should().Be(SvoRayWindowLayout.SimpleMinHeight);
+        simple.Height.Should().Be(700);
 
-        var advanced = SvoRayWindowLayout.For(false, 400, 500, WorkLeft, WorkTop, WorkWidth, WorkHeight);
-        advanced.Width.Should().Be(SvoRayWindowLayout.AdvancedMinWidth);
-        advanced.Height.Should().Be(SvoRayWindowLayout.AdvancedMinHeight);
+        var advanced = SvoRayWindowLayout.For(false, 1400, 2000, WorkLeft, WorkTop, WorkWidth, WorkHeight);
+        advanced.Width.Should().Be(1400);
+        advanced.Height.Should().Be(WorkHeight);
+    }
+
+    [Test]
+    [Arguments(true, 158d, 26d)]
+    [Arguments(false, 158d, 26d)]
+    [Arguments(true, 420d, 300d)]
+    [Arguments(false, 400d, 500d)]
+    [Arguments(true, double.NaN, 780d)]
+    public void For_ShouldTakeTheDefaultForASizeBelowTheMinimum(bool simple, double width, double height)
+    {
+        // 158x26 is what a minimised window measures; it was saved on exit and came back as a
+        // cramped window that scrolls. No user can make a window smaller than its minimum.
+        var bounds = SvoRayWindowLayout.For(simple, width, height, WorkLeft, WorkTop, WorkWidth, WorkHeight);
+
+        var expected = SvoRayWindowLayout.For(simple, null, null, WorkLeft, WorkTop, WorkWidth, WorkHeight);
+        bounds.Should().Be(expected);
+    }
+
+    [Test]
+    public void IsUsableSavedSize_ShouldAcceptTheMinimumAndNoSize()
+    {
+        SvoRayWindowLayout.IsUsableSavedSize(true, null, null).Should().BeTrue();
+        SvoRayWindowLayout.IsUsableSavedSize(true, SvoRayWindowLayout.SimpleMinWidth, SvoRayWindowLayout.SimpleMinHeight).Should().BeTrue();
+        SvoRayWindowLayout.IsUsableSavedSize(false, SvoRayWindowLayout.AdvancedMinWidth, SvoRayWindowLayout.AdvancedMinHeight).Should().BeTrue();
+        SvoRayWindowLayout.IsUsableSavedSize(true, 420, null).Should().BeFalse();
+    }
+
+    [Test]
+    public void For_ShouldFitTheDefaultShapesOnALaptopAt150Percent()
+    {
+        // 2560x1440 at 150 %: a 1707x912 work area.
+        var simple = SvoRayWindowLayout.For(true, null, null, 0, 0, 1707, 912);
+        simple.Width.Should().Be(SvoRayWindowLayout.SimpleWidth);
+        simple.Height.Should().Be(SvoRayWindowLayout.SimpleHeight);
+
+        var advanced = SvoRayWindowLayout.For(false, null, null, 0, 0, 1707, 912);
+        advanced.Width.Should().Be(SvoRayWindowLayout.AdvancedWidth);
+        advanced.Height.Should().Be(SvoRayWindowLayout.AdvancedHeight);
     }
 
     [Test]

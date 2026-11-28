@@ -15,6 +15,11 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Fixed
 
+- **The simple screen no longer comes back tiny.** When SvoRay was quit while its window was
+  minimised (or after starting minimised at logon), it saved the size of the minimised window,
+  and the next start opened a cramped simple screen where everything scrolled. Only the size of
+  the normal window is saved now, and a saved size smaller than the screen allows gives way to the
+  default size.
 - **No empty subscription is left behind.** When a subscription pasted on the simple screen
   gives no servers on its first download (no network, a blocked host, a wrong link), it is
   removed again. Left in place, the automatic refresh from 0.6.6 later filled it in, and the

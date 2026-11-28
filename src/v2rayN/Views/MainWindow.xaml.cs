@@ -474,16 +474,17 @@ public partial class MainWindow
         _modeSwitching = true;
         try
         {
-            // Each mode keeps the size the user last left it at, for the session.
-            if (WindowState == WindowState.Normal)
+            // Each mode keeps the size the user last left it at, for the session; a minimised or
+            // maximised window gives the size it returns to, never its current one.
+            if (NormalSize() is { } size)
             {
                 if (simple)
                 {
-                    _advancedSize = new Size(Width, Height);
+                    _advancedSize = size;
                 }
                 else
                 {
-                    _simpleSize = new Size(Width, Height);
+                    _simpleSize = size;
                 }
             }
 
@@ -2075,7 +2076,8 @@ public partial class MainWindow
     {
         // The base restores one remembered size for the window as a whole, which is the wrong
         // shape for whichever mode it did not come from. Keep it only when it still fits the
-        // mode that is about to be shown, then let that mode decide.
+        // mode that is about to be shown, then let that mode decide; a size below the mode's
+        // minimum (an old save of a minimised window) gives way to the default there.
         base.OnLoaded(sender, e);
         var restored = new Size(Width, Height);
         if (SimplePanel.Visibility == Visibility.Visible)
@@ -2135,7 +2137,10 @@ public partial class MainWindow
 
     private void StorageUI()
     {
-        ConfigHandler.SaveWindowSizeItem(_config, GetType().Name, Width, Height);
+        if (NormalSize() is { } size)
+        {
+            ConfigHandler.SaveWindowSizeItem(_config, GetType().Name, size.Width, size.Height);
+        }
 
         if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Horizontal)
         {
