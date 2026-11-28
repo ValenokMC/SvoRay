@@ -16,6 +16,17 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   puts it back. In a window wider than about 820 points the list can be pinned beside the page,
   and SvoRay remembers that. The sections other than Home get their content in the next updates;
   until then every v2rayN setting is under "Classic v2rayN" at the bottom of the navigation.
+- **Subscriptions section.** Each subscription is a card with its name, the number of servers,
+  the traffic left and the expiry date the provider reports, when it was last updated and how
+  often it updates by itself, and the buttons Update, Share (QR code and link), Edit and Remove.
+  At the top are "Add subscription", "Update all" and one choice of how to download:
+  directly or through the VPN; it replaces the four update items of v2rayN's subscription menu.
+  Adding and removing work as on the home screen (a link that brings no servers is not kept;
+  removing asks first). Editing opens in a panel inside the window: name, link and automatic
+  update for everyone, and for experts the extra links, name filter, conversion, User-Agent,
+  HTTP headers, order, previous and next proxy (picked from a searchable list), the core and
+  SOCKS port for custom configs, and a note. Updating a subscription from this section also
+  restarts its automatic-update interval.
 
 ### Fixed
 

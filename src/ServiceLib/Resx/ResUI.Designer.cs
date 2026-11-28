@@ -6710,5 +6710,401 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayCloseEditor", resourceCulture);
             }
         }
+
+        public static string SvoRaySubsAdd {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAdd", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsUpdateAll {
+            get {
+                return ResourceManager.GetString("SvoRaySubsUpdateAll", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsRouteTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsRouteTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsDirect {
+            get {
+                return ResourceManager.GetString("SvoRaySubsDirect", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsDirectTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsDirectTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsViaVpn {
+            get {
+                return ResourceManager.GetString("SvoRaySubsViaVpn", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsViaVpnTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsViaVpnTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsEmpty {
+            get {
+                return ResourceManager.GetString("SvoRaySubsEmpty", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsUpdate {
+            get {
+                return ResourceManager.GetString("SvoRaySubsUpdate", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsShare {
+            get {
+                return ResourceManager.GetString("SvoRaySubsShare", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsEdit {
+            get {
+                return ResourceManager.GetString("SvoRaySubsEdit", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsNoLink {
+            get {
+                return ResourceManager.GetString("SvoRaySubsNoLink", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsShareTitle {
+            get {
+                return ResourceManager.GetString("SvoRaySubsShareTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsSaved {
+            get {
+                return ResourceManager.GetString("SvoRaySubsSaved", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsSaveFailed {
+            get {
+                return ResourceManager.GetString("SvoRaySubsSaveFailed", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsServers {
+            get {
+                return ResourceManager.GetString("SvoRaySubsServers", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsRemaining {
+            get {
+                return ResourceManager.GetString("SvoRaySubsRemaining", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsExpires {
+            get {
+                return ResourceManager.GetString("SvoRaySubsExpires", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsExpired {
+            get {
+                return ResourceManager.GetString("SvoRaySubsExpired", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsUpdated {
+            get {
+                return ResourceManager.GetString("SvoRaySubsUpdated", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsAutoEvery {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAutoEvery", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsAutoOff {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAutoOff", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsUpdatesOff {
+            get {
+                return ResourceManager.GetString("SvoRaySubsUpdatesOff", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsHours {
+            get {
+                return ResourceManager.GetString("SvoRaySubsHours", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsMinutes {
+            get {
+                return ResourceManager.GetString("SvoRaySubsMinutes", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsAddHint {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAddHint", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsUrl {
+            get {
+                return ResourceManager.GetString("SvoRaySubsUrl", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsAddButton {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAddButton", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsPasteLink {
+            get {
+                return ResourceManager.GetString("SvoRaySubsPasteLink", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsNotALink {
+            get {
+                return ResourceManager.GetString("SvoRaySubsNotALink", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsInsecure {
+            get {
+                return ResourceManager.GetString("SvoRaySubsInsecure", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsShareNote {
+            get {
+                return ResourceManager.GetString("SvoRaySubsShareNote", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsQrName {
+            get {
+                return ResourceManager.GetString("SvoRaySubsQrName", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsCopyLink {
+            get {
+                return ResourceManager.GetString("SvoRaySubsCopyLink", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsCopied {
+            get {
+                return ResourceManager.GetString("SvoRaySubsCopied", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsName {
+            get {
+                return ResourceManager.GetString("SvoRaySubsName", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsUrlTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsUrlTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsUpdateGroup {
+            get {
+                return ResourceManager.GetString("SvoRaySubsUpdateGroup", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsAuto {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAuto", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsAutoTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAutoTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsInterval {
+            get {
+                return ResourceManager.GetString("SvoRaySubsInterval", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsEnabled {
+            get {
+                return ResourceManager.GetString("SvoRaySubsEnabled", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsEnabledTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsEnabledTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsMoreUrl {
+            get {
+                return ResourceManager.GetString("SvoRaySubsMoreUrl", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsMoreUrlTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsMoreUrlTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsFilter {
+            get {
+                return ResourceManager.GetString("SvoRaySubsFilter", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsFilterTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsFilterTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsConvert {
+            get {
+                return ResourceManager.GetString("SvoRaySubsConvert", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsConvertTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsConvertTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsUserAgent {
+            get {
+                return ResourceManager.GetString("SvoRaySubsUserAgent", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsUserAgentTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsUserAgentTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsHeaders {
+            get {
+                return ResourceManager.GetString("SvoRaySubsHeaders", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsSort {
+            get {
+                return ResourceManager.GetString("SvoRaySubsSort", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsSortTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsSortTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsSortInvalid {
+            get {
+                return ResourceManager.GetString("SvoRaySubsSortInvalid", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsPrev {
+            get {
+                return ResourceManager.GetString("SvoRaySubsPrev", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsPrevTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsPrevTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsNext {
+            get {
+                return ResourceManager.GetString("SvoRaySubsNext", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsNextTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsNextTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsCore {
+            get {
+                return ResourceManager.GetString("SvoRaySubsCore", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsCoreTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsCoreTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsSocks {
+            get {
+                return ResourceManager.GetString("SvoRaySubsSocks", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsSocksTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsSocksTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsPortInvalid {
+            get {
+                return ResourceManager.GetString("SvoRaySubsPortInvalid", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsMemo {
+            get {
+                return ResourceManager.GetString("SvoRaySubsMemo", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsNone {
+            get {
+                return ResourceManager.GetString("SvoRaySubsNone", resourceCulture);
+            }
+        }
     }
 }
