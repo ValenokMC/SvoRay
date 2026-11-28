@@ -61,4 +61,11 @@ public class SubItem
     public string? ProfileTitle { get; set; }
 
     public ECoreType? CustomCoreType { get; set; }
+
+    /// <summary>
+    /// When a download of this subscription last brought servers (Unix seconds); 0 for never.
+    /// Shown on the Subscriptions page only: the scheduler goes by <see cref="UpdateTime"/>,
+    /// which it sets back after a failed attempt. See <see cref="SvoRaySubscriptionRefresh"/>.
+    /// </summary>
+    public long LastSuccessTime { get; set; }
 }
