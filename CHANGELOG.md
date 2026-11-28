@@ -16,6 +16,18 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   puts it back. In a window wider than about 820 points the list can be pinned beside the page,
   and SvoRay remembers that. The sections other than Home get their content in the next updates;
   until then every v2rayN setting is under "Classic v2rayN" at the bottom of the navigation.
+- **Servers section.** The server list moves out of the classic v2rayN table into its own page:
+  rows with the flag, name, delay (coloured) and speed, the active server marked, chips for «All»,
+  each subscription and the servers added on their own, a search and «Check all». «Add» takes
+  links from the clipboard (Ctrl+V), QR codes from the screen or an image, or a server of any
+  protocol by hand. Each server's menu checks it (tcping, real delay, UDP, speed), shares it as a
+  QR code, copies its link, edits, clones, moves or deletes it (with a question first); several
+  servers can be selected for the same actions. Address, port, transport, TLS, subscription and
+  traffic are in the server's side panel instead of table columns. A server is edited in a panel
+  inside the window with every field v2rayN had, grouped into main, transport and TLS/Reality; the
+  fields for experts, the export and the policy-group commands show with "Show settings for
+  experts" on. Policy groups and proxy chains still open their own window for now. Removing the
+  servers that failed a check now asks first.
 
 ### Fixed
 

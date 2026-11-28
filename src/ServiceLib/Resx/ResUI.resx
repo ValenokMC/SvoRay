@@ -2553,4 +2553,199 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayCloseEditor" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="SvoRayServersSearch" xml:space="preserve">
+    <value>Search by name or address</value>
+  </data>
+  <data name="SvoRayServersAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="SvoRayServersCheckAll" xml:space="preserve">
+    <value>Check all</value>
+  </data>
+  <data name="SvoRayServersCheckAllTip" xml:space="preserve">
+    <value>Real delay of every server in the list. Esc stops the check.</value>
+  </data>
+  <data name="SvoRayServersMore" xml:space="preserve">
+    <value>More actions with the list</value>
+  </data>
+  <data name="SvoRayServersEmpty" xml:space="preserve">
+    <value>No servers yet. Add a subscription on the home screen, or a server with “Add”.</value>
+  </data>
+  <data name="SvoRayServersNothingFound" xml:space="preserve">
+    <value>Nothing found</value>
+  </data>
+  <data name="SvoRayServersSelected" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="SvoRayServersClearSelection" xml:space="preserve">
+    <value>Clear the selection</value>
+  </data>
+  <data name="SvoRayServersListWideOnly" xml:space="preserve">
+    <value>Works on “All” or on a subscription</value>
+  </data>
+  <data name="SvoRayServersStopTest" xml:space="preserve">
+    <value>Stop the check</value>
+  </data>
+  <data name="SvoRayServersTestAllMixed" xml:space="preserve">
+    <value>Delay and speed of all servers</value>
+  </data>
+  <data name="SvoRayServersSortByResult" xml:space="preserve">
+    <value>Sort by test result</value>
+  </data>
+  <data name="SvoRayServersRemoveInvalid" xml:space="preserve">
+    <value>Remove servers that failed the check</value>
+  </data>
+  <data name="SvoRayServerActive" xml:space="preserve">
+    <value>Active server</value>
+  </data>
+  <data name="SvoRayServerActions" xml:space="preserve">
+    <value>Server actions</value>
+  </data>
+  <data name="SvoRaySpeedMegabytes" xml:space="preserve">
+    <value>{0} MB/s</value>
+  </data>
+  <data name="SvoRayDelayFailed" xml:space="preserve">
+    <value>no answer</value>
+  </data>
+  <data name="SvoRayServerProtocol" xml:space="preserve">
+    <value>Protocol</value>
+  </data>
+  <data name="SvoRayServerSource" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="SvoRayServerDelay" xml:space="preserve">
+    <value>Delay</value>
+  </data>
+  <data name="SvoRayServerSpeed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="SvoRayServerKindCustom" xml:space="preserve">
+    <value>Custom config</value>
+  </data>
+  <data name="SvoRayServerKindOutbound" xml:space="preserve">
+    <value>Custom outbound</value>
+  </data>
+  <data name="SvoRayAddFromClipboard" xml:space="preserve">
+    <value>From clipboard</value>
+  </data>
+  <data name="SvoRayAddQrScreen" xml:space="preserve">
+    <value>QR code on the screen</value>
+  </data>
+  <data name="SvoRayAddQrImage" xml:space="preserve">
+    <value>QR code from an image</value>
+  </data>
+  <data name="SvoRayAddManually" xml:space="preserve">
+    <value>Manually</value>
+  </data>
+  <data name="SvoRayAddCustomConfig" xml:space="preserve">
+    <value>Custom config file</value>
+  </data>
+  <data name="SvoRayAddCustomOutbound" xml:space="preserve">
+    <value>Custom outbound</value>
+  </data>
+  <data name="SvoRayAddPolicyGroup" xml:space="preserve">
+    <value>Policy group</value>
+  </data>
+  <data name="SvoRayAddProxyChain" xml:space="preserve">
+    <value>Proxy chain</value>
+  </data>
+  <data name="SvoRayServerDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="SvoRayServerMakeActive" xml:space="preserve">
+    <value>Make active</value>
+  </data>
+  <data name="SvoRayServerTests" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="SvoRayServerShare" xml:space="preserve">
+    <value>Share (QR code)</value>
+  </data>
+  <data name="SvoRayServerCopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="SvoRayServerEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="SvoRayServerClone" xml:space="preserve">
+    <value>Clone</value>
+  </data>
+  <data name="SvoRayServerDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="SvoRayServerMove" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="SvoRayServerMoveToGroup" xml:space="preserve">
+    <value>Move to group</value>
+  </data>
+  <data name="SvoRayServerExport" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="SvoRayExportConfigFile" xml:space="preserve">
+    <value>Full config to a file…</value>
+  </data>
+  <data name="SvoRayExportConfigClipboard" xml:space="preserve">
+    <value>Full config to the clipboard</value>
+  </data>
+  <data name="SvoRayExportBase64" xml:space="preserve">
+    <value>Base64 links to the clipboard</value>
+  </data>
+  <data name="SvoRayExportInner" xml:space="preserve">
+    <value>v2rayN inner link to the clipboard</value>
+  </data>
+  <data name="SvoRayServerGenGroup" xml:space="preserve">
+    <value>Create a policy group</value>
+  </data>
+  <data name="SvoRayServerDeleteOne" xml:space="preserve">
+    <value>Delete the server “{0}”?</value>
+  </data>
+  <data name="SvoRayServerDeleteMany" xml:space="preserve">
+    <value>Delete the selected servers ({0})?</value>
+  </data>
+  <data name="SvoRayServerRemoveQuestion" xml:space="preserve">
+    <value>Remove these servers? This cannot be undone.</value>
+  </data>
+  <data name="SvoRayShareTitle" xml:space="preserve">
+    <value>Share the server</value>
+  </data>
+  <data name="SvoRayShareHint" xml:space="preserve">
+    <value>Scan the QR code or copy the link. It holds everything needed to connect: share it only with people you trust.</value>
+  </data>
+  <data name="SvoRayLinkCopied" xml:space="preserve">
+    <value>Link copied</value>
+  </data>
+  <data name="SvoRayEditServerTitle" xml:space="preserve">
+    <value>Edit the server</value>
+  </data>
+  <data name="SvoRayNewServerTitle" xml:space="preserve">
+    <value>New server · {0}</value>
+  </data>
+  <data name="SvoRayEditorMain" xml:space="preserve">
+    <value>Main</value>
+  </data>
+  <data name="SvoRayEditorSecurity" xml:space="preserve">
+    <value>TLS / Reality</value>
+  </data>
+  <data name="SvoRayEditorExpertProtocol" xml:space="preserve">
+    <value>For experts: protocol</value>
+  </data>
+  <data name="SvoRayEditorExpertTransport" xml:space="preserve">
+    <value>For experts: transport</value>
+  </data>
+  <data name="SvoRayEditorExpertTls" xml:space="preserve">
+    <value>For experts: certificate and ECH</value>
+  </data>
+  <data name="SvoRayEditorSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SvoRayEditorCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SvoRayNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="SvoRayGroupEditorInWindow" xml:space="preserve">
+    <value>Policy groups and proxy chains open in their own window for now.</value>
+  </data>
 </root>

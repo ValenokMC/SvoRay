@@ -6710,5 +6710,396 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayCloseEditor", resourceCulture);
             }
         }
+    
+
+        public static string SvoRayServersSearch {
+            get {
+                return ResourceManager.GetString("SvoRayServersSearch", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersAdd {
+            get {
+                return ResourceManager.GetString("SvoRayServersAdd", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersCheckAll {
+            get {
+                return ResourceManager.GetString("SvoRayServersCheckAll", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersCheckAllTip {
+            get {
+                return ResourceManager.GetString("SvoRayServersCheckAllTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersMore {
+            get {
+                return ResourceManager.GetString("SvoRayServersMore", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersEmpty {
+            get {
+                return ResourceManager.GetString("SvoRayServersEmpty", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersNothingFound {
+            get {
+                return ResourceManager.GetString("SvoRayServersNothingFound", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersSelected {
+            get {
+                return ResourceManager.GetString("SvoRayServersSelected", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersClearSelection {
+            get {
+                return ResourceManager.GetString("SvoRayServersClearSelection", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersListWideOnly {
+            get {
+                return ResourceManager.GetString("SvoRayServersListWideOnly", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersStopTest {
+            get {
+                return ResourceManager.GetString("SvoRayServersStopTest", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersTestAllMixed {
+            get {
+                return ResourceManager.GetString("SvoRayServersTestAllMixed", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersSortByResult {
+            get {
+                return ResourceManager.GetString("SvoRayServersSortByResult", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServersRemoveInvalid {
+            get {
+                return ResourceManager.GetString("SvoRayServersRemoveInvalid", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerActive {
+            get {
+                return ResourceManager.GetString("SvoRayServerActive", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerActions {
+            get {
+                return ResourceManager.GetString("SvoRayServerActions", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySpeedMegabytes {
+            get {
+                return ResourceManager.GetString("SvoRaySpeedMegabytes", resourceCulture);
+            }
+        }
+
+        public static string SvoRayDelayFailed {
+            get {
+                return ResourceManager.GetString("SvoRayDelayFailed", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerProtocol {
+            get {
+                return ResourceManager.GetString("SvoRayServerProtocol", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerSource {
+            get {
+                return ResourceManager.GetString("SvoRayServerSource", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerDelay {
+            get {
+                return ResourceManager.GetString("SvoRayServerDelay", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerSpeed {
+            get {
+                return ResourceManager.GetString("SvoRayServerSpeed", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerKindCustom {
+            get {
+                return ResourceManager.GetString("SvoRayServerKindCustom", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerKindOutbound {
+            get {
+                return ResourceManager.GetString("SvoRayServerKindOutbound", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAddFromClipboard {
+            get {
+                return ResourceManager.GetString("SvoRayAddFromClipboard", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAddQrScreen {
+            get {
+                return ResourceManager.GetString("SvoRayAddQrScreen", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAddQrImage {
+            get {
+                return ResourceManager.GetString("SvoRayAddQrImage", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAddManually {
+            get {
+                return ResourceManager.GetString("SvoRayAddManually", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAddCustomConfig {
+            get {
+                return ResourceManager.GetString("SvoRayAddCustomConfig", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAddCustomOutbound {
+            get {
+                return ResourceManager.GetString("SvoRayAddCustomOutbound", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAddPolicyGroup {
+            get {
+                return ResourceManager.GetString("SvoRayAddPolicyGroup", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAddProxyChain {
+            get {
+                return ResourceManager.GetString("SvoRayAddProxyChain", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerDetails {
+            get {
+                return ResourceManager.GetString("SvoRayServerDetails", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerMakeActive {
+            get {
+                return ResourceManager.GetString("SvoRayServerMakeActive", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerTests {
+            get {
+                return ResourceManager.GetString("SvoRayServerTests", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerShare {
+            get {
+                return ResourceManager.GetString("SvoRayServerShare", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerCopyLink {
+            get {
+                return ResourceManager.GetString("SvoRayServerCopyLink", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerEdit {
+            get {
+                return ResourceManager.GetString("SvoRayServerEdit", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerClone {
+            get {
+                return ResourceManager.GetString("SvoRayServerClone", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerDelete {
+            get {
+                return ResourceManager.GetString("SvoRayServerDelete", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerMove {
+            get {
+                return ResourceManager.GetString("SvoRayServerMove", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerMoveToGroup {
+            get {
+                return ResourceManager.GetString("SvoRayServerMoveToGroup", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerExport {
+            get {
+                return ResourceManager.GetString("SvoRayServerExport", resourceCulture);
+            }
+        }
+
+        public static string SvoRayExportConfigFile {
+            get {
+                return ResourceManager.GetString("SvoRayExportConfigFile", resourceCulture);
+            }
+        }
+
+        public static string SvoRayExportConfigClipboard {
+            get {
+                return ResourceManager.GetString("SvoRayExportConfigClipboard", resourceCulture);
+            }
+        }
+
+        public static string SvoRayExportBase64 {
+            get {
+                return ResourceManager.GetString("SvoRayExportBase64", resourceCulture);
+            }
+        }
+
+        public static string SvoRayExportInner {
+            get {
+                return ResourceManager.GetString("SvoRayExportInner", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerGenGroup {
+            get {
+                return ResourceManager.GetString("SvoRayServerGenGroup", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerDeleteOne {
+            get {
+                return ResourceManager.GetString("SvoRayServerDeleteOne", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerDeleteMany {
+            get {
+                return ResourceManager.GetString("SvoRayServerDeleteMany", resourceCulture);
+            }
+        }
+
+        public static string SvoRayServerRemoveQuestion {
+            get {
+                return ResourceManager.GetString("SvoRayServerRemoveQuestion", resourceCulture);
+            }
+        }
+
+        public static string SvoRayShareTitle {
+            get {
+                return ResourceManager.GetString("SvoRayShareTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayShareHint {
+            get {
+                return ResourceManager.GetString("SvoRayShareHint", resourceCulture);
+            }
+        }
+
+        public static string SvoRayLinkCopied {
+            get {
+                return ResourceManager.GetString("SvoRayLinkCopied", resourceCulture);
+            }
+        }
+
+        public static string SvoRayEditServerTitle {
+            get {
+                return ResourceManager.GetString("SvoRayEditServerTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayNewServerTitle {
+            get {
+                return ResourceManager.GetString("SvoRayNewServerTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayEditorMain {
+            get {
+                return ResourceManager.GetString("SvoRayEditorMain", resourceCulture);
+            }
+        }
+
+        public static string SvoRayEditorSecurity {
+            get {
+                return ResourceManager.GetString("SvoRayEditorSecurity", resourceCulture);
+            }
+        }
+
+        public static string SvoRayEditorExpertProtocol {
+            get {
+                return ResourceManager.GetString("SvoRayEditorExpertProtocol", resourceCulture);
+            }
+        }
+
+        public static string SvoRayEditorExpertTransport {
+            get {
+                return ResourceManager.GetString("SvoRayEditorExpertTransport", resourceCulture);
+            }
+        }
+
+        public static string SvoRayEditorExpertTls {
+            get {
+                return ResourceManager.GetString("SvoRayEditorExpertTls", resourceCulture);
+            }
+        }
+
+        public static string SvoRayEditorSave {
+            get {
+                return ResourceManager.GetString("SvoRayEditorSave", resourceCulture);
+            }
+        }
+
+        public static string SvoRayEditorCancel {
+            get {
+                return ResourceManager.GetString("SvoRayEditorCancel", resourceCulture);
+            }
+        }
+
+        public static string SvoRayNone {
+            get {
+                return ResourceManager.GetString("SvoRayNone", resourceCulture);
+            }
+        }
+
+        public static string SvoRayGroupEditorInWindow {
+            get {
+                return ResourceManager.GetString("SvoRayGroupEditorInWindow", resourceCulture);
+            }
+        }
     }
 }
