@@ -2544,4 +2544,7 @@
   <data name="SvoRayFreeTurnMissingClient" xml:space="preserve">
     <value>Клиент FreeTurn не найден в папке программы. Переустановите SvoRay.</value>
   </data>
+  <data name="SvoRayFreeTurnStateFailed" xml:space="preserve">
+    <value>Клиент FreeTurn раз за разом не мог подключиться и перестал пробовать. Проверьте ссылку на звонок ВК (звонок должен идти) и подключитесь заново.</value>
+  </data>
 </root>

@@ -2244,6 +2244,12 @@ public static class ConfigHandler
                     await StatisticsManager.Instance.CloneServerStatItem(existItem.IndexId, item.IndexId);
                 }
             }
+
+            // The VK call link of a FreeTurn server is typed by the user, never sent by the subscription.
+            foreach (var item in SvoRayFreeTurnSettings.CarryCallLinks(lstOriSub, lstSub))
+            {
+                await SQLiteHelper.Instance.UpdateAsync(item);
+            }
         }
 
         return counter;

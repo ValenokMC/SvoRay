@@ -9,7 +9,7 @@ The Windows package also contains unmodified runtime components taken from the o
 - [sing-box](https://github.com/SagerNet/sing-box) and its bundled `LICENSE`;
 - routing/geolocation data distributed with v2rayN.
 
-The FreeTurn client in `bin\freeturn` is the unmodified `client-windows-amd64.exe` of [free-turn-proxy](https://github.com/hackdiaz-dev/free-turn-proxy) (Happy Bunny License, a permissive MIT-style license); its version and SHA-256 are pinned in `build/cores.json` and its license text is kept next to it as `LICENSE.txt`.
+The FreeTurn client `bin\freeturn\freeturn-client.exe` is the unmodified `client-windows-amd64.exe`, renamed, of [free-turn-proxy](https://github.com/hackdiaz-dev/free-turn-proxy) (Happy Bunny License, a permissive MIT-style license); its version and SHA-256 are pinned in `build/cores.json` and its license text is kept next to it as `LICENSE.txt`.
 
 The country flags on the simple screen come from [flag-icons](https://github.com/lipis/flag-icons) 7.2.3 (MIT, Copyright © 2013 Panayiotis Lipiridis), converted to PNG; its license text is kept next to them in `src/v2rayN/Resources/Flags`.
 

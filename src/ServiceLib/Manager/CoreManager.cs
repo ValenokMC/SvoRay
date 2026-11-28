@@ -51,7 +51,7 @@ public class CoreManager
             var toPath = Utils.GetBinPath("");
             if (fromPath != toPath)
             {
-                FileUtils.CopyDirectory(fromPath, toPath, true, false);
+                CopyBinFolder(fromPath, toPath);
             }
         }
 
@@ -106,8 +106,9 @@ public class CoreManager
         SvoRayFreeTurnManager.Instance.MarkStale();
         RetResult result;
         string? preConfig;
-        // Only the config the core will run may start FreeTurn clients (a delay test must not).
-        using (SvoRayFreeTurnManager.AllowStart())
+        // Only the config the core will run reaches FreeTurn clients (a delay test must not).
+        var freeTurnScope = SvoRayFreeTurnManager.AllowStart();
+        using (freeTurnScope)
         {
             result = await CoreConfigHandler.GenerateClientConfig(mainContext, fileName);
             // The pre core's config is generated again when it starts; this copy is only compared.
@@ -115,6 +116,8 @@ public class CoreManager
         }
         if (result.Success != true)
         {
+            // Nothing runs this config: a FreeTurn client it just started would only log into VK.
+            freeTurnScope.Abandon();
             await UpdateFunc(true, result.Msg);
             return false;
         }
@@ -231,6 +234,24 @@ public class CoreManager
     /// Xray by replacing its proxy outbound. False when that did not work; the caller then
     /// restarts the core as usual, which also repairs a half-done Xray swap.
     /// </summary>
+    /// <summary>
+    /// Copies the program's bin folder to the data folder the cores run from, except the FreeTurn
+    /// client: it runs from the program folder, and a copy any program of the user can replace
+    /// would only collect the kill switch's trust for every exe in the data folder's bin.
+    /// </summary>
+    public static void CopyBinFolder(string fromPath, string toPath)
+    {
+        FileUtils.CopyDirectory(fromPath, toPath, false, false);
+        foreach (var folder in new DirectoryInfo(fromPath).GetDirectories())
+        {
+            if (folder.Name.Equals(SvoRayFreeTurnManager.ClientFolder, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            FileUtils.CopyDirectory(folder.FullName, Path.Combine(toPath, folder.Name), true, false);
+        }
+    }
+
     private async Task<bool> TryHotSwitchAsync(CoreConfigShape newShape)
     {
         var running = _runningState!;
@@ -380,7 +401,12 @@ public class CoreManager
         {
             var preCoreType = preContext?.Node?.CoreType ?? ECoreType.sing_box;
             var fileName = Utils.GetBinConfigPath(Global.CorePreConfigFileName);
-            var result = await CoreConfigHandler.GenerateClientConfig(preContext, fileName);
+            RetResult result;
+            // The same config LoadCore compared, so a FreeTurn client it reached is reused.
+            using (SvoRayFreeTurnManager.AllowStart())
+            {
+                result = await CoreConfigHandler.GenerateClientConfig(preContext, fileName);
+            }
             if (result.Success)
             {
                 var coreInfo = CoreInfoManager.Instance.GetCoreInfo(preCoreType);

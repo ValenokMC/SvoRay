@@ -6,8 +6,9 @@ namespace ServiceLib.Tests.Manager;
 using AwesomeAssertions;
 
 /// <summary>
-/// Which FreeTurn clients run: started only for the config the core runs, reused while the
-/// settings stay the same, stopped once no config asks for them.
+/// Which FreeTurn clients run: reached only from the config the core runs, kept while the
+/// connection stays the same (also across a subscription refresh), stopped once no config asks
+/// for them or the config that started them failed.
 /// </summary>
 [NotInParallel(nameof(SvoRayFreeTurnManagerTests))]
 public class SvoRayFreeTurnManagerTests
@@ -19,8 +20,14 @@ public class SvoRayFreeTurnManagerTests
         public SvoRayFreeTurnClientSettings Settings { get; } = settings;
         public bool Disposed { get; private set; }
         public int ListenPort { get; } = port;
-        public SvoRayFreeTurnStatus Status { get; } = new() { IndexId = settings.IndexId, Remarks = settings.Remarks };
+        public SvoRayFreeTurnStatus Status { get; private set; } = new() { Key = settings.Key, Remarks = settings.Remarks };
         public event Action? StatusChanged;
+
+        public void Become(ESvoRayFreeTurnState state)
+        {
+            Status = Status with { State = state };
+            StatusChanged?.Invoke();
+        }
 
         public void Dispose()
         {
@@ -77,6 +84,12 @@ public class SvoRayFreeTurnManagerTests
         return item;
     }
 
+    private static (string, int)? Resolve(ProfileItem profile)
+    {
+        using var scope = SvoRayFreeTurnManager.AllowStart();
+        return SvoRayFreeTurnManager.Instance.TryResolveEndpoint(profile);
+    }
+
     [Test]
     public void TryResolveEndpoint_OtherProfile_ShouldBeNull()
     {
@@ -87,33 +100,45 @@ public class SvoRayFreeTurnManagerTests
     }
 
     [Test]
-    public void TryResolveEndpoint_OutsideTheRunningConfig_ShouldNotStartAClient()
-    {
-        var endpoint = SvoRayFreeTurnManager.Instance.TryResolveEndpoint(Profile());
-
-        endpoint.Should().Be(SvoRayFreeTurnManager.DeadEnd);
-        _started.Should().BeEmpty("a delay test must not log into VK calls");
-    }
-
-    [Test]
     public void TryResolveEndpoint_ForTheRunningConfig_ShouldStartOneClientAndReuseIt()
     {
         var profile = Profile();
-        (string, int)? first;
-        (string, int)? again;
-        using (SvoRayFreeTurnManager.AllowStart())
-        {
-            first = SvoRayFreeTurnManager.Instance.TryResolveEndpoint(profile);
-            again = SvoRayFreeTurnManager.Instance.TryResolveEndpoint(profile);
-        }
-        var outside = SvoRayFreeTurnManager.Instance.TryResolveEndpoint(profile);
+
+        var first = Resolve(profile);
+        var again = Resolve(profile);
 
         first.Should().Be(("127.0.0.1", 40000));
         again.Should().Be(first);
-        outside.Should().Be(first, "a running client serves every config of the same profile");
         _started.Should().ContainSingle();
         _started[0].Settings.ExePath.Should().Be(_exe);
+        _started[0].Settings.Key.Should().Be(SvoRayFreeTurnManager.KeyOf(profile));
         _started[0].Settings.BuildArguments(40000).Should().Contain($"-links={CallLink}");
+    }
+
+    [Test]
+    public void TryResolveEndpoint_OutsideTheRunningConfig_ShouldNeverReachAClient()
+    {
+        var profile = Profile();
+        SvoRayFreeTurnManager.Instance.TryResolveEndpoint(profile).Should().Be(SvoRayFreeTurnManager.DeadEnd);
+        _started.Should().BeEmpty("a delay test must not log into VK calls");
+
+        Resolve(profile);
+        SvoRayFreeTurnManager.Instance.TryResolveEndpoint(profile).Should().Be(SvoRayFreeTurnManager.DeadEnd,
+            "the client answers the last local sender only, so a test would take over the live tunnel");
+    }
+
+    [Test]
+    public void TryResolveEndpoint_SameConnectionUnderANewId_ShouldKeepTheClientAndItsPort()
+    {
+        // What a subscription refresh does: the same server comes back under a new id.
+        var first = Resolve(Profile("ft-before-refresh"));
+        SvoRayFreeTurnManager.Instance.MarkStale();
+        var again = Resolve(Profile("ft-after-refresh"));
+        SvoRayFreeTurnManager.Instance.StopStale();
+
+        again.Should().Be(first, "the core config, and so the running core, stays the same");
+        _started.Should().ContainSingle();
+        _started[0].Disposed.Should().BeFalse();
     }
 
     [Test]
@@ -132,10 +157,7 @@ public class SvoRayFreeTurnManagerTests
         var asked = new List<string>();
         using var subscription = SvoRayFreeTurnManager.SetupRequested.AsObservable().Subscribe(new Collector(asked));
 
-        using (SvoRayFreeTurnManager.AllowStart())
-        {
-            SvoRayFreeTurnManager.Instance.TryResolveEndpoint(Profile(callLink: null)).Should().Be(SvoRayFreeTurnManager.DeadEnd);
-        }
+        Resolve(Profile(callLink: null)).Should().Be(SvoRayFreeTurnManager.DeadEnd);
 
         await Task.Yield();
         asked.Should().Equal("ft-1");
@@ -143,50 +165,116 @@ public class SvoRayFreeTurnManagerTests
     }
 
     [Test]
+    public async Task Captcha_ShouldAskForTheFreeTurnWindowOnce()
+    {
+        var asked = new List<string>();
+        using var subscription = SvoRayFreeTurnManager.SetupRequested.AsObservable().Subscribe(new Collector(asked));
+        Resolve(Profile());
+
+        _started[0].Become(ESvoRayFreeTurnState.WaitingForCaptcha);
+        _started[0].Become(ESvoRayFreeTurnState.WaitingForCaptcha);
+        _started[0].Become(ESvoRayFreeTurnState.Connected);
+
+        await Task.Yield();
+        asked.Should().Equal("ft-1");
+        SvoRayFreeTurnManager.Instance.GetStatus(Profile("another-id"))!.State.Should().Be(ESvoRayFreeTurnState.Connected);
+    }
+
+    [Test]
     public void TryResolveEndpoint_MissingClient_ShouldGoNowhere()
     {
         File.Delete(_exe);
 
-        using (SvoRayFreeTurnManager.AllowStart())
-        {
-            SvoRayFreeTurnManager.Instance.TryResolveEndpoint(Profile()).Should().Be(SvoRayFreeTurnManager.DeadEnd);
-        }
+        Resolve(Profile()).Should().Be(SvoRayFreeTurnManager.DeadEnd);
         _started.Should().BeEmpty();
     }
 
     [Test]
     public void TryResolveEndpoint_NewCallLink_ShouldStartAFreshClient()
     {
-        using (SvoRayFreeTurnManager.AllowStart())
-        {
-            SvoRayFreeTurnManager.Instance.TryResolveEndpoint(Profile());
-            SvoRayFreeTurnManager.Instance.TryResolveEndpoint(Profile(callLink: "https://vk.com/call/join/other-call"));
-        }
+        Resolve(Profile());
+        Resolve(Profile(callLink: "https://vk.com/call/join/other-call"));
 
         _started.Should().HaveCount(2);
+    }
+
+    [Test]
+    public void Abandon_ShouldStopOnlyTheClientsItsScopeStarted()
+    {
+        Resolve(Profile("ft-running"));
+
+        var scope = SvoRayFreeTurnManager.AllowStart();
+        using (scope)
+        {
+            SvoRayFreeTurnManager.Instance.TryResolveEndpoint(Profile("ft-running"));
+            SvoRayFreeTurnManager.Instance.TryResolveEndpoint(Profile("ft-new", "https://vk.com/call/join/new-call"));
+        }
+        scope.Abandon();
+
+        _started.Should().HaveCount(2);
+        _started[0].Disposed.Should().BeFalse("it was running before the failed config");
+        _started[1].Disposed.Should().BeTrue();
+        SvoRayFreeTurnManager.Instance.Count.Should().Be(1);
     }
 
     [Test]
     public void StopStale_ShouldStopOnlyTheClientsTheNewConfigDidNotAskFor()
     {
         var kept = Profile("ft-kept");
-        var dropped = Profile("ft-dropped");
-        using (SvoRayFreeTurnManager.AllowStart())
-        {
-            SvoRayFreeTurnManager.Instance.TryResolveEndpoint(kept);
-            SvoRayFreeTurnManager.Instance.TryResolveEndpoint(dropped);
+        var dropped = Profile("ft-dropped", "https://vk.com/call/join/dropped-call");
+        Resolve(kept);
+        Resolve(dropped);
 
-            SvoRayFreeTurnManager.Instance.MarkStale();
-            SvoRayFreeTurnManager.Instance.TryResolveEndpoint(kept);
-        }
+        SvoRayFreeTurnManager.Instance.MarkStale();
+        Resolve(kept);
         SvoRayFreeTurnManager.Instance.StopStale();
 
-        _started.Single(c => c.Settings.IndexId == "ft-kept").Disposed.Should().BeFalse();
-        _started.Single(c => c.Settings.IndexId == "ft-dropped").Disposed.Should().BeTrue();
-        SvoRayFreeTurnManager.Instance.GetStatuses().Select(s => s.IndexId).Should().Equal("ft-kept");
+        _started.Single(c => c.Settings.Key == SvoRayFreeTurnManager.KeyOf(kept)).Disposed.Should().BeFalse();
+        _started.Single(c => c.Settings.Key == SvoRayFreeTurnManager.KeyOf(dropped)).Disposed.Should().BeTrue();
+        SvoRayFreeTurnManager.Instance.GetStatuses().Select(s => s.Key).Should().Equal(SvoRayFreeTurnManager.KeyOf(kept));
 
         SvoRayFreeTurnManager.Instance.StopAll();
         _started.Should().OnlyContain(c => c.Disposed);
         SvoRayFreeTurnManager.Instance.Count.Should().Be(0);
+    }
+
+    [Test]
+    public void CarryCallLinks_ShouldKeepTheTypedCallLinkAcrossARefresh()
+    {
+        var before = Profile("ft-old");
+        var after = Profile("ft-new", callLink: null);
+        var unrelated = new ProfileItem { IndexId = "plain", ConfigType = EConfigType.VLESS, Address = "203.0.113.30", Port = 443 };
+
+        var changed = SvoRayFreeTurnSettings.CarryCallLinks([before], [after, unrelated]);
+
+        changed.Should().Equal(after);
+        after.GetProtocolExtra().FreeTurnCallLink.Should().Be(CallLink);
+        SvoRayFreeTurnManager.KeyOf(after).Should().Be(SvoRayFreeTurnManager.KeyOf(before));
+        SvoRayFreeTurnSettings.CarryCallLinks([before], [after]).Should().BeEmpty("a profile that has a call link keeps its own");
+    }
+
+    [Test]
+    public void CopyBinFolder_ShouldLeaveTheFreeTurnClientInTheProgramFolder()
+    {
+        var root = Path.Combine(AppContext.BaseDirectory, "freeturn-tests", Guid.NewGuid().ToString("N"));
+        var from = Path.Combine(root, "program-bin");
+        var to = Path.Combine(root, "data-bin");
+        Directory.CreateDirectory(Path.Combine(from, "xray"));
+        Directory.CreateDirectory(Path.Combine(from, SvoRayFreeTurnManager.ClientFolder));
+        File.WriteAllText(Path.Combine(from, "geosite.dat"), "x");
+        File.WriteAllText(Path.Combine(from, "xray", "xray.exe"), "x");
+        File.WriteAllText(Path.Combine(from, SvoRayFreeTurnManager.ClientFolder, SvoRayFreeTurnManager.ClientExeName), "x");
+        try
+        {
+            CoreManager.CopyBinFolder(from, to);
+
+            File.Exists(Path.Combine(to, "geosite.dat")).Should().BeTrue();
+            File.Exists(Path.Combine(to, "xray", "xray.exe")).Should().BeTrue();
+            Directory.Exists(Path.Combine(to, SvoRayFreeTurnManager.ClientFolder)).Should().BeFalse();
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
     }
 }

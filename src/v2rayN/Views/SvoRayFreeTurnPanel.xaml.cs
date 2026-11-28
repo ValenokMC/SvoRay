@@ -118,7 +118,7 @@ public partial class SvoRayFreeTurnPanel : UserControl
         {
             return;
         }
-        var status = SvoRayFreeTurnManager.Instance.GetStatuses().FirstOrDefault(s => s.IndexId == profile.IndexId);
+        var status = SvoRayFreeTurnManager.Instance.GetStatus(profile);
         txtStatus.Text = SvoRayFreeTurnSettings.DescribeState(profile, status);
         txtStatus.Foreground = status?.State == ESvoRayFreeTurnState.Connected ? SvoRayPalette.Accent : SvoRayPalette.Text;
         _captchaUrl = status?.State == ESvoRayFreeTurnState.WaitingForCaptcha ? status.CaptchaUrl : null;
@@ -133,8 +133,21 @@ public partial class SvoRayFreeTurnPanel : UserControl
     private void OpenCaptcha()
     {
         // Only the client's own page on this computer; the address comes from its log.
-        if (Uri.TryCreate(_captchaUrl, UriKind.Absolute, out var uri) && uri.IsLoopback)
+        if (!Uri.TryCreate(_captchaUrl, UriKind.Absolute, out var uri) || !uri.IsLoopback
+            || uri.Scheme is not ("http" or "https"))
         {
+            return;
+        }
+        try
+        {
+            // Through the running Explorer, so the browser opens with the user's rights, not
+            // with SvoRay's administrator rights, and outside SvoRay's job.
+            var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            Process.Start(new ProcessStartInfo(explorer) { UseShellExecute = false, ArgumentList = { uri.AbsoluteUri } });
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            Logging.SaveLog("SvoRayFreeTurnPanel", ex);
             ProcUtils.ProcessStart(uri.AbsoluteUri);
         }
     }

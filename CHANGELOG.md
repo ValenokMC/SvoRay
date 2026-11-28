@@ -10,13 +10,14 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 - **FreeTurn: a way through mobile whitelists over VK calls.** A `freeturn://` link from the
   owner of a [free-turn-proxy](https://github.com/hackdiaz-dev/free-turn-proxy) server is added
   like any other link and becomes a WireGuard connection. On connect SvoRay starts the bundled
-  FreeTurn client 4.2.1 in the background; it carries WireGuard through the TURN relay of a VK
-  call, which operators leave open when only whitelisted sites work. The client's own traffic
-  goes around the TUN tunnel, the kill switch lets it through, and when it stops WireGuard
-  simply falls silent, so nothing leaks past the tunnel. A FreeTurn window asks for the VK call
-  link when a link comes without one, shows whether the relay is up and offers the captcha page
-  when VK asks for one. The window moves to the "Bypassing blocks" page of the new one-window
-  layout once that lands. Links for FreeTurn's TCP mode and with AmneziaWG are refused for now.
+  FreeTurn client 4.2.1 in the background, without administrator rights; it carries WireGuard
+  through the TURN relay of a VK call, which operators leave open when only whitelisted sites
+  work. The client's own traffic goes around the TUN tunnel, the kill switch lets it through,
+  and when it stops WireGuard simply falls silent, so nothing leaks past the tunnel. A FreeTurn
+  window asks for the VK call link when a link comes without one, shows whether the relay is up
+  and offers the captcha page when VK asks for one. The call link survives subscription
+  refreshes, and a client that keeps failing stops trying until the next connect. Links for
+  FreeTurn's TCP mode and with AmneziaWG are refused for now.
 
 ### Changed
 

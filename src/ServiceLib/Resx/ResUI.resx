@@ -2544,4 +2544,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayFreeTurnMissingClient" xml:space="preserve">
     <value>The FreeTurn client is missing from the program folder. Reinstall SvoRay.</value>
   </data>
+  <data name="SvoRayFreeTurnStateFailed" xml:space="preserve">
+    <value>The FreeTurn client kept failing and stopped trying. Check the VK call link (the call must still be on), then connect again.</value>
+  </data>
 </root>

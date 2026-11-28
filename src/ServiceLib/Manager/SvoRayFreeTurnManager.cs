@@ -1,16 +1,18 @@
 namespace ServiceLib.Manager;
 
 /// <summary>
-/// Owns the FreeTurn client of each FreeTurn profile, the way <see cref="AwgRelayManager"/> owns
-/// the AmneziaWG relays: writing a core config asks <see cref="TryResolveEndpoint"/> where the
-/// WireGuard traffic of the profile goes, and the answer is the loopback port of its FreeTurn
-/// client. A client asked for again with the same settings keeps running, so writing a new
-/// config never drops the relay; <see cref="MarkStale"/> and <see cref="StopStale"/> around a core
-/// restart close the clients the new config no longer uses.
+/// Owns the FreeTurn clients, the way <see cref="AwgRelayManager"/> owns the AmneziaWG relays:
+/// writing a core config asks <see cref="TryResolveEndpoint"/> where the WireGuard traffic of a
+/// FreeTurn profile goes, and the answer is the loopback port of a FreeTurn client. A client is
+/// known by its connection (<see cref="KeyOf"/>: the link and the call link), not by the profile
+/// id, so a subscription refresh that re-adds the same profile under a new id keeps the client,
+/// its port and therefore the core config. <see cref="MarkStale"/> and <see cref="StopStale"/>
+/// around a core restart close the clients the new config no longer uses.
 /// <para>
-/// Only the config the core runs may start a client (<see cref="AllowStart"/>): a delay test or
-/// any other generated config reuses a client that already runs, or gets a dead end, so testing
-/// a list of servers never logs into VK calls or asks for a captcha.
+/// Only the config the core runs (<see cref="AllowStart"/>) reaches a client. Any other config,
+/// such as a delay test, gets a dead end: the client relays replies to the last local sender
+/// only, so a test through the running client would take over the live tunnel, and starting a
+/// client for a test would log into VK calls and may ask for a captcha.
 /// </para>
 /// </summary>
 public sealed class SvoRayFreeTurnManager
@@ -28,18 +30,20 @@ public sealed class SvoRayFreeTurnManager
     /// </summary>
     public static readonly (string Address, int Port) DeadEnd = (IPAddress.Loopback.ToString(), 9);
 
-    /// <summary>Raised with the profile's IndexId when a FreeTurn profile cannot start without a call link.</summary>
+    /// <summary>Raised with a profile's IndexId when its FreeTurn connection needs the user: no call link yet, or a captcha.</summary>
     public static readonly EventChannel<string> SetupRequested = new();
 
     /// <summary>Asks for a reconnect, after the call link of the running FreeTurn profile changed.</summary>
     public static readonly EventChannel<RxVoid> ReloadRequested = new();
 
-    private static readonly AsyncLocal<bool> _startAllowed = new();
+    private static readonly AsyncLocal<StartScope?> _scope = new();
 
-    private sealed class Entry(ISvoRayFreeTurnClient client)
+    private sealed class Entry(ISvoRayFreeTurnClient client, string indexId)
     {
         public ISvoRayFreeTurnClient Client { get; } = client;
+        public string IndexId { get; set; } = indexId;
         public bool InUse { get; set; } = true;
+        public ESvoRayFreeTurnState LastState { get; set; } = client.Status.State;
     }
 
     private readonly Lock _lock = new();
@@ -71,15 +75,23 @@ public sealed class SvoRayFreeTurnManager
     /// <summary>Raised from any thread when a client starts, stops or changes its status.</summary>
     public event Action? Changed;
 
-    /// <summary>
-    /// Lets the config generation inside the returned scope start FreeTurn clients. The flag
-    /// follows the async flow, so only the work awaited inside the scope sees it.
-    /// </summary>
-    public static IDisposable AllowStart()
+    /// <summary>The connection a FreeTurn profile stands for: the same link and call link share one client.</summary>
+    public static string KeyOf(ProfileItem node)
     {
-        var previous = _startAllowed.Value;
-        _startAllowed.Value = true;
-        return new Scope(() => _startAllowed.Value = previous);
+        var extra = node.GetProtocolExtra();
+        return $"{extra.FreeTurnLink}|{extra.FreeTurnCallLink}";
+    }
+
+    /// <summary>
+    /// Lets the config generation inside the returned scope reach and start FreeTurn clients. The
+    /// scope follows the async flow, so only the work awaited inside it sees it.
+    /// <see cref="StartScope.Abandon"/> stops the clients it started, for a config that failed.
+    /// </summary>
+    public static StartScope AllowStart()
+    {
+        var scope = new StartScope(_scope.Value);
+        _scope.Value = scope;
+        return scope;
     }
 
     public int Count
@@ -103,6 +115,11 @@ public sealed class SvoRayFreeTurnManager
         {
             return null;
         }
+        var scope = _scope.Value;
+        if (scope is null)
+        {
+            return DeadEnd;
+        }
         var link = SvoRayFreeTurnFmt.GetLink(node);
         if (link is null)
         {
@@ -110,53 +127,49 @@ public sealed class SvoRayFreeTurnManager
             return DeadEnd;
         }
 
-        var extra = node.GetProtocolExtra();
-        var callLink = extra.FreeTurnCallLink;
-        var key = $"{node.IndexId}|{extra.FreeTurnLink}|{callLink}";
-        lock (_lock)
-        {
-            if (_clients.TryGetValue(key, out var entry))
-            {
-                entry.InUse = true;
-                return (IPAddress.Loopback.ToString(), entry.Client.ListenPort);
-            }
-        }
-
-        if (!_startAllowed.Value)
-        {
-            return DeadEnd;
-        }
+        var callLink = node.GetProtocolExtra().FreeTurnCallLink;
         if (link.NeedsCallLink && !SvoRayFreeTurnLink.IsCallLink(callLink))
         {
             Logging.SaveLog($"{_tag}: {node.Remarks} has no VK call link yet");
             SetupRequested.Publish(node.IndexId);
             return DeadEnd;
         }
-        var exe = FindClientExe();
-        if (!File.Exists(exe))
-        {
-            Logging.SaveLog($"{_tag}: the FreeTurn client is missing: {exe}");
-            return DeadEnd;
-        }
 
-        ISvoRayFreeTurnClient client;
-        try
-        {
-            client = CreateClient(new SvoRayFreeTurnClientSettings(node.IndexId, node.Remarks, exe,
-                port => link.BuildArguments(port, callLink)));
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog(_tag, ex);
-            return DeadEnd;
-        }
-        client.StatusChanged += RaiseChanged;
+        var key = KeyOf(node);
+        int port;
         lock (_lock)
         {
-            _clients[key] = new Entry(client);
+            if (_clients.TryGetValue(key, out var entry))
+            {
+                entry.InUse = true;
+                entry.IndexId = node.IndexId;
+                return (IPAddress.Loopback.ToString(), entry.Client.ListenPort);
+            }
+
+            var exe = FindClientExe();
+            if (!File.Exists(exe))
+            {
+                Logging.SaveLog($"{_tag}: the FreeTurn client is missing: {exe}");
+                return DeadEnd;
+            }
+            try
+            {
+                var client = CreateClient(new SvoRayFreeTurnClientSettings(key, node.Remarks, exe,
+                    listenPort => link.BuildArguments(listenPort, callLink)));
+                var added = new Entry(client, node.IndexId);
+                client.StatusChanged += () => OnStatusChanged(added);
+                _clients[key] = added;
+                scope.Started.Add(key);
+                port = client.ListenPort;
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog(_tag, ex);
+                return DeadEnd;
+            }
         }
         RaiseChanged();
-        return (IPAddress.Loopback.ToString(), client.ListenPort);
+        return (IPAddress.Loopback.ToString(), port);
     }
 
     /// <summary>What every running client does now.</summary>
@@ -165,6 +178,15 @@ public sealed class SvoRayFreeTurnManager
         lock (_lock)
         {
             return _clients.Values.Select(entry => entry.Client.Status).ToList();
+        }
+    }
+
+    /// <summary>What the client of <paramref name="profile"/>'s connection does; null when none runs.</summary>
+    public SvoRayFreeTurnStatus? GetStatus(ProfileItem profile)
+    {
+        lock (_lock)
+        {
+            return _clients.TryGetValue(KeyOf(profile), out var entry) ? entry.Client.Status : null;
         }
     }
 
@@ -183,20 +205,20 @@ public sealed class SvoRayFreeTurnManager
     /// <summary>Stops the clients nothing asked for since <see cref="MarkStale"/>.</summary>
     public void StopStale()
     {
-        Stop(entry => !entry.InUse);
+        Stop((_, entry) => !entry.InUse);
     }
 
     public void StopAll()
     {
-        Stop(_ => true);
+        Stop((_, _) => true);
     }
 
-    private void Stop(Func<Entry, bool> which)
+    private void Stop(Func<string, Entry, bool> which)
     {
         List<Entry> stopped;
         lock (_lock)
         {
-            var keys = _clients.Where(item => which(item.Value)).Select(item => item.Key).ToList();
+            var keys = _clients.Where(item => which(item.Key, item.Value)).Select(item => item.Key).ToList();
             stopped = keys.Select(key => _clients[key]).ToList();
             foreach (var key in keys)
             {
@@ -205,7 +227,6 @@ public sealed class SvoRayFreeTurnManager
         }
         foreach (var entry in stopped)
         {
-            entry.Client.StatusChanged -= RaiseChanged;
             entry.Client.Dispose();
         }
         if (stopped.Count > 0)
@@ -214,18 +235,63 @@ public sealed class SvoRayFreeTurnManager
         }
     }
 
+    private void OnStatusChanged(Entry entry)
+    {
+        string? askFor = null;
+        lock (_lock)
+        {
+            var state = entry.Client.Status.State;
+            if (state == ESvoRayFreeTurnState.WaitingForCaptcha && entry.LastState != ESvoRayFreeTurnState.WaitingForCaptcha)
+            {
+                askFor = entry.IndexId;
+            }
+            entry.LastState = state;
+        }
+        if (askFor is not null)
+        {
+            // The client opens no browser itself: the FreeTurn window offers the captcha page.
+            SetupRequested.Publish(askFor);
+        }
+        RaiseChanged();
+    }
+
     private void RaiseChanged()
     {
         Changed?.Invoke();
     }
 
-    private sealed class Scope(Action dispose) : IDisposable
+    /// <summary>One run of config generation that may start FreeTurn clients.</summary>
+    public sealed class StartScope : IDisposable
     {
-        private Action? _dispose = dispose;
+        private readonly StartScope? _previous;
+        private bool _disposed;
+
+        internal StartScope(StartScope? previous)
+        {
+            _previous = previous;
+        }
+
+        /// <summary>The clients this scope started, by key.</summary>
+        internal List<string> Started { get; } = [];
+
+        /// <summary>Stops the clients this scope started: the config that wanted them is not used.</summary>
+        public void Abandon()
+        {
+            var started = Started.ToHashSet();
+            Started.Clear();
+            if (started.Count > 0)
+            {
+                Instance.Stop((key, _) => started.Contains(key));
+            }
+        }
 
         public void Dispose()
         {
-            Interlocked.Exchange(ref _dispose, null)?.Invoke();
+            if (!_disposed)
+            {
+                _disposed = true;
+                _scope.Value = _previous;
+            }
         }
     }
 }

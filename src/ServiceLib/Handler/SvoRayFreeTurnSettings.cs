@@ -57,6 +57,40 @@ public static class SvoRayFreeTurnSettings
         return (true, reconnect, reconnect ? ResUI.SvoRayFreeTurnSavedReconnect : ResUI.SvoRayFreeTurnSaved);
     }
 
+    /// <summary>
+    /// After a subscription refresh replaced <paramref name="before"/> with <paramref name="after"/>:
+    /// gives each new FreeTurn profile without a call link the one its predecessor had (the same
+    /// link, else the same server and name), and returns the profiles it changed, to be saved.
+    /// Without this every refresh would drop the call link and leave the user offline.
+    /// </summary>
+    public static List<ProfileItem> CarryCallLinks(IEnumerable<ProfileItem>? before, IEnumerable<ProfileItem>? after)
+    {
+        var changed = new List<ProfileItem>();
+        var old = (before ?? []).Where(p => SvoRayFreeTurnFmt.IsFreeTurn(p)
+                                            && SvoRayFreeTurnLink.IsCallLink(p.GetProtocolExtra().FreeTurnCallLink)).ToList();
+        if (old.Count == 0)
+        {
+            return changed;
+        }
+        foreach (var item in (after ?? []).Where(SvoRayFreeTurnFmt.IsFreeTurn))
+        {
+            var extra = item.GetProtocolExtra();
+            if (SvoRayFreeTurnLink.IsCallLink(extra.FreeTurnCallLink))
+            {
+                continue;
+            }
+            var match = old.FirstOrDefault(p => p.GetProtocolExtra().FreeTurnLink == extra.FreeTurnLink)
+                        ?? old.FirstOrDefault(p => p.Address == item.Address && p.Port == item.Port && p.Remarks == item.Remarks);
+            if (match is null)
+            {
+                continue;
+            }
+            item.SetProtocolExtra(extra with { FreeTurnCallLink = match.GetProtocolExtra().FreeTurnCallLink });
+            changed.Add(item);
+        }
+        return changed;
+    }
+
     /// <summary>The line under the profile: what its client does, or what is still missing.</summary>
     public static string DescribeState(ProfileItem profile, SvoRayFreeTurnStatus? status)
     {
@@ -77,6 +111,7 @@ public static class SvoRayFreeTurnSettings
             ESvoRayFreeTurnState.Connected => ResUI.SvoRayFreeTurnStateConnected,
             ESvoRayFreeTurnState.WaitingForCaptcha => ResUI.SvoRayFreeTurnStateCaptcha,
             ESvoRayFreeTurnState.Restarting => ResUI.SvoRayFreeTurnStateRestarting,
+            ESvoRayFreeTurnState.Failed => ResUI.SvoRayFreeTurnStateFailed,
             _ => ResUI.SvoRayFreeTurnStateStarting,
         };
         if (status.State != ESvoRayFreeTurnState.Connected && status.LastError.IsNotEmpty())

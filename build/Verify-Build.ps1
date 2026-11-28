@@ -47,4 +47,12 @@ Copy-Item -LiteralPath $written[0].FullName -Destination $fixtures -Recurse
 
 & (Join-Path $PSScriptRoot 'Publish.ps1') -Version $Version -Runtime $Runtime | Out-Null
 
+# FreeTurn profiles start this client; without it they would quietly go nowhere.
+$freeTurnFolder = Join-Path $distRoot "SvoRay-$Version-$Runtime\bin\freeturn"
+foreach ($name in @('freeturn-client.exe', 'LICENSE.txt')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $freeTurnFolder $name) -PathType Leaf)) {
+        throw "The release lacks bin\freeturn\$name."
+    }
+}
+
 & (Join-Path $PSScriptRoot 'Test-Cores.ps1') -BinDir (Join-Path $distRoot "SvoRay-$Version-$Runtime\bin") -Fixtures $fixtures

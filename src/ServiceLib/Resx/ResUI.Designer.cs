@@ -6692,5 +6692,11 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayFreeTurnMissingClient", resourceCulture);
             }
         }
+
+        public static string SvoRayFreeTurnStateFailed {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStateFailed", resourceCulture);
+            }
+        }
     }
 }
