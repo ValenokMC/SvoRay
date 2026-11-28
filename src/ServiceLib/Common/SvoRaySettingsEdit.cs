@@ -3,10 +3,48 @@ using System.Globalization;
 
 namespace ServiceLib.Common;
 
-/// <summary>What <see cref="SvoRaySettingsEdit.ApplyTo"/> wrote.</summary>
-/// <param name="WrittenKeys">The settings written, in the order of the edit.</param>
-/// <param name="ReloadsCore">Whether one of them needs a running connection reloaded.</param>
-public sealed record SvoRaySettingsApplyResult(IReadOnlyList<string> WrittenKeys, bool ReloadsCore);
+/// <summary>
+/// What <see cref="SvoRaySettingsEdit.ApplyTo"/> wrote into the config, waiting for the save.
+/// The caller saves the config and then calls <see cref="Commit"/>; when the save fails it calls
+/// <see cref="Undo"/>, which puts the config back as it was, so a later unrelated save does not
+/// write the values after all, and the edit keeps its changes for another try.
+/// </summary>
+public sealed class SvoRaySettingsApplyResult
+{
+    private readonly Action _commit;
+    private readonly Action _undo;
+    private bool _done;
+
+    internal SvoRaySettingsApplyResult(IReadOnlyList<string> writtenKeys, bool reloadsCore, Action commit, Action undo)
+    {
+        WrittenKeys = writtenKeys;
+        ReloadsCore = reloadsCore;
+        _commit = commit;
+        _undo = undo;
+    }
+
+    /// <summary>The settings written, in the order of the edit.</summary>
+    public IReadOnlyList<string> WrittenKeys { get; }
+
+    /// <summary>Whether one of them needs a running connection reloaded.</summary>
+    public bool ReloadsCore { get; }
+
+    /// <summary>The config was saved: the written values become the loaded ones.</summary>
+    public void Commit() => Finish(_commit);
+
+    /// <summary>The config was not saved: the written fields get their previous values back.</summary>
+    public void Undo() => Finish(_undo);
+
+    private void Finish(Action action)
+    {
+        if (_done)
+        {
+            throw new InvalidOperationException("This write has already been committed or undone.");
+        }
+        _done = true;
+        action();
+    }
+}
 
 /// <summary>
 /// The settings one page shows, edited field by field. A page instance lives for the whole
@@ -99,25 +137,43 @@ public sealed class SvoRaySettingsEdit
     }
 
     /// <summary>
-    /// Writes the changed fields, and only them, into the config; the caller then saves it. The
-    /// written values become the loaded ones, so the edit has no changes afterwards.
+    /// Writes the changed fields, and only them, into the config; the caller then saves it and
+    /// calls <see cref="SvoRaySettingsApplyResult.Commit"/>, or <see cref="SvoRaySettingsApplyResult.Undo"/>
+    /// when the save failed. Until then the edit still has its changes.
     /// </summary>
     public SvoRaySettingsApplyResult ApplyTo(Config config)
     {
-        var written = new List<string>();
-        var reloadsCore = false;
+        var writes = new List<(Entry Entry, object? Before, object? After)>();
         foreach (var entry in _entries.Where(entry => entry.IsChanged && !entry.Setting.SetBySvoRay))
         {
-            entry.Access.Write(config, SvoRaySettingAccess.Copy(entry.Current));
-            entry.Original = SvoRaySettingAccess.Copy(entry.Current);
-            written.Add(entry.Setting.Key);
-            reloadsCore |= entry.Setting.ReloadsCore;
+            var before = SvoRaySettingAccess.Copy(entry.Access.Read(config));
+            var after = SvoRaySettingAccess.Copy(entry.Current);
+            entry.Access.Write(config, SvoRaySettingAccess.Copy(after));
+            writes.Add((entry, before, after));
         }
-        if (written.Count > 0)
-        {
-            Changed?.Invoke(this, EventArgs.Empty);
-        }
-        return new SvoRaySettingsApplyResult(written, reloadsCore);
+
+        return new SvoRaySettingsApplyResult(
+            writes.Select(write => write.Entry.Setting.Key).ToList(),
+            writes.Any(write => write.Entry.Setting.ReloadsCore),
+            commit: () =>
+            {
+                // The value that was saved, not Current: a change made while the save ran stays a change.
+                foreach (var (entry, _, after) in writes)
+                {
+                    entry.Original = SvoRaySettingAccess.Copy(after);
+                }
+                if (writes.Count > 0)
+                {
+                    Changed?.Invoke(this, EventArgs.Empty);
+                }
+            },
+            undo: () =>
+            {
+                foreach (var (entry, before, _) in Enumerable.Reverse(writes))
+                {
+                    entry.Access.Write(config, SvoRaySettingAccess.Copy(before));
+                }
+            });
     }
 
     private Entry Find(string key)
@@ -245,6 +301,12 @@ internal sealed class SvoRaySettingAccess
 
     public static bool ValuesEqual(object? a, object? b)
     {
+        // An empty text field is "nothing" either way; clearing a field the config holds as null
+        // is no change.
+        if (a is null or "" && b is null or "")
+        {
+            return true;
+        }
         if (a is null || b is null)
         {
             return a is null && b is null;

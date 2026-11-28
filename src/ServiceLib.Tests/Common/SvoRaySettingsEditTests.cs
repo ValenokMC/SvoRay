@@ -52,10 +52,11 @@ public class SvoRaySettingsEditTests
 
         bypass.SetValue(Fingerprint, "firefox");
         bypass.SetValue(Fragment, true);
-        bypass.ApplyTo(config);
+        bypass.ApplyTo(config).Commit();
 
         network.SetValue(LocalPort, 20808);
         var result = network.ApplyTo(config);
+        result.Commit();
 
         result.WrittenKeys.Should().Equal(LocalPort);
         config.Inbound[0].LocalPort.Should().Be(20808);
@@ -130,22 +131,126 @@ public class SvoRaySettingsEditTests
     }
 
     [Test]
-    public void ApplyTo_ShouldLeaveNoChangesAndSayWhetherTheCoreReloads()
+    public void Commit_ShouldLeaveNoChangesAndTheResultSayWhetherTheCoreReloads()
     {
         var config = NewConfig();
-        var edit = new SvoRaySettingsEdit([LocalPort, ShowExpert]);
+        var edit = new SvoRaySettingsEdit([LocalPort, Fingerprint]);
         edit.Load(config);
 
-        edit.SetValue(ShowExpert, true);
-        var appOnly = edit.ApplyTo(config);
-        appOnly.ReloadsCore.Should().BeFalse();
-        config.SvoRayItem.ShowExpertSettings.Should().BeTrue();
+        edit.SetValue(Fingerprint, "firefox");
+        var first = edit.ApplyTo(config);
+        first.Commit();
+        first.ReloadsCore.Should().BeTrue();
+        config.CoreBasicItem.DefFingerprint.Should().Be("firefox");
         edit.HasChanges.Should().BeFalse();
 
         edit.SetValue(LocalPort, 20808);
-        edit.ApplyTo(config).ReloadsCore.Should().BeTrue();
+        var second = edit.ApplyTo(config);
+        second.ReloadsCore.Should().BeTrue();
+        second.Commit();
 
         edit.ApplyTo(config).WrittenKeys.Should().BeEmpty();
+    }
+
+    [Test]
+    public void AppOnlySettings_ShouldNotReloadTheCore()
+    {
+        // The page also tells SvoRayExpertMode after the save, so the expert groups follow.
+        var config = NewConfig();
+        var edit = new SvoRaySettingsEdit([ShowExpert]);
+        edit.Load(config);
+
+        edit.SetValue(ShowExpert, true);
+        var result = edit.ApplyTo(config);
+
+        result.WrittenKeys.Should().Equal(ShowExpert);
+        result.ReloadsCore.Should().BeFalse();
+        config.SvoRayItem.ShowExpertSettings.Should().BeTrue();
+    }
+
+    [Test]
+    public void BeforeTheCommit_TheEditShouldKeepItsChanges()
+    {
+        // The config file is written between ApplyTo and Commit; until it is, the save bar stays.
+        var config = NewConfig();
+        var edit = new SvoRaySettingsEdit([LocalPort]);
+        edit.Load(config);
+        edit.SetValue(LocalPort, 20808);
+
+        edit.ApplyTo(config);
+
+        config.Inbound[0].LocalPort.Should().Be(20808);
+        edit.HasChanges.Should().BeTrue();
+    }
+
+    [Test]
+    public void Undo_AfterAFailedSave_ShouldRestoreTheConfigAndKeepTheChangesForAnotherTry()
+    {
+        var config = NewConfig();
+        var edit = new SvoRaySettingsEdit([LocalPort, Fingerprint]);
+        edit.Load(config);
+        edit.SetValue(LocalPort, 20808);
+        edit.SetValue(Fingerprint, "firefox");
+
+        var failed = edit.ApplyTo(config);
+        failed.Undo();
+
+        // A later save of anything else must not write these values after all.
+        config.Inbound[0].LocalPort.Should().Be(10808);
+        config.CoreBasicItem.DefFingerprint.Should().Be("chrome");
+        edit.HasChanges.Should().BeTrue();
+        edit.ChangedKeys.Should().Equal(LocalPort, Fingerprint);
+
+        var retry = edit.ApplyTo(config);
+        retry.WrittenKeys.Should().Equal(LocalPort, Fingerprint);
+        retry.Commit();
+        config.Inbound[0].LocalPort.Should().Be(20808);
+        edit.HasChanges.Should().BeFalse();
+    }
+
+    [Test]
+    public void AResult_ShouldBeCommittedOrUndoneOnce()
+    {
+        var config = NewConfig();
+        var edit = new SvoRaySettingsEdit([LocalPort]);
+        edit.Load(config);
+        edit.SetValue(LocalPort, 20808);
+        var result = edit.ApplyTo(config);
+        result.Commit();
+
+        ((Action)result.Undo).Should().Throw<InvalidOperationException>();
+        config.Inbound[0].LocalPort.Should().Be(20808);
+    }
+
+    [Test]
+    public void Commit_ShouldKeepAChangeMadeWhileTheSaveRan()
+    {
+        var config = NewConfig();
+        var edit = new SvoRaySettingsEdit([LocalPort]);
+        edit.Load(config);
+        edit.SetValue(LocalPort, 20808);
+        var result = edit.ApplyTo(config);
+
+        edit.SetValue(LocalPort, 30808);
+        result.Commit();
+
+        edit.IsChanged(LocalPort).Should().BeTrue();
+        edit.GetValue(LocalPort).Should().Be(30808);
+    }
+
+    [Test]
+    public void ClearingAnEmptyText_ShouldBeNoChange()
+    {
+        var config = NewConfig();
+        config.CoreBasicItem.DefFingerprint = null!;
+        var edit = new SvoRaySettingsEdit([Fingerprint]);
+        edit.Load(config);
+
+        edit.SetValue(Fingerprint, "");
+
+        edit.HasChanges.Should().BeFalse();
+        edit.ApplyTo(config).WrittenKeys.Should().BeEmpty();
+        config.CoreBasicItem.DefFingerprint.Should().BeNull();
     }
 
     [Test]
@@ -208,7 +313,7 @@ public class SvoRaySettingsEditTests
         edit.GetValue(FragmentPackets).Should().BeNull();
 
         edit.SetValue(FragmentPackets, "tlshello");
-        edit.ApplyTo(config);
+        edit.ApplyTo(config).Commit();
 
         config.Fragment4RayItem.Should().NotBeNull();
         config.Fragment4RayItem!.Packets.Should().Be("tlshello");

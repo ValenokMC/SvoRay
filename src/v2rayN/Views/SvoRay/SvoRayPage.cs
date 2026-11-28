@@ -30,7 +30,10 @@ namespace v2rayN.Views.SvoRay;
        the rest: each showing reads the live config (the user's unsaved changes stay), the changed
        state drives the save bar, Save writes back only the changed fields, saves the config and
        reloads a running connection when a changed field needs it, Discard puts the values back.
-       A page that validates overrides SaveChangesAsync, checks, then returns base.SaveChangesAsync().
+       The binder only converts types; anything about the value itself (a port within 1-65535, an
+       address that parses) is the page's to check: it overrides SaveChangesAsync, checks, shows
+       what is wrong and returns false, or returns base.SaveChangesAsync(). With several binders the
+       base writes them all, saves the config once and reloads at most once.
        State of its own (not a config field) is reported with SetHasChanges and saved by the page's
        own override; the save bar shows when either has changes.
     6. Which setting is basic, which is for experts and which SvoRay rewrites on connect (shown
@@ -151,16 +154,57 @@ public class SvoRayPage : UserControl
 
     /// <summary>
     /// "Save" on the save bar. Returns whether the changes were saved; on false the bar stays.
-    /// The base saves the fields of <see cref="BindSettings"/>; a page with state of its own saves
-    /// that, calls SetHasChanges(false) and returns base.SaveChangesAsync().
+    /// The base saves the fields of <see cref="BindSettings"/>: every binder writes its changed
+    /// fields, the config is saved once, and the shell reloads a running connection once if any
+    /// written field needs it. When the config file cannot be written, the fields are put back as
+    /// they were and an exception tells the shell, which keeps the bar for another try. A page with
+    /// state of its own saves that, calls SetHasChanges(false) and returns base.SaveChangesAsync().
     /// </summary>
     protected internal virtual async Task<bool> SaveChangesAsync()
     {
-        foreach (var binder in _settings)
+        var results = _settings.Select(binder => binder.Apply()).ToList();
+        var written = results.SelectMany(result => result.WrittenKeys).ToList();
+        if (written.Count == 0)
         {
-            await binder.SaveAsync();
+            results.ForEach(result => result.Commit());
+            return true;
+        }
+
+        int saved;
+        try
+        {
+            saved = await ConfigHandler.SaveConfig(AppManager.Instance.Config);
+        }
+        catch
+        {
+            UndoAll(results);
+            throw;
+        }
+        if (saved != 0)
+        {
+            UndoAll(results);
+            throw new IOException("The config file could not be written.");
+        }
+
+        results.ForEach(result => result.Commit());
+        // Written straight into the config, the expert switch would not tell the pages bound to it.
+        if (written.Contains(SvoRaySettingsCatalog.KeyOf(nameof(Config.SvoRayItem), nameof(SvoRayItem.ShowExpertSettings))))
+        {
+            SvoRayExpertMode.Current.Refresh();
+        }
+        if (Shell is { } shell)
+        {
+            await shell.SettingsSavedAsync(results.Any(result => result.ReloadsCore));
         }
         return true;
+    }
+
+    private static void UndoAll(List<SvoRaySettingsApplyResult> results)
+    {
+        for (var i = results.Count - 1; i >= 0; i--)
+        {
+            results[i].Undo();
+        }
     }
 
     /// <summary>
