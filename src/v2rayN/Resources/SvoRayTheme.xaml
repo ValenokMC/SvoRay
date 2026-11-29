@@ -419,6 +419,7 @@
                 <ControlTemplate TargetType="{x:Type Button}">
                     <Border
                         x:Name="Fill"
+                        Padding="{TemplateBinding Padding}"
                         Background="{x:Static common:SvoRayPalette.Accent}"
                         CornerRadius="12"
                         RenderTransformOrigin="0.5,0.5">

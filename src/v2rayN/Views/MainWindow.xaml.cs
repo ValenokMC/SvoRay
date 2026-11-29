@@ -1868,10 +1868,7 @@ public partial class MainWindow
 
     private void StorageUI()
     {
-        if (NormalSize() is { } size)
-        {
-            ConfigHandler.SaveWindowSizeItem(_config, GetType().Name, size.Width, size.Height);
-        }
+        RememberWindowSize();
 
         if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Horizontal)
         {
