@@ -2463,9 +2463,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayFreeTurnAmneziaUnsupported" xml:space="preserve">
     <value>FreeTurn links with AmneziaWG are not supported yet.</value>
   </data>
-  <data name="SvoRayFreeTurnTitle" xml:space="preserve">
-    <value>FreeTurn: through VK calls</value>
-  </data>
   <data name="SvoRayFreeTurnDescription" xml:space="preserve">
     <value>Connects through the relay of VK calls. It works when the mobile operator lets only whitelisted sites through. You need a FreeTurn link from the server owner and a VK call link.</value>
   </data>
@@ -2528,9 +2525,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayFreeTurnOpenCaptcha" xml:space="preserve">
     <value>Open captcha</value>
-  </data>
-  <data name="SvoRayFreeTurnClose" xml:space="preserve">
-    <value>Close</value>
   </data>
   <data name="SvoRayFreeTurnMissingClient" xml:space="preserve">
     <value>The FreeTurn client is missing from the program folder. Reinstall SvoRay.</value>
@@ -2790,9 +2784,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayBypassFreeTurn" xml:space="preserve">
     <value>FreeTurn</value>
-  </data>
-  <data name="SvoRayBypassFreeTurnSoon" xml:space="preserve">
-    <value>WireGuard through the relays of VK calls. It will appear here in one of the next versions.</value>
   </data>
   <data name="SvoRayAppSettingsPageDescription" xml:space="preserve">
     <value>Look, startup, updates, backup and settings for experts.</value>

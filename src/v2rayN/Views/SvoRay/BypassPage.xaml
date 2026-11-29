@@ -5,7 +5,8 @@
     xmlns:common="clr-namespace:v2rayN.Common"
     xmlns:options="clr-namespace:ServiceLib.Common;assembly=ServiceLib"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
-    xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay">
+    xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay"
+    xmlns:views="clr-namespace:v2rayN.Views">
     <!--
         Bypassing blocks: fragmentation and the TLS fingerprint for everyone; the fragment
         parameters, the User-Agent, Mux and Hysteria's bandwidth for experts; FreeTurn. Every
@@ -222,15 +223,12 @@
 
             <!--
                 ===== FreeTurn =====
-                PLACEHOLDER until PR #53 (FreeTurn) is merged: then this card is replaced by
-                <views:SvoRayFreeTurnPanel /> (xmlns:views="clr-namespace:v2rayN.Views") and the
-                SvoRayBypassFreeTurnSoon string goes.
+                WireGuard through the TURN relay of VK calls: the user's own freeturn:// link and call
+                link. SvoRay comes here by itself when a FreeTurn connection needs the user.
             -->
             <StackPanel x:Name="secFreeTurn">
                 <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayBypassFreeTurn}" Style="{StaticResource SvoRay.SettingGroup}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Bypass.About}" Text="{x:Static resx:ResUI.SvoRayBypassFreeTurnSoon}" />
-                    </StackPanel>
+                    <views:SvoRayFreeTurnPanel Margin="0,4,0,4" />
                 </HeaderedContentControl>
             </StackPanel>
         </StackPanel>

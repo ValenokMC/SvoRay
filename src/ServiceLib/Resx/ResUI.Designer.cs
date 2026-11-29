@@ -6531,11 +6531,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayFreeTurnTitle {
-            get {
-                return ResourceManager.GetString("SvoRayFreeTurnTitle", resourceCulture);
-            }
-        }
 
         public static string SvoRayFreeTurnDescription {
             get {
@@ -6663,11 +6658,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayFreeTurnClose {
-            get {
-                return ResourceManager.GetString("SvoRayFreeTurnClose", resourceCulture);
-            }
-        }
 
         public static string SvoRayFreeTurnMissingClient {
             get {
@@ -7185,11 +7175,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayBypassFreeTurnSoon {
-            get {
-                return ResourceManager.GetString("SvoRayBypassFreeTurnSoon", resourceCulture);
-            }
-        }
 
         public static string SvoRayAppSettingsPageDescription {
             get {

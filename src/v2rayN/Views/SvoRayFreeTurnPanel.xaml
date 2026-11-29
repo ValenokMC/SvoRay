@@ -7,9 +7,8 @@
     TextElement.FontFamily="{StaticResource SvoRay.Font}"
     TextElement.Foreground="{x:Static common:SvoRayPalette.Text}">
     <!--
-        FreeTurn: a WireGuard server reached through the TURN relay of VK calls. Self-contained, so the
-        "Bypassing blocks" page of the one-window shell can host it as it is; until then
-        SvoRayFreeTurnWindow does.
+        FreeTurn: a WireGuard server reached through the TURN relay of VK calls. The FreeTurn section
+        of the "Bypassing blocks" page (BypassPage) holds it.
     -->
     <StackPanel>
         <TextBlock

@@ -65,11 +65,17 @@ public partial class App
         mainWindow.Show();
         MainWindow = mainWindow;
 
-        // A FreeTurn connection without its VK call link: ask for it in the FreeTurn window.
+        // A FreeTurn connection needs the user (no VK call link yet, or a captcha): show its
+        // section on the "Bypassing blocks" page.
         SvoRayFreeTurnManager.SetupRequested
             .AsObservable()
             .ObserveOn(RxSchedulers.MainThreadScheduler)
-            .Subscribe(async indexId => await SvoRayFreeTurnWindow.ShowForAsync(indexId));
+            .Subscribe(indexId =>
+            {
+                SvoRayFreeTurnPanel.Request(indexId);
+                mainWindow.ShowHideWindow(true);
+                mainWindow.Navigate(Views.SvoRay.SvoRayPageKey.Bypass);
+            });
     }
 
     private void App_DispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

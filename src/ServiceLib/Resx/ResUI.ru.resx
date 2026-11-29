@@ -2463,9 +2463,6 @@
   <data name="SvoRayFreeTurnAmneziaUnsupported" xml:space="preserve">
     <value>Ссылки FreeTurn с AmneziaWG пока не поддерживаются.</value>
   </data>
-  <data name="SvoRayFreeTurnTitle" xml:space="preserve">
-    <value>FreeTurn: через звонки ВК</value>
-  </data>
   <data name="SvoRayFreeTurnDescription" xml:space="preserve">
     <value>Подключение через релей звонков ВКонтакте. Работает, когда оператор пускает только сайты из белого списка. Нужны ссылка FreeTurn от владельца сервера и ссылка на звонок ВК.</value>
   </data>
@@ -2528,9 +2525,6 @@
   </data>
   <data name="SvoRayFreeTurnOpenCaptcha" xml:space="preserve">
     <value>Открыть капчу</value>
-  </data>
-  <data name="SvoRayFreeTurnClose" xml:space="preserve">
-    <value>Закрыть</value>
   </data>
   <data name="SvoRayFreeTurnMissingClient" xml:space="preserve">
     <value>Клиент FreeTurn не найден в папке программы. Переустановите SvoRay.</value>
@@ -2790,9 +2784,6 @@
   </data>
   <data name="SvoRayBypassFreeTurn" xml:space="preserve">
     <value>FreeTurn</value>
-  </data>
-  <data name="SvoRayBypassFreeTurnSoon" xml:space="preserve">
-    <value>WireGuard через серверы звонков ВК. Появится здесь в одной из следующих версий.</value>
   </data>
   <data name="SvoRayAppSettingsPageDescription" xml:space="preserve">
     <value>Внешний вид, запуск, обновления, резервная копия и настройки для опытных.</value>

@@ -4,16 +4,17 @@ using ServiceLib.Services;
 namespace v2rayN.Views;
 
 /// <summary>
-/// Adds FreeTurn connections, keeps their VK call link and shows what the FreeTurn client is
-/// doing. The work is in <see cref="SvoRayFreeTurnSettings"/>; this only shows it.
+/// The FreeTurn section of the "Bypassing blocks" page: adds FreeTurn connections, keeps their VK
+/// call link and shows what the FreeTurn client is doing. The work is in
+/// <see cref="SvoRayFreeTurnSettings"/>; this only shows it.
 /// </summary>
 public partial class SvoRayFreeTurnPanel : UserControl
 {
+    private static string? _requested;
+    private static event Action? Requested;
+
     private List<ProfileItem> _profiles = [];
     private string? _captchaUrl;
-
-    /// <summary>The profile to show first, when the panel opens for one.</summary>
-    public string? SelectIndexId { get; set; }
 
     public SvoRayFreeTurnPanel()
     {
@@ -26,18 +27,38 @@ public partial class SvoRayFreeTurnPanel : UserControl
         Loaded += async (_, _) =>
         {
             SvoRayFreeTurnManager.Instance.Changed += OnClientsChanged;
+            Requested += OnRequested;
             borderMissingClient.Visibility = SvoRayFreeTurnManager.Instance.InstalledClientExe() is null
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-            await ReloadAsync(SelectIndexId);
+            var requested = Interlocked.Exchange(ref _requested, null);
+            await ReloadAsync(requested);
+            if (requested is not null)
+            {
+                BringIntoView();
+            }
         };
-        Unloaded += (_, _) => SvoRayFreeTurnManager.Instance.Changed -= OnClientsChanged;
+        Unloaded += (_, _) =>
+        {
+            SvoRayFreeTurnManager.Instance.Changed -= OnClientsChanged;
+            Requested -= OnRequested;
+        };
     }
 
-    /// <summary>Shows <paramref name="indexId"/>, for a panel that is already open.</summary>
-    public async Task ShowProfileAsync(string? indexId)
+    /// <summary>
+    /// Asks the panel to show <paramref name="indexId"/>: at once when it is on screen, else as
+    /// soon as the page that holds it opens.
+    /// </summary>
+    public static void Request(string? indexId)
     {
-        await ReloadAsync(indexId);
+        _requested = indexId;
+        Requested?.Invoke();
+    }
+
+    private async void OnRequested()
+    {
+        await ReloadAsync(Interlocked.Exchange(ref _requested, null));
+        BringIntoView();
     }
 
     private async Task ReloadAsync(string? selectIndexId)
