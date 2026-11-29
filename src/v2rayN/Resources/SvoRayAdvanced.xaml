@@ -3,7 +3,7 @@
     by merging this dictionary into its own resources; nothing else in it changes, so its
     bindings, names and handlers stay as upstream wrote them and upstream merges stay small.
 
-    It works in three layers, all scoped to the screen that merges it:
+    It works in four layers, all scoped to the screen that merges it:
     1. MaterialDesign's colour keys get brushes bound to SvoRayAdaptivePalette - the colours of
        SvoRay.Brush.* in SvoRayTheme.xaml - so every MaterialDesign control inside takes SvoRay's
        surfaces, borders and text in both the light and the dark theme. (Bound brushes rather
@@ -13,6 +13,7 @@
        directly, are redefined under the same keys. A StaticResource finds the nearest key, so
        the screen's own lines need no change.
     3. Implicit styles give switches, tabs and tooltips SvoRay's controls.
+    4. Scroll bars stay MaterialDesign's, not the thin ones the rest of the app has.
 
     Controls whose templates carry behaviour - the data grid, combo boxes and text fields with
     their hints and clear buttons, menus with submenus and shortcuts - keep MaterialDesign's
@@ -174,4 +175,11 @@
     <Style BasedOn="{StaticResource SvoRay.Adv.Switch}" TargetType="{x:Type ToggleButton}" />
     <Style BasedOn="{StaticResource SvoRay.Adv.TabControl}" TargetType="{x:Type TabControl}" />
     <Style BasedOn="{StaticResource SvoRay.Adv.ToolTip}" TargetType="{x:Type ToolTip}" />
+
+    <!--
+        4. MaterialDesign's own scroll bars. SvoRayTheme.xaml gives the whole app thin rounded ones;
+        these screens keep the ones their data grids and lists were laid out with.
+    -->
+    <Style BasedOn="{StaticResource MaterialDesignScrollBar}" TargetType="{x:Type ScrollBar}" />
+    <Style BasedOn="{StaticResource MaterialDesignScrollViewer}" TargetType="{x:Type ScrollViewer}" />
 </ResourceDictionary>

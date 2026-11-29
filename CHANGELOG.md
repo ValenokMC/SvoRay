@@ -79,6 +79,12 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   every connect (the DNS servers, the TUN stack, MTU and routes) is shown read-only, marked
   "set by SvoRay". A save writes only the fields you changed. The Chinese DNS presets and the
   China-only hints of v2rayN's windows are gone.
+- **Matching buttons above the server on Home.** "Update", "Add" and "Replace" now each show an
+  icon and a short word, instead of a lone ↻ icon next to two plain words. The tooltips are
+  unchanged.
+- **Thin rounded scroll bars.** Pages, the editor panel, open lists, menus, the log and SvoRay's
+  dialogs scroll with a thin rounded bar with no arrows on a clear track, which grows a little
+  and lightens under the pointer. "Classic v2rayN" keeps its own scroll bars.
 
 ### Fixed
 
