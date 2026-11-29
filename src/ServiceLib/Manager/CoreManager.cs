@@ -39,20 +39,70 @@ public class CoreManager
     private Func<bool, string, Task>? _updateFunc;
     private const string _tag = "CoreHandler";
 
+    /// <summary>
+    /// The kinds of file the data folder is seeded with: the geo files (.dat, .mmdb, .metadb) and
+    /// sing-box rule sets (.srs) the program folder's bin ships. Nothing else is copied, the
+    /// cores and their libraries least of all: they run from the program folder only.
+    /// </summary>
+    internal static readonly string[] SeededDataExtensions = [".dat", ".mmdb", ".metadb", ".srs"];
+
+    internal static bool IsSeededDataFile(string fileName)
+        => SeededDataExtensions.Contains(Path.GetExtension(fileName), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Seeds the data folder's bin (<paramref name="toPath"/>) with the geo files and rule sets of
+    /// the program folder's bin (<paramref name="fromPath"/>) it does not have yet: the geo update
+    /// replaces them there later, so a file already there is kept. Nothing happens when the two
+    /// are the same folder or the program folder has no bin. Copies of the cores an earlier build
+    /// left in the data folder are not used any more and are left alone: deleting files as
+    /// administrator in a folder the user can write to would follow whatever links were planted
+    /// there. Returns how many files were copied.
+    /// </summary>
+    internal static int SeedDataBin(string fromPath, string toPath)
+    {
+        if (!Directory.Exists(fromPath) || string.Equals(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(fromPath)),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(toPath)),
+            StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        var copied = 0;
+        foreach (var file in Directory.EnumerateFiles(fromPath, "*", SearchOption.AllDirectories))
+        {
+            if (!IsSeededDataFile(file))
+            {
+                continue;
+            }
+            var target = Path.Combine(toPath, Path.GetRelativePath(fromPath, file));
+            try
+            {
+                if (File.Exists(target))
+                {
+                    continue;
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(file, target, overwrite: false);
+                copied++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A missing geo file is reported by the core that needs it; start-up goes on.
+                Logging.SaveLog($"{_tag}: could not seed {Path.GetFileName(file)}: {ex.GetType().Name}");
+            }
+        }
+        return copied;
+    }
+
     public async Task Init(Config config, Func<bool, string, Task> updateFunc)
     {
         _config = config;
         _updateFunc = updateFunc;
 
-        //Copy the bin folder to the storage location (for init)
         if (Environment.GetEnvironmentVariable(Global.LocalAppData) == "1")
         {
-            var fromPath = Utils.GetBaseDirectory("bin");
-            var toPath = Utils.GetBinPath("");
-            if (fromPath != toPath)
-            {
-                CopyBinFolder(fromPath, toPath);
-            }
+            SeedDataBin(Utils.GetCoreBinPath(""), Utils.GetBinPath(""));
         }
 
         if (Utils.IsNonWindows())
@@ -71,7 +121,7 @@ public class CoreManager
 
                 foreach (var name in it.CoreExes)
                 {
-                    var exe = Utils.GetBinPath(Utils.GetExeName(name), it.CoreType.ToString());
+                    var exe = Utils.GetCoreBinPath(Utils.GetExeName(name), it.CoreType.ToString());
                     if (File.Exists(exe))
                     {
                         await Utils.SetLinuxChmod(exe);
@@ -227,39 +277,6 @@ public class CoreManager
             await UpdateFunc(true, $"{node.GetSummary()}");
         }
         return false;
-    }
-
-    /// <summary>
-    /// Copies the program's bin folder to the data folder the cores run from, except the FreeTurn
-    /// client: it runs from the program folder, and a copy any program of the user can replace
-    /// would only collect the kill switch's trust for every exe in the data folder's bin. A copy
-    /// left by an earlier build is removed for the same reason.
-    /// </summary>
-    public static void CopyBinFolder(string fromPath, string toPath)
-    {
-        FileUtils.CopyDirectory(fromPath, toPath, false, false);
-        foreach (var folder in new DirectoryInfo(fromPath).GetDirectories())
-        {
-            if (folder.Name.Equals(SvoRayFreeTurnManager.ClientFolder, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-            FileUtils.CopyDirectory(folder.FullName, Path.Combine(toPath, folder.Name), true, false);
-        }
-
-        var leftover = new DirectoryInfo(Path.Combine(toPath, SvoRayFreeTurnManager.ClientFolder));
-        try
-        {
-            if (leftover.Exists)
-            {
-                // A link (planted or not) is removed itself; its target is never walked into.
-                leftover.Delete(leftover.LinkTarget is null && !leftover.Attributes.HasFlag(FileAttributes.ReparsePoint));
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Logging.SaveLog($"{_tag}: could not remove {leftover.FullName}: {ex.Message}");
-        }
     }
 
     /// <summary>
@@ -554,10 +571,15 @@ public class CoreManager
 
     private async Task<ProcessService?> RunProcess(CoreInfo? coreInfo, string configPath, bool displayLog, bool mayNeedSudo, bool isTunLaunch = false)
     {
-        var fileName = CoreInfoManager.Instance.GetCoreExecFile(coreInfo, out var msg);
+        var fileName = CoreInfoManager.Instance.GetCoreExecFile(coreInfo, out var msg, out var refused);
         if (fileName.IsNullOrEmpty())
         {
             await UpdateFunc(false, msg);
+            if (refused)
+            {
+                // Not only in the log: the connection fails and the user has to act (SvoRayCoreGuard).
+                NoticeManager.Instance.Enqueue(msg);
+            }
             return null;
         }
 

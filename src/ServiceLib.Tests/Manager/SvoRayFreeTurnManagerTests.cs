@@ -10,7 +10,7 @@ using AwesomeAssertions;
 /// connection stays the same (also across a subscription refresh), stopped once no config asks
 /// for them or the config that started them failed.
 /// </summary>
-[NotInParallel([nameof(SvoRayFreeTurnManagerTests), "SvoRayKillSwitch"])]
+[NotInParallel([nameof(SvoRayFreeTurnManagerTests), "SvoRayKillSwitch", nameof(SvoRayCoreGuard)])]
 public class SvoRayFreeTurnManagerTests
 {
     private const string CallLink = "https://vk.com/call/join/test-call";
@@ -49,12 +49,16 @@ public class SvoRayFreeTurnManagerTests
         public void OnCompleted() { }
     }
 
+    private static readonly Func<string, string?> RealGuard = SvoRayCoreGuard.FindProblem;
+
     private readonly List<FakeClient> _started = [];
     private string _exe = string.Empty;
 
     [Before(Test)]
     public void SetUp()
     {
+        // The test folder is the user's own; the guard's verdict on it is tested where it matters.
+        SvoRayCoreGuard.FindProblem = _ => null;
         // Next to the test assembly, never under a folder an environment variable names.
         var folder = Path.Combine(AppContext.BaseDirectory, "freeturn-tests");
         Directory.CreateDirectory(folder);
@@ -78,6 +82,7 @@ public class SvoRayFreeTurnManagerTests
         manager.StopAll();
         manager.CreateClient = settings => new SvoRayFreeTurnClient(settings);
         manager.FindClientExe = SvoRayFreeTurnManager.DefaultClientExe;
+        SvoRayCoreGuard.FindProblem = RealGuard;
         File.Delete(_exe);
     }
 
@@ -195,13 +200,83 @@ public class SvoRayFreeTurnManagerTests
     }
 
     [Test]
-    public void KillSwitch_ShouldTrustTheFreeTurnClient()
+    public void ClientExe_ShouldBeInTheProgramFoldersBinWithTheCores()
     {
-        // With the kill switch on the client must still reach VK itself; it is let through by its path only.
-        SvoRayKillSwitch.FindTrustedApps().Should().Contain(_exe);
+        SvoRayFreeTurnManager.DefaultClientExe().Should().Be(
+            Path.Combine(Utils.GetCoreBinPath(""), "freeturn", "freeturn-client.exe"));
+    }
 
-        File.Delete(_exe);
-        SvoRayKillSwitch.FindTrustedApps().Should().NotContain(_exe, "a client that is not installed opens nothing");
+    [Test]
+    public void KillSwitch_ShouldTrustTheFreeTurnClient_WhileTheGuardAcceptsIt()
+    {
+        // With the kill switch on the client must still reach VK itself; it is let through by its
+        // path only, as one of the programs of the program folder's bin. An unlikely name in the
+        // client's folder, so a real client is never touched.
+        var folder = Path.GetDirectoryName(SvoRayFreeTurnManager.DefaultClientExe())!;
+        var exe = Path.Combine(folder, $"svoray-freeturn-{Guid.NewGuid():N}.exe");
+        var made = !Directory.Exists(folder);
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(exe, string.Empty);
+        try
+        {
+            SvoRayKillSwitch.DefaultTrustedApps().Should().Contain(exe);
+
+            SvoRayCoreGuard.FindProblem = path => path == exe ? folder : null;
+            SvoRayKillSwitch.DefaultTrustedApps().Should().NotContain(exe, "a client SvoRay would not start opens nothing");
+        }
+        finally
+        {
+            File.Delete(exe);
+            if (made)
+            {
+                Directory.Delete(folder);
+            }
+        }
+    }
+
+    [Test]
+    public void TryResolveEndpoint_ClientTheGuardRefuses_ShouldGoNowhereAndSaySo()
+    {
+        var notices = new List<string>();
+        using var subscription = AppEvents.SendSnackMsgRequested.AsObservable().Subscribe(new Collector(notices));
+        var folder = Path.GetDirectoryName(_exe)!;
+        SvoRayCoreGuard.FindProblem = path => path == _exe ? folder : null;
+
+        Resolve(Profile()).Should().Be(SvoRayFreeTurnManager.DeadEnd);
+
+        _started.Should().BeEmpty();
+        // Contain, not Equal: a test of another class running beside this one may post a notice too.
+        notices.Should().Contain(SvoRayCoreGuard.RefusedMessage(_exe, folder));
+    }
+
+    [Test]
+    public void SeedDataBin_ShouldLeaveTheFreeTurnClientInTheProgramFolder()
+    {
+        var root = Path.Combine(AppContext.BaseDirectory, "freeturn-tests", Guid.NewGuid().ToString("N"));
+        var program = Path.Combine(root, "program-bin");
+        var data = Path.Combine(root, "data-bin");
+        var client = Path.Combine(SvoRayFreeTurnManager.ClientFolder, SvoRayFreeTurnManager.ClientExeName);
+        Directory.CreateDirectory(Path.Combine(program, SvoRayFreeTurnManager.ClientFolder));
+        File.WriteAllText(Path.Combine(program, "geosite.dat"), "x");
+        File.WriteAllText(Path.Combine(program, client), "x");
+        File.WriteAllText(Path.Combine(program, SvoRayFreeTurnManager.ClientFolder, "LICENSE.txt"), "x");
+        // A copy an earlier build left in the data folder: unused now, and not deleted as administrator.
+        Directory.CreateDirectory(Path.Combine(data, SvoRayFreeTurnManager.ClientFolder));
+        File.WriteAllText(Path.Combine(data, client), "old");
+        try
+        {
+            CoreManager.SeedDataBin(program, data).Should().Be(1);
+
+            Directory.EnumerateFiles(data, "*", SearchOption.AllDirectories)
+                .Select(path => Path.GetRelativePath(data, path))
+                .Order(StringComparer.Ordinal)
+                .Should().Equal(client, "geosite.dat");
+            File.ReadAllText(Path.Combine(data, client)).Should().Be("old");
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
     }
 
     [Test]
@@ -304,33 +379,5 @@ public class SvoRayFreeTurnManagerTests
 
         SvoRayFreeTurnSettings.CarryCallLinks([before], [after]).Should().Equal(after);
         after.GetProtocolExtra().FreeTurnCallLink.Should().Be(CallLink);
-    }
-
-    [Test]
-    public void CopyBinFolder_ShouldLeaveTheFreeTurnClientInTheProgramFolder()
-    {
-        var root = Path.Combine(AppContext.BaseDirectory, "freeturn-tests", Guid.NewGuid().ToString("N"));
-        var from = Path.Combine(root, "program-bin");
-        var to = Path.Combine(root, "data-bin");
-        Directory.CreateDirectory(Path.Combine(from, "xray"));
-        Directory.CreateDirectory(Path.Combine(from, SvoRayFreeTurnManager.ClientFolder));
-        File.WriteAllText(Path.Combine(from, "geosite.dat"), "x");
-        File.WriteAllText(Path.Combine(from, "xray", "xray.exe"), "x");
-        File.WriteAllText(Path.Combine(from, SvoRayFreeTurnManager.ClientFolder, SvoRayFreeTurnManager.ClientExeName), "x");
-        // A copy an earlier build left in the data folder.
-        Directory.CreateDirectory(Path.Combine(to, SvoRayFreeTurnManager.ClientFolder));
-        File.WriteAllText(Path.Combine(to, SvoRayFreeTurnManager.ClientFolder, SvoRayFreeTurnManager.ClientExeName), "old");
-        try
-        {
-            CoreManager.CopyBinFolder(from, to);
-
-            File.Exists(Path.Combine(to, "geosite.dat")).Should().BeTrue();
-            File.Exists(Path.Combine(to, "xray", "xray.exe")).Should().BeTrue();
-            Directory.Exists(Path.Combine(to, SvoRayFreeTurnManager.ClientFolder)).Should().BeFalse();
-        }
-        finally
-        {
-            Directory.Delete(root, true);
-        }
     }
 }

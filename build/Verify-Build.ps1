@@ -56,3 +56,7 @@ foreach ($name in @('freeturn-client.exe', 'LICENSE.txt')) {
 }
 
 & (Join-Path $PSScriptRoot 'Test-Cores.ps1') -BinDir (Join-Path $distRoot "SvoRay-$Version-$Runtime\bin") -Fixtures $fixtures
+
+# Every failure above throws. Without this, the exit code of the last program a script ran (a
+# core's "version", say) becomes the step's, which once failed a release whose checks had passed.
+exit 0

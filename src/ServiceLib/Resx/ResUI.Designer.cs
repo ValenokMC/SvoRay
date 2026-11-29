@@ -8721,6 +8721,12 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayCoreFolderUnprotected {
+            get {
+                return ResourceManager.GetString("SvoRayCoreFolderUnprotected", resourceCulture);
+            }
+        }
+
         public static string SvoRayAppCoreUpdates {
             get {
                 return ResourceManager.GetString("SvoRayAppCoreUpdates", resourceCulture);

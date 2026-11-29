@@ -3557,11 +3557,14 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayAppRootCertTip" xml:space="preserve">
     <value>Only for what the app itself downloads; the core checks certificates on its own.</value>
   </data>
+  <data name="SvoRayCoreFolderUnprotected" xml:space="preserve">
+    <value>SvoRay did not start {0}: {1} can be changed without administrator rights, so the program could have been replaced, and SvoRay would run it as administrator. Install SvoRay with its installer (into Program Files), or move SvoRay's folder somewhere only administrators can change.</value>
+  </data>
   <data name="SvoRayAppCoreUpdates" xml:space="preserve">
-    <value>Core and geo file updates</value>
+    <value>Geo file updates</value>
   </data>
   <data name="SvoRayAppCoreUpdatesWarning" xml:space="preserve">
-    <value>SvoRay pins the Xray and sing-box versions it was tested with and installs them with each of its own updates. A core updated here replaces the tested one until SvoRay's next update.</value>
+    <value>Xray and sing-box are not updated here: they come with each SvoRay update, in the versions it was checked and tested with.</value>
   </data>
   <data name="SvoRayAppUpdateViaProxy" xml:space="preserve">
     <value>Download through the VPN</value>

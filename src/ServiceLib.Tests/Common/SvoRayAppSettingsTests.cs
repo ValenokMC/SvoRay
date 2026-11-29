@@ -137,7 +137,7 @@ public class SvoRayAppSettingsTests
     }
 
     [Test]
-    public void UpdateChecks_ShouldHideMihomoAndV2rayNAndUntickThem()
+    public void UpdateChecks_ShouldShowOnlyTheGeoFilesAndUntickTheRest()
     {
         List<CheckUpdateModel> models =
         [
@@ -150,7 +150,7 @@ public class SvoRayAppSettingsTests
 
         SvoRayUpdateChecks.UntickHidden(models);
 
-        models.Where(SvoRayUpdateChecks.IsShown).Select(m => m.CoreTypeForStorage).Should().Equal("Xray", "sing_box", "GeoFiles");
+        models.Where(SvoRayUpdateChecks.IsShown).Select(m => m.CoreTypeForStorage).Should().Equal("GeoFiles");
         models.Where(m => !SvoRayUpdateChecks.IsShown(m)).Should().OnlyContain(m => m.IsSelected == false && !m.IsCheckPreRelease);
         models.Where(SvoRayUpdateChecks.IsShown).Should().OnlyContain(m => m.IsSelected == true);
     }

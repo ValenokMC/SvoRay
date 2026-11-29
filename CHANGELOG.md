@@ -10,7 +10,8 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 - **FreeTurn: a way through mobile whitelists over VK calls.** A `freeturn://` link from the
   owner of a [free-turn-proxy](https://github.com/hackdiaz-dev/free-turn-proxy) server is added
   like any other link and becomes a WireGuard connection. On connect SvoRay starts the bundled
-  FreeTurn client 4.2.1 in the background, without administrator rights; it carries WireGuard
+  FreeTurn client 4.2.1 in the background, without administrator rights, and like the cores
+  only from a program folder no one but an administrator can change; it carries WireGuard
   through the TURN relay of a VK call, which operators leave open when only whitelisted sites
   work. The client's own traffic goes around the TUN tunnel, the kill switch lets it through,
   and when it stops WireGuard simply falls silent, so nothing leaks past the tunnel. The FreeTurn
@@ -144,6 +145,19 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Fixed
 
+- **The cores SvoRay ships are the ones that run, from a folder only an administrator can
+  change.** An installed SvoRay started Xray and sing-box from the copy of its bin folder in
+  %LOCALAPPDATA%\SvoRay, made once at the first start and never refreshed, so the pinned and
+  tested cores of every later update never ran. That folder is writable by any program of the
+  user, while SvoRay runs as administrator: a swapped xray.exe would have run as administrator
+  at the next connect. The cores now always run from the program folder; the data folder keeps
+  only the geo files and rule sets. The old copies there are no longer used. The installer no
+  longer offers a folder choice (Program Files), locks the program folder to administrators and
+  clears its bin before each update. SvoRay refuses to start a core, and the kill switch to
+  trust it, when its folder can still be changed without administrator rights, as a ZIP
+  unpacked into Downloads can, and says so. v2rayN's core
+  updater, which could replace the tested cores with an unchecked latest build, and its daily
+  "new Xray version" notice are gone; geo files still update.
 - **The window no longer comes back tiny.** When SvoRay was quit while its window was
   minimised (or after starting minimised at logon), it saved the size of the minimised window,
   and the next start opened a cramped screen where everything scrolled. Only the size of the

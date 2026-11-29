@@ -58,15 +58,15 @@ public sealed class SvoRayFreeTurnManager
         settings => new SvoRayFreeTurnClient(settings);
 
     /// <summary>
-    /// The FreeTurn client SvoRay ships, in the program folder; replaced in tests. Not the copy in
-    /// the data folder the cores run from: SvoRay runs elevated, and only administrators can
-    /// change the program folder, while any program of the user can write to the data folder.
+    /// The FreeTurn client SvoRay ships, in the program folder's bin with the cores
+    /// (<see cref="Utils.GetCoreBinPath"/>); replaced in tests. It starts only when
+    /// <see cref="SvoRayCoreGuard"/> finds that folder locked to administrators, like a core.
     /// </summary>
     public Func<string> FindClientExe { get; set; } = DefaultClientExe;
 
     public static string DefaultClientExe()
     {
-        return Path.Combine(Utils.GetBaseDirectory("bin"), ClientFolder, ClientExeName);
+        return Utils.GetCoreBinPath(ClientExeName, ClientFolder);
     }
 
     /// <summary>The client's path when it is installed; for the TUN rule that sends its own traffic around the tunnel.</summary>
@@ -141,6 +141,7 @@ public sealed class SvoRayFreeTurnManager
 
         var key = KeyOf(node);
         int port;
+        string? refused = null;
         ISvoRayFreeTurnClient? gaveUp = null;
         lock (_lock)
         {
@@ -161,6 +162,12 @@ public sealed class SvoRayFreeTurnManager
             if (!File.Exists(exe))
             {
                 Logging.SaveLog($"{_tag}: the FreeTurn client is missing: {exe}");
+                port = -1;
+            }
+            else if (SvoRayCoreGuard.FindProblem(exe) is { } problem)
+            {
+                // Like a core: not started from a folder a program of the user could have changed.
+                refused = SvoRayCoreGuard.RefusedMessage(exe, problem);
                 port = -1;
             }
             else
@@ -184,6 +191,12 @@ public sealed class SvoRayFreeTurnManager
             }
         }
         gaveUp?.Dispose();
+        if (refused is not null)
+        {
+            // Not only in the log: the connection fails and the user has to act.
+            Logging.SaveLog(refused);
+            NoticeManager.Instance.Enqueue(refused);
+        }
         RaiseChanged();
         return port > 0 ? (IPAddress.Loopback.ToString(), port) : DeadEnd;
     }
