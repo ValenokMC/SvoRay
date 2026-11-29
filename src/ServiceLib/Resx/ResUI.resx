@@ -1888,7 +1888,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Applying routing…</value>
   </data>
   <data name="SvoRayCheck" xml:space="preserve">
-    <value>Check</value>
+    <value>Ping</value>
   </data>
   <data name="SvoRayCheckLiveTip" xml:space="preserve">
     <value>Verify that traffic goes through the VPN and identify the exit country</value>
@@ -2912,7 +2912,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Add</value>
   </data>
   <data name="SvoRayServersCheckAll" xml:space="preserve">
-    <value>Check all</value>
+    <value>Ping all</value>
   </data>
   <data name="SvoRayServersCheckAllTip" xml:space="preserve">
     <value>Real delay of every server in the list. Esc stops the check.</value>
@@ -3008,7 +3008,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Make active</value>
   </data>
   <data name="SvoRayServerTests" xml:space="preserve">
-    <value>Check</value>
+    <value>Ping and speed</value>
   </data>
   <data name="SvoRayServerShare" xml:space="preserve">
     <value>Share (QR code)</value>

@@ -1930,16 +1930,16 @@
     <value>Применяем маршрутизацию…</value>
   </data>
   <data name="SvoRayCheck" xml:space="preserve">
-    <value>Проверить</value>
+    <value>Пинг</value>
   </data>
   <data name="SvoRayCheckLiveTip" xml:space="preserve">
-    <value>Проверить, что трафик проходит через VPN, и определить страну выхода</value>
+    <value>Пинг через VPN: проверить, что трафик идёт через сервер, и определить страну выхода</value>
   </data>
   <data name="SvoRayCheckProfileTip" xml:space="preserve">
     <value>Измерить задержку до выбранного сервера</value>
   </data>
   <data name="SvoRayCheckUnavailableTip" xml:space="preserve">
-    <value>Проверка доступна только при включённом или выключенном VPN</value>
+    <value>Пинг доступен только при включённом или выключенном VPN</value>
   </data>
   <data name="SvoRayChecking" xml:space="preserve">
     <value>Проверяем…</value>
@@ -2912,7 +2912,7 @@
     <value>Добавить</value>
   </data>
   <data name="SvoRayServersCheckAll" xml:space="preserve">
-    <value>Проверить все</value>
+    <value>Пинг всех</value>
   </data>
   <data name="SvoRayServersCheckAllTip" xml:space="preserve">
     <value>Реальная задержка всех серверов списка. Esc останавливает проверку.</value>
@@ -3008,7 +3008,7 @@
     <value>Сделать активным</value>
   </data>
   <data name="SvoRayServerTests" xml:space="preserve">
-    <value>Проверить</value>
+    <value>Пинг и скорость</value>
   </data>
   <data name="SvoRayServerShare" xml:space="preserve">
     <value>Поделиться (QR-код)</value>
