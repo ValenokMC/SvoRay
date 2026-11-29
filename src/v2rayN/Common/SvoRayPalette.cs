@@ -50,6 +50,8 @@ public static class SvoRayPalette
     public static readonly SolidColorBrush WarningSurface = Make(nameof(SvoRayColorSet.WarningSurface));
     public static readonly SolidColorBrush Danger = Make(nameof(SvoRayColorSet.Danger));
     public static readonly SolidColorBrush DangerSurface = Make(nameof(SvoRayColorSet.DangerSurface));
+    /// <summary>Text on a danger fill.</summary>
+    public static readonly SolidColorBrush OnDanger = Make(nameof(SvoRayColorSet.OnDanger));
 
     /// <summary>Switch track when off.</summary>
     public static readonly SolidColorBrush Track = Make(nameof(SvoRayColorSet.Track));

@@ -310,17 +310,29 @@ public partial class AppSettingsPage
                     Converter = SvoRayNullAsEmptyConverter.Instance
                 });
             WireAccent(theme);
-            // Only the sizes SvoRay's window lays out well (SvoRayFontScale); a size stored by
+            // Only the sizes SvoRay's window lays out well (SvoRayFontScale); a size set in
             // v2rayN's window beyond them is listed by its number, like an unknown theme.
             var sizes = new[] { new FontSizeChoice(0, ResUI.SvoRayValueDefault) }
                 .Concat(SvoRayFontScale.Sizes
                     .Select(size => new FontSizeChoice(size, size.ToString(CultureInfo.CurrentCulture))))
                 .ToList();
-            if (theme.CurrentFontSize >= Global.MinFontSize && sizes.All(s => s.Value != theme.CurrentFontSize))
+            void ListStoredSize()
             {
-                sizes.Add(new FontSizeChoice(theme.CurrentFontSize, theme.CurrentFontSize.ToString(CultureInfo.CurrentCulture)));
+                if (theme.CurrentFontSize >= Global.MinFontSize && sizes.All(s => s.Value != theme.CurrentFontSize))
+                {
+                    sizes.Add(new FontSizeChoice(theme.CurrentFontSize, theme.CurrentFontSize.ToString(CultureInfo.CurrentCulture)));
+                    cmbFontSize.Items.Refresh();
+                }
             }
+            ListStoredSize();
             cmbFontSize.ItemsSource = sizes;
+            theme.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(theme.CurrentFontSize))
+                {
+                    Dispatcher.BeginInvoke(ListStoredSize);
+                }
+            };
             cmbFontSize.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedValueProperty,
                 new Binding(nameof(theme.CurrentFontSize)) { Source = theme, Mode = BindingMode.TwoWay });
         }

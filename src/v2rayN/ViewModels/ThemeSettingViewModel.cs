@@ -51,7 +51,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         {
             // Until the user picks a colour, advanced mode takes SvoRay's accent, so the two
             // modes read as one app rather than SvoRay on top and stock v2rayN underneath.
-            ChangePrimaryColor(SvoRayPalette.AccentColor);
+            ChangePrimaryColor(DefaultAccent);
         }
     }
 
@@ -143,9 +143,18 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         // SvoRay's window and the restyled advanced screens take SvoRay's colours for the theme
         // just resolved ("Default" and System resolve to Windows' light or dark above).
         SvoRayAdaptivePalette.Current.SetDark(theme.GetBaseTheme() == BaseTheme.Dark);
+        if (_config.UiItem.ColorPrimaryName.IsNullOrEmpty())
+        {
+            // SvoRay's own accent has a deeper shade on light surfaces; the classic screens take it too.
+            ChangePrimaryColor(DefaultAccent);
+        }
 
         WindowsUtils.SetDarkBorder(Application.Current.MainWindow, CurrentTheme);
     }
+
+    /// <summary>SvoRay's own accent in the theme in use: the mint, a shade deeper when light.</summary>
+    private static System.Windows.Media.Color DefaultAccent
+        => (SvoRayAdaptivePalette.Current.IsDark ? SvoRayColorSet.Dark : SvoRayColorSet.Light).Accent;
 
     /// <summary>
     /// Takes no colour of v2rayN's list: the accent goes back to SvoRay's own, as on a fresh
@@ -157,7 +166,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         if (!_config.UiItem.ColorPrimaryName.IsNullOrEmpty())
         {
             _config.UiItem.ColorPrimaryName = string.Empty;
-            ChangePrimaryColor(SvoRayPalette.AccentColor);
+            ChangePrimaryColor(DefaultAccent);
             SvoRayAdaptivePalette.Current.SetAccent(null);
             await ConfigHandler.SaveConfig(_config);
         }

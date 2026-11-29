@@ -34,6 +34,9 @@ public sealed record SvoRayColorSet
     public Color Danger { get; init; }
     public Color DangerSurface { get; init; }
 
+    /// <summary>Text on a <see cref="Danger"/> fill (a destructive button under the mouse).</summary>
+    public Color OnDanger { get; init; }
+
     /// <summary>Switch track when off.</summary>
     public Color Track { get; init; }
 
@@ -74,6 +77,7 @@ public sealed record SvoRayColorSet
         WarningSurface = Rgb(0x2A, 0x21, 0x12),
         Danger = Rgb(0xE5, 0x53, 0x4B),
         DangerSurface = Rgb(0x2B, 0x15, 0x15),
+        OnDanger = Rgb(0xE7, 0xE9, 0xEE),
         Track = Rgb(0x2B, 0x30, 0x3A),
         Knob = Rgb(0xE7, 0xE9, 0xEE),
         ServerTileWireGuard = Rgb(0xD9, 0x70, 0x2A),
@@ -106,6 +110,7 @@ public sealed record SvoRayColorSet
         WarningSurface = Rgb(0xFD, 0xF1, 0xDE),
         Danger = Rgb(0xC9, 0x3C, 0x34),
         DangerSurface = Rgb(0xFB, 0xE9, 0xE7),
+        OnDanger = Rgb(0xFF, 0xFF, 0xFF),
         Track = Rgb(0xDC, 0xE0, 0xE6),
         Knob = Rgb(0x7C, 0x83, 0x91),
         ServerTileWireGuard = Rgb(0xC2, 0x5F, 0x1C),
@@ -185,6 +190,7 @@ public sealed class SvoRayAdaptivePalette : INotifyPropertyChanged
     public Color WarningSurface => _colors.WarningSurface;
     public Color Danger => _colors.Danger;
     public Color DangerSurface => _colors.DangerSurface;
+    public Color OnDanger => _colors.OnDanger;
     public Color Track => _colors.Track;
     public Color Knob => _colors.Knob;
 

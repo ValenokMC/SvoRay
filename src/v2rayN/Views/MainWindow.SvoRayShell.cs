@@ -61,6 +61,8 @@ public partial class MainWindow : ISvoRayShell
         txtNavVersion.Text = string.Format(ResUI.SvoRayNavVersion, displayVersion);
         // Text in the shell without a size of its own follows the font size setting like the rest.
         SvoRayTextScale.Apply(ShellRoot, SystemFonts.MessageFontSize);
+        // The classic screens keep v2rayN's own sizing (StdFontSize) and the window's default text.
+        AdvancedPanel.SetValue(System.Windows.Documents.TextElement.FontSizeProperty, SystemFonts.MessageFontSize);
 
         _pages = SvoRayPages.Create();
         foreach (var page in _pages)

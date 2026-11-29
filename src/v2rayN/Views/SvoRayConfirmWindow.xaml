@@ -60,11 +60,11 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Fill" Property="Background" Value="{x:Static common:SvoRayPalette.Danger}" />
-                                <Setter TargetName="Label" Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
+                                <Setter TargetName="Label" Property="Foreground" Value="{x:Static common:SvoRayPalette.OnDanger}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Fill" Property="Background" Value="{x:Static common:SvoRayPalette.Danger}" />
-                                <Setter TargetName="Label" Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
+                                <Setter TargetName="Label" Property="Foreground" Value="{x:Static common:SvoRayPalette.OnDanger}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
