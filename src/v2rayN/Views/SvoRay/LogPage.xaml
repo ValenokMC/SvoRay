@@ -6,7 +6,8 @@
     xmlns:conv="clr-namespace:v2rayN.Converters"
     xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
-    xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay">
+    xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay"
+    xmlns:svorayLib="clr-namespace:ServiceLib.Common;assembly=ServiceLib">
     <!--
         The Log section (plan 2.8): the core log of v2rayN's MsgView and, for experts while
         sing-box runs, its Connections and Proxies views. The view models are the window's own
@@ -73,6 +74,69 @@
             </Setter>
         </Style>
 
+        <!--  The core log: a line per row, close together, selectable for copying  -->
+        <SolidColorBrush
+            x:Key="Log.FreeTurn"
+            Opacity="0.7"
+            Color="{x:Static common:SvoRayPalette.AccentColor}" />
+        <Style x:Key="Log.Line" TargetType="{x:Type ListBoxItem}">
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                        <Border
+                            x:Name="Row"
+                            Padding="{TemplateBinding Padding}"
+                            Background="Transparent"
+                            CornerRadius="4">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{x:Static common:SvoRayPalette.SurfaceHover}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{x:Static common:SvoRayPalette.AccentSurface}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Log.Lines" TargetType="{x:Type ListBox}">
+            <Setter Property="Background" Value="{x:Static common:SvoRayPalette.Surface}" />
+            <Setter Property="BorderBrush" Value="{x:Static common:SvoRayPalette.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="2,6" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource Log.Line}" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+            <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ListBox}">
+                        <Border
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="12">
+                            <ScrollViewer
+                                x:Name="PART_Scroll"
+                                CanContentScroll="True"
+                                Focusable="False"
+                                HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Auto">
+                                <ItemsPresenter />
+                            </ScrollViewer>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style
             x:Key="Log.Combo"
             BasedOn="{StaticResource SvoRay.ComboBox}"
@@ -199,22 +263,54 @@
                         Style="{StaticResource Log.Switch}" />
                 </UniformGrid>
             </Border>
-            <TextBox
-                x:Name="txtMsg"
+            <!--
+                One row per line, wrapped (no sideways scrolling in a narrow window): the time in a
+                column of its own, so a wrapped line goes on under its text and the next line's
+                time shows where it starts. The date of a line from another day opens its text, so
+                the column stays as narrow as a time. Repeats in a row are one row with "×N".
+            -->
+            <ListBox
+                x:Name="lstMsg"
                 Grid.Row="2"
-                Height="Auto"
-                Padding="10,8"
-                VerticalContentAlignment="Top"
                 AutomationProperties.Name="{x:Static resx:ResUI.SvoRayLogTabLog}"
                 FontFamily="Consolas, Cascadia Mono, Courier New"
-                FontSize="12"
-                HorizontalScrollBarVisibility="Auto"
-                IsReadOnly="True"
-                IsReadOnlyCaretVisible="False"
-                Style="{StaticResource SvoRay.TextField}"
-                TextWrapping="NoWrap"
-                VerticalScrollBarVisibility="Auto">
-                <TextBox.ContextMenu>
+                FontSize="11"
+                Grid.IsSharedSizeScope="True"
+                SelectionMode="Extended"
+                Style="{StaticResource Log.Lines}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="LogTime" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Margin="0,0,8,0"
+                                Foreground="{x:Static common:SvoRayPalette.TextMuted}"
+                                Text="{Binding Time, Mode=OneWay}" />
+                            <TextBlock
+                                x:Name="Message"
+                                Grid.Column="1"
+                                Foreground="{x:Static common:SvoRayPalette.Text}"
+                                TextWrapping="Wrap">
+                                <Run Foreground="{x:Static common:SvoRayPalette.TextMuted}" Text="{Binding DateText, Mode=OneWay}" /><Run Text="{Binding Message, Mode=OneWay}" /><Run Foreground="{x:Static common:SvoRayPalette.TextMuted}" Text="{Binding CountText, Mode=OneWay}" />
+                            </TextBlock>
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static svorayLib:ESvoRayLogKind.Warning}">
+                                <Setter TargetName="Message" Property="Foreground" Value="{x:Static common:SvoRayPalette.Warning}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static svorayLib:ESvoRayLogKind.Error}">
+                                <Setter TargetName="Message" Property="Foreground" Value="{x:Static common:SvoRayPalette.Danger}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static svorayLib:ESvoRayLogKind.FreeTurn}">
+                                <Setter TargetName="Message" Property="Foreground" Value="{StaticResource Log.FreeTurn}" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+                <ListBox.ContextMenu>
                     <ContextMenu Style="{StaticResource SvoRay.ContextMenu}">
                         <MenuItem
                             x:Name="menuSelectAll"
@@ -233,8 +329,8 @@
                             Header="{x:Static resx:ResUI.menuMsgViewClear}"
                             Style="{StaticResource SvoRay.MenuItem}" />
                     </ContextMenu>
-                </TextBox.ContextMenu>
-            </TextBox>
+                </ListBox.ContextMenu>
+            </ListBox>
         </Grid>
 
         <!--  ===== sing-box connections (ClashConnectionsView) =====  -->

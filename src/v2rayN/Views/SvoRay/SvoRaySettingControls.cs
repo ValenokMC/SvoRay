@@ -36,6 +36,39 @@ public sealed class SvoRayValueTextConverter : IValueConverter
 }
 
 /// <summary>
+/// A choice in a list where empty is v2rayN's default (no font of its own, say): it reads
+/// "Default" rather than as an empty line that looks broken.
+/// </summary>
+public sealed class SvoRayDefaultTextConverter : IValueConverter
+{
+    public static readonly SvoRayDefaultTextConverter Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    {
+        null or string { Length: 0 } => ResUI.SvoRayValueDefault,
+        _ => System.Convert.ToString(value, culture) ?? string.Empty,
+    };
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => Binding.DoNothing;
+}
+
+/// <summary>
+/// A selector bound to a text setting where null and "" both mean the default: null shows as the
+/// "" choice, and a selector without a selection (null) writes nothing back.
+/// </summary>
+public sealed class SvoRayNullAsEmptyConverter : IValueConverter
+{
+    public static readonly SvoRayNullAsEmptyConverter Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value ?? string.Empty;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is string text ? text : Binding.DoNothing;
+}
+
+/// <summary>
 /// A list of strings (fragment lengths, intervals) as one line separated by commas, the way
 /// v2rayN's settings window shows and reads it.
 /// </summary>
@@ -87,15 +120,27 @@ public sealed class SvoRayPresetField : UserControl
         nameof(Hint),
         typeof(string),
         typeof(SvoRayPresetField),
-        new PropertyMetadata(null));
+        new PropertyMetadata(null, (d, _) => ((SvoRayPresetField)d).ShowHint()));
 
+    /// <summary>
+    /// For a field where empty is v2rayN's default (the TLS fingerprint): what empty means, such
+    /// as "Default". The empty field shows it as its hint, unless a Hint is set, and the presets
+    /// offer it first, as the empty value.
+    /// </summary>
+    public static readonly DependencyProperty EmptyLabelProperty = DependencyProperty.Register(
+        nameof(EmptyLabel),
+        typeof(string),
+        typeof(SvoRayPresetField),
+        new PropertyMetadata(null, (d, _) => ((SvoRayPresetField)d).ShowHint()));
+
+    private readonly TextBox _box;
     private readonly Button _pick;
 
     public SvoRayPresetField()
     {
         Focusable = false;
 
-        var box = new TextBox();
+        var box = _box = new TextBox();
         box.SetResourceReference(StyleProperty, "SvoRay.SettingTextField");
         box.SetBinding(TextBox.TextProperty, new Binding(nameof(Text))
         {
@@ -103,7 +148,6 @@ public sealed class SvoRayPresetField : UserControl
             Mode = BindingMode.TwoWay,
             UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
         });
-        box.SetBinding(TagProperty, new Binding(nameof(Hint)) { Source = this });
         box.SetBinding(AutomationProperties.NameProperty, new Binding
         {
             Path = new PropertyPath(AutomationProperties.NameProperty),
@@ -149,6 +193,14 @@ public sealed class SvoRayPresetField : UserControl
         set => SetValue(HintProperty, value);
     }
 
+    public string? EmptyLabel
+    {
+        get => (string?)GetValue(EmptyLabelProperty);
+        set => SetValue(EmptyLabelProperty, value);
+    }
+
+    private void ShowHint() => _box.Tag = Hint ?? EmptyLabel;
+
     private void OpenPresets()
     {
         var menu = new ContextMenu
@@ -157,9 +209,15 @@ public sealed class SvoRayPresetField : UserControl
             Placement = PlacementMode.Bottom
         };
         menu.SetResourceReference(StyleProperty, "SvoRay.ContextMenu");
-        foreach (var option in Options ?? [])
+        var options = (Options ?? []).ToList();
+        if (EmptyLabel is not null && options.Remove(string.Empty))
         {
-            var item = new MenuItem { Header = SvoRayValueTextConverter.Format(option) };
+            options.Insert(0, string.Empty);
+        }
+        foreach (var option in options)
+        {
+            var header = option.Length == 0 && EmptyLabel is not null ? EmptyLabel : SvoRayValueTextConverter.Format(option);
+            var item = new MenuItem { Header = header };
             item.Click += (_, _) => Text = option;
             menu.Items.Add(item);
         }

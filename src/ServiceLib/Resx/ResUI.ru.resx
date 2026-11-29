@@ -3656,4 +3656,7 @@
   <data name="SvoRaySupportCoresTip" xml:space="preserve">
     <value>SvoRay ставит эти ядра в закреплённых и проверенных версиях.</value>
   </data>
+  <data name="SvoRayValueDefault" xml:space="preserve">
+    <value>По умолчанию</value>
+  </data>
 </root>

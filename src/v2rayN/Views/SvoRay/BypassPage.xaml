@@ -148,6 +148,7 @@
                             Tag="{x:Static resx:ResUI.SvoRayBypassFingerprintTip}">
                             <svoray:SvoRayPresetField
                                 AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsDefFingerprint}"
+                                EmptyLabel="{x:Static resx:ResUI.SvoRayValueDefault}"
                                 Options="{x:Static options:SvoRayNetworkOptions.Fingerprints}"
                                 Style="{StaticResource Bypass.Field}"
                                 Text="{Binding Settings[CoreBasicItem.DefFingerprint]}" />

@@ -8,6 +8,12 @@ public partial class MsgViewModel : MyReactiveObject
     private volatile bool _lastMsgFilterNotAvailable;
     public int NumMaxMsg => 500;
 
+    /// <summary>
+    /// The latest lines (after the filter), kept whether or not a view is activated: SvoRay's Log
+    /// page reads them from here, so it shows what arrived while it was hidden.
+    /// </summary>
+    public SvoRayLogBuffer History { get; } = new();
+
     [Reactive]
     public partial string MsgFilter { get; set; }
 
@@ -98,6 +104,7 @@ public partial class MsgViewModel : MyReactiveObject
 
     private void EnqueueWithLimit(string item)
     {
+        History.Append(item);
         _queueMsg.Enqueue(item);
 
         while (_queueMsg.Count > NumMaxMsg)

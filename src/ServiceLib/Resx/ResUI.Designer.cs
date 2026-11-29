@@ -8915,5 +8915,11 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRaySupportCoresTip", resourceCulture);
             }
         }
+
+        public static string SvoRayValueDefault {
+            get {
+                return ResourceManager.GetString("SvoRayValueDefault", resourceCulture);
+            }
+        }
     }
 }

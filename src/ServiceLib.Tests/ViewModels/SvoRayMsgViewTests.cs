@@ -60,4 +60,21 @@ public class SvoRayMsgViewTests
             AppManager.Instance.ShowInTaskbar = showInTaskbar;
         }
     }
+
+    [Test]
+    public void History_ShouldKeepTheFilteredLinesWhileNoViewIsActivated()
+    {
+        _ = ReactiveUiReady.Value;
+        CoreConfigTestFactory.BindAppManagerConfig(CoreConfigTestFactory.CreateConfig());
+        var vm = new MsgViewModel { AutoRefresh = true, MsgFilter = "keep" };
+        var start = vm.History.End;
+
+        AppEvents.SendMsgViewRequested.Publish("keep this line");
+        AppEvents.SendMsgViewRequested.Publish("drop this one");
+        AppEvents.SendMsgViewRequested.Publish("keep that line" + Environment.NewLine);
+
+        var read = vm.History.ReadFrom(start);
+        read.Reset.Should().BeFalse();
+        read.Text.Should().Be("keep this line" + Environment.NewLine + "keep that line" + Environment.NewLine);
+    }
 }
