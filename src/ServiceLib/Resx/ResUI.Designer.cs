@@ -6562,6 +6562,30 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayWindowMinimize {
+            get {
+                return ResourceManager.GetString("SvoRayWindowMinimize", resourceCulture);
+            }
+        }
+
+        public static string SvoRayWindowMaximize {
+            get {
+                return ResourceManager.GetString("SvoRayWindowMaximize", resourceCulture);
+            }
+        }
+
+        public static string SvoRayWindowRestore {
+            get {
+                return ResourceManager.GetString("SvoRayWindowRestore", resourceCulture);
+            }
+        }
+
+        public static string SvoRayWindowClose {
+            get {
+                return ResourceManager.GetString("SvoRayWindowClose", resourceCulture);
+            }
+        }
+
         public static string SvoRayClassicBack {
             get {
                 return ResourceManager.GetString("SvoRayClassicBack", resourceCulture);
