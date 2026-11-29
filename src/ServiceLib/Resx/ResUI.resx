@@ -3743,4 +3743,16 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRaySupportCoresTip" xml:space="preserve">
     <value>SvoRay ships these cores at versions it pins and tests.</value>
   </data>
+  <data name="SvoRayFreeTurnCaptchaBanner" xml:space="preserve">
+    <value>VK asks for a captcha: solve it to connect through FreeTurn.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaCopied" xml:space="preserve">
+    <value>Address copied: {0}. Open it in your browser.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaNotifyTitle" xml:space="preserve">
+    <value>VK asks for a captcha</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaNotifyText" xml:space="preserve">
+    <value>Click to open it. FreeTurn connects once it is solved.</value>
+  </data>
 </root>

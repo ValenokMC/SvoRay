@@ -76,6 +76,28 @@ public class SvoRayFreeTurnClientTests
     }
 
     [Test]
+    [Arguments("2026/11/29 10:00:00 [INFO] Client ID: 0123456789abcdef0123456789abcdef", "Client ID: <hidden>")]
+    [Arguments("[INFO] vk link https://vk.com/call/join/AbCdEf-secret ok", "vk link <call link> ok")]
+    [Arguments("[INFO] GET https://api.vk.com/method/calls.join?session_token=xyz&v=5 done", "GET https://api.vk.com/method/calls.join?<hidden> done")]
+    [Arguments("[INFO] using obf-key=abc123def456 now", "using obf-key=<hidden> now")]
+    [Arguments("[INFO] peer my-private-call-name joined", "peer <hidden> joined")]
+    public void MaskLogLine_ShouldHideSecrets(string line, string expected)
+    {
+        var masked = SvoRayFreeTurnClient.MaskLogLine(line, ["my-private-call-name"]);
+
+        masked.Should().EndWith(expected);
+        masked.Should().NotContain("secret").And.NotContain("xyz").And.NotContain("abc123");
+    }
+
+    [Test]
+    public void MaskLogLine_PlainLine_ShouldStayAsItIs()
+    {
+        const string Line = "2026/11/29 10:00:00 [INFO] [STREAM 0] TURN allocation up: relayed=198.51.100.1:3478";
+
+        SvoRayFreeTurnClient.MaskLogLine(Line, null).Should().Be(Line);
+    }
+
+    [Test]
     public void ReadLogLine_Error_ShouldKeepItsTextOnly()
     {
         var status = SvoRayFreeTurnClient.ReadLogLine(Starting, "2026/11/28 12:00:00 [ERROR] [STREAM 0] get TURN creds: call is over");

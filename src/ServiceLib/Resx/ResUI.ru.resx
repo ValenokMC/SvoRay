@@ -3743,4 +3743,16 @@
   <data name="SvoRaySupportCoresTip" xml:space="preserve">
     <value>SvoRay ставит эти ядра в закреплённых и проверенных версиях.</value>
   </data>
+  <data name="SvoRayFreeTurnCaptchaBanner" xml:space="preserve">
+    <value>ВК просит капчу: пройдите её, чтобы подключиться через FreeTurn.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaCopied" xml:space="preserve">
+    <value>Адрес скопирован: {0}. Откройте его в браузере.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaNotifyTitle" xml:space="preserve">
+    <value>ВК просит капчу</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaNotifyText" xml:space="preserve">
+    <value>Нажмите, чтобы открыть её. FreeTurn подключится, когда капча будет пройдена.</value>
+  </data>
 </root>

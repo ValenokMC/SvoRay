@@ -30,8 +30,11 @@ public sealed class SvoRayFreeTurnManager
     /// </summary>
     public static readonly (string Address, int Port) DeadEnd = (IPAddress.Loopback.ToString(), 9);
 
-    /// <summary>Raised with a profile's IndexId when its FreeTurn connection needs the user: no call link yet, or a captcha.</summary>
+    /// <summary>Raised with a profile's IndexId when its FreeTurn connection cannot start without a call link.</summary>
     public static readonly EventChannel<string> SetupRequested = new();
+
+    /// <summary>Raised with a profile's IndexId once per captcha VK asks for, when its page is up.</summary>
+    public static readonly EventChannel<string> CaptchaRequested = new();
 
     /// <summary>Asks for a reconnect, after the call link of the running FreeTurn profile changed.</summary>
     public static readonly EventChannel<RxVoid> ReloadRequested = new();
@@ -44,6 +47,7 @@ public sealed class SvoRayFreeTurnManager
         public string IndexId { get; set; } = indexId;
         public bool InUse { get; set; } = true;
         public ESvoRayFreeTurnState LastState { get; set; } = client.Status.State;
+        public bool CaptchaAnnounced { get; set; }
     }
 
     private readonly Lock _lock = new();
@@ -164,7 +168,8 @@ public sealed class SvoRayFreeTurnManager
                 try
                 {
                     var client = CreateClient(new SvoRayFreeTurnClientSettings(key, node.Remarks, exe,
-                        listenPort => link.BuildArguments(listenPort, callLink)));
+                        listenPort => link.BuildArguments(listenPort, callLink),
+                        new[] { callLink, link.ObfKey, link.ClientId }.OfType<string>().ToList()));
                     var added = new Entry(client, node.IndexId);
                     client.StatusChanged += () => OnStatusChanged(added);
                     _clients[key] = added;
@@ -251,17 +256,23 @@ public sealed class SvoRayFreeTurnManager
         string? askFor = null;
         lock (_lock)
         {
-            var state = entry.Client.Status.State;
-            if (state == ESvoRayFreeTurnState.WaitingForCaptcha && entry.LastState != ESvoRayFreeTurnState.WaitingForCaptcha)
+            var status = entry.Client.Status;
+            if (status.State != ESvoRayFreeTurnState.WaitingForCaptcha)
             {
+                entry.CaptchaAnnounced = false;
+            }
+            else if (!entry.CaptchaAnnounced && status.CaptchaUrl == SvoRayFreeTurnClient.CaptchaPageUrl)
+            {
+                // Once per captcha, as soon as its page is up.
+                entry.CaptchaAnnounced = true;
                 askFor = entry.IndexId;
             }
-            entry.LastState = state;
+            entry.LastState = status.State;
         }
         if (askFor is not null)
         {
-            // The client opens no browser itself: the FreeTurn window offers the captcha page.
-            SetupRequested.Publish(askFor);
+            // The client opens no browser itself: the home screen and the tray offer the page.
+            CaptchaRequested.Publish(askFor);
         }
         RaiseChanged();
     }

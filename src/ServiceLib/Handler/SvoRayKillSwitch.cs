@@ -232,7 +232,8 @@ public static class SvoRayKillSwitch
                     return false;
                 }
 
-                Logging.SaveLog($"{_tag}: {(fresh ? "on" : "updated")}, {apps.Count} programs, {tunnels.Count} tunnel adapters, {servers.Count} server addresses");
+                // Program names only (no paths): enough to see that, say, the FreeTurn client is in.
+                Logging.SaveLog($"{_tag}: {(fresh ? "on" : "updated")}, {apps.Count} programs ({string.Join(", ", apps.Select(Path.GetFileName))}), {tunnels.Count} tunnel adapters, {servers.Count} server addresses");
                 _appliedKey = key;
                 return true;
             }

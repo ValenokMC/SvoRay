@@ -9092,5 +9092,29 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRaySupportCoresTip", resourceCulture);
             }
         }
+
+        public static string SvoRayFreeTurnCaptchaBanner {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCaptchaBanner", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnCaptchaCopied {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCaptchaCopied", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnCaptchaNotifyTitle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCaptchaNotifyTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnCaptchaNotifyText {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCaptchaNotifyText", resourceCulture);
+            }
+        }
     }
 }

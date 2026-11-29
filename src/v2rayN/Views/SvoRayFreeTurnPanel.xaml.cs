@@ -10,9 +10,6 @@ namespace v2rayN.Views;
 /// </summary>
 public partial class SvoRayFreeTurnPanel : UserControl
 {
-    /// <summary>A fixed path, like pnputil's in WindowsUtils: nothing an environment can redirect.</summary>
-    private const string ExplorerPath = @"C:\Windows\explorer.exe";
-
     private static string? _requested;
     private static event Action? Requested;
 
@@ -157,7 +154,7 @@ public partial class SvoRayFreeTurnPanel : UserControl
         {
             txtCaptchaAddress.Text = SvoRayFreeTurnClient.CaptchaPageUrl;
             // Explorer is started from a fixed path only; without it the button would do nothing.
-            btnCaptcha.Visibility = File.Exists(ExplorerPath) ? Visibility.Visible : Visibility.Collapsed;
+            btnCaptcha.Visibility = SvoRayFreeTurnCaptcha.CanOpen ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 
@@ -168,24 +165,11 @@ public partial class SvoRayFreeTurnPanel : UserControl
 
     private void OpenCaptcha()
     {
-        // Only the client's own page on this computer, and always SvoRay's constant for it: nothing
-        // from the log reaches the command line.
         // Windows on another drive: the address below with its copy button is the way then; no
         // other launch is tried.
-        if (_captchaUrl != SvoRayFreeTurnClient.CaptchaPageUrl || !File.Exists(ExplorerPath))
+        if (_captchaUrl == SvoRayFreeTurnClient.CaptchaPageUrl)
         {
-            return;
-        }
-        try
-        {
-            // Through the running Explorer, so the browser opens with the user's rights, not
-            // with SvoRay's administrator rights, and outside SvoRay's job.
-            Process.Start(new ProcessStartInfo(ExplorerPath) { UseShellExecute = false, ArgumentList = { SvoRayFreeTurnClient.CaptchaPageUrl } });
-        }
-        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
-        {
-            // Never with SvoRay's own rights instead.
-            Logging.SaveLog("SvoRayFreeTurnPanel", ex);
+            SvoRayFreeTurnCaptcha.Open();
         }
     }
 

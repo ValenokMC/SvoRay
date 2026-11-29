@@ -10,7 +10,7 @@ using AwesomeAssertions;
 /// connection stays the same (also across a subscription refresh), stopped once no config asks
 /// for them or the config that started them failed.
 /// </summary>
-[NotInParallel(nameof(SvoRayFreeTurnManagerTests))]
+[NotInParallel([nameof(SvoRayFreeTurnManagerTests), "SvoRayKillSwitch"])]
 public class SvoRayFreeTurnManagerTests
 {
     private const string CallLink = "https://vk.com/call/join/test-call";
@@ -25,7 +25,13 @@ public class SvoRayFreeTurnManagerTests
 
         public void Become(ESvoRayFreeTurnState state)
         {
-            Status = Status with { State = state };
+            Status = Status with { State = state, CaptchaUrl = null };
+            StatusChanged?.Invoke();
+        }
+
+        public void ShowCaptchaPage()
+        {
+            Status = Status with { State = ESvoRayFreeTurnState.WaitingForCaptcha, CaptchaUrl = SvoRayFreeTurnClient.CaptchaPageUrl };
             StatusChanged?.Invoke();
         }
 
@@ -165,19 +171,35 @@ public class SvoRayFreeTurnManagerTests
     }
 
     [Test]
-    public async Task Captcha_ShouldAskForTheFreeTurnWindowOnce()
+    public async Task Captcha_ShouldBeAnnouncedOncePerCaptchaWhenItsPageIsUp()
     {
         var asked = new List<string>();
-        using var subscription = SvoRayFreeTurnManager.SetupRequested.AsObservable().Subscribe(new Collector(asked));
+        var setup = new List<string>();
+        using var captcha = SvoRayFreeTurnManager.CaptchaRequested.AsObservable().Subscribe(new Collector(asked));
+        using var subscription = SvoRayFreeTurnManager.SetupRequested.AsObservable().Subscribe(new Collector(setup));
         Resolve(Profile());
 
         _started[0].Become(ESvoRayFreeTurnState.WaitingForCaptcha);
-        _started[0].Become(ESvoRayFreeTurnState.WaitingForCaptcha);
+        asked.Should().BeEmpty("the page is not up yet");
+        _started[0].ShowCaptchaPage();
+        _started[0].ShowCaptchaPage();
         _started[0].Become(ESvoRayFreeTurnState.Connected);
+        _started[0].ShowCaptchaPage();
 
         await Task.Yield();
-        asked.Should().Equal("ft-1");
-        SvoRayFreeTurnManager.Instance.GetStatus(Profile("another-id"))!.State.Should().Be(ESvoRayFreeTurnState.Connected);
+        asked.Should().Equal("ft-1", "ft-1");
+        setup.Should().BeEmpty("a captcha shows on the home screen and in the tray, not by leaving it");
+        SvoRayFreeTurnManager.Instance.GetStatus(Profile("another-id"))!.State.Should().Be(ESvoRayFreeTurnState.WaitingForCaptcha);
+    }
+
+    [Test]
+    public void KillSwitch_ShouldTrustTheFreeTurnClient()
+    {
+        // With the kill switch on the client must still reach VK itself; it is let through by its path only.
+        SvoRayKillSwitch.FindTrustedApps().Should().Contain(_exe);
+
+        File.Delete(_exe);
+        SvoRayKillSwitch.FindTrustedApps().Should().NotContain(_exe, "a client that is not installed opens nothing");
     }
 
     [Test]

@@ -1212,7 +1212,37 @@ public partial class MainWindow
                 Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, ShowPendingAppUpdateOffer);
             }
         };
-        tbNotify.TrayBalloonTipClicked += (_, _) => ShowHideWindow(true);
+        tbNotify.TrayBalloonTipClicked += (_, _) =>
+        {
+            ShowHideWindow(true);
+            // The captcha notification opens the page itself; the update one only the window.
+            if (_captchaNotificationShown && SvoRayFreeTurnCaptcha.IsWaiting())
+            {
+                SvoRayFreeTurnCaptcha.Open();
+            }
+            _captchaNotificationShown = false;
+        };
+
+        // FreeTurn waits for a captcha: one Windows notification from the tray per captcha.
+        SvoRayFreeTurnManager.CaptchaRequested
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Subscribe(_ => NotifyCaptcha());
+    }
+
+    private bool _captchaNotificationShown;
+
+    private void NotifyCaptcha()
+    {
+        try
+        {
+            tbNotify.ShowNotification(ResUI.SvoRayFreeTurnCaptchaNotifyTitle, ResUI.SvoRayFreeTurnCaptchaNotifyText);
+            _captchaNotificationShown = true;
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog($"SvoRay captcha notification failed: {ex.GetType().Name}");
+        }
     }
 
     private async Task CheckAppUpdateIfDueAsync()
@@ -1252,6 +1282,7 @@ public partial class MainWindow
             tbNotify.ShowNotification(
                 string.Format(ResUI.SvoRayUpdateNotifyTitle, release.Version.ToString(3)),
                 ResUI.SvoRayUpdateNotifyText);
+            _captchaNotificationShown = false;
         }
         catch (Exception ex)
         {

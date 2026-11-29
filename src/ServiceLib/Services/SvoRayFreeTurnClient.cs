@@ -46,11 +46,13 @@ public interface ISvoRayFreeTurnClient : IDisposable
 }
 
 /// <summary>Everything needed to start one FreeTurn client.</summary>
+/// <param name="Secrets">Values masked in the client's log before SvoRay keeps or shows it: the call link, the key, the Client ID.</param>
 public sealed record SvoRayFreeTurnClientSettings(
     string Key,
     string Remarks,
     string ExePath,
-    Func<int, IReadOnlyList<string>> BuildArguments);
+    Func<int, IReadOnlyList<string>> BuildArguments,
+    IReadOnlyList<string>? Secrets = null);
 
 /// <summary>
 /// Runs the FreeTurn client (free-turn-proxy's <c>client.exe</c>) as a hidden child process: it
@@ -158,6 +160,36 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             return status with { LastError = text.Length > 300 ? text[..300] : text };
         }
         return status;
+    }
+
+    public const string LogPrefix = "[FreeTurn] ";
+
+    private static readonly Regex _longHex = new(@"\b[0-9a-fA-F]{24,}\b", RegexOptions.CultureInvariant);
+    private static readonly Regex _query = new(@"(https?://[^\s?#]+)[?#]\S*", RegexOptions.CultureInvariant);
+    private static readonly Regex _callLink = new(@"https?://[^\s]*/call/[^\s]*", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    private static readonly Regex _namedSecret = new(
+        @"\b(token|access_token|session_token|secret|password|pass|key|obf-key|cid|client[ _-]?id)(\s*[=:]\s*)\S+",
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// A log line of the client with what must not land in a log file hidden: the known secrets
+    /// of this connection, any call link, query strings (session tokens ride in them), named
+    /// secrets and long hex strings such as keys and Client IDs.
+    /// </summary>
+    public static string MaskLogLine(string line, IReadOnlyList<string>? secrets)
+    {
+        var masked = line;
+        foreach (var secret in secrets ?? [])
+        {
+            if (secret.IsNotEmpty() && secret.Length >= 4)
+            {
+                masked = masked.Replace(secret, "<hidden>", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        masked = _callLink.Replace(masked, "<call link>");
+        masked = _query.Replace(masked, "$1?<hidden>");
+        masked = _namedSecret.Replace(masked, "$1$2<hidden>");
+        return _longHex.Replace(masked, "<hidden>");
     }
 
     /// <summary>The port the FreeTurn client serves its manual captcha page on (captchaListenPort in free-turn-proxy).</summary>
@@ -396,6 +428,13 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
             {
                 Update(s => ReadLogLine(s, line));
+                if (line.IsNotEmpty())
+                {
+                    // Into SvoRay's log file and its Log page, like a core's output.
+                    var shown = LogPrefix + MaskLogLine(line, _settings.Secrets);
+                    Logging.SaveLog(shown);
+                    NoticeManager.Instance.SendMessage(shown + Environment.NewLine);
+                }
             }
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException)
