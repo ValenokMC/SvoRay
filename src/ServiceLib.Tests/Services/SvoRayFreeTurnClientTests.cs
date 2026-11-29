@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Runtime.Versioning;
 using ServiceLib.Tests.Fmt;
 
 namespace ServiceLib.Tests.Services;
@@ -7,6 +8,8 @@ namespace ServiceLib.Tests.Services;
 using AwesomeAssertions;
 
 /// <summary>The FreeTurn client: reading its log, its restarts, its environment and its rights.</summary>
+// The limited launch is Windows-only, and so is SvoRay; the tests that start it also skip elsewhere.
+[SupportedOSPlatform("windows")]
 public class SvoRayFreeTurnClientTests
 {
     private static readonly SvoRayFreeTurnStatus Starting = new() { Key = "link|call", Remarks = "Test" };
@@ -140,7 +143,6 @@ public class SvoRayFreeTurnClientTests
         var system = Environment.GetFolderPath(Environment.SpecialFolder.System);
         var whoami = Path.Combine(system, "whoami.exe");
         var environment = SvoRayFreeTurnClient.BuildEnvironment(Environment.GetEnvironmentVariables(), system);
-#pragma warning disable CA1416 // guarded by Skip.Unless above
         using var limited = SvoRayLimitedProcess.Start(whoami, ["/groups", "/fo", "csv", "/nh"], system, environment);
         // Read from the token itself while the child is still suspended: flags and SIDs, no
         // localised text.
@@ -148,7 +150,6 @@ public class SvoRayFreeTurnClientTests
         var groups = SvoRayLimitedProcess.ReadProcessGroups(limited.Handle);
         limited.Resume();
         var output = await limited.Output.ReadToEndAsync();
-#pragma warning restore CA1416
         await limited.Process.WaitForExitAsync();
 
         integrity.Should().BeLessThanOrEqualTo(0x2000u, "the high integrity level is SvoRay's, not the client's");
@@ -169,13 +170,11 @@ public class SvoRayFreeTurnClientTests
 
         var system = Environment.GetFolderPath(Environment.SpecialFolder.System);
         var environment = SvoRayFreeTurnClient.BuildEnvironment(Environment.GetEnvironmentVariables(), system);
-#pragma warning disable CA1416 // guarded by Skip.Unless above
         var limited = SvoRayLimitedProcess.Start(Path.Combine(system, "whoami.exe"), [], system, environment);
         Task read = limited.Output.ReadLineAsync();
         // Never resumed: nothing is written, and closing must end the read rather than hang it.
         limited.Terminate();
         limited.Dispose();
-#pragma warning restore CA1416
 
         var finished = Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(5))).GetAwaiter().GetResult();
         finished.Should().BeSameAs(read);
