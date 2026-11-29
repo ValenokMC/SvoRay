@@ -43,6 +43,16 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   filter, conversion, User-Agent, HTTP headers, order, previous and next proxy (picked from a
   searchable list), the core and SOCKS port for custom configs, and a note. An update from this
   section that works also restarts the subscription's automatic-update interval.
+- **Network and Bypassing blocks sections.** Network holds the proxy port and its exceptions,
+  access from the local network (a separate port with a login; the password is masked), the kill
+  switch (the same switch as on Home), DNS and, for experts, TUN, the inbound and the core's log
+  and sing-box's cache file. Bypassing blocks
+  holds fragmentation and the TLS fingerprint and, for experts, the fragment parameters, Mux,
+  Hysteria's bandwidth and the User-Agent. Each section has links to its groups at the top, and
+  the expert groups show only with "Show settings for experts" on. What SvoRay sets itself on
+  every connect (the DNS servers, the TUN stack, MTU and routes) is shown read-only, marked
+  "set by SvoRay". A save writes only the fields you changed. The Chinese DNS presets and the
+  China-only hints of v2rayN's windows are gone.
 
 ### Fixed
 

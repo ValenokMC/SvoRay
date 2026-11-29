@@ -2511,6 +2511,202 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayBypassPageDescription" xml:space="preserve">
     <value>Fragmentation and the TLS fingerprint, for when your provider gets in the way of the connection.</value>
   </data>
+  <!-- Network and Bypass pages (one-window stage 5) -->
+  <data name="SvoRayValueNotSet" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="SvoRayValueOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="SvoRayValueOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="SvoRayPresetPick" xml:space="preserve">
+    <value>Pick from the list</value>
+  </data>
+  <data name="SvoRayFixInvalidFields" xml:space="preserve">
+    <value>Some values are not valid. Fix the fields marked in red.</value>
+  </data>
+  <data name="SvoRayNetAnchorProxy" xml:space="preserve">
+    <value>Proxy</value>
+  </data>
+  <data name="SvoRayNetAnchorLan" xml:space="preserve">
+    <value>Local network</value>
+  </data>
+  <data name="SvoRayNetAnchorTun" xml:space="preserve">
+    <value>TUN</value>
+  </data>
+  <data name="SvoRayNetAnchorDns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="SvoRayNetAnchorInbound" xml:space="preserve">
+    <value>Inbound</value>
+  </data>
+  <data name="SvoRayNetProxyGroup" xml:space="preserve">
+    <value>Proxy mode</value>
+  </data>
+  <data name="SvoRayNetLocalPortTip" xml:space="preserve">
+    <value>HTTP and SOCKS on one port. SvoRay also keeps the next seven ports for itself (second port, LAN port, PAC, core APIs).</value>
+  </data>
+  <data name="SvoRayNetExceptions" xml:space="preserve">
+    <value>Exceptions</value>
+  </data>
+  <data name="SvoRayNetExceptionsTip" xml:space="preserve">
+    <value>Addresses that go past the system proxy, separated by semicolons (;), for example localhost;192.168.*</value>
+  </data>
+  <data name="SvoRayNetSecondPortTip" xml:space="preserve">
+    <value>One more mixed port: the local port + 1.</value>
+  </data>
+  <data name="SvoRayNetPacPathTip" xml:space="preserve">
+    <value>A PAC file of your own for the PAC mode of the system proxy. Empty means the built-in one.</value>
+  </data>
+  <data name="SvoRayNetProxyTemplate" xml:space="preserve">
+    <value>Proxy string template</value>
+  </data>
+  <data name="SvoRayNetProxyTemplateTip" xml:space="preserve">
+    <value>What SvoRay writes into the proxy settings of Windows. Not set means the usual address and port.</value>
+  </data>
+  <data name="SvoRayNetLanGroup" xml:space="preserve">
+    <value>Access from the local network</value>
+  </data>
+  <data name="SvoRayNetAllowLanTip" xml:space="preserve">
+    <value>Other devices on your network can use the proxy of this computer.</value>
+  </data>
+  <data name="SvoRayNetLanPort" xml:space="preserve">
+    <value>Separate port with a login</value>
+  </data>
+  <data name="SvoRayNetLanPortTip" xml:space="preserve">
+    <value>The network gets a port of its own (the local port + 2) instead of the main one.</value>
+  </data>
+  <data name="SvoRayNetLanLoginTip" xml:space="preserve">
+    <value>Fill in both the user and the password, or the port stays open without a login.</value>
+  </data>
+  <data name="SvoRayNetTunGroup" xml:space="preserve">
+    <value>TUN mode</value>
+  </data>
+  <data name="SvoRayNetTunAbout" xml:space="preserve">
+    <value>SvoRay sets up the TUN adapter itself on every connect. What it sets is shown read-only; the three values right below are yours.</value>
+  </data>
+  <data name="SvoRayNetTunAddressTip" xml:space="preserve">
+    <value>Change it only if this address clashes with your network.</value>
+  </data>
+  <data name="SvoRayNetKillSwitchSame" xml:space="preserve">
+    <value>The same switch as on the home screen. It applies at once.</value>
+  </data>
+  <data name="SvoRayNetDnsGroup" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="SvoRayNetDnsCustomOn" xml:space="preserve">
+    <value>Custom DNS is on for both cores, so the DNS settings below are not used.</value>
+  </data>
+  <data name="SvoRayNetSystemHostsTip" xml:space="preserve">
+    <value>Names from the hosts file of Windows resolve as they do on this computer.</value>
+  </data>
+  <data name="SvoRayNetHosts" xml:space="preserve">
+    <value>Your hosts entries</value>
+  </data>
+  <data name="SvoRayNetHostsTip" xml:space="preserve">
+    <value>One per line: a name and its addresses, for example "example.com 1.2.3.4".</value>
+  </data>
+  <data name="SvoRayNetDirectDns" xml:space="preserve">
+    <value>Direct DNS</value>
+  </data>
+  <data name="SvoRayNetFakeIpRange" xml:space="preserve">
+    <value>FakeIP range</value>
+  </data>
+  <data name="SvoRayNetExpectedIpsTip" xml:space="preserve">
+    <value>Checks the addresses direct DNS returns for regional domains and keeps only the expected ones, for example geoip:ru.</value>
+  </data>
+  <data name="SvoRayNetCustomDnsXray" xml:space="preserve">
+    <value>Custom DNS for Xray</value>
+  </data>
+  <data name="SvoRayNetCustomDnsSingbox" xml:space="preserve">
+    <value>Custom DNS for sing-box</value>
+  </data>
+  <data name="SvoRayNetCustomDnsTip" xml:space="preserve">
+    <value>Replaces the DNS settings above for this core.</value>
+  </data>
+  <data name="SvoRayNetDnsDocs" xml:space="preserve">
+    <value>Description of the format</value>
+  </data>
+  <data name="SvoRayNetDnsImport" xml:space="preserve">
+    <value>Fill in the built-in example</value>
+  </data>
+  <data name="SvoRayNetDnsJsonProxy" xml:space="preserve">
+    <value>DNS for proxy mode (JSON)</value>
+  </data>
+  <data name="SvoRayNetDnsJsonTun" xml:space="preserve">
+    <value>DNS for TUN mode (JSON)</value>
+  </data>
+  <data name="SvoRayNetInboundGroup" xml:space="preserve">
+    <value>Inbound connections</value>
+  </data>
+  <data name="SvoRayNetSniffingTip" xml:space="preserve">
+    <value>Reads the site name from the traffic, so routing rules by domain work.</value>
+  </data>
+  <data name="SvoRayNetRouteOnlyTip" xml:space="preserve">
+    <value>The name found is used for routing only; the connection still goes to the original address.</value>
+  </data>
+  <data name="SvoRayNetAnchorCore" xml:space="preserve">
+    <value>Core</value>
+  </data>
+  <data name="SvoRayNetCoreGroup" xml:space="preserve">
+    <value>Core: log and cache</value>
+  </data>
+  <data name="SvoRayNetCoreLogTip" xml:space="preserve">
+    <value>The core also writes its log to a file in SvoRay's data folder.</value>
+  </data>
+  <data name="SvoRayNetCoreCacheTip" xml:space="preserve">
+    <value>sing-box keeps downloaded rule sets between starts, so it starts faster.</value>
+  </data>
+  <data name="SvoRayBypassFragmentGroup" xml:space="preserve">
+    <value>Fragmentation</value>
+  </data>
+  <data name="SvoRayBypassFragment" xml:space="preserve">
+    <value>Split the TLS handshake</value>
+  </data>
+  <data name="SvoRayBypassFragmentTip" xml:space="preserve">
+    <value>Sends the first packets of a connection in pieces, so the provider's filter cannot read the site name. The start of a connection may get a little slower.</value>
+  </data>
+  <data name="SvoRayBypassRangeTip" xml:space="preserve">
+    <value>Bytes: a number or a range such as 50-100; several separated by commas.</value>
+  </data>
+  <data name="SvoRayBypassIntervalTip" xml:space="preserve">
+    <value>Milliseconds: a number or a range such as 10-20; several separated by commas.</value>
+  </data>
+  <data name="SvoRayBypassMaxSplitTip" xml:space="preserve">
+    <value>How many pieces at most: a number or a range. Empty means no limit.</value>
+  </data>
+  <data name="SvoRayBypassTlsGroup" xml:space="preserve">
+    <value>Disguise</value>
+  </data>
+  <data name="SvoRayBypassFingerprintTip" xml:space="preserve">
+    <value>Which browser the TLS handshake looks like, for servers that do not set one.</value>
+  </data>
+  <data name="SvoRayBypassTransportGroup" xml:space="preserve">
+    <value>Transport</value>
+  </data>
+  <data name="SvoRayBypassMuxTip" xml:space="preserve">
+    <value>Mux applies only to servers that have it turned on. An empty concurrency keeps Xray's default.</value>
+  </data>
+  <data name="SvoRayBypassHysteriaUp" xml:space="preserve">
+    <value>Hysteria upload, Mbit/s</value>
+  </data>
+  <data name="SvoRayBypassHysteriaDown" xml:space="preserve">
+    <value>Hysteria download, Mbit/s</value>
+  </data>
+  <data name="SvoRayBypassHysteriaTip" xml:space="preserve">
+    <value>The real speed of your line; 0 leaves it unset.</value>
+  </data>
+  <data name="SvoRayBypassTransportInvalid" xml:space="preserve">
+    <value>Mux limits must be empty or above zero, and Hysteria speeds zero or more.</value>
+  </data>
+  <data name="SvoRayBypassFreeTurn" xml:space="preserve">
+    <value>FreeTurn</value>
+  </data>
+  <data name="SvoRayBypassFreeTurnSoon" xml:space="preserve">
+    <value>WireGuard through the relays of VK calls. It will appear here in one of the next versions.</value>
+  </data>
   <data name="SvoRayAppSettingsPageDescription" xml:space="preserve">
     <value>Look, startup, updates, backup and settings for experts.</value>
   </data>
