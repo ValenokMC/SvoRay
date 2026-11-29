@@ -157,14 +157,16 @@ public partial class RoutingRuleEditor : UserControl
     private async Task DoneAsync()
     {
         // The view model writes into the set's own rule before it checks that the rule matches
-        // anything; checked here first, so a rule left without a condition is not half-changed.
+        // anything; checked here first, on the lists as it will make them, so a rule left without
+        // a condition is not half-changed.
         var protocols = Checked(_protocols);
+        static bool HasItems(string? text) => Utils.String2List(text)?.Count > 0;
         var hasCondition = protocols is not null
             || txtPort.Text.TrimEx().IsNotEmpty()
             || (cmbNetwork.SelectedItem as string).IsNotEmpty()
-            || txtDomain.Text.TrimEx().IsNotEmpty()
-            || txtIP.Text.TrimEx().IsNotEmpty()
-            || txtProcess.Text.TrimEx().IsNotEmpty();
+            || HasItems(Utils.Convert2Comma(txtDomain.Text))
+            || HasItems(Utils.Convert2Comma(txtIP.Text))
+            || HasItems(Utils.ParseProcess(txtProcess.Text));
         if (!hasCondition)
         {
             ShowStatus(string.Format(ResUI.RoutingRuleDetailRequiredTips, "Network/Port/Protocol/Domain/IP/Process"), true);
@@ -175,7 +177,8 @@ public partial class RoutingRuleEditor : UserControl
         _vm.Enabled = togEnabled.IsChecked == true;
         _vm.AutoSort = togAutoSort.IsChecked == true;
         _vm.RuleType = cmbRuleType.SelectedItem as string;
-        _vm.OutboundTag = txtOutbound.Text.TrimEx();
+        // Not trimmed: the outbound is looked up by the profile's name exactly as it is stored.
+        _vm.OutboundTag = txtOutbound.Text;
         _vm.Port = txtPort.Text.TrimEx();
         _vm.Network = cmbNetwork.SelectedItem as string ?? string.Empty;
         _vm.Domain = txtDomain.Text;

@@ -2085,9 +2085,6 @@
   <data name="SvoRayRoutingSaveFailed" xml:space="preserve">
     <value>Не удалось сохранить маршрутизацию. Откройте расширенные настройки.</value>
   </data>
-  <data name="SvoRayRoutingSaved" xml:space="preserve">
-    <value>Маршрутизация сохранена.</value>
-  </data>
   <data name="SvoRayRoutingTip" xml:space="preserve">
     <value>Правила маршрутизации: какие сайты открываются через VPN, а какие — напрямую</value>
   </data>
@@ -2563,7 +2560,7 @@
     <value>Для опытных: наборы правил v2rayN</value>
   </data>
   <data name="SvoRayRoutingSetsTip" xml:space="preserve">
-    <value>Наборы правил v2rayN. Действия с наборами сохраняются сразу, доменная стратегия — кнопкой «Сохранить». Набор «SvoRay» SvoRay собирает сам из настроек выше и включает при каждом подключении, поэтому другой активный набор действует до следующего подключения.</value>
+    <value>Наборы правил v2rayN. Действия с наборами сохраняются сразу, доменная стратегия — кнопкой «Сохранить». Набор «SvoRay» SvoRay собирает сам из настроек выше и снова включает при подключении, при сохранении маршрутизации и при переключении игрового режима, поэтому другой активный набор действует только до этого.</value>
   </data>
   <data name="SvoRayRoutingSetsCaption" xml:space="preserve">
     <value>НАБОРЫ ПРАВИЛ</value>
@@ -2593,7 +2590,7 @@
     <value>Активный набор: «{0}»</value>
   </data>
   <data name="SvoRayRoutingSetActivatedUntilConnectSuffix" xml:space="preserve">
-    <value>. При следующем подключении SvoRay снова включит свой набор.</value>
+    <value>. SvoRay снова включит свой набор при подключении, при сохранении маршрутизации здесь и при переключении игрового режима.</value>
   </data>
   <data name="SvoRayRoutingSetRemoveQuestion" xml:space="preserve">
     <value>Удалить набор правил «{0}»?</value>
@@ -2701,10 +2698,16 @@
     <value>имя не уникально</value>
   </data>
   <data name="SvoRayRoutingSetActiveUntilConnect" xml:space="preserve">
-    <value>активен до подключения</value>
+    <value>активен временно</value>
   </data>
   <data name="SvoRayRoutingStrategyTip" xml:space="preserve">
-    <value>Набор правил со своей стратегией заменяет эту, пока он активен; набор «SvoRay» берёт стратегию, которую передаёт подписка.</value>
+    <value>Набор правил со своей стратегией заменяет эту, пока он активен; набор «SvoRay» берёт стратегию, которую передаёт подписка, или последнюю полученную.</value>
+  </data>
+  <data name="SvoRayRoutingSetActiveTemporaryTip" xml:space="preserve">
+    <value>SvoRay снова включит свой набор при подключении, при сохранении маршрутизации и при переключении игрового режима.</value>
+  </data>
+  <data name="SvoRayRoutingRulesetExample" xml:space="preserve">
+    <value>Пример файла набора правил для sing-box</value>
   </data>
   <!-- SvoRay: the Subscriptions page -->
   <data name="SvoRaySubsAdd" xml:space="preserve">

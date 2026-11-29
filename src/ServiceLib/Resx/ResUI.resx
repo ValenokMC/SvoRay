@@ -2043,9 +2043,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayRoutingSaveFailed" xml:space="preserve">
     <value>Could not save routing. Open advanced settings.</value>
   </data>
-  <data name="SvoRayRoutingSaved" xml:space="preserve">
-    <value>Routing saved.</value>
-  </data>
   <data name="SvoRayRoutingTip" xml:space="preserve">
     <value>Routing rules: which sites go through the VPN and which connect directly</value>
   </data>
@@ -2563,7 +2560,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>For experts: v2rayN rule sets</value>
   </data>
   <data name="SvoRayRoutingSetsTip" xml:space="preserve">
-    <value>v2rayN's rule sets. An action on a set is stored at once; the domain strategies wait for “Save”. SvoRay builds the “SvoRay” set itself from the settings above and switches it on at every connect, so another active set lasts until the next connect.</value>
+    <value>v2rayN's rule sets. An action on a set is stored at once; the domain strategies wait for “Save”. SvoRay builds the “SvoRay” set itself from the settings above and switches it back on when it connects, when routing is saved and when game mode is switched, so another active set lasts only until then.</value>
   </data>
   <data name="SvoRayRoutingSetsCaption" xml:space="preserve">
     <value>RULE SETS</value>
@@ -2593,7 +2590,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Active rule set: “{0}”</value>
   </data>
   <data name="SvoRayRoutingSetActivatedUntilConnectSuffix" xml:space="preserve">
-    <value>. SvoRay switches its own set back on at the next connect.</value>
+    <value>. SvoRay switches its own set back on when it connects, when routing is saved here and when game mode is switched.</value>
   </data>
   <data name="SvoRayRoutingSetRemoveQuestion" xml:space="preserve">
     <value>Delete the rule set “{0}”?</value>
@@ -2701,10 +2698,16 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>name is not unique</value>
   </data>
   <data name="SvoRayRoutingSetActiveUntilConnect" xml:space="preserve">
-    <value>active until you connect</value>
+    <value>active for now</value>
   </data>
   <data name="SvoRayRoutingStrategyTip" xml:space="preserve">
-    <value>A rule set with a strategy of its own overrides this one while it is active; the “SvoRay” set takes the one the subscription sends.</value>
+    <value>A rule set with a strategy of its own overrides this one while it is active; the “SvoRay” set takes the one the subscription sends, or the last one it sent.</value>
+  </data>
+  <data name="SvoRayRoutingSetActiveTemporaryTip" xml:space="preserve">
+    <value>SvoRay switches its own set back on when it connects, when routing is saved and when game mode is switched.</value>
+  </data>
+  <data name="SvoRayRoutingRulesetExample" xml:space="preserve">
+    <value>Example of a sing-box rule set file</value>
   </data>
   <!-- SvoRay: the Subscriptions page -->
   <data name="SvoRaySubsAdd" xml:space="preserve">

@@ -67,6 +67,8 @@ public partial class RoutingSetEditor : UserControl
 
         btnBrowseCustomIcon.Click += (_, _) => Browse(txtCustomIcon, "PNG,ICO|*.png;*.ico");
         btnBrowseRuleset.Click += (_, _) => Browse(txtCustomRuleset, "Config|*.json|All|*.*");
+        btnRulesetExample.Click += (_, _) =>
+            ProcUtils.ProcessStart("https://github.com/2dust/v2rayCustomRoutingList/blob/master/singbox_custom_ruleset_example.json");
         btnAddRule.Click += async (_, _) => await AddRuleAsync();
         btnImport.Click += (_, _) => ShowImportMenu();
         lstRules.MouseDoubleClick += async (_, e) =>

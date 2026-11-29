@@ -11,11 +11,13 @@ public interface ISvoRayRoutingHost
     bool HasServerRouting { get; }
 
     /// <summary>
-    /// Rebuilds SvoRay's rule set from the routing choices the page has written into the config,
-    /// saves the config, updates the home screen's summary and, on a live connection, reloads the
-    /// core, which reads the rules at startup only. Throws when something fails.
+    /// Rebuilds SvoRay's rule set from the routing choices the page has written into the config
+    /// and makes it the active one, saves the config, updates the home screen's summary and, when
+    /// <paramref name="reloadCore"/> and on a live connection, reloads the core, which reads the
+    /// rules at startup only. Throws when something fails, the config file not written included.
     /// </summary>
-    Task ApplyRoutingAsync();
+    /// <param name="reloadCore">False when the caller reloads right after anyway.</param>
+    Task ApplyRoutingAsync(bool reloadCore);
 
     /// <summary>
     /// After a v2rayN rule set or the domain strategy changed: refreshes the window's routing

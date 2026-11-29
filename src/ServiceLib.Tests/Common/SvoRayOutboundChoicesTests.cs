@@ -61,6 +61,17 @@ public class SvoRayOutboundChoicesTests
     }
 
     [Test]
+    public void Names_ShouldBeKeptExactly_SinceTheCoreMatchesThemExactly()
+    {
+        var choices = SvoRayOutboundChoices.Filter([Profile("Berlin "), Profile("Berlin")], null)
+            .Where(choice => !choice.IsBuiltIn)
+            .ToList();
+
+        choices.Select(choice => choice.Tag).Should().Equal("Berlin ", "Berlin");
+        choices.Should().OnlyContain(choice => !choice.IsAmbiguous);
+    }
+
+    [Test]
     public void ShouldStopAtTheLimit()
     {
         var profiles = Enumerable.Range(0, SvoRayOutboundChoices.MaxProfiles + 50).Select(i => Profile($"Server {i}"));

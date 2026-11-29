@@ -10,16 +10,19 @@ public partial class MainWindow : ISvoRayRoutingHost
 {
     bool ISvoRayRoutingHost.HasServerRouting => _hasServerRouting;
 
-    async Task ISvoRayRoutingHost.ApplyRoutingAsync()
+    async Task ISvoRayRoutingHost.ApplyRoutingAsync(bool reloadCore)
     {
         await SvoRayRoutingHandler.ApplyAsync(_config);
-        await ConfigHandler.SaveConfig(_config);
+        if (await ConfigHandler.SaveConfig(_config) != 0)
+        {
+            throw new IOException("The config file could not be written.");
+        }
         await ViewModel.StatusBarViewModel.RefreshRoutingsMenu();
         UpdateRoutingSummary();
 
         // The core reads the routing profile at startup only, so a live connection has to be
         // rebuilt for the new list to mean anything.
-        if (_lastConnectionState is not ESvoRayConnectionState.Off)
+        if (reloadCore && _lastConnectionState is not ESvoRayConnectionState.Off)
         {
             ShowStatus(ResUI.SvoRayApplyingRouting, false);
             await ViewModel.Reload();

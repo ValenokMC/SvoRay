@@ -30,7 +30,8 @@ public static class SvoRayOutboundChoices
 
         var named = (profiles ?? [])
             .Where(profile => profile.ConfigType != EConfigType.Custom && profile.Remarks.IsNotEmpty())
-            .GroupBy(profile => profile.Remarks.Trim(), StringComparer.Ordinal)
+            // The name exactly as stored: the core finds a rule's outbound by an exact match.
+            .GroupBy(profile => profile.Remarks, StringComparer.Ordinal)
             .Where(group => !Global.OutboundTags.Contains(group.Key));
         foreach (var group in named)
         {

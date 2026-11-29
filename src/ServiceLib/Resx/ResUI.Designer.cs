@@ -5838,11 +5838,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayRoutingSaved {
-            get {
-                return ResourceManager.GetString("SvoRayRoutingSaved", resourceCulture);
-            }
-        }
 
         public static string SvoRayRoutingTip {
             get {
@@ -7015,6 +7010,18 @@ namespace ServiceLib.Resx {
         public static string SvoRayRoutingStrategyTip {
             get {
                 return ResourceManager.GetString("SvoRayRoutingStrategyTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingSetActiveTemporaryTip {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingSetActiveTemporaryTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingRulesetExample {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingRulesetExample", resourceCulture);
             }
         }
 

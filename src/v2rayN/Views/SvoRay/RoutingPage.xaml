@@ -288,7 +288,10 @@
                                                 Text="{Binding Title}"
                                                 TextTrimming="CharacterEllipsis"
                                                 ToolTip="{Binding Title}" />
-                                            <Border Style="{StaticResource Routing.Badge}" Visibility="{Binding ActiveVisibility}">
+                                            <Border
+                                                Style="{StaticResource Routing.Badge}"
+                                                ToolTip="{Binding ActiveTip}"
+                                                Visibility="{Binding ActiveVisibility}">
                                                 <TextBlock
                                                     FontSize="11"
                                                     Foreground="{x:Static common:SvoRayPalette.Accent}"

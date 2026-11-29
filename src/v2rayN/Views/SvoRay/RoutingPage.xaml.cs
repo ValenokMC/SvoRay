@@ -26,6 +26,9 @@ public partial class RoutingPage
     private bool _syncing;
     private bool _isShown;
 
+    /// <summary>A set (and rule) left open in the panel when another section was shown.</summary>
+    private SetSession? _parked;
+
     /// <summary>The answer the rule-set view model's own yes/no question gets: the page asked already.</summary>
     private bool _confirmed;
 
@@ -43,7 +46,7 @@ public partial class RoutingPage
         _draft.Changed += (_, _) =>
         {
             ShowDraft();
-            SetHasChanges(_draft.HasChanges);
+            UpdateHasChanges();
         };
         ShowDraft();
 
@@ -53,6 +56,8 @@ public partial class RoutingPage
 
         btnAddDomain.Click += (_, _) => AddDomain();
         btnRussiaPreset.Click += async (_, _) => await AddRussiaPresetAsync();
+        // Text in the field is added on Save, so it is an unsaved change like the list's.
+        txtDomain.TextChanged += (_, _) => UpdateHasChanges();
         txtDomain.PreviewKeyDown += (_, e) =>
         {
             // Shift+Enter is the way to break a line; a bare Enter keeps meaning "add this".
@@ -109,6 +114,7 @@ public partial class RoutingPage
         {
             LoadSets();
         }
+        ReopenParked();
     }
 
     protected internal override void OnHidden()
@@ -128,31 +134,41 @@ public partial class RoutingPage
             return false;
         }
 
-        // The strategies first: the rebuild below then reloads with them in place.
-        if (!await base.SaveChangesAsync())
-        {
-            return false;
-        }
+        // One reload at most: when the strategies changed too, the base save after the rebuild
+        // reloads (SettingsSavedAsync) with both in place.
         if (_draft.HasChanges)
         {
-            _draft.ApplyTo(_config.SvoRayItem);
-            await host.ApplyRoutingAsync();
-            _draft.Load(_config.SvoRayItem);
-            SetHasChanges(false);
+            var settings = _config.SvoRayItem;
+            var before = (settings.RoutingMode, settings.UseServerRouting, settings.RuleDomains, settings.CustomGameFolders);
+            _draft.ApplyTo(settings);
+            try
+            {
+                await host.ApplyRoutingAsync(reloadCore: !Settings.HasChanges);
+            }
+            catch
+            {
+                // Not saved: the config keeps what it had, the page keeps the edits and the bar.
+                (settings.RoutingMode, settings.UseServerRouting, settings.RuleDomains, settings.CustomGameFolders) = before;
+                throw;
+            }
+            _draft.Load(settings);
+            UpdateHasChanges();
 
             // SvoRay's own set was just rebuilt: its rule count in the experts' list moves too.
             await RefreshSetsAsync();
         }
-        return true;
+        return await base.SaveChangesAsync();
     }
 
     protected internal override async Task DiscardChangesAsync()
     {
         txtDomain.Clear();
         _draft.Load(_config.SvoRayItem);
-        SetHasChanges(false);
+        UpdateHasChanges();
         await base.DiscardChangesAsync();
     }
+
+    private void UpdateHasChanges() => SetHasChanges(_draft.HasChanges || txtDomain.Text.TrimEx().IsNotEmpty());
 
     #region Basic: the user's routing choices
 
@@ -391,13 +407,33 @@ public partial class RoutingPage
         {
             return;
         }
+        if (row.IsAutomatic)
+        {
+            // Its rules may be older than the settings and the subscription: rebuilt, as on connect.
+            try
+            {
+                if (Host is { } host)
+                {
+                    await host.ApplyRoutingAsync(reloadCore: true);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog("SvoRay routing sets", ex);
+                ShowStatus(ResUI.SvoRayRoutingSaveFailed, true);
+                return;
+            }
+            await RefreshSetsAsync();
+            ShowStatus(string.Format(ResUI.SvoRayRoutingSetActivated, row.Title), false);
+            return;
+        }
+
         _sets.SelectedSource = row.Model;
         await _sets.RoutingAdvancedSetDefault();
         await AfterSetsChangedAsync(affectsCore: true);
-        // On connect SvoRay switches its own set back on (SvoRayService.PrepareAsync), so another
-        // set lasts until then; better said now than discovered later.
-        ShowStatus(string.Format(ResUI.SvoRayRoutingSetActivated, row.Title)
-            + (row.IsAutomatic ? string.Empty : ResUI.SvoRayRoutingSetActivatedUntilConnectSuffix), false);
+        // SvoRay switches its own set back on (SvoRayRoutingHandler.ApplyAsync) on connect, on a
+        // routing save and with game mode; better said now than discovered later.
+        ShowStatus(string.Format(ResUI.SvoRayRoutingSetActivated, row.Title) + ResUI.SvoRayRoutingSetActivatedUntilConnectSuffix, false);
     }
 
     private async Task RemoveSetAsync(RoutingSetRow row)
@@ -509,6 +545,7 @@ public partial class RoutingPage
             shell.CloseEditor();
             await CopySetAsync(item.Id);
         };
+        _parked = null;
         ShowSetPanel(session);
     }
 
@@ -521,45 +558,110 @@ public partial class RoutingPage
             {
                 return;
             }
-            // Closed with Esc, the close button or a click beside the panel.
-            session.Done = true;
-            if (session.Editor?.HasChanges == true)
+            AfterPanelClosed(session, () =>
             {
-                ShowStatus(ResUI.SvoRayRoutingSetNotSaved, false);
-            }
+                // Closed with Esc, the close button or a click beside the panel.
+                session.Done = true;
+                if (session.Editor?.HasChanges == true)
+                {
+                    ShowStatus(ResUI.SvoRayRoutingSetNotSaved, false);
+                }
+            });
         });
     }
 
     /// <summary>
     /// The view model's own "edit rule" dialog, answered by the rule editor in the side panel:
-    /// true once the rule passed the view model's check and was taken, false when the panel went.
+    /// true once the rule passed the view model's check and was taken, false when the user closed it.
     /// </summary>
     private Task<bool> EditRuleAsync(RoutingRuleDetailsViewModel rule, SetSession session)
     {
-        var result = new TaskCompletionSource<bool>();
-        var editor = new RoutingRuleEditor(rule);
+        var edit = new RuleEdit(
+            rule.Remarks.IsNullOrEmpty() ? ResUI.SvoRayRoutingRuleTitle : rule.Remarks,
+            new RoutingRuleEditor(rule));
+        edit.Editor.Done += (_, _) => RuleBack(session, edit, taken: true);
+        edit.Editor.Cancelled += (_, _) => RuleBack(session, edit, taken: false);
+        ShowRulePanel(session, edit);
+        return edit.Result.Task;
+    }
 
-        void Back(bool taken)
+    private void ShowRulePanel(SetSession session, RuleEdit edit)
+    {
+        session.Covered = true;
+        session.Rule = edit;
+        Shell?.ShowEditor(edit.Title, edit.Editor, () =>
         {
-            if (!result.TrySetResult(taken))
+            if (edit.Result.Task.IsCompleted)
             {
                 return;
             }
-            // After the shell has finished closing this one; not when the page itself went away.
-            Dispatcher.BeginInvoke(() =>
-            {
-                if (_isShown && !session.Done)
-                {
-                    ShowSetPanel(session);
-                }
-            });
-        }
+            AfterPanelClosed(session, () => RuleBack(session, edit, taken: false));
+        });
+    }
 
-        editor.Done += (_, _) => Back(true);
-        editor.Cancelled += (_, _) => Back(false);
-        session.Covered = true;
-        Shell?.ShowEditor(rule.Remarks.IsNullOrEmpty() ? ResUI.SvoRayRoutingRuleTitle : rule.Remarks, editor, () => Back(false));
-        return result.Task;
+    /// <summary>The rule is taken or given up; the set comes back.</summary>
+    private void RuleBack(SetSession session, RuleEdit edit, bool taken)
+    {
+        if (!edit.Result.TrySetResult(taken))
+        {
+            return;
+        }
+        session.Rule = null;
+        // After the shell has finished with the rule's panel.
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_isShown && !session.Done)
+            {
+                ShowSetPanel(session);
+            }
+        });
+    }
+
+    /// <summary>
+    /// The shell closes the panel for the user (Esc, the close button, a click beside it) and when
+    /// another section is shown, which it does before it hides this page. Decided once that is
+    /// over: a page that went away parks the set, and its rule if one was open, unsaved edits and
+    /// all, and opens them again when it comes back; otherwise the user closed it.
+    /// </summary>
+    private void AfterPanelClosed(SetSession session, Action closedByUser)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (session.Done || session.Rule?.Result.Task.IsCompleted == true)
+            {
+                return;
+            }
+            if (_isShown)
+            {
+                closedByUser();
+            }
+            else
+            {
+                _parked = session;
+            }
+        });
+    }
+
+    /// <summary>Opens again the set (and rule) left open when another section was shown.</summary>
+    private void ReopenParked()
+    {
+        if (_parked is not { } session)
+        {
+            return;
+        }
+        _parked = null;
+        if (session.Done)
+        {
+            return;
+        }
+        if (session.Rule is { } edit)
+        {
+            ShowRulePanel(session, edit);
+        }
+        else
+        {
+            ShowSetPanel(session);
+        }
     }
 
     private void ShowStatus(string message, bool isError) => Shell?.ShowStatus(message, isError);
@@ -574,8 +676,21 @@ public partial class RoutingPage
         /// <summary>A rule editor lies over it; its panel closing now is not the set's.</summary>
         public bool Covered { get; set; }
 
+        /// <summary>The rule open over the set, if any.</summary>
+        public RuleEdit? Rule { get; set; }
+
         /// <summary>Saved, cancelled or closed: nothing comes back to it.</summary>
         public bool Done { get; set; }
+    }
+
+    /// <summary>One rule in the panel over its set, until the user takes it or gives it up.</summary>
+    private sealed class RuleEdit(string title, RoutingRuleEditor editor)
+    {
+        public string Title { get; } = title;
+
+        public RoutingRuleEditor Editor { get; } = editor;
+
+        public TaskCompletionSource<bool> Result { get; } = new();
     }
 
     #endregion For experts: v2rayN's rule sets
@@ -604,8 +719,10 @@ public sealed class RoutingSetRow(RoutingItemModel model, bool isAutomatic)
     public Visibility ActiveVisibility => Model.IsActive ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>
-    /// SvoRay switches its own set back on at every connect (SvoRayRoutingHandler.ApplyAsync), so
-    /// another active set is said to last until then.
+    /// SvoRay switches its own set back on (SvoRayRoutingHandler.ApplyAsync) on connect, on a
+    /// routing save and with game mode, so another active set is said to be active for now.
     /// </summary>
     public string ActiveText => IsAutomatic ? ResUI.SvoRayRoutingSetActive : ResUI.SvoRayRoutingSetActiveUntilConnect;
+
+    public string? ActiveTip => IsAutomatic ? null : ResUI.SvoRayRoutingSetActiveTemporaryTip;
 }

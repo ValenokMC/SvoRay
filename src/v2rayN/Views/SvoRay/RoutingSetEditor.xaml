@@ -105,6 +105,13 @@
                                 Style="{StaticResource Routing.TextField}" />
                         </DockPanel>
                     </HeaderedContentControl>
+                    <Button
+                        x:Name="btnRulesetExample"
+                        Margin="-10,-8,0,10"
+                        HorizontalAlignment="Left"
+                        Content="{x:Static resx:ResUI.SvoRayRoutingRulesetExample}"
+                        Foreground="{x:Static common:SvoRayPalette.Accent}"
+                        Style="{StaticResource SvoRay.GhostButton}" />
                 </StackPanel>
 
                 <DockPanel Margin="0,4,0,6">
