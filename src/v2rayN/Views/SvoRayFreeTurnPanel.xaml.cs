@@ -153,9 +153,9 @@ public partial class SvoRayFreeTurnPanel : UserControl
 
     private void OpenCaptcha()
     {
-        // Only the client's own page on this computer, rebuilt from its port number alone: nothing
+        // Only the client's own page on this computer, and always SvoRay's constant for it: nothing
         // from the log reaches the command line.
-        if (SvoRayFreeTurnClient.CaptchaPort(_captchaUrl) is not { } port)
+        if (_captchaUrl != SvoRayFreeTurnClient.CaptchaPageUrl)
         {
             return;
         }
@@ -164,7 +164,7 @@ public partial class SvoRayFreeTurnPanel : UserControl
             // Through the running Explorer, so the browser opens with the user's rights, not
             // with SvoRay's administrator rights, and outside SvoRay's job.
             var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-            Process.Start(new ProcessStartInfo(explorer) { UseShellExecute = false, ArgumentList = { SvoRayFreeTurnClient.CaptchaPage(port) } });
+            Process.Start(new ProcessStartInfo(explorer) { UseShellExecute = false, ArgumentList = { SvoRayFreeTurnClient.CaptchaPageUrl } });
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {

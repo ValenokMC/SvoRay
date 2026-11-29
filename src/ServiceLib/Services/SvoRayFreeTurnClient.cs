@@ -140,8 +140,9 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         {
             var trimmed = line.TrimEnd();
             var port = CaptchaPort(trimmed[(trimmed.LastIndexOf(' ') + 1)..]);
-            return port is { } number
-                ? status with { State = ESvoRayFreeTurnState.WaitingForCaptcha, CaptchaUrl = CaptchaPage(number) }
+            // The log only confirms the page is up; what is opened is SvoRay's own constant.
+            return port == CaptchaPagePort
+                ? status with { State = ESvoRayFreeTurnState.WaitingForCaptcha, CaptchaUrl = CaptchaPageUrl }
                 : status with { State = ESvoRayFreeTurnState.WaitingForCaptcha };
         }
         if (line.Contains("received success token", StringComparison.OrdinalIgnoreCase)
@@ -159,10 +160,15 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         return status;
     }
 
+    /// <summary>The port the FreeTurn client serves its manual captcha page on (captchaListenPort in free-turn-proxy).</summary>
+    public const int CaptchaPagePort = 8765;
+
+    /// <summary>The page SvoRay opens for a captcha: a constant, so nothing from the client's log reaches a command line.</summary>
+    public const string CaptchaPageUrl = "http://localhost:8765/";
+
     /// <summary>
-    /// The port of the client's own captcha page, from text that is exactly
-    /// <c>http://localhost:port</c> (or 127.0.0.1); null for anything else. The page is opened
-    /// from this number only, never from text out of the log.
+    /// The port of a captcha page, from text that is exactly <c>http://localhost:port</c> (or
+    /// 127.0.0.1); null for anything else. Only used to check the client's log line.
     /// </summary>
     public static int? CaptchaPort(string? url)
     {
@@ -171,12 +177,6 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             System.Globalization.CultureInfo.InvariantCulture, out var port) && port is > 0 and <= 65535
             ? port
             : null;
-    }
-
-    /// <summary>The captcha page for <paramref name="port"/>, built from the number alone.</summary>
-    public static string CaptchaPage(int port)
-    {
-        return $"http://localhost:{port}/";
     }
 
     /// <summary>

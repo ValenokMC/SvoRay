@@ -53,6 +53,7 @@ public class SvoRayFreeTurnClientTests
     [Arguments("http://localhost:8765/?x=1")]
     [Arguments("http://[::1]:8765")]
     [Arguments("http://localhost:99999")]
+    [Arguments("http://localhost:9000")]
     public void ReadLogLine_AnythingButTheBareLocalPage_ShouldOfferNoPage(string url)
     {
         var status = SvoRayFreeTurnClient.ReadLogLine(Starting,
@@ -68,7 +69,7 @@ public class SvoRayFreeTurnClientTests
     public void CaptchaPort_BareLocalPage_ShouldGiveItsPort(string url, int port)
     {
         SvoRayFreeTurnClient.CaptchaPort(url).Should().Be(port);
-        SvoRayFreeTurnClient.CaptchaPage(port).Should().Be($"http://localhost:{port}/");
+        SvoRayFreeTurnClient.CaptchaPageUrl.Should().Be($"http://localhost:{SvoRayFreeTurnClient.CaptchaPagePort}/");
     }
 
     [Test]
