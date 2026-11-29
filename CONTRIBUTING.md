@@ -46,6 +46,17 @@ assistant workspaces.
 - Preserve the complete v2rayN interface unless a change is required for the focused SvoRay flow.
 - Treat subscription data and response headers as untrusted input.
 - Prefer a small, focused pull request with tests over a broad rewrite.
+- When a change is visible to users, update `CHANGELOG.md` (Unreleased) and the matching page of
+  the user guide in `docs/guide/ru` and `docs/guide/en`. Use the words the interface uses
+  (`src/ServiceLib/Resx/ResUI.ru.resx` and `ResUI.resx`).
+- Screenshots in `docs/images` must use made-up demo data: no real server names, addresses,
+  subscription names or links, Client IDs or traffic figures. Keep them as optimised PNG at the
+  default window size (560×780).
+
+## Branches and releases
+
+Development happens on `main`; every pull request targets `main`. Releases are cut from the
+`release` branch by the release workflow, never from `main` directly.
 
 ## Pull requests
 
@@ -64,6 +75,8 @@ project.
 ## Коротко по-русски
 
 Сначала опишите задачу в issue или Discussions. Делайте небольшие изменения, добавляйте тесты,
-сохраняйте парные ресурсы RU/EN и запускайте Release-тесты перед PR. Комментарии в коде и сообщения
+сохраняйте парные ресурсы RU/EN и запускайте Release-тесты перед PR. Если меняется то, что видит
+пользователь, обновите CHANGELOG и страницу руководства в `docs/guide` (RU и EN); скриншоты —
+только с вымышленными серверами. PR — в `main`, релизы выходят из ветки `release`. Комментарии в коде и сообщения
 коммитов пишутся по-английски. Не добавляйте в Git пользовательские настройки, логи, базы,
 подписки, собранные файлы или локальные рабочие каталоги.
