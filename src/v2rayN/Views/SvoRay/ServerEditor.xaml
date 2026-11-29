@@ -256,7 +256,7 @@
 
                 <!--  ===== Protocol, for experts =====  -->
                 <Border x:Name="bdExpertProtocol">
-                    <Expander Header="{x:Static resx:ResUI.SvoRayEditorExpertProtocol}" Style="{StaticResource SvoRay.ExpertGroup}">
+                    <Expander Header="{x:Static resx:ResUI.SvoRayEditorExpertProtocol}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayEditorExpertProtocolTip}">
                         <StackPanel>
                             <HeaderedContentControl Header="{x:Static resx:ResUI.TbCoreType}" Style="{StaticResource Editor.Field}">
                                 <ComboBox x:Name="cmbCoreType" Style="{StaticResource Editor.Combo}" />
@@ -529,7 +529,7 @@
 
                 <!--  ===== TLS, for experts =====  -->
                 <Border x:Name="bdExpertTls">
-                    <Expander Header="{x:Static resx:ResUI.SvoRayEditorExpertTls}" Style="{StaticResource SvoRay.ExpertGroup}">
+                    <Expander Header="{x:Static resx:ResUI.SvoRayEditorExpertTls}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayEditorExpertTlsTip}">
                         <StackPanel>
                             <StackPanel x:Name="pnlTlsExpert">
                                 <HeaderedContentControl Header="{x:Static resx:ResUI.TbEchConfigList}" Style="{StaticResource Editor.Field}">
@@ -563,7 +563,7 @@
                                 <HeaderedContentControl Style="{StaticResource Editor.Field}">
                                     <HeaderedContentControl.Header>
                                         <TextBlock
-                                            FontSize="12"
+                                            FontSize="{common:SvoRayFontSize 12}"
                                             Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
                                             TextWrapping="Wrap">
                                             <Run Text="{x:Static resx:ResUI.TbCertSha256Tips}" />

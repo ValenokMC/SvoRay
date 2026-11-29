@@ -20,6 +20,7 @@ public partial class SvoRayUpdateWindow : Window
 
         btnInstall.Click += (_, _) => DialogResult = true;
         btnLater.Click += (_, _) => DialogResult = false;
-        SourceInitialized += (_, _) => SvoRayService.ApplyWindowChrome(this);
+        SvoRayService.FollowWindowChrome(this);
+        SvoRayTextScale.Apply(this, SystemFonts.MessageFontSize);
     }
 }

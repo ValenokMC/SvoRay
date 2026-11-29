@@ -17,7 +17,7 @@
     <StackPanel Margin="22,18,22,18">
         <TextBlock
             x:Name="txtQuestion"
-            FontSize="14"
+            FontSize="{common:SvoRayFontSize 14}"
             Style="{StaticResource SvoRay.Body}"
             TextWrapping="Wrap" />
         <Grid Margin="0,20,0,0">
@@ -30,7 +30,7 @@
                 x:Name="btnNo"
                 Height="40"
                 Content="{x:Static resx:ResUI.TbCancel}"
-                FontSize="13"
+                FontSize="{common:SvoRayFontSize 13}"
                 IsCancel="True"
                 Style="{StaticResource SvoRay.GhostButton}" />
             <!--  A destructive answer is red, so it is never mistaken for "continue"  -->
@@ -52,7 +52,7 @@
                                 x:Name="Label"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
-                                FontSize="13"
+                                FontSize="{common:SvoRayFontSize 13}"
                                 FontWeight="SemiBold"
                                 Foreground="{x:Static common:SvoRayPalette.Danger}"
                                 Text="{TemplateBinding Content}" />
@@ -60,11 +60,11 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Fill" Property="Background" Value="{x:Static common:SvoRayPalette.Danger}" />
-                                <Setter TargetName="Label" Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
+                                <Setter TargetName="Label" Property="Foreground" Value="{x:Static common:SvoRayPalette.OnDanger}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Fill" Property="Background" Value="{x:Static common:SvoRayPalette.Danger}" />
-                                <Setter TargetName="Label" Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
+                                <Setter TargetName="Label" Property="Foreground" Value="{x:Static common:SvoRayPalette.OnDanger}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

@@ -2771,7 +2771,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>GAME MODE</value>
   </data>
   <data name="SvoRayRoutingExpertGroup" xml:space="preserve">
-    <value>For experts: v2rayN rule sets</value>
+    <value>v2rayN rule sets</value>
   </data>
   <data name="SvoRayRoutingSetsTip" xml:space="preserve">
     <value>v2rayN's rule sets. An action on a set is stored at once; the domain strategies wait for “Save”. SvoRay builds the “SvoRay” set itself from the settings above and switches it back on when it connects, when routing is saved and when game mode is switched, so another active set lasts only until then.</value>
@@ -3098,13 +3098,13 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>TLS / Reality</value>
   </data>
   <data name="SvoRayEditorExpertProtocol" xml:space="preserve">
-    <value>For experts: protocol</value>
+    <value>More: protocol</value>
   </data>
   <data name="SvoRayEditorExpertTransport" xml:space="preserve">
-    <value>For experts: transport</value>
+    <value>More: transport</value>
   </data>
   <data name="SvoRayEditorExpertTls" xml:space="preserve">
-    <value>For experts: certificate and ECH</value>
+    <value>More: certificate and ECH</value>
   </data>
   <data name="SvoRayEditorSave" xml:space="preserve">
     <value>Save</value>
@@ -3336,7 +3336,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>None</value>
   </data>
   <data name="SvoRaySubsMoreOptions" xml:space="preserve">
-    <value>More options</value>
+    <value>More: User-Agent, headers, filter</value>
   </data>
   <data name="SvoRaySubsCreateGroupLink" xml:space="preserve">
     <value>Create a group without a link</value>
@@ -3381,7 +3381,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Show settings for experts</value>
   </data>
   <data name="SvoRayAppExpertSwitchTip" xml:space="preserve">
-    <value>Adds what most people never need: hotkeys, tests, data, cores, config templates.</value>
+    <value>Adds the “More” sections to the pages, and groups most people never need: hotkeys, tests, data, cores.</value>
   </data>
   <data name="SvoRayAppLook" xml:space="preserve">
     <value>Appearance</value>
@@ -3390,7 +3390,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Theme</value>
   </data>
   <data name="SvoRayAppThemeTip" xml:space="preserve">
-    <value>For now it changes the classic v2rayN interface; SvoRay's own sections stay dark.</value>
+    <value>“As in Windows” is light or dark like Windows, and switches with it.</value>
   </data>
   <data name="SvoRayAppThemeSystem" xml:space="preserve">
     <value>As in Windows</value>
@@ -3494,9 +3494,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayAppRestoreConfirmButton" xml:space="preserve">
     <value>Restore</value>
   </data>
-  <data name="SvoRayAppWebDav" xml:space="preserve">
-    <value>WebDAV</value>
-  </data>
   <data name="SvoRayAppWebDavUrl" xml:space="preserve">
     <value>Address</value>
   </data>
@@ -3539,9 +3536,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayAppHotkeysClear" xml:space="preserve">
     <value>Clear all</value>
   </data>
-  <data name="SvoRayAppTests" xml:space="preserve">
-    <value>Tests</value>
-  </data>
   <data name="SvoRayAppDelayTestUrl" xml:space="preserve">
     <value>Delay test address</value>
   </data>
@@ -3559,9 +3553,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayAppTestThreads" xml:space="preserve">
     <value>Parallel tests</value>
-  </data>
-  <data name="SvoRayAppData" xml:space="preserve">
-    <value>Data</value>
   </data>
   <data name="SvoRayAppOpenDataFolder" xml:space="preserve">
     <value>Open the data folder</value>
@@ -3700,5 +3691,146 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayGameKindAntiCheat" xml:space="preserve">
     <value>Anti-cheat</value>
+  </data>
+  <data name="SvoRayAccentRed" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="SvoRayAccentPink" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="SvoRayAccentPurple" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="SvoRayAccentDeepPurple" xml:space="preserve">
+    <value>Deep purple</value>
+  </data>
+  <data name="SvoRayAccentIndigo" xml:space="preserve">
+    <value>Indigo</value>
+  </data>
+  <data name="SvoRayAccentBlue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="SvoRayAccentLightBlue" xml:space="preserve">
+    <value>Light blue</value>
+  </data>
+  <data name="SvoRayAccentCyan" xml:space="preserve">
+    <value>Cyan</value>
+  </data>
+  <data name="SvoRayAccentTeal" xml:space="preserve">
+    <value>Teal</value>
+  </data>
+  <data name="SvoRayAccentGreen" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="SvoRayAccentLightGreen" xml:space="preserve">
+    <value>Light green</value>
+  </data>
+  <data name="SvoRayAccentLime" xml:space="preserve">
+    <value>Lime</value>
+  </data>
+  <data name="SvoRayAccentYellow" xml:space="preserve">
+    <value>Yellow</value>
+  </data>
+  <data name="SvoRayAccentAmber" xml:space="preserve">
+    <value>Amber</value>
+  </data>
+  <data name="SvoRayAccentOrange" xml:space="preserve">
+    <value>Orange</value>
+  </data>
+  <data name="SvoRayAccentDeepOrange" xml:space="preserve">
+    <value>Deep orange</value>
+  </data>
+  <data name="SvoRayAccentBrown" xml:space="preserve">
+    <value>Brown</value>
+  </data>
+  <data name="SvoRayAccentGrey" xml:space="preserve">
+    <value>Grey</value>
+  </data>
+  <data name="SvoRayAccentBlueGrey" xml:space="preserve">
+    <value>Blue grey</value>
+  </data>
+  <data name="SvoRayMoreGroup" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="SvoRayAppMoreLook" xml:space="preserve">
+    <value>More: font</value>
+  </data>
+  <data name="SvoRayAppMoreStartup" xml:space="preserve">
+    <value>More: hardware acceleration, run as administrator</value>
+  </data>
+  <data name="SvoRayAppMoreUpdates" xml:space="preserve">
+    <value>More: update sources and options</value>
+  </data>
+  <data name="SvoRayAppMoreUpdatesTip" xml:space="preserve">
+    <value>Geo files, rule sets, certificates, download over VPN, pre-releases</value>
+  </data>
+  <data name="SvoRayAppWebDavGroup" xml:space="preserve">
+    <value>Backup to WebDAV</value>
+  </data>
+  <data name="SvoRayAppWebDavGroupTip" xml:space="preserve">
+    <value>Address, sign-in and folder; save or restore the settings</value>
+  </data>
+  <data name="SvoRayAppHotkeysGroupTip" xml:space="preserve">
+    <value>Your own key combinations for the app's actions</value>
+  </data>
+  <data name="SvoRayAppTestsGroup" xml:space="preserve">
+    <value>Server tests</value>
+  </data>
+  <data name="SvoRayAppTestsGroupTip" xml:space="preserve">
+    <value>Delay, speed, UDP and IP test addresses, timeout, tests at once</value>
+  </data>
+  <data name="SvoRayAppDataGroup" xml:space="preserve">
+    <value>Data, statistics and lists</value>
+  </data>
+  <data name="SvoRayAppDataGroupTip" xml:space="preserve">
+    <value>Data folder, traffic statistics, tray menu, server sorting and duplicates</value>
+  </data>
+  <data name="SvoRayAppCoresGroup" xml:space="preserve">
+    <value>Cores and config templates</value>
+  </data>
+  <data name="SvoRayAppCoresGroupTip" xml:space="preserve">
+    <value>Which core runs each protocol, your own Xray and sing-box templates</value>
+  </data>
+  <data name="SvoRayNetMoreProxy" xml:space="preserve">
+    <value>More: second port and proxy string</value>
+  </data>
+  <data name="SvoRayNetMoreDns" xml:space="preserve">
+    <value>More: DNS</value>
+  </data>
+  <data name="SvoRayNetMoreDnsTip" xml:space="preserve">
+    <value>Resolve strategies, parallel queries, FakeIP, hosts</value>
+  </data>
+  <data name="SvoRayNetCustomDnsXrayTip" xml:space="preserve">
+    <value>Your own DNS rules in Xray's format, the hosts file, outbound DNS</value>
+  </data>
+  <data name="SvoRayNetCustomDnsSingboxTip" xml:space="preserve">
+    <value>Your own DNS rules in sing-box's format, domain strategy, outbound DNS</value>
+  </data>
+  <data name="SvoRayNetCoreGroupTip" xml:space="preserve">
+    <value>Log to a file, log level, sing-box cache file</value>
+  </data>
+  <data name="SvoRayBypassMoreFragment" xml:space="preserve">
+    <value>More: fragmentation</value>
+  </data>
+  <data name="SvoRayBypassMoreFragmentTip" xml:space="preserve">
+    <value>Packets, fragment length and interval, final fragment</value>
+  </data>
+  <data name="SvoRayBypassMoreTls" xml:space="preserve">
+    <value>More: User-Agent</value>
+  </data>
+  <data name="SvoRayRoutingExpertGroupTip" xml:space="preserve">
+    <value>Domain strategy and rule sets, as in v2rayN's window</value>
+  </data>
+  <data name="SvoRaySubsMoreEditor" xml:space="preserve">
+    <value>More: links, filter, request and chain</value>
+  </data>
+  <data name="SvoRaySubsMoreEditorTip" xml:space="preserve">
+    <value>Updates, extra links, name filter, User-Agent, headers, order, proxies before and after, note</value>
+  </data>
+  <data name="SvoRayEditorExpertProtocolTip" xml:space="preserve">
+    <value>Core, HTTP headers and rarely needed protocol fields</value>
+  </data>
+  <data name="SvoRayEditorExpertTlsTip" xml:space="preserve">
+    <value>Certificate check and pinning, ECH</value>
   </data>
 </root>

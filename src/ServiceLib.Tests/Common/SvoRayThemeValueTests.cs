@@ -51,4 +51,23 @@ public class SvoRayThemeValueTests
     {
         SvoRayThemeValue.FollowsSystem(theme).Should().Be(follows);
     }
+
+    [Test]
+    public void Shown_ShouldBeOneChoiceForEveryThemeThatFollowsWindows()
+    {
+        // The selector has one "As in Windows" choice, "", for the default and FollowSystem alike.
+        SvoRayThemeValue.Shown(null).Should().BeEmpty();
+        SvoRayThemeValue.Shown(string.Empty).Should().BeEmpty();
+        SvoRayThemeValue.Shown("FollowSystem").Should().BeEmpty();
+        SvoRayThemeValue.Shown("Light").Should().Be("Light");
+        SvoRayThemeValue.Shown("Aquatic").Should().Be("Aquatic");
+    }
+
+    [Test]
+    public void Shown_ShouldWriteTheDefaultWhenAsInWindowsIsPickedOverFollowSystem()
+    {
+        // Both follow Windows, so the write changes nothing the user sees; an untouched default writes nothing.
+        SvoRayThemeValue.ToSave(SvoRayThemeValue.Shown("FollowSystem"), "FollowSystem").Should().Be(string.Empty);
+        SvoRayThemeValue.ToSave(SvoRayThemeValue.Shown(null), null).Should().BeNull();
+    }
 }

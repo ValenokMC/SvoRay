@@ -80,7 +80,7 @@
             <Setter Property="MinHeight" Value="120" />
             <Setter Property="MaxHeight" Value="280" />
             <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{common:SvoRayFontSize 12}" />
             <Setter Property="TextWrapping" Value="NoWrap" />
             <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
         </Style>
@@ -90,7 +90,7 @@
             <Setter Property="Height" Value="34" />
             <Setter Property="MinWidth" Value="140" />
             <Setter Property="Padding" Value="10,0" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{common:SvoRayFontSize 13}" />
             <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
             <Setter Property="CaretBrush" Value="{x:Static common:SvoRayPalette.Accent}" />
             <Setter Property="SelectionBrush" Value="{x:Static common:SvoRayPalette.AccentBorder}" />
@@ -130,7 +130,7 @@
         <!--  An explanation at the top of a group's card  -->
         <Style x:Key="Net.About" TargetType="{x:Type TextBlock}">
             <Setter Property="Margin" Value="10,10,10,8" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{common:SvoRayFontSize 12}" />
             <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
@@ -187,7 +187,7 @@
                         </HeaderedContentControl>
                     </StackPanel>
                 </HeaderedContentControl>
-                <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+                <Expander Header="{x:Static resx:ResUI.SvoRayNetMoreProxy}" Style="{StaticResource SvoRay.ExpertGroup}">
                     <StackPanel>
                         <ToggleButton
                             Content="{x:Static resx:ResUI.TbSettingsSecondLocalPortEnabled}"
@@ -408,7 +408,7 @@
                             Style="{StaticResource Net.ReadOnly}" />
                     </StackPanel>
                 </HeaderedContentControl>
-                <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+                <Expander Header="{x:Static resx:ResUI.SvoRayNetMoreDns}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayNetMoreDnsTip}">
                     <StackPanel>
                         <HeaderedContentControl
                             Header="{x:Static resx:ResUI.TbDirectResolveStrategy}"
@@ -491,7 +491,7 @@
                 </Expander>
 
                 <!--  Custom DNS of Xray: a database row of its own (SvoRayCustomDnsEdit)  -->
-                <Expander DataContext="{Binding XrayDns}" Header="{x:Static resx:ResUI.SvoRayNetCustomDnsXray}" Style="{StaticResource SvoRay.ExpertGroup}">
+                <Expander DataContext="{Binding XrayDns}" Header="{x:Static resx:ResUI.SvoRayNetCustomDnsXray}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayNetCustomDnsXrayTip}">
                     <StackPanel>
                         <ToggleButton
                             Content="{x:Static resx:ResUI.TbCustomDNSEnable}"
@@ -551,7 +551,7 @@
                 </Expander>
 
                 <!--  Custom DNS of sing-box: the same set, without the hosts switch Xray has  -->
-                <Expander DataContext="{Binding SingboxDns}" Header="{x:Static resx:ResUI.SvoRayNetCustomDnsSingbox}" Style="{StaticResource SvoRay.ExpertGroup}">
+                <Expander DataContext="{Binding SingboxDns}" Header="{x:Static resx:ResUI.SvoRayNetCustomDnsSingbox}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayNetCustomDnsSingboxTip}">
                     <StackPanel>
                         <ToggleButton
                             Content="{x:Static resx:ResUI.TbCustomDNSEnable}"
@@ -633,7 +633,7 @@
             </StackPanel>
             <!--  ===== The core's log and sing-box's cache file: for experts only =====  -->
             <StackPanel x:Name="secCore" Visibility="{Binding IsOn, Source={x:Static svoray:SvoRayExpertMode.Current}, Converter={StaticResource SvoRay.BoolToVisibility}}">
-                <Expander Header="{x:Static resx:ResUI.SvoRayNetCoreGroup}" Style="{StaticResource SvoRay.ExpertGroup}">
+                <Expander Header="{x:Static resx:ResUI.SvoRayNetCoreGroup}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayNetCoreGroupTip}">
                     <StackPanel>
                         <ToggleButton
                             Content="{x:Static resx:ResUI.TbSettingsLogEnabledToFile}"

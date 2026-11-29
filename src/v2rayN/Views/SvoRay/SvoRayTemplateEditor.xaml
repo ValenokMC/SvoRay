@@ -20,7 +20,7 @@
             <Setter Property="AcceptsTab" Value="True" />
             <Setter Property="TextWrapping" Value="NoWrap" />
             <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, Courier New" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{common:SvoRayFontSize 12}" />
             <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
             <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
         </Style>

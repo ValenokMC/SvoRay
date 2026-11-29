@@ -14,7 +14,7 @@
             <Setter Property="MinHeight" Value="34" />
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{common:SvoRayFontSize 13}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">

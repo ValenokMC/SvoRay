@@ -40,7 +40,7 @@
                     Style="{StaticResource Routing.ModeCard}">
                     <StackPanel>
                         <TextBlock
-                            FontSize="13.5"
+                            FontSize="{common:SvoRayFontSize 13.5}"
                             FontWeight="SemiBold"
                             Text="{x:Static resx:ResUI.SvoRayRoutingBypassListed}" />
                         <TextBlock
@@ -56,7 +56,7 @@
                     Style="{StaticResource Routing.ModeCard}">
                     <StackPanel>
                         <TextBlock
-                            FontSize="13.5"
+                            FontSize="{common:SvoRayFontSize 13.5}"
                             FontWeight="SemiBold"
                             Text="{x:Static resx:ResUI.SvoRayRoutingProxyListed}" />
                         <TextBlock
@@ -152,7 +152,7 @@
                                         </Button>
                                         <TextBlock
                                             VerticalAlignment="Center"
-                                            FontSize="13"
+                                            FontSize="{common:SvoRayFontSize 13}"
                                             Text="{Binding}"
                                             TextTrimming="CharacterEllipsis"
                                             ToolTip="{Binding}" />
@@ -204,7 +204,7 @@
                                             Kind="FolderOutline" />
                                         <TextBlock
                                             VerticalAlignment="Center"
-                                            FontSize="12.5"
+                                            FontSize="{common:SvoRayFontSize 12.5}"
                                             Text="{Binding}"
                                             TextTrimming="CharacterEllipsis"
                                             ToolTip="{Binding}" />
@@ -260,12 +260,12 @@
                                             Kind="{Binding Icon}" />
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock
-                                                FontSize="12.5"
+                                                FontSize="{common:SvoRayFontSize 12.5}"
                                                 Text="{Binding Name}"
                                                 TextTrimming="CharacterEllipsis" />
                                             <TextBlock
                                                 Margin="0,1,0,0"
-                                                FontSize="11.5"
+                                                FontSize="{common:SvoRayFontSize 11.5}"
                                                 Foreground="{x:Static common:SvoRayPalette.TextMuted}"
                                                 Text="{Binding Detail}"
                                                 TextTrimming="CharacterEllipsis"
@@ -286,7 +286,8 @@
             <Expander
                 x:Name="expExpert"
                 Header="{x:Static resx:ResUI.SvoRayRoutingExpertGroup}"
-                Style="{StaticResource SvoRay.ExpertGroup}">
+                Style="{StaticResource SvoRay.ExpertGroup}"
+                Tag="{x:Static resx:ResUI.SvoRayRoutingExpertGroupTip}">
                 <StackPanel>
                     <TextBlock
                         Margin="10,10,10,8"
@@ -343,7 +344,7 @@
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock
-                                                FontSize="13"
+                                                FontSize="{common:SvoRayFontSize 13}"
                                                 Text="{Binding Title}"
                                                 TextTrimming="CharacterEllipsis"
                                                 ToolTip="{Binding Title}" />
@@ -352,14 +353,14 @@
                                                 ToolTip="{Binding ActiveTip}"
                                                 Visibility="{Binding ActiveVisibility}">
                                                 <TextBlock
-                                                    FontSize="11"
+                                                    FontSize="{common:SvoRayFontSize 11}"
                                                     Foreground="{x:Static common:SvoRayPalette.Accent}"
                                                     Text="{Binding ActiveText}" />
                                             </Border>
                                         </StackPanel>
                                         <TextBlock
                                             Margin="0,2,0,0"
-                                            FontSize="11.5"
+                                            FontSize="{common:SvoRayFontSize 11.5}"
                                             Foreground="{x:Static common:SvoRayPalette.TextMuted}"
                                             Text="{Binding Detail}"
                                             TextWrapping="Wrap" />

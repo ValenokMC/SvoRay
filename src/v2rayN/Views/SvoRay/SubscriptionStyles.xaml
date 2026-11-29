@@ -12,7 +12,7 @@
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Padding" Value="10,8,10,10" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 13}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type HeaderedContentControl}">
@@ -64,7 +64,7 @@
     </Style>
     <!--  The inline message of a panel when a value is wrong or the action failed  -->
     <Style x:Key="SvoRaySubs.Error" TargetType="{x:Type TextBlock}">
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 12.5}" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Danger}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Visibility" Value="Collapsed" />

@@ -2771,7 +2771,7 @@
     <value>ИГРОВОЙ РЕЖИМ</value>
   </data>
   <data name="SvoRayRoutingExpertGroup" xml:space="preserve">
-    <value>Для опытных: наборы правил v2rayN</value>
+    <value>Наборы правил v2rayN</value>
   </data>
   <data name="SvoRayRoutingSetsTip" xml:space="preserve">
     <value>Наборы правил v2rayN. Действия с наборами сохраняются сразу, доменная стратегия — кнопкой «Сохранить». Набор «SvoRay» SvoRay собирает сам из настроек выше и снова включает при подключении, при сохранении маршрутизации и при переключении игрового режима, поэтому другой активный набор действует только до этого.</value>
@@ -3098,13 +3098,13 @@
     <value>TLS / Reality</value>
   </data>
   <data name="SvoRayEditorExpertProtocol" xml:space="preserve">
-    <value>Для опытных: протокол</value>
+    <value>Дополнительно: протокол</value>
   </data>
   <data name="SvoRayEditorExpertTransport" xml:space="preserve">
-    <value>Для опытных: транспорт</value>
+    <value>Дополнительно: транспорт</value>
   </data>
   <data name="SvoRayEditorExpertTls" xml:space="preserve">
-    <value>Для опытных: сертификат и ECH</value>
+    <value>Дополнительно: сертификат и ECH</value>
   </data>
   <data name="SvoRayEditorSave" xml:space="preserve">
     <value>Сохранить</value>
@@ -3336,7 +3336,7 @@
     <value>Нет</value>
   </data>
   <data name="SvoRaySubsMoreOptions" xml:space="preserve">
-    <value>Дополнительно</value>
+    <value>Дополнительно: User-Agent, заголовки, фильтр</value>
   </data>
   <data name="SvoRaySubsCreateGroupLink" xml:space="preserve">
     <value>Создать группу без ссылки</value>
@@ -3381,7 +3381,7 @@
     <value>Показывать настройки для опытных</value>
   </data>
   <data name="SvoRayAppExpertSwitchTip" xml:space="preserve">
-    <value>Добавляет то, что обычно не нужно: горячие клавиши, проверки, данные, ядра, шаблоны конфигурации.</value>
+    <value>Добавляет на страницы разделы «Дополнительно» и группы, которые обычно не нужны: горячие клавиши, проверки, данные, ядра.</value>
   </data>
   <data name="SvoRayAppLook" xml:space="preserve">
     <value>Внешний вид</value>
@@ -3390,7 +3390,7 @@
     <value>Тема</value>
   </data>
   <data name="SvoRayAppThemeTip" xml:space="preserve">
-    <value>Пока меняет классический интерфейс v2rayN; разделы SvoRay остаются тёмными.</value>
+    <value>«Как в Windows» — светлая или тёмная, как Windows, и переключается вместе с ней.</value>
   </data>
   <data name="SvoRayAppThemeSystem" xml:space="preserve">
     <value>Как в Windows</value>
@@ -3494,9 +3494,6 @@
   <data name="SvoRayAppRestoreConfirmButton" xml:space="preserve">
     <value>Восстановить</value>
   </data>
-  <data name="SvoRayAppWebDav" xml:space="preserve">
-    <value>WebDAV</value>
-  </data>
   <data name="SvoRayAppWebDavUrl" xml:space="preserve">
     <value>Адрес</value>
   </data>
@@ -3539,9 +3536,6 @@
   <data name="SvoRayAppHotkeysClear" xml:space="preserve">
     <value>Очистить все</value>
   </data>
-  <data name="SvoRayAppTests" xml:space="preserve">
-    <value>Проверки</value>
-  </data>
   <data name="SvoRayAppDelayTestUrl" xml:space="preserve">
     <value>Адрес проверки задержки</value>
   </data>
@@ -3559,9 +3553,6 @@
   </data>
   <data name="SvoRayAppTestThreads" xml:space="preserve">
     <value>Проверок одновременно</value>
-  </data>
-  <data name="SvoRayAppData" xml:space="preserve">
-    <value>Данные</value>
   </data>
   <data name="SvoRayAppOpenDataFolder" xml:space="preserve">
     <value>Открыть папку данных</value>
@@ -3700,5 +3691,146 @@
   </data>
   <data name="SvoRayGameKindAntiCheat" xml:space="preserve">
     <value>Античит</value>
+  </data>
+  <data name="SvoRayAccentRed" xml:space="preserve">
+    <value>Красный</value>
+  </data>
+  <data name="SvoRayAccentPink" xml:space="preserve">
+    <value>Розовый</value>
+  </data>
+  <data name="SvoRayAccentPurple" xml:space="preserve">
+    <value>Фиолетовый</value>
+  </data>
+  <data name="SvoRayAccentDeepPurple" xml:space="preserve">
+    <value>Тёмно-фиолетовый</value>
+  </data>
+  <data name="SvoRayAccentIndigo" xml:space="preserve">
+    <value>Индиго</value>
+  </data>
+  <data name="SvoRayAccentBlue" xml:space="preserve">
+    <value>Синий</value>
+  </data>
+  <data name="SvoRayAccentLightBlue" xml:space="preserve">
+    <value>Голубой</value>
+  </data>
+  <data name="SvoRayAccentCyan" xml:space="preserve">
+    <value>Бирюзовый</value>
+  </data>
+  <data name="SvoRayAccentTeal" xml:space="preserve">
+    <value>Сине-зелёный</value>
+  </data>
+  <data name="SvoRayAccentGreen" xml:space="preserve">
+    <value>Зелёный</value>
+  </data>
+  <data name="SvoRayAccentLightGreen" xml:space="preserve">
+    <value>Светло-зелёный</value>
+  </data>
+  <data name="SvoRayAccentLime" xml:space="preserve">
+    <value>Лаймовый</value>
+  </data>
+  <data name="SvoRayAccentYellow" xml:space="preserve">
+    <value>Жёлтый</value>
+  </data>
+  <data name="SvoRayAccentAmber" xml:space="preserve">
+    <value>Янтарный</value>
+  </data>
+  <data name="SvoRayAccentOrange" xml:space="preserve">
+    <value>Оранжевый</value>
+  </data>
+  <data name="SvoRayAccentDeepOrange" xml:space="preserve">
+    <value>Тёмно-оранжевый</value>
+  </data>
+  <data name="SvoRayAccentBrown" xml:space="preserve">
+    <value>Коричневый</value>
+  </data>
+  <data name="SvoRayAccentGrey" xml:space="preserve">
+    <value>Серый</value>
+  </data>
+  <data name="SvoRayAccentBlueGrey" xml:space="preserve">
+    <value>Серо-голубой</value>
+  </data>
+  <data name="SvoRayMoreGroup" xml:space="preserve">
+    <value>Дополнительно</value>
+  </data>
+  <data name="SvoRayAppMoreLook" xml:space="preserve">
+    <value>Дополнительно: шрифт</value>
+  </data>
+  <data name="SvoRayAppMoreStartup" xml:space="preserve">
+    <value>Дополнительно: ускорение и запуск от администратора</value>
+  </data>
+  <data name="SvoRayAppMoreUpdates" xml:space="preserve">
+    <value>Дополнительно: источники и способ обновления</value>
+  </data>
+  <data name="SvoRayAppMoreUpdatesTip" xml:space="preserve">
+    <value>Geo-файлы, наборы правил, сертификаты, загрузка через VPN, предварительные версии</value>
+  </data>
+  <data name="SvoRayAppWebDavGroup" xml:space="preserve">
+    <value>Резервная копия на WebDAV</value>
+  </data>
+  <data name="SvoRayAppWebDavGroupTip" xml:space="preserve">
+    <value>Адрес, вход и папка; сохранить или восстановить настройки</value>
+  </data>
+  <data name="SvoRayAppHotkeysGroupTip" xml:space="preserve">
+    <value>Свои сочетания клавиш для действий приложения</value>
+  </data>
+  <data name="SvoRayAppTestsGroup" xml:space="preserve">
+    <value>Проверки серверов</value>
+  </data>
+  <data name="SvoRayAppTestsGroupTip" xml:space="preserve">
+    <value>Адреса проверок задержки, скорости, UDP и IP, тайм-аут, проверок одновременно</value>
+  </data>
+  <data name="SvoRayAppDataGroup" xml:space="preserve">
+    <value>Данные, статистика и списки</value>
+  </data>
+  <data name="SvoRayAppDataGroupTip" xml:space="preserve">
+    <value>Папка данных, статистика трафика, меню трея, сортировка и дубликаты серверов</value>
+  </data>
+  <data name="SvoRayAppCoresGroup" xml:space="preserve">
+    <value>Ядра и шаблоны конфигурации</value>
+  </data>
+  <data name="SvoRayAppCoresGroupTip" xml:space="preserve">
+    <value>Какое ядро запускает каждый протокол, свои шаблоны Xray и sing-box</value>
+  </data>
+  <data name="SvoRayNetMoreProxy" xml:space="preserve">
+    <value>Дополнительно: второй порт и строка прокси</value>
+  </data>
+  <data name="SvoRayNetMoreDns" xml:space="preserve">
+    <value>Дополнительно: DNS</value>
+  </data>
+  <data name="SvoRayNetMoreDnsTip" xml:space="preserve">
+    <value>Стратегии разрешения, параллельные запросы, FakeIP, hosts</value>
+  </data>
+  <data name="SvoRayNetCustomDnsXrayTip" xml:space="preserve">
+    <value>Свои правила DNS в формате Xray, файл hosts, исходящий DNS</value>
+  </data>
+  <data name="SvoRayNetCustomDnsSingboxTip" xml:space="preserve">
+    <value>Свои правила DNS в формате sing-box, стратегия домена, исходящий DNS</value>
+  </data>
+  <data name="SvoRayNetCoreGroupTip" xml:space="preserve">
+    <value>Запись логов в файл, уровень логов, файл кэша sing-box</value>
+  </data>
+  <data name="SvoRayBypassMoreFragment" xml:space="preserve">
+    <value>Дополнительно: фрагментация</value>
+  </data>
+  <data name="SvoRayBypassMoreFragmentTip" xml:space="preserve">
+    <value>Пакеты, длина и интервал фрагментов, финальная фрагментация</value>
+  </data>
+  <data name="SvoRayBypassMoreTls" xml:space="preserve">
+    <value>Дополнительно: User-Agent</value>
+  </data>
+  <data name="SvoRayRoutingExpertGroupTip" xml:space="preserve">
+    <value>Доменная стратегия и наборы правил, как в окне v2rayN</value>
+  </data>
+  <data name="SvoRaySubsMoreEditor" xml:space="preserve">
+    <value>Дополнительно: ссылки, фильтр, запрос и цепочка</value>
+  </data>
+  <data name="SvoRaySubsMoreEditorTip" xml:space="preserve">
+    <value>Обновление, доп. ссылки, фильтр по имени, User-Agent, заголовки, порядок, прокси до и после, заметка</value>
+  </data>
+  <data name="SvoRayEditorExpertProtocolTip" xml:space="preserve">
+    <value>Ядро, HTTP-заголовки и редкие поля протокола</value>
+  </data>
+  <data name="SvoRayEditorExpertTlsTip" xml:space="preserve">
+    <value>Проверка и привязка сертификата, ECH</value>
   </data>
 </root>

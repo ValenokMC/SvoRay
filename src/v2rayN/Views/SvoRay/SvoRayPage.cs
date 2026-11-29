@@ -96,6 +96,8 @@ public class SvoRayPage : UserControl
         Background = Brushes.Transparent;
         Foreground = SvoRayPalette.Text;
         SetResourceReference(FontFamilyProperty, "SvoRay.Font");
+        // Text without a size of its own takes the window's, scaled like every SvoRay size.
+        SvoRayTextScale.Apply(this, SystemFonts.MessageFontSize);
         // Every hint on a page uses the theme card, as on the home screen.
         if (Application.Current?.TryFindResource("SvoRay.ToolTip") is Style toolTip)
         {
