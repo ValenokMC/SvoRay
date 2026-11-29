@@ -3278,4 +3278,13 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRaySubsNoLinkGroup" xml:space="preserve">
     <value>group without a link</value>
   </data>
+  <data name="SvoRayFreeTurnCaptchaAddress" xml:space="preserve">
+    <value>Or open this address in your browser:</value>
+  </data>
+  <data name="SvoRayFreeTurnCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="SvoRayFreeTurnCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
 </root>

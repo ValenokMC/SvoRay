@@ -10,6 +10,9 @@ namespace v2rayN.Views;
 /// </summary>
 public partial class SvoRayFreeTurnPanel : UserControl
 {
+    /// <summary>A fixed path, like pnputil's in WindowsUtils: nothing an environment can redirect.</summary>
+    private const string ExplorerPath = @"C:\Windows\explorer.exe";
+
     private static string? _requested;
     private static event Action? Requested;
 
@@ -23,6 +26,7 @@ public partial class SvoRayFreeTurnPanel : UserControl
         btnAdd.Click += async (_, _) => await AddAsync();
         btnSave.Click += async (_, _) => await SaveAsync();
         btnCaptcha.Click += (_, _) => OpenCaptcha();
+        btnCopyCaptcha.Click += (_, _) => CopyCaptchaAddress();
         cmbProfiles.SelectionChanged += (_, _) => ShowSelected();
         Loaded += async (_, _) =>
         {
@@ -143,7 +147,18 @@ public partial class SvoRayFreeTurnPanel : UserControl
         txtStatus.Text = SvoRayFreeTurnSettings.DescribeState(profile, status);
         txtStatus.Foreground = status?.State == ESvoRayFreeTurnState.Connected ? SvoRayPalette.Accent : SvoRayPalette.Text;
         _captchaUrl = status?.State == ESvoRayFreeTurnState.WaitingForCaptcha ? status.CaptchaUrl : null;
-        btnCaptcha.Visibility = _captchaUrl is null ? Visibility.Collapsed : Visibility.Visible;
+        var showCaptcha = _captchaUrl == SvoRayFreeTurnClient.CaptchaPageUrl;
+        panelCaptcha.Visibility = showCaptcha ? Visibility.Visible : Visibility.Collapsed;
+        if (!showCaptcha)
+        {
+            btnCopyCaptcha.Content = ResUI.SvoRayFreeTurnCopy;
+        }
+        else
+        {
+            txtCaptchaAddress.Text = SvoRayFreeTurnClient.CaptchaPageUrl;
+            // Explorer is started from a fixed path only; without it the button would do nothing.
+            btnCaptcha.Visibility = File.Exists(ExplorerPath) ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     private void OnClientsChanged()
@@ -155,7 +170,9 @@ public partial class SvoRayFreeTurnPanel : UserControl
     {
         // Only the client's own page on this computer, and always SvoRay's constant for it: nothing
         // from the log reaches the command line.
-        if (_captchaUrl != SvoRayFreeTurnClient.CaptchaPageUrl)
+        // Windows on another drive: the address below with its copy button is the way then; no
+        // other launch is tried.
+        if (_captchaUrl != SvoRayFreeTurnClient.CaptchaPageUrl || !File.Exists(ExplorerPath))
         {
             return;
         }
@@ -163,15 +180,19 @@ public partial class SvoRayFreeTurnPanel : UserControl
         {
             // Through the running Explorer, so the browser opens with the user's rights, not
             // with SvoRay's administrator rights, and outside SvoRay's job.
-            // A fixed path, like pnputil's in WindowsUtils: nothing an environment can redirect.
-            const string Explorer = @"C:\Windows\explorer.exe";
-            Process.Start(new ProcessStartInfo(Explorer) { UseShellExecute = false, ArgumentList = { SvoRayFreeTurnClient.CaptchaPageUrl } });
+            Process.Start(new ProcessStartInfo(ExplorerPath) { UseShellExecute = false, ArgumentList = { SvoRayFreeTurnClient.CaptchaPageUrl } });
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
             // Never with SvoRay's own rights instead.
             Logging.SaveLog("SvoRayFreeTurnPanel", ex);
         }
+    }
+
+    private void CopyCaptchaAddress()
+    {
+        WindowsUtils.SetClipboardData(SvoRayFreeTurnClient.CaptchaPageUrl);
+        btnCopyCaptcha.Content = ResUI.SvoRayFreeTurnCopied;
     }
 
     private static void ShowResult(TextBlock target, string message, bool isError)

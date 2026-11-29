@@ -8160,5 +8160,23 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRaySubsNoLinkGroup", resourceCulture);
             }
         }
+
+        public static string SvoRayFreeTurnCaptchaAddress {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCaptchaAddress", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnCopy {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCopy", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnCopied {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCopied", resourceCulture);
+            }
+        }
     }
 }

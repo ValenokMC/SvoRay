@@ -116,14 +116,38 @@
                         Margin="0,6,0,0"
                         Style="{StaticResource SvoRay.Caption}"
                         Visibility="Collapsed" />
-                    <Button
-                        x:Name="btnCaptcha"
-                        Margin="0,10,0,0"
-                        HorizontalAlignment="Left"
-                        MinWidth="160"
-                        Content="{x:Static resx:ResUI.SvoRayFreeTurnOpenCaptcha}"
-                        Style="{StaticResource SvoRay.PrimaryButton}"
-                        Visibility="Collapsed" />
+                    <StackPanel x:Name="panelCaptcha" Visibility="Collapsed">
+                        <Button
+                            x:Name="btnCaptcha"
+                            Margin="0,10,0,0"
+                            HorizontalAlignment="Left"
+                            MinWidth="160"
+                            Content="{x:Static resx:ResUI.SvoRayFreeTurnOpenCaptcha}"
+                            Style="{StaticResource SvoRay.PrimaryButton}" />
+                        <!--  For when Explorer cannot open it: the same fixed address, to paste into a browser  -->
+                        <TextBlock
+                            Margin="0,10,0,4"
+                            Style="{StaticResource SvoRay.Caption}"
+                            Text="{x:Static resx:ResUI.SvoRayFreeTurnCaptchaAddress}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox
+                                x:Name="txtCaptchaAddress"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFreeTurnCaptchaAddress}"
+                                IsReadOnly="True"
+                                Style="{StaticResource SvoRay.TextField}" />
+                            <Button
+                                x:Name="btnCopyCaptcha"
+                                Grid.Column="2"
+                                MinWidth="110"
+                                Content="{x:Static resx:ResUI.SvoRayFreeTurnCopy}"
+                                Style="{StaticResource SvoRay.GhostButton}" />
+                        </Grid>
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </StackPanel>

@@ -3278,4 +3278,13 @@
   <data name="SvoRaySubsNoLinkGroup" xml:space="preserve">
     <value>группа без ссылки</value>
   </data>
+  <data name="SvoRayFreeTurnCaptchaAddress" xml:space="preserve">
+    <value>Или откройте этот адрес в браузере:</value>
+  </data>
+  <data name="SvoRayFreeTurnCopy" xml:space="preserve">
+    <value>Копировать</value>
+  </data>
+  <data name="SvoRayFreeTurnCopied" xml:space="preserve">
+    <value>Скопировано</value>
+  </data>
 </root>
