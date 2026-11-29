@@ -91,6 +91,15 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   gives no servers on its first download (no network, a blocked host, a wrong link), it is
   removed again. Left in place, the automatic refresh from 0.6.6 later filled it in, and the
   same servers showed up twice next to the subscription added after it.
+- **The Log keeps what the core wrote while it was closed.** The Log section received the core's
+  lines only while it was on screen, so opening it showed what had arrived during the previous
+  visit and nothing since. SvoRay now keeps the last 1000 lines all the time; the section shows
+  them as soon as it opens and then adds new ones. Clear empties that history too.
+- **"Default" instead of empty choices.** Theme, accent colour and font size (App) and the default
+  TLS fingerprint (Bypassing blocks) looked empty when they were at v2rayN's default, which read
+  like a fault. They now show "Default", and each list starts with it; picking it puts the
+  setting back to the default. Settings nobody touched stay as they are. The font list for
+  experts shows its empty entry as "Default" as well.
 
 ## 0.6.6 — 27 November 2026
 

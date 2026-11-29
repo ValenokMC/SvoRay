@@ -3656,4 +3656,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRaySupportCoresTip" xml:space="preserve">
     <value>SvoRay ships these cores at versions it pins and tests.</value>
   </data>
+  <data name="SvoRayValueDefault" xml:space="preserve">
+    <value>Default</value>
+  </data>
 </root>

@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace v2rayN.Views.SvoRay;
 
@@ -9,25 +10,37 @@ namespace v2rayN.Views.SvoRay;
 /// v2rayN's Clash views showed, on the same view models.
 /// </summary>
 /// <remarks>
-/// A view model of ReactiveUI does its work only while activated: MsgViewModel moves the queued
-/// lines to the view, the Clash ones poll sing-box. v2rayN's views activated them while they
-/// were on screen, and this page does the same for the tab it shows, and only while it is shown.
-/// The log's lines reach the view through MsgViewModel.ShowMsgInteraction; the handler
-/// registered last answers, so while this page shows the log it gets them, and the window's
-/// silent fallback (or the classic interface's MsgView) gets them again once it is hidden.
+/// The log's lines do not come through MsgViewModel.ShowMsgInteraction, which reaches a view only
+/// while it is activated and shares one queue with the classic interface's MsgView: the page is
+/// hidden most of the time and missed what came in meanwhile. MsgViewModel keeps the latest lines
+/// in its History (SvoRayLogBuffer) all the time; while the log is on screen this page takes the
+/// new ones once a second, as MsgView did, and it draws nothing while it is hidden.
+/// The Clash view models poll sing-box only while activated. v2rayN's views activated them while
+/// they were on screen, and this page does the same for the tab it shows, and only while shown.
 /// </remarks>
 public partial class LogPage
 {
     private MainWindowViewModel? _main;
     private IDisposable? _activation;
-    private IDisposable? _msgHandler;
     private bool _shown;
+
+    /// <summary>While the log is on screen: takes the new lines, once a second as MsgView did.</summary>
+    private readonly DispatcherTimer _logTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+
+    /// <summary>The History sequence number of the next line the box has not got yet.</summary>
+    private long _logNext;
+
+    /// <summary>Lines in the box; past twice the History's size the box is filled anew from it.</summary>
+    private int _logLines;
 
     public LogPage()
     {
         InitializeComponent();
         fldFilter.Options = Global.PresetMsgFilters;
         fldFilter.Hint = ResUI.MsgFilterTitle;
+
+        _logTimer.Tick += (_, _) => PullLog();
+        togAutoRefresh.Checked += (_, _) => PullLog();
 
         btnCopyAll.Click += (_, _) => CopyAll();
         menuCopyAll.Click += (_, _) => CopyAll();
@@ -120,13 +133,8 @@ public partial class LogPage
         }
         else
         {
-            var msg = main.MsgViewModel;
-            _msgHandler = msg.ShowMsgInteraction.RegisterHandler(interaction =>
-            {
-                ShowMsg(interaction.Input);
-                interaction.SetOutput(RxVoid.Default);
-            });
-            _activation = msg.Activator.Activate();
+            PullLog();
+            _logTimer.Start();
         }
     }
 
@@ -134,30 +142,64 @@ public partial class LogPage
     {
         _activation?.Dispose();
         _activation = null;
-        _msgHandler?.Dispose();
-        _msgHandler = null;
+        _logTimer.Stop();
     }
 
     #region Log
 
-    /// <summary>As MsgView: past the view model's limit the box starts over, then follows the end if asked.</summary>
-    private void ShowMsg(string msg)
+    /// <summary>
+    /// Adds the lines the box has not got yet. As MsgView: nothing while "Update" is off or the
+    /// window is in the tray, and the end is followed if asked. When lines were missed because the
+    /// History dropped them, or the box has grown to twice its size, the box shows the History anew.
+    /// </summary>
+    private void PullLog()
     {
-        if (_main is { } main && txtMsg.LineCount > main.MsgViewModel.NumMaxMsg)
+        if (!_shown || pnlLog.Visibility != Visibility.Visible || _main is not { } main
+            || !main.MsgViewModel.AutoRefresh || !AppManager.Instance.ShowInTaskbar)
         {
-            ClearMsg();
+            return;
         }
-        txtMsg.AppendText(msg);
+
+        var history = main.MsgViewModel.History;
+        var read = history.ReadFrom(_logNext);
+        if (!read.Reset && read.Lines == 0)
+        {
+            return;
+        }
+        if (!read.Reset && _logLines + read.Lines > history.Capacity * 2)
+        {
+            read = history.ReadAll();
+        }
+
+        _logNext = read.Next;
+        if (read.Reset)
+        {
+            txtMsg.Text = read.Text;
+            _logLines = read.Lines;
+        }
+        else
+        {
+            txtMsg.AppendText(read.Text);
+            _logLines += read.Lines;
+        }
         if (togScrollToEnd.IsChecked != false)
         {
             txtMsg.ScrollToEnd();
         }
     }
 
+    /// <summary>Empties the box and the History behind it, so the lines do not come back on the next showing.</summary>
     private void ClearMsg()
     {
+        if (_main is { } main)
+        {
+            var history = main.MsgViewModel.History;
+            history.Clear();
+            _logNext = history.End;
+        }
         txtMsg.Clear();
         txtMsg.AppendText("----- Message cleared -----\n");
+        _logLines = 1;
     }
 
     private void CopyAll()

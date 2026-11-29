@@ -284,19 +284,23 @@ public partial class AppSettingsPage
     {
         if (actions.ThemeSettings is { } theme)
         {
+            // Each list starts with "Default": what v2rayN keeps as an empty value or 0, which
+            // would otherwise read as an empty field. Picking it writes that value back.
             cmbTheme.ItemsSource = new[]
             {
+                new ThemeChoice(string.Empty, ResUI.SvoRayValueDefault),
                 new ThemeChoice(nameof(ETheme.FollowSystem), ResUI.SvoRayAppThemeSystem),
                 new ThemeChoice(nameof(ETheme.Dark), ResUI.SvoRayAppThemeDark),
                 new ThemeChoice(nameof(ETheme.Light), ResUI.SvoRayAppThemeLight),
             };
             cmbTheme.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedValueProperty,
-                new Binding(nameof(theme.CurrentTheme)) { Source = theme, Mode = BindingMode.TwoWay });
-            cmbAccent.ItemsSource = theme.Swatches;
-            cmbAccent.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedItemProperty,
-                new Binding(nameof(theme.SelectedSwatch)) { Source = theme, Mode = BindingMode.TwoWay });
-            cmbFontSize.ItemsSource = Enumerable.Range(Global.MinFontSize, Global.MinFontSizeCount).ToList();
-            cmbFontSize.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedItemProperty,
+                new Binding(nameof(theme.CurrentTheme)) { Source = theme, Mode = BindingMode.TwoWay, TargetNullValue = string.Empty });
+            WireAccent(theme);
+            cmbFontSize.ItemsSource = new[] { new FontSizeChoice(0, ResUI.SvoRayValueDefault) }
+                .Concat(Enumerable.Range(Global.MinFontSize, Global.MinFontSizeCount)
+                    .Select(size => new FontSizeChoice(size, size.ToString(CultureInfo.CurrentCulture))))
+                .ToList();
+            cmbFontSize.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedValueProperty,
                 new Binding(nameof(theme.CurrentFontSize)) { Source = theme, Mode = BindingMode.TwoWay });
         }
 
@@ -751,6 +755,81 @@ public partial class AppSettingsPage
 
     #endregion Fonts
 
-    /// <summary>A theme in the selector: the stored name and what the user reads.</summary>
-    public sealed record ThemeChoice(string Value, string Label);
+    #region Accent
+
+    /// <summary>
+    /// The accent selector: "Default" (no colour stored, SvoRay's own accent) and then v2rayN's
+    /// swatches. The view model holds a swatch or nothing, so the two are kept in step by hand.
+    /// </summary>
+    private void WireAccent(v2rayN.ViewModels.ThemeSettingViewModel theme)
+    {
+        var choices = new[] { new AccentChoice(null, ResUI.SvoRayValueDefault, SvoRayPalette.AccentColor) }
+            .Concat(theme.Swatches
+                .Where(swatch => swatch.ExemplarHue is not null)
+                .Select(swatch => new AccentChoice(swatch, swatch.Name, swatch.ExemplarHue!.Color)))
+            .ToList();
+        cmbAccent.ItemsSource = choices;
+
+        var syncing = false;
+        void ShowSwatch()
+        {
+            syncing = true;
+            try
+            {
+                cmbAccent.SelectedItem = choices.FirstOrDefault(c => c.Swatch is not null && c.Swatch.Name == theme.SelectedSwatch?.Name)
+                    ?? choices[0];
+            }
+            finally
+            {
+                syncing = false;
+            }
+        }
+
+        cmbAccent.SelectionChanged += async (_, _) =>
+        {
+            if (syncing || cmbAccent.SelectedItem is not AccentChoice choice)
+            {
+                return;
+            }
+            if (choice.Swatch is { } swatch)
+            {
+                theme.SelectedSwatch = swatch;
+            }
+            else
+            {
+                await theme.UseDefaultAccentAsync();
+            }
+        };
+        theme.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(v2rayN.ViewModels.ThemeSettingViewModel.SelectedSwatch))
+            {
+                Dispatcher.BeginInvoke(ShowSwatch);
+            }
+        };
+        ShowSwatch();
+    }
+
+    #endregion Accent
+
+    // The choices read as their label: SvoRay.ComboBox's closed box shows the item itself and
+    // does not go through DisplayMemberPath, which only the open list uses.
+
+    /// <summary>A theme in the selector: the stored name ("" for v2rayN's default) and what the user reads.</summary>
+    public sealed record ThemeChoice(string Value, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    /// <summary>A font size in the selector: the stored size (0 for v2rayN's default) and what the user reads.</summary>
+    public sealed record FontSizeChoice(int Value, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    /// <summary>An accent in the selector: v2rayN's swatch (none for SvoRay's own accent), its name and colour.</summary>
+    public sealed record AccentChoice(MaterialDesignColors.Swatch? Swatch, string Label, Color Color)
+    {
+        public override string ToString() => Label;
+    }
 }
