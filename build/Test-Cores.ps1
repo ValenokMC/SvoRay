@@ -56,3 +56,5 @@ if ($failed.Count -gt 0) {
     throw "$($failed.Count) of $($files.Count) generated configs were rejected: $($failed -join ', ')"
 }
 Write-Host "All $($files.Count) generated configs accepted."
+# Success is decided above; the exit code of "sing-box version" must not leak into the caller's.
+exit 0

@@ -48,3 +48,7 @@ Copy-Item -LiteralPath $written[0].FullName -Destination $fixtures -Recurse
 & (Join-Path $PSScriptRoot 'Publish.ps1') -Version $Version -Runtime $Runtime | Out-Null
 
 & (Join-Path $PSScriptRoot 'Test-Cores.ps1') -BinDir (Join-Path $distRoot "SvoRay-$Version-$Runtime\bin") -Fixtures $fixtures
+
+# Every failure above throws. Without this, the exit code of the last program a script ran (a
+# core's "version", say) becomes the step's, which once failed a release whose checks had passed.
+exit 0
