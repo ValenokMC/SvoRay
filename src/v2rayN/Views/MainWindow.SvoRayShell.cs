@@ -87,7 +87,6 @@ public partial class MainWindow : ISvoRayShell
         {
             FitEditorWidth();
             ClipPageArea();
-            FitToastSlot();
         };
         // Bubbling, not Preview: an open selector or a text field gets Esc first.
         KeyDown += Shell_KeyDown;
@@ -107,7 +106,7 @@ public partial class MainWindow : ISvoRayShell
     private void ApplyWindowBounds()
     {
         var work = SystemParameters.WorkArea;
-        var saved = ConfigHandler.GetWindowSizeItem(_config, GetType().Name);
+        var saved = ConfigHandler.GetWindowSizeItem(_config, SvoRayWindowLayout.SizeKey);
         var bounds = SvoRayWindowLayout.For(saved?.Width, saved?.Height,
             work.Left, work.Top, work.Width, work.Height);
 
@@ -117,6 +116,42 @@ public partial class MainWindow : ISvoRayShell
         Height = bounds.Height;
         Left = bounds.Left;
         Top = bounds.Top;
+    }
+
+    /// <summary>Remembers the window's normal size for the section shown: SvoRay's or the classic one.</summary>
+    private void RememberWindowSize()
+    {
+        if (NormalSize() is { } size)
+        {
+            var key = _currentPage == SvoRayPageKey.Classic ? SvoRayWindowLayout.ClassicSizeKey : SvoRayWindowLayout.SizeKey;
+            ConfigHandler.SaveWindowSizeItem(_config, key, size.Width, size.Height);
+        }
+    }
+
+    /// <summary>
+    /// Entering the classic section widens the window to the classic size, leaving it brings back
+    /// SvoRay's, each as the user last left it. A maximised window stays as it is.
+    /// </summary>
+    private void ResizeForSection(SvoRayPageKey from, SvoRayPageKey to)
+    {
+        var classic = to == SvoRayPageKey.Classic;
+        if (classic == (from == SvoRayPageKey.Classic) || WindowState != WindowState.Normal || !IsLoaded)
+        {
+            return;
+        }
+
+        RememberWindowSize();
+        var work = SystemParameters.WorkArea;
+        var saved = ConfigHandler.GetWindowSizeItem(_config, classic ? SvoRayWindowLayout.ClassicSizeKey : SvoRayWindowLayout.SizeKey);
+        var bounds = SvoRayWindowLayout.For(saved?.Width, saved?.Height, work.Left, work.Top, work.Width, work.Height,
+            classic ? SvoRayWindowLayout.ClassicDefaultWidth : SvoRayWindowLayout.DefaultWidth,
+            classic ? SvoRayWindowLayout.ClassicDefaultHeight : SvoRayWindowLayout.DefaultHeight);
+        var (left, top) = SvoRayWindowLayout.KeepOnScreen(Left, Top, bounds.Width, bounds.Height,
+            work.Left, work.Top, work.Width, work.Height);
+        Width = bounds.Width;
+        Height = bounds.Height;
+        Left = left;
+        Top = top;
     }
 
     #endregion Window
@@ -206,6 +241,7 @@ public partial class MainWindow : ISvoRayShell
             }
         }
 
+        ResizeForSection(_currentPage, key);
         SimplePanel.Visibility = key == SvoRayPageKey.Home ? Visibility.Visible : Visibility.Collapsed;
         AdvancedPanel.Visibility = key == SvoRayPageKey.Classic ? Visibility.Visible : Visibility.Collapsed;
         SvoRayPageHost.Content = page;
@@ -570,13 +606,13 @@ public partial class MainWindow : ISvoRayShell
         txtToast.Text = message;
 
         _toastVersion++;
-        // A notice that replaces one on screen only swaps its text (its slot follows the new
-        // height); a new one opens its slot and drops in from above.
-        var shown = ToastSlot.Visibility == Visibility.Visible;
-        ToastSlot.Visibility = Visibility.Visible;
-        Slide(ToastSlot, HeightProperty, shown ? ToastSlot.Height : 0, MeasureToast());
+        // A notice that replaces one on screen only swaps its text; a new one drops in from above
+        // while the window's title makes room for it.
+        var shown = Toast.Visibility == Visibility.Visible;
+        Toast.Visibility = Visibility.Visible;
         Slide(Toast, OpacityProperty, shown ? Toast.Opacity : 0, 1);
-        Slide(ToastShift, TranslateTransform.YProperty, shown ? ToastShift.Y : -10, 0);
+        Slide(ToastShift, TranslateTransform.YProperty, shown ? ToastShift.Y : -6, 0);
+        Slide(TitleText, OpacityProperty, TitleText.Opacity, 0);
 
         _toastTimer ??= new DispatcherTimer();
         _toastTimer.Tick -= ToastTimer_Tick;
@@ -597,41 +633,15 @@ public partial class MainWindow : ISvoRayShell
     {
         _toastTimer?.Stop();
         var version = _toastVersion;
-        Slide(ToastShift, TranslateTransform.YProperty, ToastShift.Y, -6);
-        Slide(Toast, OpacityProperty, Toast.Opacity, 0);
-        Slide(ToastSlot, HeightProperty, ToastSlot.Height, 0, () =>
+        Slide(ToastShift, TranslateTransform.YProperty, ToastShift.Y, -4);
+        Slide(TitleText, OpacityProperty, TitleText.Opacity, 1);
+        Slide(Toast, OpacityProperty, Toast.Opacity, 0, () =>
         {
             if (version == _toastVersion)
             {
-                ToastSlot.Visibility = Visibility.Collapsed;
+                Toast.Visibility = Visibility.Collapsed;
             }
         });
-    }
-
-    /// <summary>The height the notice needs at the page's current width, margins and shadow included.</summary>
-    private double MeasureToast()
-    {
-        // A new text only marks its TextBlock as stale. Without marking the way up to the card,
-        // a second notice in the same frame would get the first one's height from Measure.
-        for (var element = (UIElement)txtToast; !ReferenceEquals(element, Toast); element = (UIElement)VisualTreeHelper.GetParent(element))
-        {
-            element.InvalidateMeasure();
-        }
-        Toast.InvalidateMeasure();
-        Toast.Measure(new Size(Math.Max(PageArea.ActualWidth, 0), double.PositiveInfinity));
-        return Toast.DesiredSize.Height;
-    }
-
-    /// <summary>
-    /// A resize while a notice is up can rewrap its text: the slot takes the new height at once,
-    /// so the notice is neither cut off nor followed by a gap.
-    /// </summary>
-    private void FitToastSlot()
-    {
-        if (ToastSlot.Visibility == Visibility.Visible && _toastTimer?.IsEnabled == true)
-        {
-            Stop(ToastSlot, HeightProperty, MeasureToast());
-        }
     }
 
     #endregion Status

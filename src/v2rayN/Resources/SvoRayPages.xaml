@@ -1,4 +1,4 @@
-<!--
+﻿<!--
     Building blocks of SvoRay's pages and of the window's navigation. Same rules as SvoRayTheme.xaml:
     flat brushes from SvoRayPalette, no effects, animations on Opacity and RenderTransform only.
 
@@ -662,6 +662,51 @@
     </Style>
 
     <!--  The compact accent button of the save bar  -->
+    <!--
+        A page's quick links to its groups (SvoRayPageAnchors): the same chips as the source
+        filter on the Servers page. The chip of the group the page is scrolled to wears the
+        accent (Tag "current").
+    -->
+    <Style x:Key="SvoRay.AnchorChip" TargetType="{x:Type Button}">
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Margin" Value="0,0,6,6" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 12.5}" />
+        <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border
+                        x:Name="Chip"
+                        Padding="{TemplateBinding Padding}"
+                        Background="Transparent"
+                        BorderBrush="{x:Static common:SvoRayPalette.Border}"
+                        BorderThickness="1"
+                        CornerRadius="15"
+                        SnapsToDevicePixels="True">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chip" Property="Background" Value="{x:Static common:SvoRayPalette.SurfaceHover}" />
+                            <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Chip" Property="BorderBrush" Value="{x:Static common:SvoRayPalette.BorderStrong}" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="current">
+                            <Setter TargetName="Chip" Property="Background" Value="{x:Static common:SvoRayPalette.AccentSurface}" />
+                            <Setter TargetName="Chip" Property="BorderBrush" Value="{x:Static common:SvoRayPalette.AccentBorder}" />
+                            <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Accent}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style
         x:Key="SvoRay.SmallPrimaryButton"
         BasedOn="{StaticResource SvoRay.PrimaryButton}"
