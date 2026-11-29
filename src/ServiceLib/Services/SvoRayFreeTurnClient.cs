@@ -162,7 +162,23 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         return status;
     }
 
-    public const string LogPrefix = "[FreeTurn] ";
+    /// <summary>The prefix the Log page knows FreeTurn lines by.</summary>
+    public const string LogPrefix = SvoRayLogLine.FreeTurnPrefix;
+
+    private static readonly Regex _goStamp = new(@"^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)? ", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// A client log line as SvoRay keeps and shows it: masked, with the client's own timestamp
+    /// first (so the Log page reads its time) and <see cref="LogPrefix"/> after it.
+    /// </summary>
+    public static string FormatLogLine(string line, IReadOnlyList<string>? secrets)
+    {
+        var masked = MaskLogLine(line, secrets);
+        var stamp = _goStamp.Match(masked);
+        return stamp.Success
+            ? stamp.Value + LogPrefix + masked[stamp.Length..]
+            : LogPrefix + masked;
+    }
 
     private static readonly Regex _longHex = new(@"\b[0-9a-fA-F]{24,}\b", RegexOptions.CultureInvariant);
     private static readonly Regex _query = new(@"(https?://[^\s?#]+)[?#]\S*", RegexOptions.CultureInvariant);
@@ -431,7 +447,7 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
                 if (line.IsNotEmpty())
                 {
                     // Into SvoRay's log file and its Log page, like a core's output.
-                    var shown = LogPrefix + MaskLogLine(line, _settings.Secrets);
+                    var shown = FormatLogLine(line, _settings.Secrets);
                     Logging.SaveLog(shown);
                     NoticeManager.Instance.SendMessage(shown + Environment.NewLine);
                 }

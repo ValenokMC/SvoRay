@@ -558,8 +558,6 @@
                                 </Button>
                             </StackPanel>
                         </Grid>
-                        <!--  FreeTurn waits for a captcha: say so here, not only on the Bypassing blocks page  -->
-                        <view:SvoRayFreeTurnCaptchaBanner Margin="0,10,0,0" />
                     </StackPanel>
 
                     <!--
@@ -1073,6 +1071,12 @@
                                     Foreground="{x:Static common:SvoRayPalette.TextMuted}"
                                     TextTrimming="CharacterEllipsis"
                                     Visibility="Collapsed" />
+
+                                <!--
+                                    FreeTurn waits for a captcha: said here, under the server it is for, and
+                                    away from the shell's notice card, which drops in over the top of the window.
+                                -->
+                                <view:SvoRayFreeTurnCaptchaBanner Margin="0,10,0,0" />
 
                                 <ToggleButton
                                     x:Name="togGameMode"

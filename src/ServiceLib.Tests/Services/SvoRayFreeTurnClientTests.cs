@@ -90,6 +90,19 @@ public class SvoRayFreeTurnClientTests
     }
 
     [Test]
+    public void FormatLogLine_ShouldBeAFreeTurnLineWithTheClientsTimeOnTheLogPage()
+    {
+        var shown = SvoRayFreeTurnClient.FormatLogLine("2026/11/29 10:00:00 [INFO] Client ID: 0123456789abcdef0123456789abcdef", null);
+
+        shown.Should().Be("2026/11/29 10:00:00 [FreeTurn] [INFO] Client ID: <hidden>");
+        var parsed = SvoRayLogLine.Parse(shown, new DateTime(2026, 11, 29));
+        parsed.Kind.Should().Be(ESvoRayLogKind.FreeTurn);
+        parsed.Time.Should().Be("10:00:00");
+
+        SvoRayFreeTurnClient.FormatLogLine("panic: no stamp", null).Should().Be("[FreeTurn] panic: no stamp");
+    }
+
+    [Test]
     public void MaskLogLine_PlainLine_ShouldStayAsItIs()
     {
         const string Line = "2026/11/29 10:00:00 [INFO] [STREAM 0] TURN allocation up: relayed=198.51.100.1:3478";
