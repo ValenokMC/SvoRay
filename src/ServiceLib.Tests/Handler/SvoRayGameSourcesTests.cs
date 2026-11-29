@@ -123,6 +123,17 @@ public class SvoRayGameSourcesTests
     }
 
     [Test]
+    [Arguments("Blizzard Entertainment", null, "Battle.net")]
+    [Arguments("Someone", "\"C:\\Battle.net\\Battle.net.exe\" --uid=wow", "Battle.net")]
+    [Arguments("Electronic Arts, Inc.", null, "EA app")]
+    [Arguments(" Rockstar Games ", null, "Rockstar Games")]
+    [Arguments("Valve", null, null)]
+    public void UninstallEntrySource_ShouldNameTheLauncher(string? publisher, string? uninstall, string? expected)
+    {
+        SvoRayGames.UninstallEntrySource(publisher, uninstall).Should().Be(expected);
+    }
+
+    [Test]
     public void FindFileSystemFolders_ShouldReadEveryLauncherFromItsOwnFiles()
     {
         var root = Directory.CreateTempSubdirectory("svoray-games-").FullName;
@@ -163,11 +174,24 @@ public class SvoRayGameSourcesTests
                 FixedDrives = [drive],
             };
 
-            var entries = SvoRayGames.BuildFolderEntries(SvoRayGames.FindFileSystemFolders(at));
+            var folders = SvoRayGames.BuildFolders(SvoRayGames.FindFileSystemCandidates(at));
 
             string Entry(string path) => SvoRayGames.ExactCase(path)!.Replace('\\', '/') + "/";
-            entries.Should().BeEquivalentTo(
+            folders.Select(f => f.Entry).Should().BeEquivalentTo(
                 [Entry(epicGame), Entry(riotGame), Entry(bnetGame), Entry(lestaGame), Entry(xboxGames), Entry(roblox), Entry(battlEye)]);
+
+            // Each folder keeps the launcher that reported it, for the Routing page.
+            (string Source, ESvoRayGameFolderKind Kind) Of(string path) =>
+                folders.Where(f => f.Entry == Entry(path)).Select(f => (f.Source, f.Kind)).Single();
+            Of(epicGame).Should().Be(("Epic Games", ESvoRayGameFolderKind.Game));
+            Of(riotGame).Should().Be(("Riot Games", ESvoRayGameFolderKind.Game));
+            Of(bnetGame).Should().Be(("Battle.net", ESvoRayGameFolderKind.Game));
+            Of(lestaGame).Should().Be(("Lesta Game Center", ESvoRayGameFolderKind.Game));
+            Of(xboxGames).Should().Be(("Xbox", ESvoRayGameFolderKind.Library));
+            Of(roblox).Should().Be(("Roblox", ESvoRayGameFolderKind.Game));
+            Of(battlEye).Should().Be(("BattlEye", ESvoRayGameFolderKind.AntiCheat));
+            folders.Single(f => f.Entry == Entry(epicGame)).Name.Should().Be("Fortnite");
+            folders.Single(f => f.Entry == Entry(roblox)).Name.Should().Be("Roblox");
         }
         finally
         {

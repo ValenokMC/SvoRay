@@ -217,6 +217,65 @@
                         x:Name="btnAddGameFolder"
                         Content="{x:Static resx:ResUI.SvoRayAddGameFolder}"
                         Style="{StaticResource SvoRay.SettingLink}" />
+
+                    <!--
+                        What SvoRay found by itself, from the same detection the routing runs on
+                        connect (SvoRayGames.FindGameFolderDetails). Read-only: nothing can be
+                        taken out of it, only folders added to the list above.
+                    -->
+                    <Grid>
+                        <Border Style="{StaticResource SvoRay.RowSeparator}" />
+                        <TextBlock
+                            Margin="10,12,10,4"
+                            Style="{StaticResource SvoRay.Label}"
+                            Text="{x:Static resx:ResUI.SvoRayFoundGamesCaption}" />
+                    </Grid>
+                    <TextBlock
+                        Margin="10,0,10,6"
+                        Style="{StaticResource SvoRay.Caption}"
+                        Text="{x:Static resx:ResUI.SvoRayFoundGamesTip}" />
+                    <TextBlock
+                        x:Name="txtFoundGamesState"
+                        Margin="10,6,10,12"
+                        Foreground="{x:Static common:SvoRayPalette.TextMuted}"
+                        Style="{StaticResource SvoRay.Caption}"
+                        Text="{x:Static resx:ResUI.SvoRayFoundGamesSearching}" />
+                    <ItemsControl
+                        x:Name="lstFoundGames"
+                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFoundGamesCaption}"
+                        Focusable="False"
+                        Visibility="Collapsed">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type svoray:FoundGameRow}">
+                                <Grid Background="Transparent" ToolTip="{Binding Path}">
+                                    <Border Style="{StaticResource SvoRay.RowSeparator}" />
+                                    <DockPanel Margin="10,7,10,7" LastChildFill="True">
+                                        <materialDesign:PackIcon
+                                            Width="16"
+                                            Height="16"
+                                            Margin="0,0,10,0"
+                                            VerticalAlignment="Center"
+                                            DockPanel.Dock="Left"
+                                            Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
+                                            Kind="{Binding Icon}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock
+                                                FontSize="12.5"
+                                                Text="{Binding Name}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <TextBlock
+                                                Margin="0,1,0,0"
+                                                FontSize="11.5"
+                                                Foreground="{x:Static common:SvoRayPalette.TextMuted}"
+                                                Text="{Binding Detail}"
+                                                TextTrimming="CharacterEllipsis"
+                                                Visibility="{Binding DetailVisibility}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </HeaderedContentControl>
 
