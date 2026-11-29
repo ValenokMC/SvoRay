@@ -50,6 +50,17 @@ public static class SvoRayPalette
     /// <summary>Switch track when off.</summary>
     public static readonly SolidColorBrush Track = Make(Color.FromRgb(0x2B, 0x30, 0x3A));
 
+    /// <summary>
+    /// Tiles drawn in place of a country flag for a server without one (SvoRayServerTile): full
+    /// colour like the flags beside them, each with a white symbol at 3:1 contrast or better.
+    /// WireGuard and WARP are a warm orange, FreeTurn, which rides on VK calls, a call blue, and
+    /// any other server a grey teal of SvoRay's own. Light-theme sides are in SvoRayAdaptivePalette.
+    /// </summary>
+    public static readonly Color ServerTileWireGuardColor = Color.FromRgb(0xD9, 0x70, 0x2A);
+    public static readonly Color ServerTileFreeTurnColor = Color.FromRgb(0x2F, 0x7D, 0xE1);
+    public static readonly Color ServerTileOtherColor = Color.FromRgb(0x4A, 0x74, 0x70);
+    public static readonly Color ServerTileGlyphColor = Color.FromRgb(0xFF, 0xFF, 0xFF);
+
     /// <summary>Colour for a measured delay: quick, usable, slow.</summary>
     public static SolidColorBrush ForDelay(int milliseconds) => milliseconds switch
     {

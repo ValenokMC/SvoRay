@@ -31,7 +31,6 @@
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
             <common:SvoRayFlagConverter x:Key="FlagConverter" />
-            <common:SvoRayServerIconConverter x:Key="ServerIconConverter" />
 
         </ResourceDictionary>
     </Window.Resources>
@@ -895,15 +894,14 @@
                                                             RenderOptions.BitmapScalingMode="HighQuality"
                                                             Source="{Binding FlagCode, Converter={StaticResource FlagConverter}}"
                                                             Stretch="Uniform" />
-                                                        <!--  In place of the flag for a server whose name has none: WireGuard, FreeTurn or any other  -->
-                                                        <materialDesign:PackIcon
+                                                        <!--  In place of the flag picture, the same size: a coloured tile for WireGuard, FreeTurn or any other  -->
+                                                        <common:SvoRayServerTile
                                                             x:Name="ServerIcon"
-                                                            Width="16"
-                                                            Height="16"
+                                                            Width="19"
+                                                            Height="14"
                                                             Margin="12,0,0,0"
                                                             VerticalAlignment="Center"
-                                                            Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
-                                                            Kind="{Binding Icon, Converter={StaticResource ServerIconConverter}}"
+                                                            Icon="{Binding Icon}"
                                                             Visibility="Collapsed" />
                                                         <TextBlock
                                                             x:Name="ServerText"
@@ -1579,14 +1577,14 @@
                                                     RenderOptions.BitmapScalingMode="HighQuality"
                                                     Source="{Binding FlagCode, Converter={StaticResource FlagConverter}}"
                                                     Stretch="Uniform" />
-                                                <materialDesign:PackIcon
+                                                <common:SvoRayServerTile
                                                     x:Name="TrayIcon"
-                                                    Width="15"
-                                                    Height="15"
+                                                    Width="16"
+                                                    Height="12"
                                                     Margin="0,0,8,0"
+                                                    Padding="1.5"
                                                     VerticalAlignment="Center"
-                                                    Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
-                                                    Kind="{Binding Icon, Converter={StaticResource ServerIconConverter}}"
+                                                    Icon="{Binding Icon}"
                                                     Visibility="Collapsed" />
                                                 <TextBlock
                                                     VerticalAlignment="Center"
