@@ -8,7 +8,8 @@ name: Upstream v2rayN sync
 #   - some files conflict with SvoRay's own changes, and the repository has a Claude subscription
 #     token (secret CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`): Claude Code resolves the
 #     conflicts. It may only read and edit files; this workflow checks that no conflict marker is
-#     left, commits, runs the same gate and CI, and opens an issue with Claude's report.
+#     left and nothing outside src/ changed, runs the same gate, pushes the branch and opens an
+#     issue with Claude's report.
 #     Claude gets one attempt per upstream version (Sonnet, at most 80 turns and 40 minutes):
 #     the weekly run does not try a version again; a manual run with "retry_claude" can.
 #   - conflicts without a token, or hunks that did not apply at all: an issue lists the files,
@@ -17,6 +18,11 @@ name: Upstream v2rayN sync
 # handling SvoRay has reworked, and a person reviews that before it ships.
 # Triggers are the schedule and a manual run only. No issue, comment or pull request event can
 # start it, so nobody outside the repository decides when Claude runs.
+#
+# Least privilege: the jobs that build upstream's code or run Claude get a read-only token and
+# keep no credentials in the checkout. They hand their result on as a patch, which "publish" (no
+# builds, no repository scripts) checks against the paths it may touch and against the tree the
+# gate tested, before it pushes the branch and opens the issue.
 
 on:
   schedule:
@@ -32,10 +38,7 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: write
-  actions: write
-  issues: write
+permissions: {}
 
 concurrency:
   group: upstream-sync
@@ -85,6 +88,9 @@ jobs:
     if: inputs.check_claude_token != true
     runs-on: windows-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
+      issues: read
     env:
       HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     outputs:
@@ -92,11 +98,13 @@ jobs:
       clean: ${{ steps.apply.outputs.clean }}
       for_claude: ${{ steps.apply.outputs.for_claude }}
       base: ${{ steps.apply.outputs.base }}
+      tree: ${{ steps.apply.outputs.tree }}
       from: ${{ steps.check.outputs.from }}
       to: ${{ steps.check.outputs.to }}
       url: ${{ steps.check.outputs.url }}
       sha: ${{ steps.check.outputs.sha }}
       list: ${{ steps.apply.outputs.list }}
+      passed: ${{ steps.gate.outcome == 'success' }}
 
     steps:
       - name: Check out main
@@ -104,6 +112,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Compare with the latest v2rayN
         id: check
@@ -142,7 +151,8 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          "base=$(git rev-parse HEAD)" >> $env:GITHUB_OUTPUT
+          $base = git rev-parse HEAD
+          "base=$base" >> $env:GITHUB_OUTPUT
           git fetch --depth 1 --no-tags https://github.com/2dust/v2rayN.git "refs/tags/${env:FROM}:refs/upstream/$env:FROM" "refs/tags/${env:TO}:refs/upstream/$env:TO"
           git diff --binary "refs/upstream/$env:FROM" "refs/upstream/$env:TO" -- v2rayN/ > upstream.patch
           git checkout -B "bot/upstream-$env:TO"
@@ -158,7 +168,7 @@ jobs:
             # "v2rayN <version>: Claude ...", open or closed. The weekly run does not spend the
             # subscription on the same version again; a manual run with "retry_claude" does.
             if ($forClaude -and $env:RETRY_CLAUDE -ne 'true') {
-              $tried = gh issue list --state all --limit 1 --search "in:title `"v2rayN $env:TO: Claude`"" --json number --jq '.[0].number'
+              $tried = gh issue list --state all --author app/github-actions --limit 1 --search "in:title `"v2rayN $env:TO: Claude`"" --json number --jq '.[0].number'
               if ($tried) {
                 Write-Host "Claude already had a go at v2rayN $env:TO (issue #$tried); not running it again."
                 $forClaude = $false
@@ -166,12 +176,17 @@ jobs:
             }
             "for_claude=$($forClaude.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
             $list = (@($conflicts | ForEach-Object { "- ``$_``" }) + @($rejected | ForEach-Object { "- $_" })) -join "`n"
-            "list<<EOF`n$list`nEOF" >> $env:GITHUB_OUTPUT
+            # A delimiter no file name can contain, so the list cannot end the value early.
+            $delimiter = "LIST_$([guid]::NewGuid().ToString('N'))"
+            "list<<$delimiter`n$list`n$delimiter" >> $env:GITHUB_OUTPUT
             exit 0
           }
           ./build/Set-UpstreamPin.ps1 -From $env:FROM -To $env:TO -Url $env:URL -Sha256 $env:SHA
           git add -A src build/cores.json README.md README_RU.md
-          git commit -m "Bring in upstream v2rayN $env:TO" -m "Replayed $env:FROM..$env:TO from 2dust/v2rayN by the upstream sync bot."
+          git commit --quiet -m "Bring in upstream v2rayN $env:TO"
+          # The result for "publish": the whole change as a patch, and the tree it has to give.
+          git diff --binary $base HEAD > result.patch
+          "tree=$(git rev-parse 'HEAD^{tree}')" >> $env:GITHUB_OUTPUT
           "clean=true" >> $env:GITHUB_OUTPUT
           "for_claude=false" >> $env:GITHUB_OUTPUT
 
@@ -184,65 +199,28 @@ jobs:
             upstream.patch
             apply.log
 
+      - name: Hand on the result
+        if: steps.apply.outputs.clean == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: upstream-result
+          path: result.patch
+
       - name: Set up .NET 10
         if: steps.apply.outputs.clean == 'true'
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
+      # A failed gate is a verdict, not a broken run: "publish" reports it and fails the run.
       - name: Tests, publish and core checks
+        id: gate
         if: steps.apply.outputs.clean == 'true'
+        continue-on-error: true
         shell: powershell
-        run: .\build\Verify-Build.ps1 -Version 0.0.0
-
-      - name: Push the branch and run CI on it
-        if: steps.apply.outputs.clean == 'true'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TO: ${{ steps.check.outputs.to }}
         run: |
-          git push --force origin "bot/upstream-$env:TO"
-          gh workflow run ci.yml --ref "bot/upstream-$env:TO"
-
-      - name: Open an issue
-        if: steps.check.outputs.newer == 'true' && (steps.apply.outputs.clean == 'true' || (steps.apply.outputs.clean == 'false' && steps.apply.outputs.for_claude != 'true'))
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FROM: ${{ steps.check.outputs.from }}
-          TO: ${{ steps.check.outputs.to }}
-          CLEAN: ${{ steps.apply.outputs.clean }}
-          LIST: ${{ steps.apply.outputs.list }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          REPO: ${{ github.server_url }}/${{ github.repository }}
-        run: |
-          if ($env:CLEAN -eq 'true') {
-            $title = "v2rayN $env:TO is ready to merge"
-            $body = "Upstream v2rayN $env:FROM..$env:TO applied cleanly on main, and the tests, the release publish and every generated config through the pinned cores passed.`n`n" +
-              "Review and merge: $env:REPO/compare/main...bot/upstream-$env:TO`n`nOnce merged, run the Release workflow (or let the next core update do it). Log: $env:RUN"
-          } else {
-            $title = "v2rayN $env:TO needs a manual merge"
-            $body = "Upstream v2rayN $env:FROM..$env:TO touches files SvoRay changed too; these did not merge by themselves:`n`n$env:LIST`n`n" +
-              "Nothing was pushed. The patch (``upstream.patch``) is attached to the run: $env:RUN`n`n" +
-              "To redo it locally: ``git apply -3 -p2 --directory=src upstream.patch`` on a branch from main, then resolve the listed files."
-          }
-          if (-not (gh issue list --state open --search "in:title `"$title`"" --json number --jq '.[0].number')) {
-            gh issue create --title $title --body $body
-          }
-
-      - name: Report a failure
-        if: failure()
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TO: ${{ steps.check.outputs.to }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          $title = "Upstream sync bot: v2rayN $env:TO did not pass"
-          if (-not (gh issue list --state open --search "in:title `"$title`"" --json number --jq '.[0].number')) {
-            gh issue create --title $title --body "The upstream changes applied, but the build or the checks failed; nothing was pushed. Log: $env:RUN"
-          }
+          .\build\Verify-Build.ps1 -Version 0.0.0
+          exit 0
 
   resolve:
     name: Resolve conflicts with Claude
@@ -251,12 +229,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
-      contents: write
-    outputs:
-      pushed: ${{ steps.commit.outputs.pushed }}
+      contents: read
 
     steps:
-      # No credentials in .git/config while Claude runs: only the push step below gets a token.
       - name: Check out the same main
         uses: actions/checkout@v7
         with:
@@ -275,12 +250,9 @@ jobs:
           FROM: ${{ needs.sync.outputs.from }}
           TO: ${{ needs.sync.outputs.to }}
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           # The three-way merge needs upstream's original files (the blobs the patch names):
           # without them git falls back to a plain apply, and conflicts become rejected hunks.
           git fetch --depth 1 --no-tags https://github.com/2dust/v2rayN.git "refs/tags/$FROM:refs/upstream/$FROM" "refs/tags/$TO:refs/upstream/$TO"
-          git checkout -B "bot/upstream-$TO"
           git apply -3 -p2 --directory=src "$RUNNER_TEMP/upstream/upstream.patch" 2>&1 | tee "$RUNNER_TEMP/apply.log" || true
           # The same result as the Windows replay, or nothing for Claude to do here.
           if grep -E '^error: ' "$RUNNER_TEMP/apply.log"; then
@@ -288,6 +260,17 @@ jobs:
           fi
           git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts.txt"
           test -s "$RUNNER_TEMP/conflicts.txt" || { echo 'No conflicts to resolve here.'; exit 1; }
+          # Upstream's two versions of each conflicting file, to read instead of running git:
+          # .upstream/old/<path> and .upstream/new/<path>, outside what git tracks.
+          echo '.upstream/' >> .git/info/exclude
+          while IFS= read -r file; do
+            rel="${file#src/}"
+            for side in old new; do
+              tag=$FROM; [ "$side" = new ] && tag=$TO
+              mkdir -p ".upstream/$side/$(dirname "$rel")"
+              git show "refs/upstream/$tag:v2rayN/$rel" > ".upstream/$side/$rel" 2>/dev/null || rm -f ".upstream/$side/$rel"
+            done
+          done < "$RUNNER_TEMP/conflicts.txt"
           git status --porcelain | cut -c4- | sort > "$RUNNER_TEMP/before.txt"
           echo "Conflicting files:"; cat "$RUNNER_TEMP/conflicts.txt"
 
@@ -311,19 +294,22 @@ jobs:
           Upstream: v2rayN $FROM -> $TO.
           Files with conflicts:
           $(cat "$RUNNER_TEMP/conflicts.txt")"
-          # Read and edit only: no shell beyond read-only git, no web, no push. The report goes
-          # to a file for the issue, not to the public log.
-          claude -p "$prompt" \
-            --model "$CLAUDE_MODEL" \
-            --max-turns "$CLAUDE_MAX_TURNS" \
-            --permission-mode acceptEdits \
-            --allowedTools "Read,Edit,MultiEdit,Write,Glob,Grep,Bash(git diff *),Bash(git status *),Bash(git log *),Bash(git show *)" \
-            --disallowedTools "WebFetch,WebSearch" \
-            --output-format text > "$RUNNER_TEMP/resolution.md"
+          # .git cannot be written while Claude runs: no hooks, no config that later git runs pick up.
+          chmod -R a-w .git
+          # Read and edit only: no shell at all (even git can write files, "git diff --output",
+          # or run a command an edited .git/config names), no web, no push. Edits only under src/.
+          # No reading of the process environment (the token is in it) or of tool settings in
+          # the home folder; the checkout itself is under the home folder, so not all of it.
+          # Upstream's versions of the files are in .upstream/. The report goes to a file for the
+          # issue, not to the public log.
+          claude -p "$prompt"             --model "$CLAUDE_MODEL"             --max-turns "$CLAUDE_MAX_TURNS"             --permission-mode acceptEdits             --allowedTools "Read,Glob,Grep,Edit(src/**),MultiEdit(src/**),Write(src/**)"             --disallowedTools "Bash,WebFetch,WebSearch,Read(//proc/**),Read(//sys/**),Read(~/.claude/**),Read(~/.claude.json),Read(~/.config/**),Read(~/.npmrc),Read(~/.gitconfig),Edit(.git/**),MultiEdit(.git/**),Write(.git/**)"             --output-format text > "$RUNNER_TEMP/resolution.md"
           echo "Claude finished: $(wc -c < "$RUNNER_TEMP/resolution.md") bytes of report."
 
+      # From here on git runs without hooks or an fsmonitor, should anything have reached .git.
       - name: Check what Claude left
         run: |
+          chmod -R u+w .git
+          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
           left=0
           while IFS= read -r file; do
             if grep -nE '^(<<<<<<<|=======|>>>>>>>)( |$)' "$file"; then
@@ -338,24 +324,37 @@ jobs:
           fi
           exit $left
 
-      - name: Commit and push the branch
-        id: commit
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FROM: ${{ needs.sync.outputs.from }}
-          TO: ${{ needs.sync.outputs.to }}
-          URL: ${{ needs.sync.outputs.url }}
-          SHA: ${{ needs.sync.outputs.sha }}
+      # Only src/ goes on, as a patch against main: nothing else Claude touched reaches a later job.
+      - name: Make the patch
         run: |
-          git add -A src
-          ./build/Set-UpstreamPin.ps1 -From $env:FROM -To $env:TO -Url $env:URL -Sha256 $env:SHA
-          git add build/cores.json README.md README_RU.md
-          git commit -m "Bring in upstream v2rayN $env:TO" -m "Replayed $env:FROM..$env:TO from 2dust/v2rayN; conflicts resolved by Claude Code in the upstream sync bot. Review before merging."
-          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force origin "bot/upstream-$env:TO"
-          if ($LASTEXITCODE -ne 0) { throw 'Push failed.' }
-          "pushed=true" >> $env:GITHUB_OUTPUT
+          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
+          git add -A -- src
+          git diff --cached --binary HEAD -- src/ > "$RUNNER_TEMP/claude.patch"
+          test -s "$RUNNER_TEMP/claude.patch" || { echo '::error::Claude left no change in src/'; exit 1; }
+
+      # Artifacts of a public repository can be downloaded by anyone signed in: a file that looks
+      # like it holds a token is dropped, not uploaded.
+      - name: Scan for tokens
+        if: always()
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          leaked=0
+          for file in "$RUNNER_TEMP/claude.patch" "$RUNNER_TEMP/resolution.md"; do
+            [ -f "$file" ] || continue
+            if grep -qE 'sk-ant-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----' "$file" ||
+               { [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] && grep -qF -- "$CLAUDE_CODE_OAUTH_TOKEN" "$file"; }; then
+              echo "::error::$(basename "$file") contains something that looks like a token; it is not kept."
+              rm -f "$file"; leaked=1
+            fi
+          done
+          exit $leaked
+
+      - name: Hand on the patch
+        uses: actions/upload-artifact@v7
+        with:
+          name: claude-patch
+          path: ${{ runner.temp }}/claude.patch
 
       - name: Keep Claude's report
         if: always()
@@ -368,90 +367,245 @@ jobs:
   verify:
     name: Check Claude's merge
     needs: [sync, resolve]
-    if: needs.resolve.outputs.pushed == 'true'
+    if: needs.resolve.result == 'success'
     runs-on: windows-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      tree: ${{ steps.apply.outputs.tree }}
+      passed: ${{ steps.gate.outcome == 'success' }}
 
     steps:
-      - name: Check out the bot branch
+      - name: Check out the same main
         uses: actions/checkout@v7
         with:
-          ref: bot/upstream-${{ needs.sync.outputs.to }}
-          fetch-depth: 0
+          ref: ${{ needs.sync.outputs.base }}
+          persist-credentials: false
+
+      - name: Fetch Claude's patch
+        uses: actions/download-artifact@v8
+        with:
+          name: claude-patch
+          path: ${{ runner.temp }}/claude
+
+      - name: Apply it and move the pin
+        id: apply
+        shell: pwsh
+        env:
+          FROM: ${{ needs.sync.outputs.from }}
+          TO: ${{ needs.sync.outputs.to }}
+          URL: ${{ needs.sync.outputs.url }}
+          SHA: ${{ needs.sync.outputs.sha }}
+        run: |
+          git apply --index --binary (Join-Path $env:RUNNER_TEMP 'claude/claude.patch')
+          if ($LASTEXITCODE -ne 0) { throw "Claude's patch does not apply to main." }
+          $outside = @(git diff --cached --name-only --no-renames | Where-Object { $_ -notlike 'src/*' })
+          if ($outside) { throw "Claude's patch reaches outside src/: $($outside -join ', ')" }
+          # The pin and the READMEs are this workflow's, from main's own script.
+          ./build/Set-UpstreamPin.ps1 -From $env:FROM -To $env:TO -Url $env:URL -Sha256 $env:SHA
+          git add build/cores.json README.md README_RU.md
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' `
+            commit --quiet -m "Bring in upstream v2rayN $env:TO"
+          git diff --binary HEAD~1 HEAD > result.patch
+          "tree=$(git rev-parse 'HEAD^{tree}')" >> $env:GITHUB_OUTPUT
+
+      - name: Hand on the result
+        uses: actions/upload-artifact@v7
+        with:
+          name: upstream-result
+          path: result.patch
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
+      # A failed gate is a verdict: the branch is still pushed for a look, and the issue says so.
       - name: Tests, publish and core checks
+        id: gate
+        continue-on-error: true
         shell: powershell
-        run: .\build\Verify-Build.ps1 -Version 0.0.0
+        run: |
+          .\build\Verify-Build.ps1 -Version 0.0.0
+          exit 0
 
-      - name: Run CI on the branch
-        shell: pwsh
+  # The only job that can write: no build, no repository script, no Claude. It pushes a result the
+  # jobs above produced, after checking it, and reports every outcome in an issue.
+  publish:
+    name: Push the branch and report
+    needs: [sync, resolve, verify]
+    if: ${{ !cancelled() && needs.sync.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      FROM: ${{ needs.sync.outputs.from }}
+      TO: ${{ needs.sync.outputs.to }}
+      LIST: ${{ needs.sync.outputs.list }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      REPO: ${{ github.server_url }}/${{ github.repository }}
+      # Checked again here, before anything is pushed or posted.
+      TOKEN_PATTERN: 'sk-ant-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+
+    steps:
+      - name: Decide
+        id: decide
         env:
-          GH_TOKEN: ${{ github.token }}
-          TO: ${{ needs.sync.outputs.to }}
-        run: gh workflow run ci.yml --ref "bot/upstream-$env:TO"
+          SYNC: ${{ needs.sync.result }}
+          NEWER: ${{ needs.sync.outputs.newer }}
+          CLEAN: ${{ needs.sync.outputs.clean }}
+          FOR_CLAUDE: ${{ needs.sync.outputs.for_claude }}
+          SYNC_PASSED: ${{ needs.sync.outputs.passed }}
+          SYNC_TREE: ${{ needs.sync.outputs.tree }}
+          RESOLVE: ${{ needs.resolve.result }}
+          VERIFY: ${{ needs.verify.result }}
+          VERIFY_PASSED: ${{ needs.verify.outputs.passed }}
+          VERIFY_TREE: ${{ needs.verify.outputs.tree }}
+        run: |
+          # outcome: what the issue says; push/tree: whether a checked result goes to the branch.
+          push=false; tree=''; passed=false
+          if [ "$SYNC" != success ]; then outcome=broken
+          elif [ "$NEWER" != true ]; then outcome=current
+          elif [ "$CLEAN" = true ]; then
+            if [ "$SYNC_PASSED" = true ]; then outcome=clean; push=true; tree=$SYNC_TREE; passed=true; else outcome=clean-failed; fi
+          elif [ "$FOR_CLAUDE" != true ]; then outcome=manual
+          elif [ "$RESOLVE" != success ] || [ "$VERIFY" != success ] || [ -z "$VERIFY_TREE" ]; then outcome=claude-failed
+          else
+            outcome=claude; push=true; tree=$VERIFY_TREE
+            [ "$VERIFY_PASSED" = true ] && passed=true
+          fi
+          echo "Outcome: $outcome (push: $push, passed: $passed)"
+          { echo "outcome=$outcome"; echo "push=$push"; echo "tree=$tree"; echo "passed=$passed"; } >> "$GITHUB_OUTPUT"
+
+      - name: Check out the same main
+        if: steps.decide.outputs.push == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.sync.outputs.base }}
+          persist-credentials: false
+
+      - name: Fetch the result
+        if: steps.decide.outputs.push == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: upstream-result
+          path: ${{ runner.temp }}/result
+
+      - name: Check the result and push the branch
+        id: push
+        if: steps.decide.outputs.push == 'true'
+        env:
+          TREE: ${{ steps.decide.outputs.tree }}
+          OUTCOME: ${{ steps.decide.outputs.outcome }}
+          PASSED: ${{ steps.decide.outputs.passed }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
+          if grep -qE "$TOKEN_PATTERN" "$RUNNER_TEMP/result/result.patch"; then
+            echo '::error::the result contains something that looks like a token; not pushed'; exit 1
+          fi
+          git apply --index --binary "$RUNNER_TEMP/result/result.patch"
+          # The only paths the bot may change, and exactly the tree the gate tested.
+          outside=$(git diff --cached --name-only --no-renames | grep -vE '^(src/.+|build/cores\.json|README\.md|README_RU\.md)$' || true)
+          if [ -n "$outside" ]; then echo "::error::the result touches paths it may not: $outside"; exit 1; fi
+          got=$(git write-tree)
+          if [ "$got" != "$TREE" ]; then echo "::error::the result gives tree $got, the gate tested $TREE"; exit 1; fi
+          if [ "$OUTCOME" = clean ]; then
+            message="Replayed $FROM..$TO from 2dust/v2rayN by the upstream sync bot."
+          else
+            message="Replayed $FROM..$TO from 2dust/v2rayN; conflicts resolved by Claude Code in the upstream sync bot. Review before merging."
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet -m "Bring in upstream v2rayN $TO" -m "$message"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force origin "HEAD:refs/heads/bot/upstream-$TO"
+          # Pushes made with this token start no workflows; a dispatch does.
+          if [ "$PASSED" = true ]; then gh workflow run ci.yml --ref "bot/upstream-$TO"; fi
 
       - name: Fetch Claude's report
-        if: always()
+        id: report
+        if: ${{ !cancelled() && (steps.decide.outputs.outcome == 'claude' || steps.decide.outputs.outcome == 'claude-failed') }}
+        continue-on-error: true
         uses: actions/download-artifact@v8
         with:
           name: claude-resolution
           path: ${{ runner.temp }}/claude
 
       - name: Open an issue
-        if: always()
+        if: ${{ !cancelled() && steps.decide.outputs.outcome != 'current' }}
         shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
-          FROM: ${{ needs.sync.outputs.from }}
-          TO: ${{ needs.sync.outputs.to }}
-          LIST: ${{ needs.sync.outputs.list }}
-          PASSED: ${{ job.status == 'success' }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          REPO: ${{ github.server_url }}/${{ github.repository }}
+          OUTCOME: ${{ steps.decide.outputs.outcome }}
+          PASSED: ${{ steps.decide.outputs.passed }}
+          PUSHED: ${{ steps.push.outcome == 'success' }}
+          PUSH: ${{ steps.decide.outputs.push }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
         run: |
+          $compare = "$env:REPO/compare/main...bot/upstream-$env:TO"
           $reportPath = Join-Path $env:RUNNER_TEMP 'claude/resolution.md'
           $report = if (Test-Path $reportPath) { Get-Content $reportPath -Raw } else { '(no report)' }
+          if ($report -match $env:TOKEN_PATTERN) { $report = '(withheld: it contains something that looks like a token)' }
           if ($report.Length -gt 40000) { $report = $report.Substring(0, 40000) + "`n…(cut; full report in the run's artifacts)" }
-          if ($env:PASSED -eq 'true') {
-            $title = "v2rayN $env:TO: Claude resolved the conflicts, review before merging"
-            $state = 'The tests, the release publish and every generated config through the pinned cores passed on the branch; CI was started on it.'
-          } else {
-            $title = "v2rayN $env:TO: Claude's merge did not pass the checks"
-            $state = 'The branch did not pass the tests or the release gate; see the log. It is kept for a look, not for merging.'
+          $fail = $true
+          if ($env:PUSH -eq 'true' -and $env:PUSHED -ne 'true') {
+            $title = "Upstream sync bot: v2rayN $env:TO passed, but its branch was not pushed"
+            $body = "The result did not match what the gate tested, or the push failed; see 'Check the result and push the branch' in the log."
           }
-          $body = "Upstream v2rayN $env:FROM..$env:TO conflicted in:`n`n$env:LIST`n`nClaude Code resolved them on ``bot/upstream-$env:TO``. $state`n`n" +
-            "Review and merge: $env:REPO/compare/main...bot/upstream-$env:TO`n`nLog: $env:RUN`n`n## Claude's report`n`n$report"
-          if (-not (gh issue list --state open --search "in:title `"$title`"" --json number --jq '.[0].number')) {
-            gh issue create --title $title --body $body
+          else {
+            switch ($env:OUTCOME) {
+              'clean' {
+                $fail = $false
+                $title = "v2rayN $env:TO is ready to merge"
+                $body = "Upstream v2rayN $env:FROM..$env:TO applied cleanly on main, and the tests, the release publish and every generated config through the pinned cores passed.`n`n" +
+                  "Review and merge: $compare`n`nOnce it is on main, it ships when main is merged into release."
+              }
+              'clean-failed' {
+                $title = "Upstream sync bot: v2rayN $env:TO did not pass the checks"
+                $body = "The upstream changes applied cleanly, but the tests, the release publish or the generated configs failed; nothing was pushed."
+              }
+              'manual' {
+                $fail = $false
+                $title = "v2rayN $env:TO needs a manual merge"
+                $body = "Upstream v2rayN $env:FROM..$env:TO touches files SvoRay changed too; these did not merge by themselves:`n`n$env:LIST`n`n" +
+                  "Nothing was pushed. The patch (``upstream.patch``) is attached to the run.`n`n" +
+                  "To redo it locally: ``git apply -3 -p2 --directory=src upstream.patch`` on a branch from main, then resolve the listed files."
+              }
+              'claude' {
+                $fail = $env:PASSED -ne 'true'
+                if ($env:PASSED -eq 'true') {
+                  $title = "v2rayN $env:TO: Claude resolved the conflicts, review before merging"
+                  $state = 'The tests, the release publish and every generated config through the pinned cores passed on the branch; CI was started on it.'
+                } else {
+                  $title = "v2rayN $env:TO: Claude's merge did not pass the checks"
+                  $state = 'The branch did not pass the tests or the release gate; see the log. It is kept for a look, not for merging.'
+                }
+                $body = "Upstream v2rayN $env:FROM..$env:TO conflicted in:`n`n$env:LIST`n`nClaude Code resolved them on ``bot/upstream-$env:TO``. $state`n`n" +
+                  "Review and merge: $compare`n`n## Claude's report`n`n$report"
+              }
+              'claude-failed' {
+                # "v2rayN <version>: Claude ..." marks the attempt, so the weekly run does not repeat it.
+                $title = "v2rayN $env:TO: Claude could not resolve the conflicts"
+                $body = "Claude Code could not finish the conflicts of v2rayN $env:TO (markers left, files outside src/ touched, a patch that does not apply, or the run failed). Nothing was pushed. Conflicting files:`n`n$env:LIST`n`n## Claude's report`n`n$report"
+              }
+              default {
+                $steps = @(gh api "repos/$env:GH_REPO/actions/runs/$env:RUN_ID/attempts/$env:ATTEMPT/jobs" --paginate `
+                  --jq '.jobs[] | select(.conclusion == "failure") | .steps[] | select(.conclusion == "failure") | .name')
+                $step = if ($steps) { $steps[0] } else { 'an unnamed step' }
+                $title = "Upstream sync bot: '$step' failed"
+                $body = "The bot could not finish$(if ($env:TO) { " v2rayN $env:TO" }) (GitHub API, checkout or replay trouble); nothing was pushed."
+              }
+            }
           }
-
-  report:
-    name: Report a failed Claude run
-    needs: [sync, resolve]
-    if: failure() && needs.sync.outputs.for_claude == 'true' && needs.resolve.outputs.pushed != 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      issues: write
-    steps:
-      - name: Open an issue
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TO: ${{ needs.sync.outputs.to }}
-          LIST: ${{ needs.sync.outputs.list }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          # "v2rayN <version>: Claude ..." marks the attempt, so the weekly run does not repeat it.
-          title="v2rayN $TO: Claude could not resolve the conflicts"
-          if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')" ]; then
-            gh issue create --title "$title" --body "Claude Code could not finish the conflicts of v2rayN $TO (markers left, files outside src/ touched, or the run failed). Nothing was pushed. Conflicting files:
-
-          $LIST
-
-          Patch and log: $RUN"
-          fi
+          $body = "$(if ($fail) { "@$env:OWNER " })$body`n`nLog: $env:RUN"
+          $open = @(gh issue list --state open --author app/github-actions --limit 200 --json number,title | ConvertFrom-Json | Where-Object { $_.title -eq $title })
+          if ($open) { Write-Host "Issue #$($open[0].number) is already open." } else { gh issue create --title $title --body $body }
+          if ($fail) { exit 1 }
