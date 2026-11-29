@@ -73,4 +73,60 @@ public class SvoRayPathsTests
     {
         SvoRayPaths.IsPlainFileName(name).Should().BeFalse();
     }
+
+    [Test]
+    public void FontFiles_ShouldListOnlyTheFontFilesDirectlyInTheFolder()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        var own = Path.Combine(Path.GetTempPath(), "svoray-fonts-" + Guid.NewGuid().ToString("N"));
+        var fonts = Path.Combine(own, "guiFonts");
+        Directory.CreateDirectory(Path.Combine(fonts, "nested"));
+        try
+        {
+            foreach (var name in new[] { "b.TTC", "a.ttf", "notes.txt", "c.ttfx", Path.Combine("nested", "d.ttf") })
+            {
+                File.WriteAllText(Path.Combine(fonts, name), "");
+            }
+
+            var files = SvoRayPaths.FontFiles(fonts, own);
+
+            files.Select(Path.GetFileName).Should().Equal("a.ttf", "b.TTC");
+            files.Should().OnlyContain(file => Path.GetDirectoryName(file) == fonts);
+        }
+        finally
+        {
+            Directory.Delete(own, recursive: true);
+        }
+    }
+
+    [Test]
+    public void FontFiles_ShouldReadNothingOutsideSvoRaysFolderOrOffTheLocalDrives()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        var own = Path.Combine(Path.GetTempPath(), "svoray-own-" + Guid.NewGuid().ToString("N"));
+        var elsewhere = Path.Combine(Path.GetTempPath(), "svoray-elsewhere-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(own);
+        Directory.CreateDirectory(elsewhere);
+        try
+        {
+            File.WriteAllText(Path.Combine(elsewhere, "a.ttf"), "");
+
+            SvoRayPaths.FontFiles(elsewhere, own).Should().BeEmpty();
+            SvoRayPaths.FontFiles(Path.Combine(own, "..", Path.GetFileName(elsewhere)), own).Should().BeEmpty();
+            SvoRayPaths.FontFiles(@"\\host\share\guiFonts", own).Should().BeEmpty();
+            SvoRayPaths.FontFiles(Path.Combine(own, "missing"), own).Should().BeEmpty();
+            SvoRayPaths.FontFiles(null, own).Should().BeEmpty();
+        }
+        finally
+        {
+            Directory.Delete(own, recursive: true);
+            Directory.Delete(elsewhere, recursive: true);
+        }
+    }
 }

@@ -173,6 +173,7 @@ public class SvoRayAppSettingsTests
         var url = SvoRaySettingsCatalog.KeyOf(nameof(Config.SpeedTestItem), nameof(SpeedTestItem.SpeedTestUrl));
 
         SvoRayAppSettingsRules.IsValid(timeout, 0).Should().BeFalse();
+        SvoRayAppSettingsRules.IsValid(timeout, 9).Should().BeFalse("ConfigHandler raises it to 10 at the next start");
         SvoRayAppSettingsRules.IsValid(timeout, 10).Should().BeTrue();
         SvoRayAppSettingsRules.IsValid(threads, Global.SpeedTestConcurrencyCountMin - 1).Should().BeFalse();
         SvoRayAppSettingsRules.IsValid(geo, 0).Should().BeTrue("0 turns the geo update off");
@@ -231,5 +232,33 @@ public class SvoRayAppSettingsTests
         result.ReloadsCore.Should().BeFalse();
         config.WebDavItem.Password.Should().Be("new");
         config.WebDavItem.Url.Should().Be("https://dav.example/");
+    }
+
+    [Test]
+    public void AppSettingsRules_TimeoutMinimum_ShouldMatchWhatTheConfigLoaderKeeps()
+    {
+        var source = File.ReadAllText(FindRepoFile("src", "ServiceLib", "Handler", "ConfigHandler.cs"));
+
+        source.Should().Contain($"SpeedTestTimeout < {SvoRayAppSettingsRules.MinSpeedTestTimeout}");
+    }
+
+    [Test]
+    public void UpdateChecks_FailureText_ShouldCarryTheMessage()
+    {
+        SvoRayUpdateChecks.FailureText(new TimeoutException("api.github.com timed out")).Should().EndWith("api.github.com timed out");
+        SvoRayUpdateChecks.FailureText(new Exception("")).Should().Be(ResUI.OperationFailed);
+    }
+
+    private static string FindRepoFile(params string[] parts)
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            var path = Path.Combine([dir.FullName, .. parts]);
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+        throw new FileNotFoundException($"{Path.Combine(parts)} not found above {AppContext.BaseDirectory}");
     }
 }

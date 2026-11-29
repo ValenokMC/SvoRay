@@ -1295,6 +1295,29 @@
                                 Kind="Menu" />
                         </Button>
                         <StackPanel DockPanel.Dock="Bottom">
+                            <!--  SvoRay's own update, while a newer release is known or downloading (MainWindow.SvoRayApp.cs)  -->
+                            <Button
+                                x:Name="btnRailUpdate"
+                                Margin="0,0,0,4"
+                                HorizontalAlignment="Center"
+                                Style="{StaticResource SvoRay.NavButton}"
+                                ToolTipService.Placement="Right"
+                                Visibility="Collapsed">
+                                <Grid>
+                                    <materialDesign:PackIcon
+                                        Width="20"
+                                        Height="20"
+                                        Foreground="{x:Static common:SvoRayPalette.Accent}"
+                                        Kind="ArrowDownCircleOutline" />
+                                    <Ellipse
+                                        Width="7"
+                                        Height="7"
+                                        Margin="0,-2,-3,0"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Fill="{x:Static common:SvoRayPalette.Accent}" />
+                                </Grid>
+                            </Button>
                             <StackPanel x:Name="navRailBottom" />
                             <Border
                                 x:Name="bdRailStatus"
@@ -1409,6 +1432,27 @@
                                 Margin="43,2,12,0"
                                 FontSize="11"
                                 Foreground="{x:Static common:SvoRayPalette.TextMuted}" />
+                            <!--  SvoRay's own update, while a newer release is known or downloading (MainWindow.SvoRayApp.cs)  -->
+                            <Button
+                                x:Name="btnDrawerUpdate"
+                                Margin="12,6,12,0"
+                                HorizontalAlignment="Left"
+                                Foreground="{x:Static common:SvoRayPalette.Accent}"
+                                Style="{StaticResource SvoRay.GhostButton}"
+                                Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse
+                                        Width="7"
+                                        Height="7"
+                                        Margin="0,0,8,0"
+                                        VerticalAlignment="Center"
+                                        Fill="{x:Static common:SvoRayPalette.Accent}" />
+                                    <TextBlock
+                                        x:Name="txtDrawerUpdate"
+                                        VerticalAlignment="Center"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                         <ScrollViewer
                             Focusable="False"

@@ -76,6 +76,7 @@ public partial class MainWindow : ISvoRayShell
 
         UpdateNavMode();
         UpdateNavStatus(ESvoRayConnectionState.Off);
+        InitNavUpdate();
         SelectNavItems(SvoRayPageKey.Home);
     }
 

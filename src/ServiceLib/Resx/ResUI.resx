@@ -3047,7 +3047,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Some of the saved settings take effect after SvoRay restarts.</value>
   </data>
   <data name="SvoRayAppInvalidValue" xml:space="preserve">
-    <value>Some numbers are out of range: none can be negative, the timeout and the tray limit must be above 0, parallel tests at least {0}.</value>
+    <value>Some numbers are out of range: none can be negative, the speed test timeout must be at least {1} s, the tray limit above 0, parallel tests at least {0}.</value>
   </data>
   <data name="SvoRayAppPresets" xml:space="preserve">
     <value>Suggestions</value>

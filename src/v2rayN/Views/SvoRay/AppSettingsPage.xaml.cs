@@ -184,7 +184,7 @@ public partial class AppSettingsPage
         var invalid = Keys.FirstOrDefault(key => !SvoRayAppSettingsRules.IsValid(key, Settings[key]));
         if (invalid is not null)
         {
-            Shell?.ShowStatus(string.Format(ResUI.SvoRayAppInvalidValue, Global.SpeedTestConcurrencyCountMin), true);
+            Shell?.ShowStatus(string.Format(ResUI.SvoRayAppInvalidValue, Global.SpeedTestConcurrencyCountMin, SvoRayAppSettingsRules.MinSpeedTestTimeout), true);
             return false;
         }
 
@@ -313,10 +313,13 @@ public partial class AppSettingsPage
 
         btnRebootAsAdmin.Command = main.RebootAsAdminCmd;
         btnOpenDataFolder.Command = main.OpenTheFileLocationCmd;
-        btnClearStatistics.Click += (_, _) =>
+        btnClearStatistics.Click += async (_, _) =>
         {
-            Run(main.ClearServerStatisticsCmd);
-            Shell?.ShowStatus(ResUI.SvoRayAppStatisticsCleared, false);
+            // The notice comes once the statistics are gone and the server list is refreshed.
+            if (await RunAsync(main.ClearServerStatisticsCmd))
+            {
+                Shell?.ShowStatus(ResUI.SvoRayAppStatisticsCleared, false);
+            }
         };
 
         // v2rayN's checker, without mihomo and v2rayN's own update (SvoRayUpdateChecks).
@@ -337,6 +340,10 @@ public partial class AppSettingsPage
             SvoRayUpdateChecks.UntickHidden(checker.CheckUpdateModels);
             Run(checker.CheckUpdateCmd);
         };
+        // The checker reports a failure of its own on v2rayN's row, which this page does not show
+        // (and SvoRay's list does not even have): the window's notice says it instead.
+        checker.CheckOnlyCmd.ThrownExceptions.Subscribe(ShowCheckerFailure);
+        checker.CheckUpdateCmd.ThrownExceptions.Subscribe(ShowCheckerFailure);
 
         // Backup and restore report through their message, as v2rayN's view showed it.
         main.BackupAndRestoreViewModel.PropertyChanged += (_, e) =>
@@ -362,6 +369,38 @@ public partial class AppSettingsPage
         {
             command.Execute(null);
         }
+    }
+
+    /// <summary>
+    /// Runs a command of the window's view model and waits for it. False when it could not run
+    /// (it is already running) or failed; the command logs its own failures.
+    /// </summary>
+    private static Task<bool> RunAsync(ReactiveCommand<RxVoid, RxVoid> command)
+    {
+        if (!((ICommand)command).CanExecute(null))
+        {
+            return Task.FromResult(false);
+        }
+        var done = new TaskCompletionSource<bool>();
+        command.Execute().Subscribe(new CompletionObserver(done));
+        return done.Task;
+    }
+
+    private void ShowCheckerFailure(Exception ex)
+    {
+        Dispatcher.BeginInvoke(() => Shell?.ShowStatus(SvoRayUpdateChecks.FailureText(ex), true));
+    }
+
+    /// <summary>Turns the end of a command's run into a task: true when it completed, false when it failed.</summary>
+    private sealed class CompletionObserver(TaskCompletionSource<bool> done) : IObserver<RxVoid>
+    {
+        public void OnNext(RxVoid value)
+        {
+        }
+
+        public void OnError(Exception error) => done.TrySetResult(false);
+
+        public void OnCompleted() => done.TrySetResult(true);
     }
 
     private async void TogAutoStart_Click(object sender, RoutedEventArgs e)
@@ -658,14 +697,10 @@ public partial class AppSettingsPage
             var names = new SortedSet<string>(StringComparer.CurrentCultureIgnoreCase);
             try
             {
-                var path = Utils.GetFontsPath();
-                if (!Directory.Exists(path))
+                // Checked paths only (SvoRayPaths.FontFiles): the folder is in the data folder.
+                foreach (var file in SvoRayPaths.FontFiles(Utils.GetFontsPath(), Utils.StartupPath()))
                 {
-                    return names.ToList();
-                }
-                foreach (var file in Directory.GetFiles(path, "*.ttf").Concat(Directory.GetFiles(path, "*.ttc")))
-                {
-                    foreach (var family in Fonts.GetFontFamilies(Utils.GetFontsPath(file)))
+                    foreach (var family in Fonts.GetFontFamilies(file))
                     {
                         foreach (var typeface in family.GetTypefaces())
                         {

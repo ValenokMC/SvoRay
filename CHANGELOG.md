@@ -29,7 +29,9 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   were changed are written. *Log* shows the core log with a filter, copy, clear, pause and
   scrolling; for experts it also shows sing-box's connections and proxies while sing-box runs.
   *Support* has the support bot, the version, "Powered by v2rayN" and the cores' websites. The
-  main screen no longer has the language switch, the autostart row and the update footer.
+  main screen no longer has the language switch, the autostart row and the update footer; while a
+  newer SvoRay is known or downloading, an update button with a dot sits at the bottom of the
+  navigation on every section, with the download progress in the wide panel.
 - **Subscriptions section.** Each subscription is a card with its name, the number of servers,
   the traffic left and the expiry date the provider reports, when a download last brought its
   servers and how often it updates by itself, and the buttons Update, Share (QR code and link),

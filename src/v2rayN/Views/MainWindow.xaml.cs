@@ -1267,7 +1267,7 @@ public partial class MainWindow
     /// <summary>
     /// Puts a newer release found by an automatic check in front of the user once: the install
     /// window when SvoRay is on screen, a Windows notification when it sits in the tray (a click
-    /// opens SvoRay, and the window follows). "Later" keeps the footer button and holds the same
+    /// opens SvoRay, and the window follows). "Later" keeps the update button in the navigation and holds the same
     /// question back for <see cref="SvoRayAppUpdate.OfferSnooze"/>.
     /// </summary>
     private void OfferAppUpdate()
@@ -1362,9 +1362,10 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The update row of the App page (it used to be the home screen's footer button): "Update
-    /// to X.Y.Z" with a mint dot when a newer release is known, "Up to date" after a check that
-    /// found none, "Check for updates" before any check.
+    /// SvoRay's update as the window shows it (it used to be the home screen's footer button): the
+    /// App page's update row, and the update button at the bottom of the navigation, shown while a
+    /// newer release is known or downloading. "Update to X.Y.Z" with a mint dot when a newer
+    /// release is known, "Up to date" after a check that found none, "Check for updates" before any check.
     /// </summary>
     private void ShowAppUpdateState()
     {

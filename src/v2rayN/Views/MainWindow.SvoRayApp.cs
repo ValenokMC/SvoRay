@@ -35,6 +35,33 @@ public partial class MainWindow : ISvoRayAppActions
     void ISvoRayAppActions.ReloadHotkeys() => HotkeyManager.Instance.ReLoad();
 
     /// <summary>
+    /// The update button at the bottom of the navigation (plan, part 1): an icon with a dot in the
+    /// rail, "Update to X.Y.Z" or the download progress in the wide panel. It is there while a
+    /// newer release is known or downloading, on every section, so the offer the user put off
+    /// with "Later" and an install accepted from the home screen stay in sight; a click does what
+    /// the App page's update row does.
+    /// </summary>
+    private void InitNavUpdate()
+    {
+        _appUpdateState.PropertyChanged += (_, _) => ShowNavUpdate();
+        btnRailUpdate.Click += async (_, _) => await ((ISvoRayAppActions)this).RunAppUpdateAsync();
+        btnDrawerUpdate.Click += async (_, _) => await ((ISvoRayAppActions)this).RunAppUpdateAsync();
+        ShowNavUpdate();
+    }
+
+    private void ShowNavUpdate()
+    {
+        var state = _appUpdateState;
+        var visible = state.IsNewer || state.IsBusy ? Visibility.Visible : Visibility.Collapsed;
+        btnRailUpdate.Visibility = btnDrawerUpdate.Visibility = visible;
+        btnRailUpdate.IsEnabled = btnDrawerUpdate.IsEnabled = !state.IsBusy;
+        txtDrawerUpdate.Text = state.Text;
+        btnRailUpdate.ToolTip = state.Text;
+        System.Windows.Automation.AutomationProperties.SetName(btnRailUpdate, state.Text);
+        System.Windows.Automation.AutomationProperties.SetName(btnDrawerUpdate, state.Text);
+    }
+
+    /// <summary>
     /// The "Proxy/TUN" hotkey: picks the other mode on the home screen's selector, which then
     /// does what a click there does (reconnects a running VPN in the new mode). Nothing happens
     /// while a connection is being made, when the selector is disabled too.

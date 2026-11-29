@@ -186,6 +186,13 @@ public static class SvoRayUpdateChecks
         => model.IsGeoFile || model.CoreType is not (ECoreType.mihomo or ECoreType.v2rayN or null);
 
     /// <summary>
+    /// The notice for a failed run of the checker. v2rayN writes the exception's message on its
+    /// own row, which SvoRay does not show; the message names what went wrong (a host, a timeout).
+    /// </summary>
+    public static string FailureText(Exception ex)
+        => ex.Message.IsNullOrEmpty() ? ResUI.OperationFailed : $"{ResUI.OperationFailed}: {ex.Message}";
+
+    /// <summary>
     /// Unticks what the page hides, so a run of the checker never touches it: v2rayN ticks every
     /// entry the user has not unticked before, and the hidden ones would otherwise run unseen.
     /// </summary>
@@ -240,12 +247,19 @@ public static class SvoRayAppSettingsRules
         Key(nameof(Config.UiItem), nameof(UIItem.CurrentFontFamily)),
     ];
 
+    /// <summary>
+    /// The shortest speed test timeout in seconds: ConfigHandler raises anything lower to this at
+    /// the next start, so a lower value would not stay.
+    /// </summary>
+    public const int MinSpeedTestTimeout = 10;
+
     /// <summary>Whether any of the saved fields needs a restart to take effect.</summary>
     public static bool NeedsRestart(IEnumerable<string> savedKeys) => savedKeys.Any(NeedRestart.Contains);
 
     /// <summary>
     /// Whether a value is acceptable for the field. Numbers that count something must not be
-    /// negative (0 turns the geo update off); a test needs a timeout and at least one thread.
+    /// negative (0 turns the geo update off); a speed test needs at least
+    /// <see cref="MinSpeedTestTimeout"/> seconds and the minimum number of parallel tests.
     /// Any other field takes what it is given.
     /// </summary>
     public static bool IsValid(string key, object? value)
@@ -256,7 +270,7 @@ public static class SvoRayAppSettingsRules
         }
         if (key == Key(nameof(Config.SpeedTestItem), nameof(SpeedTestItem.SpeedTestTimeout)))
         {
-            return number > 0;
+            return number >= MinSpeedTestTimeout;
         }
         if (key == Key(nameof(Config.SpeedTestItem), nameof(SpeedTestItem.MixedConcurrencyCount)))
         {
