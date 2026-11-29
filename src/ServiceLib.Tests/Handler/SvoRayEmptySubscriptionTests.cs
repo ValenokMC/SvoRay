@@ -10,7 +10,7 @@ using AwesomeAssertions;
 /// so the scheduler cannot fill it in later as a duplicate of the one the user added instead.
 /// One that has servers, or one that does not exist, is left alone.
 /// </summary>
-[NotInParallel(nameof(SvoRayEmptySubscriptionTests))]
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class SvoRayEmptySubscriptionTests
 {
     private static async Task<(Config Config, string SubId)> CreateSubscriptionAsync(int servers)

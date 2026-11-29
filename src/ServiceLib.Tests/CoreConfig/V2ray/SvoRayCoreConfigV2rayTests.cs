@@ -9,7 +9,7 @@ namespace ServiceLib.Tests.CoreConfig.V2ray;
 using AwesomeAssertions;
 
 /// <summary>SvoRay's additions to the Xray config: the TUN loop guard and the kill switch's own DNS.</summary>
-[NotInParallel(nameof(SvoRayCoreConfigV2rayTests))]
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class SvoRayCoreConfigV2rayTests
 {
     [Test]

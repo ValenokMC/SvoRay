@@ -9,7 +9,7 @@ namespace ServiceLib.Tests.CoreConfig;
 // Inside the namespace: this scope is searched first, so Should() binds to AwesomeAssertions, not to TUnit's global Should().
 using AwesomeAssertions;
 
-[NotInParallel(nameof(SvoRayRoutingHandlerTests))]
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class SvoRayRoutingHandlerTests
 {
     [Test]

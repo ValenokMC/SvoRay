@@ -2553,6 +2553,244 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayCloseEditor" xml:space="preserve">
     <value>Close</value>
   </data>
+  <!-- SvoRay: the Subscriptions page -->
+  <data name="SvoRaySubsAdd" xml:space="preserve">
+    <value>Add subscription</value>
+  </data>
+  <data name="SvoRaySubsUpdateAll" xml:space="preserve">
+    <value>Update all</value>
+  </data>
+  <data name="SvoRaySubsRouteTip" xml:space="preserve">
+    <value>How subscriptions download when you update them here.</value>
+  </data>
+  <data name="SvoRaySubsDirect" xml:space="preserve">
+    <value>Directly</value>
+  </data>
+  <data name="SvoRaySubsDirectTip" xml:space="preserve">
+    <value>Download straight from the provider, without the VPN.</value>
+  </data>
+  <data name="SvoRaySubsViaVpn" xml:space="preserve">
+    <value>Through VPN</value>
+  </data>
+  <data name="SvoRaySubsViaVpnTip" xml:space="preserve">
+    <value>Download through the running connection, for a provider that is blocked. With the VPN off, directly.</value>
+  </data>
+  <data name="SvoRaySubsEmpty" xml:space="preserve">
+    <value>No subscriptions yet. Add the link your provider gave you.</value>
+  </data>
+  <data name="SvoRaySubsUpdate" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="SvoRaySubsShare" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="SvoRaySubsEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="SvoRaySubsNoLink" xml:space="preserve">
+    <value>This subscription has no link to share.</value>
+  </data>
+  <data name="SvoRaySubsShareTitle" xml:space="preserve">
+    <value>Share «{0}»</value>
+  </data>
+  <data name="SvoRaySubsSaved" xml:space="preserve">
+    <value>Subscription saved.</value>
+  </data>
+  <data name="SvoRaySubsSaveFailed" xml:space="preserve">
+    <value>Could not save the subscription. Check the fields and try again.</value>
+  </data>
+  <data name="SvoRaySubsServers" xml:space="preserve">
+    <value>Servers: {0}</value>
+  </data>
+  <data name="SvoRaySubsRemaining" xml:space="preserve">
+    <value>{0} left of {1}</value>
+  </data>
+  <data name="SvoRaySubsExpires" xml:space="preserve">
+    <value>Valid until {0} · {1} d left</value>
+  </data>
+  <data name="SvoRaySubsExpired" xml:space="preserve">
+    <value>Expired on {0}</value>
+  </data>
+  <data name="SvoRaySubsUpdated" xml:space="preserve">
+    <value>Updated {0}</value>
+  </data>
+  <data name="SvoRaySubsAutoEvery" xml:space="preserve">
+    <value>updates every {0}</value>
+  </data>
+  <data name="SvoRaySubsAutoOff" xml:space="preserve">
+    <value>automatic update off</value>
+  </data>
+  <data name="SvoRaySubsUpdatesOff" xml:space="preserve">
+    <value>updates turned off</value>
+  </data>
+  <data name="SvoRaySubsHours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="SvoRaySubsMinutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="SvoRaySubsAddHint" xml:space="preserve">
+    <value>The https:// link from your provider. SvoRay downloads its servers at once, directly, and switches to its first server; a link that brings no servers is not kept.</value>
+  </data>
+  <data name="SvoRaySubsUrl" xml:space="preserve">
+    <value>Subscription link</value>
+  </data>
+  <data name="SvoRaySubsAddButton" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="SvoRaySubsPasteLink" xml:space="preserve">
+    <value>Paste the subscription link first.</value>
+  </data>
+  <data name="SvoRaySubsNotALink" xml:space="preserve">
+    <value>This is not a subscription link. Single servers and configs are added under Servers.</value>
+  </data>
+  <data name="SvoRaySubsInsecure" xml:space="preserve">
+    <value>A plain http:// link is not accepted: anyone on the way could read and change it. Ask the provider for https://.</value>
+  </data>
+  <data name="SvoRaySubsShareNote" xml:space="preserve">
+    <value>The link is personal: whoever has it gets your servers and your traffic. Send it only to people you trust.</value>
+  </data>
+  <data name="SvoRaySubsQrName" xml:space="preserve">
+    <value>QR code of the subscription link</value>
+  </data>
+  <data name="SvoRaySubsCopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="SvoRaySubsCopied" xml:space="preserve">
+    <value>Link copied.</value>
+  </data>
+  <data name="SvoRaySubsName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="SvoRaySubsUrlTip" xml:space="preserve">
+    <value>Leave it empty for a group of servers you add by hand.</value>
+  </data>
+  <data name="SvoRaySubsUpdateGroup" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="SvoRaySubsAuto" xml:space="preserve">
+    <value>Update automatically</value>
+  </data>
+  <data name="SvoRaySubsAutoTip" xml:space="preserve">
+    <value>The server list and the provider's rules stay current by themselves.</value>
+  </data>
+  <data name="SvoRaySubsInterval" xml:space="preserve">
+    <value>How often</value>
+  </data>
+  <data name="SvoRaySubsEnabled" xml:space="preserve">
+    <value>Update this subscription</value>
+  </data>
+  <data name="SvoRaySubsEnabledTip" xml:space="preserve">
+    <value>When off, it is not updated at all, not even by «Update» or «Update all».</value>
+  </data>
+  <data name="SvoRaySubsMoreUrl" xml:space="preserve">
+    <value>More links</value>
+  </data>
+  <data name="SvoRaySubsMoreUrlTip" xml:space="preserve">
+    <value>Separated by commas; their servers join this subscription. Not used with conversion.</value>
+  </data>
+  <data name="SvoRaySubsFilter" xml:space="preserve">
+    <value>Name filter</value>
+  </data>
+  <data name="SvoRaySubsFilterTip" xml:space="preserve">
+    <value>A regular expression: only servers whose name matches are kept.</value>
+  </data>
+  <data name="SvoRaySubsConvert" xml:space="preserve">
+    <value>Conversion</value>
+  </data>
+  <data name="SvoRaySubsConvertTip" xml:space="preserve">
+    <value>Download through the subscription converter in this format, for a provider that serves another one.</value>
+  </data>
+  <data name="SvoRaySubsUserAgent" xml:space="preserve">
+    <value>User-Agent</value>
+  </data>
+  <data name="SvoRaySubsUserAgentTip" xml:space="preserve">
+    <value>Only if the provider asks for a particular one; empty for the usual one.</value>
+  </data>
+  <data name="SvoRaySubsHeaders" xml:space="preserve">
+    <value>HTTP headers (JSON)</value>
+  </data>
+  <data name="SvoRaySubsSort" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="SvoRaySubsSortTip" xml:space="preserve">
+    <value>Place among the subscriptions: smaller comes first.</value>
+  </data>
+  <data name="SvoRaySubsSortInvalid" xml:space="preserve">
+    <value>The order must be a whole number.</value>
+  </data>
+  <data name="SvoRaySubsPrev" xml:space="preserve">
+    <value>Previous proxy</value>
+  </data>
+  <data name="SvoRaySubsPrevTip" xml:space="preserve">
+    <value>The traffic of this subscription's servers goes through this server first.</value>
+  </data>
+  <data name="SvoRaySubsNext" xml:space="preserve">
+    <value>Next proxy</value>
+  </data>
+  <data name="SvoRaySubsNextTip" xml:space="preserve">
+    <value>After this subscription's server, the traffic leaves through this one.</value>
+  </data>
+  <data name="SvoRaySubsCore" xml:space="preserve">
+    <value>Core for custom configs</value>
+  </data>
+  <data name="SvoRaySubsCoreTip" xml:space="preserve">
+    <value>For the servers of this subscription that are whole config files.</value>
+  </data>
+  <data name="SvoRaySubsSocks" xml:space="preserve">
+    <value>SOCKS port for custom configs</value>
+  </data>
+  <data name="SvoRaySubsSocksTip" xml:space="preserve">
+    <value>The port such a config listens on; empty for the usual one.</value>
+  </data>
+  <data name="SvoRaySubsPortInvalid" xml:space="preserve">
+    <value>The port must be a number from 1 to 65535.</value>
+  </data>
+  <data name="SvoRaySubsMemo" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="SvoRaySubsNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="SvoRaySubsMoreOptions" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="SvoRaySubsCreateGroupLink" xml:space="preserve">
+    <value>Create a group without a link</value>
+  </data>
+  <data name="SvoRaySubsGroupHint" xml:space="preserve">
+    <value>A group for servers you add by hand. You can move servers into it under Servers.</value>
+  </data>
+  <data name="SvoRaySubsCreateGroupButton" xml:space="preserve">
+    <value>Create group</value>
+  </data>
+  <data name="SvoRaySubsBackToLink" xml:space="preserve">
+    <value>Add by link instead</value>
+  </data>
+  <data name="SvoRaySubsNameRequired" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="SvoRaySubsAdded" xml:space="preserve">
+    <value>Subscription added.</value>
+  </data>
+  <data name="SvoRaySubsAlreadyRefreshed" xml:space="preserve">
+    <value>This subscription is already there; its server list was updated.</value>
+  </data>
+  <data name="SvoRaySubsAlreadyNotRefreshed" xml:space="preserve">
+    <value>This subscription is already there, but it could not be updated now. Check the connection and try again.</value>
+  </data>
+  <data name="SvoRaySubsNoServers" xml:space="preserve">
+    <value>No servers came from this link, so it was not added. Check the link and the connection; some providers also need the settings under «More options».</value>
+  </data>
+  <data name="SvoRaySubsGroupCreated" xml:space="preserve">
+    <value>Group created.</value>
+  </data>
+  <data name="SvoRaySubsGroupFailed" xml:space="preserve">
+    <value>Could not create the group.</value>
+  </data>
+  <data name="SvoRaySubsNoLinkGroup" xml:space="preserve">
+    <value>group without a link</value>
+  </data>
   <data name="SvoRayAppExpertGroupTitle" xml:space="preserve">
     <value>For experts</value>
   </data>

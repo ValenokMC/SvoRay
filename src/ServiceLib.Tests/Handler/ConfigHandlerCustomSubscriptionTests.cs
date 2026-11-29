@@ -2,6 +2,7 @@ using ServiceLib.Tests.CoreConfig;
 
 namespace ServiceLib.Tests.Handler;
 
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class ConfigHandlerCustomSubscriptionTests
 {
     private const string FullXrayConfigs = """

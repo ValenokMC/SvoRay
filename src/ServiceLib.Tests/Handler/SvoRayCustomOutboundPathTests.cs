@@ -10,7 +10,7 @@ using AwesomeAssertions;
 /// A custom outbound (upstream 7.25) names a file in its address. SvoRay runs elevated, so a share
 /// or device path must never be opened - not for the core config, not for an export.
 /// </summary>
-[NotInParallel(nameof(SvoRayCustomOutboundPathTests))]
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class SvoRayCustomOutboundPathTests
 {
     // .invalid never resolves; nothing may try.

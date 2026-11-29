@@ -2553,6 +2553,244 @@
   <data name="SvoRayCloseEditor" xml:space="preserve">
     <value>Закрыть</value>
   </data>
+  <!-- SvoRay: the Subscriptions page -->
+  <data name="SvoRaySubsAdd" xml:space="preserve">
+    <value>Добавить подписку</value>
+  </data>
+  <data name="SvoRaySubsUpdateAll" xml:space="preserve">
+    <value>Обновить все</value>
+  </data>
+  <data name="SvoRaySubsRouteTip" xml:space="preserve">
+    <value>Как скачивать подписки при обновлении отсюда.</value>
+  </data>
+  <data name="SvoRaySubsDirect" xml:space="preserve">
+    <value>Напрямую</value>
+  </data>
+  <data name="SvoRaySubsDirectTip" xml:space="preserve">
+    <value>Скачивать у провайдера напрямую, без VPN.</value>
+  </data>
+  <data name="SvoRaySubsViaVpn" xml:space="preserve">
+    <value>Через VPN</value>
+  </data>
+  <data name="SvoRaySubsViaVpnTip" xml:space="preserve">
+    <value>Скачивать через включённое подключение, если провайдер заблокирован. Когда VPN выключен — напрямую.</value>
+  </data>
+  <data name="SvoRaySubsEmpty" xml:space="preserve">
+    <value>Подписок пока нет. Добавьте ссылку, которую дал провайдер.</value>
+  </data>
+  <data name="SvoRaySubsUpdate" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="SvoRaySubsShare" xml:space="preserve">
+    <value>Поделиться</value>
+  </data>
+  <data name="SvoRaySubsEdit" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="SvoRaySubsNoLink" xml:space="preserve">
+    <value>У этой подписки нет ссылки.</value>
+  </data>
+  <data name="SvoRaySubsShareTitle" xml:space="preserve">
+    <value>Поделиться: «{0}»</value>
+  </data>
+  <data name="SvoRaySubsSaved" xml:space="preserve">
+    <value>Подписка сохранена.</value>
+  </data>
+  <data name="SvoRaySubsSaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить подписку. Проверьте поля и повторите.</value>
+  </data>
+  <data name="SvoRaySubsServers" xml:space="preserve">
+    <value>Серверов: {0}</value>
+  </data>
+  <data name="SvoRaySubsRemaining" xml:space="preserve">
+    <value>Осталось {0} из {1}</value>
+  </data>
+  <data name="SvoRaySubsExpires" xml:space="preserve">
+    <value>Действует до {0} · осталось {1} дн.</value>
+  </data>
+  <data name="SvoRaySubsExpired" xml:space="preserve">
+    <value>Срок истёк {0}</value>
+  </data>
+  <data name="SvoRaySubsUpdated" xml:space="preserve">
+    <value>Обновлена {0}</value>
+  </data>
+  <data name="SvoRaySubsAutoEvery" xml:space="preserve">
+    <value>автообновление каждые {0}</value>
+  </data>
+  <data name="SvoRaySubsAutoOff" xml:space="preserve">
+    <value>автообновление выключено</value>
+  </data>
+  <data name="SvoRaySubsUpdatesOff" xml:space="preserve">
+    <value>обновление выключено</value>
+  </data>
+  <data name="SvoRaySubsHours" xml:space="preserve">
+    <value>{0} ч</value>
+  </data>
+  <data name="SvoRaySubsMinutes" xml:space="preserve">
+    <value>{0} мин</value>
+  </data>
+  <data name="SvoRaySubsAddHint" xml:space="preserve">
+    <value>Ссылка https:// от провайдера. SvoRay сразу скачает серверы напрямую и переключится на первый из них; ссылку, по которой серверов нет, не сохранит.</value>
+  </data>
+  <data name="SvoRaySubsUrl" xml:space="preserve">
+    <value>Ссылка на подписку</value>
+  </data>
+  <data name="SvoRaySubsAddButton" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="SvoRaySubsPasteLink" xml:space="preserve">
+    <value>Сначала вставьте ссылку на подписку.</value>
+  </data>
+  <data name="SvoRaySubsNotALink" xml:space="preserve">
+    <value>Это не ссылка на подписку. Отдельные серверы и конфиги добавляются в разделе «Серверы».</value>
+  </data>
+  <data name="SvoRaySubsInsecure" xml:space="preserve">
+    <value>Ссылку http:// без шифрования SvoRay не принимает: её могут прочитать и подменить по дороге. Попросите у провайдера https://.</value>
+  </data>
+  <data name="SvoRaySubsShareNote" xml:space="preserve">
+    <value>Ссылка личная: у кого она есть, тот получит ваши серверы и ваш трафик. Отправляйте её только тем, кому доверяете.</value>
+  </data>
+  <data name="SvoRaySubsQrName" xml:space="preserve">
+    <value>QR-код ссылки на подписку</value>
+  </data>
+  <data name="SvoRaySubsCopyLink" xml:space="preserve">
+    <value>Копировать ссылку</value>
+  </data>
+  <data name="SvoRaySubsCopied" xml:space="preserve">
+    <value>Ссылка скопирована.</value>
+  </data>
+  <data name="SvoRaySubsName" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="SvoRaySubsUrlTip" xml:space="preserve">
+    <value>Пусто — для группы серверов, добавленных вручную.</value>
+  </data>
+  <data name="SvoRaySubsUpdateGroup" xml:space="preserve">
+    <value>Обновление</value>
+  </data>
+  <data name="SvoRaySubsAuto" xml:space="preserve">
+    <value>Автообновление</value>
+  </data>
+  <data name="SvoRaySubsAutoTip" xml:space="preserve">
+    <value>Список серверов и правила провайдера обновляются сами.</value>
+  </data>
+  <data name="SvoRaySubsInterval" xml:space="preserve">
+    <value>Как часто</value>
+  </data>
+  <data name="SvoRaySubsEnabled" xml:space="preserve">
+    <value>Обновлять эту подписку</value>
+  </data>
+  <data name="SvoRaySubsEnabledTip" xml:space="preserve">
+    <value>Когда выключено, подписка не обновляется совсем, даже кнопками «Обновить» и «Обновить все».</value>
+  </data>
+  <data name="SvoRaySubsMoreUrl" xml:space="preserve">
+    <value>Дополнительные ссылки</value>
+  </data>
+  <data name="SvoRaySubsMoreUrlTip" xml:space="preserve">
+    <value>Через запятую; их серверы добавляются в эту подписку. С конвертацией не работают.</value>
+  </data>
+  <data name="SvoRaySubsFilter" xml:space="preserve">
+    <value>Фильтр по имени</value>
+  </data>
+  <data name="SvoRaySubsFilterTip" xml:space="preserve">
+    <value>Регулярное выражение: остаются только серверы с подходящим именем.</value>
+  </data>
+  <data name="SvoRaySubsConvert" xml:space="preserve">
+    <value>Конвертация</value>
+  </data>
+  <data name="SvoRaySubsConvertTip" xml:space="preserve">
+    <value>Скачивать через сервис конвертации в этом формате, если провайдер отдаёт другой.</value>
+  </data>
+  <data name="SvoRaySubsUserAgent" xml:space="preserve">
+    <value>User-Agent</value>
+  </data>
+  <data name="SvoRaySubsUserAgentTip" xml:space="preserve">
+    <value>Только если провайдер просит особый; пусто — обычный.</value>
+  </data>
+  <data name="SvoRaySubsHeaders" xml:space="preserve">
+    <value>HTTP-заголовки (JSON)</value>
+  </data>
+  <data name="SvoRaySubsSort" xml:space="preserve">
+    <value>Порядок</value>
+  </data>
+  <data name="SvoRaySubsSortTip" xml:space="preserve">
+    <value>Место среди подписок: меньше — выше.</value>
+  </data>
+  <data name="SvoRaySubsSortInvalid" xml:space="preserve">
+    <value>Порядок — целое число.</value>
+  </data>
+  <data name="SvoRaySubsPrev" xml:space="preserve">
+    <value>Предыдущий прокси</value>
+  </data>
+  <data name="SvoRaySubsPrevTip" xml:space="preserve">
+    <value>Трафик серверов подписки сначала идёт через этот сервер.</value>
+  </data>
+  <data name="SvoRaySubsNext" xml:space="preserve">
+    <value>Следующий прокси</value>
+  </data>
+  <data name="SvoRaySubsNextTip" xml:space="preserve">
+    <value>После сервера подписки трафик выходит через этот сервер.</value>
+  </data>
+  <data name="SvoRaySubsCore" xml:space="preserve">
+    <value>Ядро для своих конфигов</value>
+  </data>
+  <data name="SvoRaySubsCoreTip" xml:space="preserve">
+    <value>Для серверов подписки, которые приходят целым конфиг-файлом.</value>
+  </data>
+  <data name="SvoRaySubsSocks" xml:space="preserve">
+    <value>SOCKS-порт своих конфигов</value>
+  </data>
+  <data name="SvoRaySubsSocksTip" xml:space="preserve">
+    <value>Порт, на котором слушает такой конфиг; пусто — обычный.</value>
+  </data>
+  <data name="SvoRaySubsPortInvalid" xml:space="preserve">
+    <value>Порт — число от 1 до 65535.</value>
+  </data>
+  <data name="SvoRaySubsMemo" xml:space="preserve">
+    <value>Заметка</value>
+  </data>
+  <data name="SvoRaySubsNone" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="SvoRaySubsMoreOptions" xml:space="preserve">
+    <value>Дополнительно</value>
+  </data>
+  <data name="SvoRaySubsCreateGroupLink" xml:space="preserve">
+    <value>Создать группу без ссылки</value>
+  </data>
+  <data name="SvoRaySubsGroupHint" xml:space="preserve">
+    <value>Группа для серверов, добавленных вручную. Серверы переносятся в неё в разделе «Серверы».</value>
+  </data>
+  <data name="SvoRaySubsCreateGroupButton" xml:space="preserve">
+    <value>Создать группу</value>
+  </data>
+  <data name="SvoRaySubsBackToLink" xml:space="preserve">
+    <value>Добавить по ссылке</value>
+  </data>
+  <data name="SvoRaySubsNameRequired" xml:space="preserve">
+    <value>Введите название.</value>
+  </data>
+  <data name="SvoRaySubsAdded" xml:space="preserve">
+    <value>Подписка добавлена.</value>
+  </data>
+  <data name="SvoRaySubsAlreadyRefreshed" xml:space="preserve">
+    <value>Эта подписка уже есть; список её серверов обновлён.</value>
+  </data>
+  <data name="SvoRaySubsAlreadyNotRefreshed" xml:space="preserve">
+    <value>Эта подписка уже есть, но обновить её сейчас не удалось. Проверьте соединение и повторите.</value>
+  </data>
+  <data name="SvoRaySubsNoServers" xml:space="preserve">
+    <value>По ссылке не пришло ни одного сервера, поэтому она не добавлена. Проверьте ссылку и соединение; некоторым провайдерам нужны ещё настройки из «Дополнительно».</value>
+  </data>
+  <data name="SvoRaySubsGroupCreated" xml:space="preserve">
+    <value>Группа создана.</value>
+  </data>
+  <data name="SvoRaySubsGroupFailed" xml:space="preserve">
+    <value>Не удалось создать группу.</value>
+  </data>
+  <data name="SvoRaySubsNoLinkGroup" xml:space="preserve">
+    <value>группа без ссылки</value>
+  </data>
   <data name="SvoRayAppExpertGroupTitle" xml:space="preserve">
     <value>Для опытных</value>
   </data>
