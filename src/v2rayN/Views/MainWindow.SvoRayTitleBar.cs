@@ -1,5 +1,7 @@
 ﻿using System.Windows.Automation;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Shell;
 
 namespace v2rayN.Views;
 
@@ -10,7 +12,7 @@ namespace v2rayN.Views;
 /// </summary>
 public partial class MainWindow
 {
-    private const int WmGetMinMaxInfo = 0x0024;
+    private const int WmNcCalcSize = 0x0083;
     private const int WmNcHitTest = 0x0084;
     private const int WmNcMouseMove = 0x00A0;
     private const int WmNcLButtonDown = 0x00A1;
@@ -26,29 +28,12 @@ public partial class MainWindow
     private bool _maximizePressed;
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativePoint
-    {
-        public int X;
-        public int Y;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
     private struct NativeRect
     {
         public int Left;
         public int Top;
         public int Right;
         public int Bottom;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MinMaxInfo
-    {
-        public NativePoint Reserved;
-        public NativePoint MaxSize;
-        public NativePoint MaxPosition;
-        public NativePoint MinTrackSize;
-        public NativePoint MaxTrackSize;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -70,6 +55,12 @@ public partial class MainWindow
         public NativeRect Rect;
         public IntPtr Param;
     }
+
+    [DllImport("user32.dll")]
+    private static extern bool IsZoomed(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hwnd, out NativeRect rect);
 
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
@@ -95,10 +86,21 @@ public partial class MainWindow
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     }
 
-    /// <summary>The maximise button turns into restore and back.</summary>
+    /// <summary>The caption height of the normal window: the bar's 34 less the resize border the system counts into it.</summary>
+    private const double CaptionHeight = 28;
+
+    /// <summary>
+    /// The maximise button turns into restore and back. Maximised, the window's top edge lies
+    /// above the screen by its frame, and the system measures the caption from that edge: the
+    /// caption grows by as much, so the whole visible bar still drags and double-clicks.
+    /// </summary>
     private void UpdateTitleBarState()
     {
         var maximized = WindowState == WindowState.Maximized;
+        if (WindowChrome.GetWindowChrome(this) is { } chrome)
+        {
+            chrome.CaptionHeight = CaptionHeight + (maximized ? MaximizedOverhang() : 0);
+        }
         btnWindowMaximize.Content = maximized ? "" : "";
         AutomationProperties.SetName(btnWindowMaximize, maximized ? ResUI.SvoRayWindowRestore : ResUI.SvoRayWindowMaximize);
     }
@@ -114,8 +116,13 @@ public partial class MainWindow
         var overMaximize = wParam.ToInt64() == HtMaxButton;
         switch (msg)
         {
-            case WmGetMinMaxInfo:
-                FitMaximizedToWorkArea(hwnd, lParam);
+            // Maximised, the client area is the monitor's work area. WindowChrome makes the whole
+            // window client area, and a maximised window reaches past the screen by its frame.
+            case WmNcCalcSize when wParam != IntPtr.Zero && IsZoomed(hwnd):
+                if (FitClientToWorkArea(hwnd, lParam))
+                {
+                    handled = true;
+                }
                 break;
 
             case WmNcHitTest:
@@ -181,34 +188,44 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>How far, in device-independent units, the maximised window's top edge lies above its work area.</summary>
+    private double MaximizedOverhang()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        var monitor = MonitorFromWindow(hwnd, MonitorDefaultToNearest);
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (hwnd == IntPtr.Zero || monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info) || !GetWindowRect(hwnd, out var rect))
+        {
+            return 0;
+        }
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleY;
+        return Math.Max(0, info.Work.Top - rect.Top) / (scale > 0 ? scale : 1);
+    }
+
     /// <summary>
-    /// A maximised window takes exactly its monitor's work area. Without a system frame it would
-    /// otherwise reach past the screen by the frame's width - showing on the next monitor and
-    /// covering an auto-hidden taskbar, which then never comes up. With an auto-hidden taskbar
-    /// it leaves the bottom pixel row free, as the shell needs it to bring the taskbar up.
+    /// Sets a maximised window's client area to its monitor's work area: nothing of the page is
+    /// off screen, nothing shows on the next monitor, and an auto-hidden taskbar keeps the bottom
+    /// pixel row it needs to come up. The window rectangle still reaches past the screen, as
+    /// Windows maximises it; only the client area inside it is fitted.
     /// </summary>
-    private static void FitMaximizedToWorkArea(IntPtr hwnd, IntPtr lParam)
+    private static bool FitClientToWorkArea(IntPtr hwnd, IntPtr lParam)
     {
         var monitor = MonitorFromWindow(hwnd, MonitorDefaultToNearest);
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
         if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info))
         {
-            return;
+            return false;
         }
 
-        var limits = Marshal.PtrToStructure<MinMaxInfo>(lParam);
-        var work = info.Work;
-        limits.MaxPosition.X = work.Left - info.Monitor.Left;
-        limits.MaxPosition.Y = work.Top - info.Monitor.Top;
-        limits.MaxSize.X = work.Right - work.Left;
-        limits.MaxSize.Y = work.Bottom - work.Top;
-
+        // The first rectangle of NCCALCSIZE_PARAMS: the window's new rectangle on the way in,
+        // its client area on the way out.
+        var client = info.Work;
         var appBar = new AppBarData { Size = Marshal.SizeOf<AppBarData>() };
-        if ((SHAppBarMessage(AbmGetState, ref appBar).ToInt64() & AbsAutoHide) != 0
-            && work.Bottom == info.Monitor.Bottom)
+        if ((SHAppBarMessage(AbmGetState, ref appBar).ToInt64() & AbsAutoHide) != 0 && client.Bottom == info.Monitor.Bottom)
         {
-            limits.MaxSize.Y -= 1;
+            client.Bottom -= 1;
         }
-        Marshal.StructureToPtr(limits, lParam, false);
+        Marshal.StructureToPtr(client, lParam, false);
+        return true;
     }
 }
