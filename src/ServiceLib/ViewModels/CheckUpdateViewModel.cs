@@ -351,6 +351,13 @@ public partial class CheckUpdateViewModel : MyReactiveObject
         }
     }
 
+    /// <summary>
+    /// Whether a downloaded core may be unpacked into the bin folder: never over SvoRay's pinned
+    /// cores, whatever got into the list (CoreInfoManager.IsCheckUpdateSupported).
+    /// </summary>
+    internal static bool MayUnpackCore(CheckUpdateModel item)
+        => item.CoreType is { } coreType && CoreInfoManager.Instance.IsCheckUpdateSupported(coreType);
+
     private async Task UpgradeCore()
     {
         foreach (var item in _lstUpdated)
@@ -362,6 +369,11 @@ public partial class CheckUpdateViewModel : MyReactiveObject
 
             var fileName = item.FileName;
             if (!File.Exists(fileName))
+            {
+                continue;
+            }
+
+            if (!MayUnpackCore(item))
             {
                 continue;
             }

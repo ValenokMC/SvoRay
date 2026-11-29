@@ -1,59 +1,132 @@
 name: Core update
 
-# Keeps Xray and sing-box current without anyone pressing a button:
-#   1. every six hours, look for a stable Xray / sing-box release older than 48 hours;
-#   2. pin it in build/cores.json on a bot branch, with a CHANGELOG entry for the next version;
-#   3. on that branch: the full gate (all tests, release publish, every generated config through
-#      the new cores) and the regular CI, which main's protection requires;
-#   4. green: move main to that commit and run the Release workflow, so running copies of SvoRay
-#      offer the update. Red: nothing reaches main, and an issue says what failed.
-# No pull request is needed: main accepts a commit whose required checks passed.
+# Keeps Xray and sing-box current without anyone pressing a button, on the release branch only
+# (main holds work in progress, which must not ship with a core bump):
+#   1. every six hours, look for the newest stable Xray / sing-box release that is at least
+#      48 hours old;
+#   2. pin it in build/cores.json on top of release, with a line under the CHANGELOG's
+#      "## Unreleased" (the Release workflow gives that section its version), and run the full
+#      gate: all tests, a release publish, every generated config through the new cores;
+#   3. push that commit to bot/cores and run the regular CI on it;
+#   4. green: fast-forward release to that commit and run the Release workflow on exactly that
+#      commit, so running copies of SvoRay offer the update. Red: release stays as it is, and an
+#      issue names the step that failed.
+# A release that failed after its cores landed is not lost: while release carries Xray or
+# sing-box pins newer than the latest release's, every run releases its tip again, also when a
+# newer core fails its checks in the same run.
+# After a release, main gets a pull request with the new pins and CHANGELOG section only.
+#
+# Least privilege: the gate, which runs the tests and the new cores, has a read-only token and
+# hands on only a patch to build/cores.json and CHANGELOG.md. "land" runs no repository code: it
+# checks the patch against those paths and the tree the gate tested before it pushes.
+# GitHub keeps one waiting run per lock: a run that starts while another one waits replaces it.
 
 on:
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
 
-permissions:
-  contents: write
-  actions: write
-  issues: write
+permissions: {}
 
+# Shared with the Release workflow: one version number at a time.
 concurrency:
-  group: core-update
+  group: svoray-release
   cancel-in-progress: false
 
 jobs:
-  bump:
-    name: Pin, check and land new cores
-    runs-on: windows-latest
-    timeout-minutes: 90
+  # Where release stands, from the API alone: its tip, and whether it carries cores the latest
+  # release did not ship.
+  check:
+    name: Is a release owed
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     outputs:
-      landed: ${{ steps.land.outputs.landed }}
-      version: ${{ steps.next.outputs.version }}
-
+      sha: ${{ steps.owed.outputs.sha }}
+      owed: ${{ steps.owed.outputs.owed }}
     steps:
-      - name: Check out main
-        uses: actions/checkout@v7
-        with:
-          ref: main
-          fetch-depth: 0
-
-      - name: Next SvoRay version
-        id: next
+      - name: Compare release with the latest release
+        id: owed
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          $v = [version]((gh release view --json tagName --jq .tagName).TrimStart('v'))
-          "version=$($v.Major).$($v.Minor).$($v.Build + 1)" >> $env:GITHUB_OUTPUT
+          $sha = gh api "repos/$env:GH_REPO/commits/release" --jq .sha
+          if ($LASTEXITCODE -ne 0 -or $sha -notmatch '^[0-9a-f]{40}$') { throw 'Could not read the release branch.' }
+          $tag = gh release view --json tagName --jq .tagName
+          if ($LASTEXITCODE -ne 0 -or -not $tag) { throw 'Could not read the latest release.' }
+          function Get-Pins([string]$Ref) {
+            $json = gh api "repos/$env:GH_REPO/contents/build/cores.json?ref=$Ref" -H 'Accept: application/vnd.github.raw'
+            if ($LASTEXITCODE -ne 0) { throw "Could not read build/cores.json at $Ref." }
+            ($json | Out-String) | ConvertFrom-Json
+          }
+          $pinned = Get-Pins $sha
+          $shipped = Get-Pins $tag
+          # Only newer: a release branch that is behind never re-releases older cores.
+          $owed = @('xray', 'singbox' | Where-Object { [version]$pinned.$_.version -gt [version]$shipped.$_.version })
+          if ($owed) { Write-Host "release ($sha) carries newer $($owed -join ', ') than $tag; it gets released." }
+          "owed=$(([bool]$owed).ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          "sha=$sha" >> $env:GITHUB_OUTPUT
+
+  gate:
+    name: Pin and check new cores
+    needs: check
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.pins.outputs.changed }}
+      summary: ${{ steps.pins.outputs.summary }}
+      tree: ${{ steps.patch.outputs.tree }}
+
+    steps:
+      # No token stays in the checkout: the gate runs the tests and the new cores in it.
+      - name: Check out the release branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          path: app
+          persist-credentials: false
+
+      # The bot's own script from main, so it does not depend on the copy release has.
+      - name: Check out the bot's scripts
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: tools
+          persist-credentials: false
+          sparse-checkout: build
 
       - name: Look for newer cores
         id: pins
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./build/Update-Cores.ps1 -ReleaseVersion ${{ steps.next.outputs.version }}
+        run: ./tools/build/Update-Cores.ps1 -Root app
+
+      # Taken before the gate runs anything, so only what the script wrote goes on.
+      - name: Make the patch
+        id: patch
+        if: steps.pins.outputs.changed == 'true'
+        shell: pwsh
+        working-directory: app
+        run: |
+          New-Item -ItemType Directory -Force -Path ../out | Out-Null
+          git add build/cores.json CHANGELOG.md
+          git diff --cached --binary HEAD -- build/cores.json CHANGELOG.md > ../out/cores.patch
+          "tree=$(git write-tree)" >> $env:GITHUB_OUTPUT
+
+      - name: Hand on the patch
+        if: steps.pins.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: cores-patch
+          path: out/cores.patch
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Set up .NET 10
         if: steps.pins.outputs.changed == 'true'
@@ -61,100 +134,182 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # Every failure in the script throws; "exit 0" keeps the exit code of the last program it
+      # ran from failing a gate that passed (older copies of the script lack their own).
       - name: Tests, publish and core checks
         if: steps.pins.outputs.changed == 'true'
         shell: powershell
-        run: .\build\Verify-Build.ps1 -Version ${{ steps.next.outputs.version }}
-
-      - name: Commit to a bot branch
-        id: branch
-        if: steps.pins.outputs.changed == 'true'
-        shell: pwsh
-        env:
-          SUMMARY: ${{ steps.pins.outputs.summary }}
-          VERSION: ${{ steps.next.outputs.version }}
+        working-directory: app
         run: |
-          $branch = "bot/cores-$env:VERSION"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git checkout -B $branch
-          git add build/cores.json CHANGELOG.md
-          git commit -m "Update cores: $env:SUMMARY" -m "Pinned by the core update bot after every generated config passed the new cores."
-          git push --force origin $branch
-          "name=$branch" >> $env:GITHUB_OUTPUT
-          "sha=$(git rev-parse HEAD)" >> $env:GITHUB_OUTPUT
+          .\build\Verify-Build.ps1 -Version 0.0.0
+          exit 0
 
-      - name: Run CI on the bot branch
-        if: steps.pins.outputs.changed == 'true'
+  # Runs no repository code: git and gh only, on the patch the gate made.
+  land:
+    name: Land the new cores
+    needs: [check, gate]
+    if: needs.gate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      landed: ${{ steps.land.outputs.landed }}
+      sha: ${{ steps.land.outputs.sha }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      - name: Check out the release branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
+
+      - name: Fetch the patch
+        uses: actions/download-artifact@v8
+        with:
+          name: cores-patch
+          path: ${{ runner.temp }}/cores
+
+      - name: Commit to bot/cores
+        id: branch
+        env:
+          TREE: ${{ needs.gate.outputs.tree }}
+          SUMMARY: ${{ needs.gate.outputs.summary }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git() { command git -c core.hooksPath=/dev/null "$@"; }
+          git apply --index "$RUNNER_TEMP/cores/cores.patch"
+          outside=$(git diff --cached --name-only --no-renames | grep -vxE 'build/cores\.json|CHANGELOG\.md' || true)
+          if [ -n "$outside" ]; then echo "::error::the patch touches paths it may not: $outside"; exit 1; fi
+          got=$(git write-tree)
+          if [ "$got" != "$TREE" ]; then echo "::error::the patch gives tree $got, the gate tested $TREE"; exit 1; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet -m "Update cores: $SUMMARY" -m "Pinned by the core update bot after every generated config passed the new cores."
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force origin HEAD:refs/heads/bot/cores
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Run CI on bot/cores
         shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ steps.branch.outputs.name }}
           SHA: ${{ steps.branch.outputs.sha }}
         run: |
-          # Pushes made with this token start no workflows; a dispatch does, and its check on this
-          # commit is the one main's protection asks for.
-          gh workflow run ci.yml --ref $env:BRANCH
+          # Pushes made with this token start no workflows; a dispatch does.
+          gh workflow run ci.yml --ref bot/cores
           $run = $null
           for ($i = 0; $i -lt 30 -and -not $run; $i++) {
             Start-Sleep -Seconds 10
-            $run = @(gh run list --workflow ci.yml --branch $env:BRANCH --event workflow_dispatch --json databaseId,headSha --jq ".[] | select(.headSha == `"$env:SHA`") | .databaseId")[0]
+            $run = @(gh run list --workflow ci.yml --branch bot/cores --event workflow_dispatch --json databaseId,headSha --jq ".[] | select(.headSha == `"$env:SHA`") | .databaseId")[0]
           }
           if (-not $run) { throw 'CI run did not start.' }
           gh run watch $run --exit-status --interval 30
-          if ($LASTEXITCODE -ne 0) { throw 'CI failed on the bot branch.' }
+          if ($LASTEXITCODE -ne 0) { throw 'CI failed on bot/cores.' }
 
-      - name: Move main to the checked commit
+      - name: Move release to the checked commit
         id: land
-        if: steps.pins.outputs.changed == 'true'
-        shell: pwsh
         env:
           SHA: ${{ steps.branch.outputs.sha }}
-          BRANCH: ${{ steps.branch.outputs.name }}
+          TOKEN: ${{ github.token }}
         run: |
-          # Fast-forward only: if main moved meanwhile, the next run starts over from it.
-          git push origin "${env:SHA}:refs/heads/main"
-          if ($LASTEXITCODE -ne 0) { throw 'main did not accept the commit (it moved, or a check is missing).' }
-          git push origin --delete $env:BRANCH
-          "landed=true" >> $env:GITHUB_OUTPUT
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          # Fast-forward only: if release moved meanwhile, the next run starts over from it.
+          if ! git -c core.hooksPath=/dev/null -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "$SHA:refs/heads/release"; then
+            echo '::error::release did not take the commit (it moved meanwhile, or a rule refused it).'; exit 1
+          fi
+          { echo 'landed=true'; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
+          gh api -X DELETE "repos/$GH_REPO/git/refs/heads/bot/cores" --silent || true
 
-      - name: Report a failure
-        if: failure()
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SUMMARY: ${{ steps.pins.outputs.summary }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          $title = 'Core update bot: a new core did not pass'
-          $body = "Wanted: $env:SUMMARY`n`nNothing was released; main is unchanged. Log: $env:RUN"
-          $open = gh issue list --state open --search "in:title `"$title`"" --json number --jq '.[0].number'
-          if ($open) { gh issue comment $open --body $body } else { gh issue create --title $title --body $body }
-
+  # The landed commit, or else release's tip while a release is owed: a newer core that failed
+  # in this run does not hold back the cores release already carries.
   release:
     name: Release
-    needs: bump
-    if: needs.bump.outputs.landed == 'true'
+    needs: [check, gate, land]
+    if: ${{ !cancelled() && (needs.land.outputs.landed == 'true' || (needs.check.result == 'success' && needs.check.outputs.owed == 'true')) }}
     uses: ./.github/workflows/release.yml
     with:
-      version: ${{ needs.bump.outputs.version }}
+      ref: release
+      sha: ${{ needs.land.outputs.landed == 'true' && needs.land.outputs.sha || needs.check.outputs.sha }}
+      nested: true
+    # What the Release workflow's jobs need: publishing, the CHANGELOG commit, the pull request
+    # to main (and its CI), and issues.
     permissions:
       contents: write
+      actions: write
+      pull-requests: write
+      issues: write
 
   report:
-    name: Report a failed release
-    needs: [bump, release]
-    if: failure() && needs.bump.outputs.landed == 'true'
+    name: Report a failed core update
+    needs: [check, gate, land]
+    if: failure()
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       issues: write
     steps:
       - name: Open an issue
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.bump.outputs.version }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          SUMMARY: ${{ needs.gate.outputs.summary }}
+          OWED: ${{ needs.check.outputs.owed }}
+          LANDED: ${{ needs.land.outputs.landed }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh issue create --title "Core update bot: release $VERSION failed" \
-            --body "The new cores passed and are on main, but the release did not go out. Re-run the Release workflow (version $VERSION) after looking at the log: $RUN"
+          # What actually failed, from the run itself.
+          $steps = @(gh api "repos/$env:GH_REPO/actions/runs/$env:RUN_ID/attempts/$env:ATTEMPT/jobs" --paginate `
+            --jq '.jobs[] | select(.conclusion == "failure") | .steps[] | select(.conclusion == "failure") | .name')
+          $step = if ($steps) { $steps[0] } else { 'an unnamed step' }
+          $title = "Core update bot: '$step' failed"
+          if ($env:SUMMARY) { $title += " for $env:SUMMARY" }
+          $meaning = switch -Wildcard ($step) {
+            'Tests, publish and core checks' { 'The new cores did not pass the tests, the release publish or the generated configs.' }
+            'Run CI on bot/cores' { 'The new cores passed the gate, but CI failed on bot/cores.' }
+            'Move release to the checked commit' { 'Everything passed, but the release branch did not take the commit (it moved meanwhile, or a rule refused it); the next run starts over from it.' }
+            'Commit to bot/cores' { "The gate's patch was refused (paths or tree did not match) or could not be pushed." }
+            default { 'The bot itself could not finish (GitHub API, checkout or push trouble), not necessarily a core.' }
+          }
+          $state = if ($env:LANDED -eq 'true') { 'The new cores are on release; the Release run reports on its own.' }
+            elseif ($env:OWED -eq 'true') { 'Nothing new reached release. It already carried cores no release had shipped, and this run released those all the same (the Release run reports on its own).' }
+            else { 'Nothing new reached release and nothing was released.' }
+          $body = "@$env:OWNER $meaning`n`nWanted: $(if ($env:SUMMARY) { $env:SUMMARY } else { 'nothing determined yet' })`n`n$state Log: $env:RUN"
+          # The same failure again comments on its open issue instead of opening another.
+          $open = @(gh issue list --state open --author app/github-actions --limit 200 --json number,title | ConvertFrom-Json | Where-Object { $_.title -eq $title })
+          if ($open) { gh issue comment $open[0].number --body $body } else { gh issue create --title $title --body $body }
+
+  tidy:
+    name: Tidy up after a good run
+    needs: [check, gate, land, release]
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.gate.result == 'success' && needs.land.result != 'failure' && needs.release.result != 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - name: Close issues and stale bot branches
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          $open = @(gh issue list --state open --author app/github-actions --limit 200 --json number,title | ConvertFrom-Json | Where-Object { $_.title -like 'Core update bot:*' })
+          foreach ($issue in $open) { gh issue close $issue.number --comment "A later run went through: $env:RUN" }
+          # bot/cores of a run that failed, and the bot/cores-<version> branches earlier versions
+          # of this bot left behind.
+          $refs = @(gh api "repos/$env:GH_REPO/git/matching-refs/heads/bot/cores" --jq '.[].ref')
+          foreach ($ref in $refs) {
+            Write-Host "Deleting $ref"
+            gh api -X DELETE "repos/$env:GH_REPO/git/$ref" --silent
+          }
+          $global:LASTEXITCODE = 0

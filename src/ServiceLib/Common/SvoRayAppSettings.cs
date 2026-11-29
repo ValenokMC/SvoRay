@@ -175,15 +175,16 @@ public static class SvoRayHotkeys
     }
 }
 
-/// <summary>What the App page's "check core and geo updates" block shows of v2rayN's checker.</summary>
+/// <summary>What the App page's "geo file updates" block shows of v2rayN's checker.</summary>
 public static class SvoRayUpdateChecks
 {
     /// <summary>
-    /// mihomo is not a core SvoRay ships or runs, and v2rayN's own update would replace SvoRay
-    /// with stock v2rayN (SvoRay updates itself, SvoRayAppUpdate). Geo files, Xray and sing-box stay.
+    /// Only the geo files. Xray and sing-box come with SvoRay's own update in the versions it pins
+    /// and tests, and v2rayN's updater would replace them with unchecked latest builds
+    /// (CoreInfoManager.GetCheckUpdateCoreTypes); mihomo is not a core SvoRay ships; v2rayN's own
+    /// update would replace SvoRay with stock v2rayN (SvoRay updates itself, SvoRayAppUpdate).
     /// </summary>
-    public static bool IsShown(CheckUpdateModel model)
-        => model.IsGeoFile || model.CoreType is not (ECoreType.mihomo or ECoreType.v2rayN or null);
+    public static bool IsShown(CheckUpdateModel model) => model.IsGeoFile;
 
     /// <summary>
     /// The notice for a failed run of the checker. v2rayN writes the exception's message on its
