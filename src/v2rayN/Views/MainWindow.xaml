@@ -103,7 +103,7 @@
                         </Button>
                         <TextBlock
                             VerticalAlignment="Center"
-                            FontSize="12"
+                            FontSize="{common:SvoRayFontSize 12}"
                             Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
                             Text="{x:Static resx:ResUI.SvoRayClassicNote}"
                             TextTrimming="CharacterEllipsis"
@@ -579,7 +579,7 @@
                                 <TextBlock
                                     VerticalAlignment="Center"
                                     FontFamily="{StaticResource SvoRay.DisplayFont}"
-                                    FontSize="17"
+                                    FontSize="{common:SvoRayFontSize 17}"
                                     FontWeight="SemiBold"
                                     Text="SvoRay" />
                             </StackPanel>
@@ -687,7 +687,7 @@
                             <StackPanel x:Name="ImportStatePanel" Margin="0,20,0,0">
                                 <Grid Margin="0,0,0,8">
                                     <TextBlock
-                                        FontSize="14"
+                                        FontSize="{common:SvoRayFontSize 14}"
                                         FontWeight="SemiBold"
                                         x:Name="txtImportTitle"
                                         Style="{StaticResource SvoRay.Body}"
@@ -776,12 +776,12 @@
                                         <TextBlock
                                             Margin="0,6,0,0"
                                             HorizontalAlignment="Center"
-                                            FontSize="13"
+                                            FontSize="{common:SvoRayFontSize 13}"
                                             Foreground="{x:Static common:SvoRayPalette.Accent}"
                                             Text="{x:Static resx:ResUI.SvoRayImportFile}" />
                                         <TextBlock
                                             Margin="16,4,16,0"
-                                            FontSize="11"
+                                            FontSize="{common:SvoRayFontSize 11}"
                                             Foreground="{x:Static common:SvoRayPalette.TextMuted}"
                                             Text="{x:Static resx:ResUI.SvoRayImportFileHint}"
                                             TextAlignment="Center"
@@ -822,7 +822,7 @@
                                             <Style BasedOn="{StaticResource SvoRay.GhostButton}" TargetType="{x:Type Button}">
                                                 <Setter Property="Height" Value="26" />
                                                 <Setter Property="Padding" Value="7,0,8,0" />
-                                                <Setter Property="FontSize" Value="12" />
+                                                <Setter Property="FontSize" Value="{common:SvoRayFontSize 12}" />
                                             </Style>
                                             <Style TargetType="{x:Type materialDesign:PackIcon}">
                                                 <Setter Property="Width" Value="15" />
@@ -995,7 +995,7 @@
                                                         <TextBlock
                                                             Grid.Column="1"
                                                             VerticalAlignment="Center"
-                                                            FontSize="12"
+                                                            FontSize="{common:SvoRayFontSize 12}"
                                                             Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
                                                             Text="{Binding ListText}"
                                                             TextTrimming="CharacterEllipsis" />
@@ -1094,7 +1094,7 @@
                                             <TextBlock
                                                 x:Name="txtCheckPing"
                                                 VerticalAlignment="Center"
-                                                FontSize="12"
+                                                FontSize="{common:SvoRayFontSize 12}"
                                                 Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
                                                 Text="{x:Static resx:ResUI.SvoRayCheck}" />
                                         </StackPanel>
@@ -1105,7 +1105,7 @@
                                 <TextBlock
                                     x:Name="txtUsage"
                                     Margin="4,6,4,0"
-                                    FontSize="12"
+                                    FontSize="{common:SvoRayFontSize 12}"
                                     Foreground="{x:Static common:SvoRayPalette.TextMuted}"
                                     TextTrimming="CharacterEllipsis"
                                     Visibility="Collapsed" />
@@ -1262,7 +1262,7 @@
                                         x:Name="txtToast"
                                         VerticalAlignment="Center"
                                         AutomationProperties.LiveSetting="Polite"
-                                        FontSize="13"
+                                        FontSize="{common:SvoRayFontSize 13}"
                                         Foreground="{x:Static common:SvoRayPalette.Text}"
                                         TextWrapping="Wrap" />
                                 </DockPanel>
@@ -1340,7 +1340,7 @@
                                         x:Name="txtEditorTitle"
                                         VerticalAlignment="Center"
                                         FontFamily="{StaticResource SvoRay.DisplayFont}"
-                                        FontSize="16"
+                                        FontSize="{common:SvoRayFontSize 16}"
                                         FontWeight="SemiBold"
                                         TextTrimming="CharacterEllipsis" />
                                     <Button
@@ -1494,7 +1494,7 @@
                                 Margin="8,0,0,0"
                                 VerticalAlignment="Center"
                                 FontFamily="{StaticResource SvoRay.DisplayFont}"
-                                FontSize="15"
+                                FontSize="{common:SvoRayFontSize 15}"
                                 FontWeight="SemiBold"
                                 Foreground="{x:Static common:SvoRayPalette.Text}"
                                 Text="SvoRay" />
@@ -1532,7 +1532,7 @@
                             <TextBlock
                                 x:Name="txtNavVersion"
                                 Margin="43,2,12,0"
-                                FontSize="11"
+                                FontSize="{common:SvoRayFontSize 11}"
                                 Foreground="{x:Static common:SvoRayPalette.TextMuted}" />
                             <!--  SvoRay's own update, while a newer release is known or downloading (MainWindow.SvoRayApp.cs)  -->
                             <Button

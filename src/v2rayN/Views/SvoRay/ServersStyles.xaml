@@ -1,7 +1,7 @@
 <!--
     Styles of the Servers section: its list rows, chips and menus, and the fields of the server
     editors in the side panel. Used by ServersPage, ServerEditor and CustomServerEditor only; the
-    blocks every page shares are in Resources/SvoRayPages.xaml. Same rules: flat frozen brushes from
+    blocks every page shares are in Resources/SvoRayPages.xaml. Same rules: flat brushes from
     SvoRayPalette, no effects.
 -->
 <ResourceDictionary

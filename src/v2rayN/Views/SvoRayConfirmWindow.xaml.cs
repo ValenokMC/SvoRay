@@ -17,7 +17,8 @@ public partial class SvoRayConfirmWindow : Window
         btnYes.Click += (_, _) => DialogResult = true;
         btnNo.Click += (_, _) => DialogResult = false;
         Loaded += (_, _) => btnNo.Focus();
-        SourceInitialized += (_, _) => SvoRayService.ApplyWindowChrome(this);
+        SvoRayService.FollowWindowChrome(this);
+        SvoRayTextScale.Apply(this, SystemFonts.MessageFontSize);
     }
 
     /// <summary>True only when the user pressed the confirming button.</summary>

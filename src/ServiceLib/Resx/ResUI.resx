@@ -3378,7 +3378,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Theme</value>
   </data>
   <data name="SvoRayAppThemeTip" xml:space="preserve">
-    <value>For now it changes the classic v2rayN interface; SvoRay's own sections stay dark.</value>
+    <value>“Default” follows Windows: light or dark.</value>
   </data>
   <data name="SvoRayAppThemeSystem" xml:space="preserve">
     <value>As in Windows</value>
@@ -3482,9 +3482,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayAppRestoreConfirmButton" xml:space="preserve">
     <value>Restore</value>
   </data>
-  <data name="SvoRayAppWebDav" xml:space="preserve">
-    <value>WebDAV</value>
-  </data>
   <data name="SvoRayAppWebDavUrl" xml:space="preserve">
     <value>Address</value>
   </data>
@@ -3527,9 +3524,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayAppHotkeysClear" xml:space="preserve">
     <value>Clear all</value>
   </data>
-  <data name="SvoRayAppTests" xml:space="preserve">
-    <value>Tests</value>
-  </data>
   <data name="SvoRayAppDelayTestUrl" xml:space="preserve">
     <value>Delay test address</value>
   </data>
@@ -3547,9 +3541,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayAppTestThreads" xml:space="preserve">
     <value>Parallel tests</value>
-  </data>
-  <data name="SvoRayAppData" xml:space="preserve">
-    <value>Data</value>
   </data>
   <data name="SvoRayAppOpenDataFolder" xml:space="preserve">
     <value>Open the data folder</value>

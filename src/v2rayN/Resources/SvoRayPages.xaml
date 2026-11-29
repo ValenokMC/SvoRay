@@ -1,6 +1,6 @@
 <!--
     Building blocks of SvoRay's pages and of the window's navigation. Same rules as SvoRayTheme.xaml:
-    flat frozen brushes from SvoRayPalette, no effects, animations on Opacity and RenderTransform only.
+    flat brushes from SvoRayPalette, no effects, animations on Opacity and RenderTransform only.
 
     A settings page is built from these, top to bottom:
 
@@ -257,11 +257,14 @@
                         <StackPanel>
                             <ToggleButton
                                 x:Name="HeaderToggle"
+                                HorizontalAlignment="Stretch"
                                 AutomationProperties.HelpText="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                                 AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}"
                                 Cursor="Hand"
                                 FocusVisualStyle="{x:Null}"
-                                IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                Style="{x:Null}">
+                                <!--  No style: MaterialDesign's implicit one would make it a switch  -->
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="{x:Type ToggleButton}">
                                         <Grid MinHeight="48" Background="Transparent">
@@ -537,7 +540,14 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <ContentPresenter VerticalAlignment="Center" />
+                            <!--  A long name wraps rather than running under the value (large font sizes)  -->
+                            <ContentPresenter VerticalAlignment="Center">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="{x:Type TextBlock}">
+                                        <Setter Property="TextWrapping" Value="Wrap" />
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
                             <TextBlock
                                 Grid.Column="1"
                                 MaxWidth="220"

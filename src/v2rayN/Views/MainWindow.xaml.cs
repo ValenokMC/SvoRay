@@ -116,7 +116,7 @@ public partial class MainWindow
         menuTrayToggle.Click += MenuTrayToggle_Click;
         menuShowWindow.Click += (_, _) => ShowHideWindow(true);
         menuTrayExit.Click += MenuTrayExit_Click;
-        SourceInitialized += (_, _) => SvoRayService.ApplyWindowChrome(this, SvoRayPalette.SurfaceColor);
+        SvoRayService.FollowWindowChrome(this, surfaceCaption: true);
 
         pbTheme.Content ??= new ThemeSettingView();
 

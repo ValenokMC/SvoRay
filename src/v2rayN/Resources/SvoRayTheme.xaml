@@ -4,7 +4,8 @@
     Performance rules every template here follows, because the previous look stuttered:
     - no Effect (BlurEffect, DropShadowEffect): WPF re-renders an element with an Effect in full
       on every frame and skips dirty-rectangle optimisation for it;
-    - no gradients on large areas, only frozen solid brushes from SvoRayPalette;
+    - no gradients on large areas, only solid brushes from SvoRayPalette, which recolour in
+      place on a theme or accent switch and never change while anything animates;
     - animations touch Opacity and RenderTransform only - both are composited on the GPU and
       never trigger a layout pass.
 -->
@@ -990,9 +991,9 @@
     <!--
         The advanced interface (the screens v2rayN brought along) in SvoRay's look.
 
-        Those screens follow the app's Light / Dark / System theme, so their brushes are not the
-        frozen SvoRayPalette ones above: each colour is bound to SvoRayAdaptivePalette, which
-        switches with the theme, and the brushes recolour in place. Screens opt in by merging
+        Those screens follow the app's Light / Dark / System theme like the rest of the window:
+        each colour of the brushes below is bound to SvoRayAdaptivePalette, as SvoRayPalette's
+        are, and they recolour in place when the theme switches. Screens opt in by merging
         SvoRayAdvanced.xaml, which points MaterialDesign's colour keys and the shared Def* styles
         at what is defined here. Accent elements use MaterialDesign's primary colour: it is
         SvoRay's mint unless the user picked another colour in the theme settings.

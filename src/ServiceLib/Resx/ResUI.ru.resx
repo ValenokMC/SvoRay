@@ -3378,7 +3378,7 @@
     <value>Тема</value>
   </data>
   <data name="SvoRayAppThemeTip" xml:space="preserve">
-    <value>Пока меняет классический интерфейс v2rayN; разделы SvoRay остаются тёмными.</value>
+    <value>«По умолчанию» — как в Windows: светлая или тёмная.</value>
   </data>
   <data name="SvoRayAppThemeSystem" xml:space="preserve">
     <value>Как в Windows</value>
@@ -3482,9 +3482,6 @@
   <data name="SvoRayAppRestoreConfirmButton" xml:space="preserve">
     <value>Восстановить</value>
   </data>
-  <data name="SvoRayAppWebDav" xml:space="preserve">
-    <value>WebDAV</value>
-  </data>
   <data name="SvoRayAppWebDavUrl" xml:space="preserve">
     <value>Адрес</value>
   </data>
@@ -3527,9 +3524,6 @@
   <data name="SvoRayAppHotkeysClear" xml:space="preserve">
     <value>Очистить все</value>
   </data>
-  <data name="SvoRayAppTests" xml:space="preserve">
-    <value>Проверки</value>
-  </data>
   <data name="SvoRayAppDelayTestUrl" xml:space="preserve">
     <value>Адрес проверки задержки</value>
   </data>
@@ -3547,9 +3541,6 @@
   </data>
   <data name="SvoRayAppTestThreads" xml:space="preserve">
     <value>Проверок одновременно</value>
-  </data>
-  <data name="SvoRayAppData" xml:space="preserve">
-    <value>Данные</value>
   </data>
   <data name="SvoRayAppOpenDataFolder" xml:space="preserve">
     <value>Открыть папку данных</value>

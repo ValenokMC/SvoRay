@@ -8568,12 +8568,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayAppWebDav {
-            get {
-                return ResourceManager.GetString("SvoRayAppWebDav", resourceCulture);
-            }
-        }
-
         public static string SvoRayAppWebDavUrl {
             get {
                 return ResourceManager.GetString("SvoRayAppWebDavUrl", resourceCulture);
@@ -8658,12 +8652,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayAppTests {
-            get {
-                return ResourceManager.GetString("SvoRayAppTests", resourceCulture);
-            }
-        }
-
         public static string SvoRayAppDelayTestUrl {
             get {
                 return ResourceManager.GetString("SvoRayAppDelayTestUrl", resourceCulture);
@@ -8697,12 +8685,6 @@ namespace ServiceLib.Resx {
         public static string SvoRayAppTestThreads {
             get {
                 return ResourceManager.GetString("SvoRayAppTestThreads", resourceCulture);
-            }
-        }
-
-        public static string SvoRayAppData {
-            get {
-                return ResourceManager.GetString("SvoRayAppData", resourceCulture);
             }
         }
 

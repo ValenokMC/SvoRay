@@ -59,6 +59,8 @@ public partial class MainWindow : ISvoRayShell
     private void InitShell(string displayVersion)
     {
         txtNavVersion.Text = string.Format(ResUI.SvoRayNavVersion, displayVersion);
+        // Text in the shell without a size of its own follows the font size setting like the rest.
+        SvoRayTextScale.Apply(ShellRoot, SystemFonts.MessageFontSize);
 
         _pages = SvoRayPages.Create();
         foreach (var page in _pages)
