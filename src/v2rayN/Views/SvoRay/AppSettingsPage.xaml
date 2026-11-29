@@ -303,7 +303,7 @@
                             Style="{StaticResource App.Combo}" />
                     </HeaderedContentControl>
 
-                    <!--  v2rayN's core and geo checker (CheckUpdateView); its switches save at once, as there  -->
+                    <!--  v2rayN's checker (CheckUpdateView), geo files only: the cores come with SvoRay's own update; its switches save at once, as there  -->
                     <HeaderedContentControl
                         Header="{x:Static resx:ResUI.SvoRayAppCoreUpdates}"
                         Style="{StaticResource App.WideValue}"

@@ -18,6 +18,13 @@ public partial class UpdateService(Config config, Func<bool, string, Task> updat
 
     public async Task CheckUpdateCore(ECoreType type, bool preRelease, bool blProxy = true, CancellationToken cancellationToken = default)
     {
+        // SvoRay ships its pinned, tested cores itself (CoreInfoManager.GetCheckUpdateCoreTypes).
+        if (!CoreInfoManager.Instance.IsCheckUpdateSupported(type))
+        {
+            await UpdateFunc(false, $"{type} ({ResUI.MsgNotSupport})");
+            return;
+        }
+
         var url = string.Empty;
         var fileName = string.Empty;
 
@@ -201,7 +208,7 @@ public partial class UpdateService(Config config, Func<bool, string, Task> updat
             var filePath = string.Empty;
             foreach (var name in coreInfo.CoreExes)
             {
-                var vName = Utils.GetBinPath(Utils.GetExeName(name), coreInfo.CoreType.ToString());
+                var vName = Utils.GetCoreBinPath(Utils.GetExeName(name), coreInfo.CoreType.ToString());
                 if (File.Exists(vName))
                 {
                     filePath = vName;
