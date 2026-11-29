@@ -81,7 +81,7 @@ public class SvoRayPathsTests
         {
             return;
         }
-        var own = Path.Combine(Path.GetTempPath(), "svoray-fonts-" + Guid.NewGuid().ToString("N"));
+        var own = TestFolder("svoray-fonts-");
         var fonts = Path.Combine(own, "guiFonts");
         Directory.CreateDirectory(Path.Combine(fonts, "nested"));
         try
@@ -109,8 +109,8 @@ public class SvoRayPathsTests
         {
             return;
         }
-        var own = Path.Combine(Path.GetTempPath(), "svoray-own-" + Guid.NewGuid().ToString("N"));
-        var elsewhere = Path.Combine(Path.GetTempPath(), "svoray-elsewhere-" + Guid.NewGuid().ToString("N"));
+        var own = TestFolder("svoray-own-");
+        var elsewhere = TestFolder("svoray-elsewhere-");
         Directory.CreateDirectory(own);
         Directory.CreateDirectory(elsewhere);
         try
@@ -129,4 +129,11 @@ public class SvoRayPathsTests
             Directory.Delete(elsewhere, recursive: true);
         }
     }
+
+    /// <summary>
+    /// A fresh folder next to the test assembly, never under one an environment variable names
+    /// (TEMP), which CodeQL rightly reads as a path from outside.
+    /// </summary>
+    private static string TestFolder(string prefix)
+        => Path.Combine(AppContext.BaseDirectory, "svoray-paths-tests", prefix + Guid.NewGuid().ToString("N"));
 }
