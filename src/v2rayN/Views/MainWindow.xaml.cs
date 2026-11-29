@@ -895,47 +895,8 @@ public partial class MainWindow
         }
     }
 
-    private async void BtnSimpleRouting_Click(object sender, RoutedEventArgs e)
-    {
-        var window = new SimpleRoutingWindow(_config.SvoRayItem.RoutingMode, _config.SvoRayItem.RuleDomains,
-            _config.SvoRayItem.UseServerRouting, _hasServerRouting, _config.SvoRayItem.CustomGameFolders)
-        {
-            Owner = this
-        };
-        if (window.ShowDialog() != true)
-        {
-            return;
-        }
-
-        try
-        {
-            _config.SvoRayItem.RoutingMode = window.ResultMode;
-            _config.SvoRayItem.RuleDomains = window.ResultDomains;
-            _config.SvoRayItem.UseServerRouting = window.ResultUseServerRouting;
-            _config.SvoRayItem.CustomGameFolders = window.ResultGameFolders;
-            await SvoRayRoutingHandler.ApplyAsync(_config);
-            await ConfigHandler.SaveConfig(_config);
-            await ViewModel.StatusBarViewModel.RefreshRoutingsMenu();
-            UpdateRoutingSummary();
-
-            // The core reads the routing profile at startup only, so a live connection has to be
-            // rebuilt for the new list to mean anything.
-            if (_lastConnectionState is not ESvoRayConnectionState.Off)
-            {
-                ShowSimpleStatus(ResUI.SvoRayApplyingRouting, false);
-                await ViewModel.Reload();
-            }
-            else
-            {
-                ShowSimpleStatus(ResUI.SvoRayRoutingSaved, false);
-            }
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog("SvoRay routing", ex);
-            ShowSimpleStatus(ResUI.SvoRayRoutingSaveFailed, true);
-        }
-    }
+    // The routing editor is a page of its own; its save path is in MainWindow.SvoRayRouting.cs.
+    private void BtnSimpleRouting_Click(object sender, RoutedEventArgs e) => Navigate(SvoRay.SvoRayPageKey.Routing);
 
     private void UpdateRoutingSummary()
     {
