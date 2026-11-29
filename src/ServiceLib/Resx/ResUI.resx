@@ -2271,6 +2271,15 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayCheckForUpdates" xml:space="preserve">
     <value>Check for updates</value>
   </data>
+  <data name="SvoRayCheckForUpdatesTip" xml:space="preserve">
+    <value>Check GitHub for a newer SvoRay</value>
+  </data>
+  <data name="SvoRayHomeVersion" xml:space="preserve">
+    <value>SvoRay {0} ·</value>
+  </data>
+  <data name="SvoRayUpToDateNotice" xml:space="preserve">
+    <value>SvoRay {0} is the latest version</value>
+  </data>
   <data name="SvoRayCheckingUpdates" xml:space="preserve">
     <value>Checking…</value>
   </data>

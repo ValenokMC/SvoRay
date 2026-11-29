@@ -1309,8 +1309,12 @@ public partial class MainWindow
             : _config.SvoRayItem.LastUpdateCheck > 0 ? ResUI.SvoRayLatestVersion : ResUI.SvoRayCheckForUpdates;
     }
 
-    /// <summary>The App page's update row: checks when needed, then offers the install window.</summary>
-    private async Task RunAppUpdateAsync()
+    /// <summary>
+    /// The App page's update row and the home screen's footer: checks when needed, then offers the
+    /// install window. From the home footer a check that finds nothing newer says so in a notice,
+    /// as the footer has no row of its own to show "Up to date" in for long.
+    /// </summary>
+    private async Task RunAppUpdateAsync(bool reportUpToDate = false)
     {
         if (_appUpdateBusy)
         {
@@ -1324,6 +1328,10 @@ public partial class MainWindow
         }
         if (_availableRelease is not { } release)
         {
+            if (reportUpToDate)
+            {
+                ShowNotice(string.Format(ResUI.SvoRayUpToDateNotice, CurrentVersion.ToString(3)), ESvoRayNoticeKind.Success);
+            }
             return;
         }
 
