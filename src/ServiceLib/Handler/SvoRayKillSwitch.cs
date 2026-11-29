@@ -321,7 +321,9 @@ public static class SvoRayKillSwitch
 
     /// <summary>
     /// SvoRay itself (its AmneziaWG relay talks to the server, and it updates subscriptions) and
-    /// every program in its bin folder, which is where the cores are started from.
+    /// every program in the bin folder next to its EXE, which is where the cores are started from
+    /// (<see cref="Utils.GetCoreBinPath"/>). Not the bin folder in the data folder: any program of
+    /// the user can put an EXE there, and the kill switch would let it past.
     /// </summary>
     private static IReadOnlyList<string> DefaultTrustedApps()
     {
@@ -334,7 +336,7 @@ public static class SvoRayKillSwitch
 
         try
         {
-            var bin = Utils.GetBinPath("");
+            var bin = Utils.GetCoreBinPath("");
             if (Directory.Exists(bin))
             {
                 apps.AddRange(Directory.EnumerateFiles(bin, "*.exe", SearchOption.AllDirectories).Take(64));

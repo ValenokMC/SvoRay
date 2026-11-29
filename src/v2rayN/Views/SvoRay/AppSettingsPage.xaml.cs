@@ -89,7 +89,7 @@ public partial class AppSettingsPage
         rdoLanguageRu.Checked += async (_, _) => await ApplyLanguageAsync("ru");
         rdoLanguageEn.Checked += async (_, _) => await ApplyLanguageAsync("en");
         btnSubscriptionUpdates.Click += (_, _) => Shell?.Navigate(SvoRayPageKey.Subscriptions);
-        btnUwpLoopback.Click += (_, _) => ProcUtils.ProcessStart(Utils.GetBinPath("EnableLoopback.exe"));
+        btnUwpLoopback.Click += (_, _) => ProcUtils.ProcessStart(Utils.GetCoreBinPath("EnableLoopback.exe"));
         btnClearHotkeys.Click += (_, _) =>
         {
             _hotkeys.Clear();
@@ -340,7 +340,7 @@ public partial class AppSettingsPage
             }
         };
 
-        // v2rayN's checker, without mihomo and v2rayN's own update (SvoRayUpdateChecks).
+        // v2rayN's checker, geo files only: no core and not v2rayN's own update (SvoRayUpdateChecks).
         var checker = main.CheckUpdateViewModel;
         lstCoreUpdates.ItemsSource = new ListCollectionView(checker.CheckUpdateModels)
         {

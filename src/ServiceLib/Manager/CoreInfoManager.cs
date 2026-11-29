@@ -35,7 +35,7 @@ public sealed class CoreInfoManager
         msg = string.Empty;
         foreach (var name in coreInfo?.CoreExes)
         {
-            var vName = Utils.GetBinPath(Utils.GetExeName(name), coreInfo.CoreType.ToString());
+            var vName = Utils.GetCoreBinPath(Utils.GetExeName(name), coreInfo.CoreType.ToString());
             if (File.Exists(vName))
             {
                 fileName = vName;
@@ -44,40 +44,22 @@ public sealed class CoreInfoManager
         }
         if (fileName.IsNullOrEmpty())
         {
-            msg = string.Format(ResUI.NotFoundCore, Utils.GetBinPath("", coreInfo?.CoreType.ToString()), coreInfo?.CoreExes?.LastOrDefault(), coreInfo?.Url);
+            msg = string.Format(ResUI.NotFoundCore, Utils.GetCoreBinPath("", coreInfo?.CoreType.ToString()), coreInfo?.CoreExes?.LastOrDefault(), coreInfo?.Url);
             Logging.SaveLog(msg);
         }
         return fileName;
     }
 
-    public List<ECoreType> GetCheckUpdateCoreTypes()
-    {
-        var lst = new List<ECoreType>();
+    /// <summary>
+    /// The cores v2rayN's updater checks and downloads: none in SvoRay. Xray and sing-box come
+    /// with SvoRay's own update, pinned in build/cores.json, checked by their SHA-256 and tested
+    /// before a release; v2rayN's updater would put any latest (or pre-release) build in their
+    /// place, unchecked, and mihomo is not a core SvoRay ships. Geo files still update.
+    /// </summary>
+    public List<ECoreType> GetCheckUpdateCoreTypes() => [];
 
-        if (RuntimeInformation.ProcessArchitecture != Architecture.X86)
-        {
-            if (!(Utils.IsWindows() && Environment.OSVersion.Version.Major < 10))
-            {
-                lst.Add(ECoreType.Xray);
-                lst.Add(ECoreType.mihomo);
-                lst.Add(ECoreType.sing_box);
-            }
-        }
-
-        return lst;
-    }
-
-    public bool IsCheckUpdateSupported(ECoreType type)
-    {
-        return type switch
-        {
-            ECoreType.v2rayN => false,
-            ECoreType.Xray => true,
-            ECoreType.mihomo => true,
-            ECoreType.sing_box => true,
-            _ => false,
-        };
-    }
+    /// <summary>Whether v2rayN's updater may check or replace a core: never, see <see cref="GetCheckUpdateCoreTypes"/>.</summary>
+    public bool IsCheckUpdateSupported(ECoreType type) => false;
 
     public bool GetCheckPreRelease(ECoreType type, bool preRelease)
     {

@@ -1258,6 +1258,45 @@ public class Utils
         }
     }
 
+    /// <summary>
+    /// Where the core programs (xray, sing-box, EnableLoopback and the like) are started from:
+    /// the "bin" folder next to SvoRay's own EXE, never the copy in the data folder.
+    /// </summary>
+    /// <remarks>
+    /// SvoRay runs elevated. An installed copy lives in Program Files, which only an
+    /// administrator can change; %LOCALAPPDATA%\SvoRay\bin is writable by any program of the
+    /// user, so a core started from there would let one swap xray.exe and be run as admin at the
+    /// next connect. It also kept whatever cores the first install copied in, so the versions
+    /// SvoRay pins and tests never reached anyone who updated. A portable copy keeps its data
+    /// next to the EXE, and there both folders are the same. Read-only: no folder is created.
+    /// The data the cores read (geo files, rule sets) stays in <see cref="GetBinPath"/>.
+    /// </remarks>
+    public static string GetCoreBinPath(string filename, string? coreType = null)
+    {
+        var path = GetBaseDirectory("bin");
+        if (coreType != null)
+        {
+            path = Path.Combine(path, coreType.ToLower());
+        }
+
+        return filename.IsNullOrEmpty() ? path : Path.Combine(path, filename);
+    }
+
+    /// <summary>
+    /// Files of a core's program rather than its data: executables and the libraries they load,
+    /// which run only from <see cref="GetCoreBinPath"/> and so are never copied into the data
+    /// folder. A file without an extension counts too: that is how Linux and macOS name a core.
+    /// </summary>
+    public static bool IsCoreProgramFile(string fileName)
+    {
+        var extension = Path.GetExtension(fileName);
+        return extension.IsNullOrEmpty()
+            || extension.Equals(".exe", StringComparison.OrdinalIgnoreCase)
+            || extension.Equals(".dll", StringComparison.OrdinalIgnoreCase)
+            || extension.Equals(".so", StringComparison.OrdinalIgnoreCase)
+            || extension.Equals(".dylib", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static string GetLogPath(string filename = "")
     {
         var tempPath = Path.Combine(StartupPath(), "guiLogs");

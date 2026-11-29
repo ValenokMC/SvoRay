@@ -155,7 +155,7 @@ public static class FileUtils
         return true;
     }
 
-    public static void CopyDirectory(string sourceDir, string destinationDir, bool recursive, bool overwrite, string? ignoredName = null)
+    public static void CopyDirectory(string sourceDir, string destinationDir, bool recursive, bool overwrite, string? ignoredName = null, Func<string, bool>? skipFile = null)
     {
         // Get information about the source directory
         var dir = new DirectoryInfo(sourceDir);
@@ -183,6 +183,10 @@ public static class FileUtils
             {
                 continue;
             }
+            if (skipFile?.Invoke(file.Name) == true)
+            {
+                continue;
+            }
             var targetFilePath = Path.Combine(destinationDir, file.Name);
             if (!overwrite && File.Exists(targetFilePath))
             {
@@ -197,7 +201,7 @@ public static class FileUtils
             foreach (var subDir in dirs)
             {
                 var newDestinationDir = Path.Combine(destinationDir, subDir.Name);
-                CopyDirectory(subDir.FullName, newDestinationDir, true, overwrite, ignoredName);
+                CopyDirectory(subDir.FullName, newDestinationDir, true, overwrite, ignoredName, skipFile);
             }
         }
     }

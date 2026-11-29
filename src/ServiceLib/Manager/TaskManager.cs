@@ -145,6 +145,13 @@ public class TaskManager
 
     private async Task UpdateTaskRunCheckUpdate()
     {
+        // SvoRay's cores come with SvoRay's own update, so there is nothing for this to check
+        // and no "new Xray version" notice to show (CoreInfoManager.GetCheckUpdateCoreTypes).
+        if (CoreInfoManager.Instance.GetCheckUpdateCoreTypes().Count == 0)
+        {
+            return;
+        }
+
         Logging.SaveLog("Execute check update");
 
         var updateService = new UpdateService(_config, async (success, msg) => await Task.CompletedTask);

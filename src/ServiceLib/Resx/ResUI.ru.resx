@@ -3459,10 +3459,10 @@
     <value>Только для загрузок самого приложения; ядро проверяет сертификаты само.</value>
   </data>
   <data name="SvoRayAppCoreUpdates" xml:space="preserve">
-    <value>Обновление ядер и geo-файлов</value>
+    <value>Обновление geo-файлов</value>
   </data>
   <data name="SvoRayAppCoreUpdatesWarning" xml:space="preserve">
-    <value>SvoRay сам закрепляет проверенные версии Xray и sing-box и ставит их с каждым своим обновлением. Ядро, обновлённое здесь, заменит проверенную версию до следующего обновления SvoRay.</value>
+    <value>Xray и sing-box здесь не обновляются: они приходят с каждым обновлением SvoRay в проверенных и протестированных версиях.</value>
   </data>
   <data name="SvoRayAppUpdateViaProxy" xml:space="preserve">
     <value>Загружать через VPN</value>

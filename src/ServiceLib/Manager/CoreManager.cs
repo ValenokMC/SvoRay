@@ -44,14 +44,21 @@ public class CoreManager
         _config = config;
         _updateFunc = updateFunc;
 
-        //Copy the bin folder to the storage location (for init)
+        // Seeds the data folder with the geo files and rule sets the program folder ships, once:
+        // the geo update replaces them there later. The cores themselves are not copied, they
+        // run from the program folder (Utils.GetCoreBinPath). Copies an earlier build left in
+        // the data folder's bin are not used any more and are left alone: deleting files as
+        // admin in a folder the user can write to would follow whatever links were planted there.
         if (Environment.GetEnvironmentVariable(Global.LocalAppData) == "1")
         {
-            var fromPath = Utils.GetBaseDirectory("bin");
+            var fromPath = Utils.GetCoreBinPath("");
             var toPath = Utils.GetBinPath("");
-            if (fromPath != toPath)
+            if (Directory.Exists(fromPath) && !string.Equals(
+                Path.TrimEndingDirectorySeparator(fromPath),
+                Path.TrimEndingDirectorySeparator(toPath),
+                StringComparison.OrdinalIgnoreCase))
             {
-                FileUtils.CopyDirectory(fromPath, toPath, true, false);
+                FileUtils.CopyDirectory(fromPath, toPath, true, false, skipFile: Utils.IsCoreProgramFile);
             }
         }
 
@@ -71,7 +78,7 @@ public class CoreManager
 
                 foreach (var name in it.CoreExes)
                 {
-                    var exe = Utils.GetBinPath(Utils.GetExeName(name), it.CoreType.ToString());
+                    var exe = Utils.GetCoreBinPath(Utils.GetExeName(name), it.CoreType.ToString());
                     if (File.Exists(exe))
                     {
                         await Utils.SetLinuxChmod(exe);

@@ -366,6 +366,12 @@ public partial class CheckUpdateViewModel : MyReactiveObject
                 continue;
             }
 
+            // Never unpacks a core over SvoRay's pinned ones, whatever got into the list.
+            if (item.CoreType is not { } coreType || !CoreInfoManager.Instance.IsCheckUpdateSupported(coreType))
+            {
+                continue;
+            }
+
             var coreTypeStr = item.CoreType?.ToString() ?? "";
             var toPath = Utils.GetBinPath("", coreTypeStr);
 
