@@ -82,6 +82,13 @@ public sealed class SvoRayPresetField : UserControl
         typeof(SvoRayPresetField),
         new PropertyMetadata(null));
 
+    /// <summary>The hint the empty field shows (SvoRay.TextField's Tag), such as "https://".</summary>
+    public static readonly DependencyProperty HintProperty = DependencyProperty.Register(
+        nameof(Hint),
+        typeof(string),
+        typeof(SvoRayPresetField),
+        new PropertyMetadata(null));
+
     private readonly Button _pick;
 
     public SvoRayPresetField()
@@ -96,6 +103,7 @@ public sealed class SvoRayPresetField : UserControl
             Mode = BindingMode.TwoWay,
             UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
         });
+        box.SetBinding(TagProperty, new Binding(nameof(Hint)) { Source = this });
         box.SetBinding(AutomationProperties.NameProperty, new Binding
         {
             Path = new PropertyPath(AutomationProperties.NameProperty),
@@ -133,6 +141,12 @@ public sealed class SvoRayPresetField : UserControl
     {
         get => (IEnumerable<string>?)GetValue(OptionsProperty);
         set => SetValue(OptionsProperty, value);
+    }
+
+    public string? Hint
+    {
+        get => (string?)GetValue(HintProperty);
+        set => SetValue(HintProperty, value);
     }
 
     private void OpenPresets()

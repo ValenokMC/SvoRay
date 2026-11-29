@@ -3,27 +3,541 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay">
-    <!--  Placeholder until its stage of the one-window redesign lands (app: look, language, startup, updates, backup, hotkeys, cores, the expert switch).  -->
-    <ScrollViewer Style="{StaticResource SvoRay.PageScroll}">
+    <!--
+        The App section (plan 2.7). Config fields go through BindSettings (the save bar); the
+        rows that acted at once before keep doing so: autostart, language, theme, accent and
+        font size, the "for experts" switch, the core checker's own switches, and the actions.
+    -->
+    <svoray:SvoRayPage.Resources>
+        <!--  A value too long for the end of a row (an address): name above, the field under it, full width  -->
+        <Style x:Key="App.WideValue" TargetType="{x:Type HeaderedContentControl}">
+            <Setter Property="Padding" Value="10,10" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type HeaderedContentControl}">
+                        <Grid>
+                            <Border Style="{StaticResource SvoRay.RowSeparator}" />
+                            <StackPanel Margin="{TemplateBinding Padding}">
+                                <ContentPresenter ContentSource="Header" />
+                                <TextBlock
+                                    x:Name="Description"
+                                    Margin="0,2,0,0"
+                                    Style="{StaticResource SvoRay.Caption}"
+                                    Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                                <ContentPresenter Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="{x:Null}">
+                                <Setter TargetName="Description" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style
+            x:Key="App.Combo"
+            BasedOn="{StaticResource SvoRay.ComboBox}"
+            TargetType="{x:Type ComboBox}">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="MinWidth" Value="170" />
+            <Setter Property="Padding" Value="12,0" />
+        </Style>
+
+        <Style
+            x:Key="App.Number"
+            BasedOn="{StaticResource SvoRay.SettingTextField}"
+            TargetType="{x:Type TextBox}">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Width" Value="90" />
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+
+        <!--  An action under a group, in the accent colour  -->
+        <Style
+            x:Key="App.Action"
+            BasedOn="{StaticResource SvoRay.GhostButton}"
+            TargetType="{x:Type ButtonBase}">
+            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Accent}" />
+        </Style>
+
+        <Style
+            x:Key="App.Note"
+            BasedOn="{StaticResource SvoRay.Caption}"
+            TargetType="{x:Type TextBlock}">
+            <Setter Property="Margin" Value="4,-10,4,18" />
+        </Style>
+    </svoray:SvoRayPage.Resources>
+
+    <ScrollViewer x:Name="PageScroll" Style="{StaticResource SvoRay.PageScroll}">
         <StackPanel Style="{StaticResource SvoRay.PageColumn}">
             <HeaderedContentControl
                 Content="{x:Static resx:ResUI.SvoRayAppSettingsPageDescription}"
                 Header="{x:Static resx:ResUI.SvoRayNavAppSettings}"
                 Style="{StaticResource SvoRay.PageHeader}" />
-            <Border Style="{StaticResource SvoRay.Notice}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SvoRay.Caption}" Text="{x:Static resx:ResUI.SvoRayPagePlaceholder}" />
-                    <Button
-                        x:Name="btnOpenClassic"
-                        Margin="-10,8,0,0"
-                        HorizontalAlignment="Left"
-                        Content="{x:Static resx:ResUI.SvoRayOpenClassic}"
-                        Foreground="{x:Static common:SvoRayPalette.Accent}"
-                        Style="{StaticResource SvoRay.GhostButton}" />
-                </StackPanel>
+
+            <!--  After a save of a field the app reads only at start  -->
+            <Border
+                x:Name="bdRestartNotice"
+                Margin="0,0,0,18"
+                Style="{StaticResource SvoRay.Notice}"
+                Visibility="Collapsed">
+                <TextBlock
+                    Foreground="{x:Static common:SvoRayPalette.Warning}"
+                    Style="{StaticResource SvoRay.Caption}"
+                    Text="{x:Static resx:ResUI.SvoRayAppRestartNotice}" />
             </Border>
+
+            <!--  ===== For experts: the one switch that shows everything below that is hidden =====  -->
+            <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppExpertGroupTitle}" Style="{StaticResource SvoRay.SettingGroup}">
+                <StackPanel>
+                    <ToggleButton
+                        x:Name="togExpert"
+                        AutomationProperties.HelpText="{x:Static resx:ResUI.SvoRayAppExpertSwitchTip}"
+                        Content="{x:Static resx:ResUI.SvoRayAppExpertSwitch}"
+                        Style="{StaticResource SvoRay.SettingSwitch}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppExpertSwitchTip}" />
+                </StackPanel>
+            </HeaderedContentControl>
+
+            <!--  ===== Appearance =====  -->
+            <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppLook}" Style="{StaticResource SvoRay.SettingGroup}">
+                <StackPanel>
+                    <HeaderedContentControl
+                        Header="{x:Static resx:ResUI.SvoRayAppTheme}"
+                        Style="{StaticResource SvoRay.SettingValue}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppThemeTip}">
+                        <ComboBox
+                            x:Name="cmbTheme"
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppTheme}"
+                            DisplayMemberPath="Label"
+                            SelectedValuePath="Value"
+                            Style="{StaticResource App.Combo}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppAccent}" Style="{StaticResource SvoRay.SettingValue}">
+                        <ComboBox
+                            x:Name="cmbAccent"
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppAccent}"
+                            Style="{StaticResource App.Combo}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse
+                                            Width="12"
+                                            Height="12"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center">
+                                            <Ellipse.Fill>
+                                                <SolidColorBrush Color="{Binding ExemplarHue.Color}" />
+                                            </Ellipse.Fill>
+                                        </Ellipse>
+                                        <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppFontSize}" Style="{StaticResource SvoRay.SettingValue}">
+                        <ComboBox
+                            x:Name="cmbFontSize"
+                            MinWidth="90"
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppFontSize}"
+                            Style="{StaticResource App.Combo}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl
+                        Header="{x:Static resx:ResUI.SvoRayLanguage}"
+                        Style="{StaticResource SvoRay.SettingValue}"
+                        Tag="{x:Static resx:ResUI.SvoRayLanguageTip}">
+                        <Border
+                            Padding="2"
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayLanguage}"
+                            Style="{StaticResource SvoRay.SegmentHost}">
+                            <UniformGrid Rows="1">
+                                <RadioButton
+                                    x:Name="rdoLanguageRu"
+                                    Height="28"
+                                    Padding="12,0"
+                                    Content="RU"
+                                    GroupName="SvoRayAppLanguage"
+                                    Style="{StaticResource SvoRaySegmentButton}" />
+                                <RadioButton
+                                    x:Name="rdoLanguageEn"
+                                    Height="28"
+                                    Padding="12,0"
+                                    Content="EN"
+                                    GroupName="SvoRayAppLanguage"
+                                    Style="{StaticResource SvoRaySegmentButton}" />
+                            </UniformGrid>
+                        </Border>
+                    </HeaderedContentControl>
+                </StackPanel>
+            </HeaderedContentControl>
+            <TextBlock
+                x:Name="txtLanguageNotice"
+                Style="{StaticResource App.Note}"
+                Text="{x:Static resx:ResUI.SvoRayAppLookAtOnce}" />
+            <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+                <StackPanel>
+                    <HeaderedContentControl
+                        Header="{x:Static resx:ResUI.SvoRayAppFont}"
+                        Style="{StaticResource App.WideValue}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppFontTip}">
+                        <ComboBox
+                            x:Name="cmbFont"
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppFont}"
+                            SelectedItem="{Binding Settings[UiItem.CurrentFontFamily]}"
+                            Style="{StaticResource App.Combo}" />
+                    </HeaderedContentControl>
+                </StackPanel>
+            </Expander>
+
+            <!--  ===== Startup =====  -->
+            <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppStartup}" Style="{StaticResource SvoRay.SettingGroup}">
+                <StackPanel>
+                    <ToggleButton
+                        x:Name="togAutoStart"
+                        AutomationProperties.HelpText="{x:Static resx:ResUI.SvoRayAutoStartTip}"
+                        Content="{x:Static resx:ResUI.SvoRayAutoStart}"
+                        Style="{StaticResource SvoRay.SettingSwitch}"
+                        Tag="{x:Static resx:ResUI.SvoRayAutoStartTip}" />
+                    <ToggleButton
+                        AutomationProperties.HelpText="{x:Static resx:ResUI.SvoRayAppStartHiddenTip}"
+                        Content="{x:Static resx:ResUI.SvoRayAppStartHidden}"
+                        IsChecked="{Binding Settings[UiItem.AutoHideStartup]}"
+                        Style="{StaticResource SvoRay.SettingSwitch}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppStartHiddenTip}" />
+                </StackPanel>
+            </HeaderedContentControl>
+            <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+                <StackPanel>
+                    <ToggleButton
+                        AutomationProperties.HelpText="{x:Static resx:ResUI.SvoRayAppNeedsRestart}"
+                        Content="{x:Static resx:ResUI.SvoRayAppHwa}"
+                        IsChecked="{Binding Settings[GuiItem.EnableHWA]}"
+                        Style="{StaticResource SvoRay.SettingSwitch}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppNeedsRestart}" />
+                    <Button
+                        x:Name="btnRebootAsAdmin"
+                        Content="{x:Static resx:ResUI.SvoRayAppRebootAsAdmin}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+                </StackPanel>
+            </Expander>
+
+            <!--  ===== Updates =====  -->
+            <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppUpdates}" Style="{StaticResource SvoRay.SettingGroup}">
+                <StackPanel>
+                    <Button
+                        x:Name="btnAppUpdate"
+                        AutomationProperties.HelpText="{x:Static resx:ResUI.SvoRayUpdateTip}"
+                        Style="{StaticResource SvoRay.SettingLink}"
+                        ToolTip="{x:Static resx:ResUI.SvoRayUpdateTip}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse
+                                x:Name="dotAppUpdate"
+                                Width="7"
+                                Height="7"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Fill="{x:Static common:SvoRayPalette.Accent}"
+                                Visibility="Collapsed" />
+                            <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRayAppSvoRayUpdate}" />
+                        </StackPanel>
+                    </Button>
+                    <HeaderedContentControl
+                        Header="{x:Static resx:ResUI.SvoRayAppGeoInterval}"
+                        Style="{StaticResource SvoRay.SettingValue}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppGeoIntervalTip}">
+                        <TextBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppGeoInterval}"
+                            Style="{StaticResource App.Number}"
+                            Text="{Binding Settings[GuiItem.AutoUpdateInterval], ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+                    </HeaderedContentControl>
+                    <Button
+                        x:Name="btnSubscriptionUpdates"
+                        Content="{x:Static resx:ResUI.SvoRayAppSubscriptionUpdates}"
+                        Style="{StaticResource SvoRay.SettingLink}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppSubscriptionUpdatesTag}" />
+                </StackPanel>
+            </HeaderedContentControl>
+            <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+                <StackPanel>
+                    <HeaderedContentControl
+                        Header="{x:Static resx:ResUI.SvoRayAppGeoSource}"
+                        Style="{StaticResource App.WideValue}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppSourceDefault}">
+                        <svoray:SvoRayPresetField x:Name="fldGeoSource" Text="{Binding Settings[ConstItem.GeoSourceUrl]}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppSrsSource}" Style="{StaticResource App.WideValue}">
+                        <svoray:SvoRayPresetField x:Name="fldSrsSource" Text="{Binding Settings[ConstItem.SrsSourceUrl]}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppRulesSource}" Style="{StaticResource App.WideValue}">
+                        <svoray:SvoRayPresetField x:Name="fldRulesSource" Text="{Binding Settings[ConstItem.RouteRulesTemplateSourceUrl]}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl
+                        Header="{x:Static resx:ResUI.SvoRayAppRootCert}"
+                        Style="{StaticResource SvoRay.SettingValue}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppRootCertTip}">
+                        <ComboBox
+                            x:Name="cmbRootCert"
+                            MinWidth="120"
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppRootCert}"
+                            SelectedItem="{Binding Settings[GuiItem.RootCertProvider]}"
+                            Style="{StaticResource App.Combo}" />
+                    </HeaderedContentControl>
+
+                    <!--  v2rayN's core and geo checker (CheckUpdateView); its switches save at once, as there  -->
+                    <HeaderedContentControl
+                        Header="{x:Static resx:ResUI.SvoRayAppCoreUpdates}"
+                        Style="{StaticResource App.WideValue}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppCoreUpdatesWarning}">
+                        <StackPanel>
+                            <ToggleButton
+                                x:Name="togUpdateViaProxy"
+                                Margin="-10,0"
+                                Content="{x:Static resx:ResUI.SvoRayAppUpdateViaProxy}"
+                                Style="{StaticResource SvoRay.SettingSwitch}" />
+                            <ItemsControl x:Name="lstCoreUpdates" Margin="-10,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <ToggleButton
+                                                Content="{Binding CoreTypeForStorage}"
+                                                IsChecked="{Binding IsSelected}"
+                                                Style="{StaticResource SvoRay.SettingSwitch}"
+                                                Tag="{Binding Remarks}" />
+                                            <ToggleButton
+                                                Margin="20,0,0,0"
+                                                Content="{x:Static resx:ResUI.SvoRayAppPreRelease}"
+                                                IsChecked="{Binding IsCheckPreRelease}"
+                                                Style="{StaticResource SvoRay.SettingSwitch}"
+                                                Visibility="{Binding ShowCheckPreRelease, Converter={StaticResource SvoRay.BoolToVisibility}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <WrapPanel Margin="-12,6,0,0">
+                                <Button
+                                    x:Name="btnCheckOnly"
+                                    Content="{x:Static resx:ResUI.menuCheckOnly}"
+                                    Style="{StaticResource App.Action}" />
+                                <Button
+                                    x:Name="btnCheckAndUpdate"
+                                    Content="{x:Static resx:ResUI.menuCheckAndUpdate}"
+                                    Style="{StaticResource App.Action}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </HeaderedContentControl>
+                </StackPanel>
+            </Expander>
+
+            <!--  ===== Backup =====  -->
+            <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppBackup}" Style="{StaticResource SvoRay.SettingGroup}">
+                <StackPanel>
+                    <Button
+                        x:Name="btnLocalBackup"
+                        Content="{x:Static resx:ResUI.menuLocalBackup}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+                    <Button
+                        x:Name="btnLocalRestore"
+                        Content="{x:Static resx:ResUI.menuLocalRestore}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+                </StackPanel>
+            </HeaderedContentControl>
+            <TextBlock
+                x:Name="txtBackupResult"
+                Style="{StaticResource App.Note}"
+                Text="{x:Static resx:ResUI.SvoRayAppBackupTip}" />
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppWebDav}" Style="{StaticResource SvoRay.ExpertGroup}">
+                <StackPanel>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppWebDavUrl}" Style="{StaticResource App.WideValue}">
+                        <TextBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppWebDavUrl}"
+                            Style="{StaticResource SvoRay.SettingTextField}"
+                            Tag="https://"
+                            Text="{Binding WebDav[WebDavItem.Url], UpdateSourceTrigger=PropertyChanged}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppWebDavUser}" Style="{StaticResource SvoRay.SettingValue}">
+                        <TextBox
+                            Width="200"
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppWebDavUser}"
+                            Style="{StaticResource SvoRay.SettingTextField}"
+                            Text="{Binding WebDav[WebDavItem.UserName], UpdateSourceTrigger=PropertyChanged}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppWebDavPassword}" Style="{StaticResource SvoRay.SettingValue}">
+                        <!--  Masked; the frame is drawn like the text fields, as the PasswordBox has no SvoRay style  -->
+                        <Border
+                            Width="200"
+                            Height="34"
+                            Padding="10,0"
+                            Background="{x:Static common:SvoRayPalette.Surface}"
+                            BorderBrush="{x:Static common:SvoRayPalette.Border}"
+                            BorderThickness="1"
+                            CornerRadius="12">
+                            <PasswordBox
+                                x:Name="pwdWebDav"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppWebDavPassword}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                CaretBrush="{x:Static common:SvoRayPalette.Accent}"
+                                FontSize="13"
+                                Foreground="{x:Static common:SvoRayPalette.Text}"
+                                SelectionBrush="{x:Static common:SvoRayPalette.AccentBorder}"
+                                Style="{x:Null}" />
+                        </Border>
+                    </HeaderedContentControl>
+                    <HeaderedContentControl
+                        Header="{x:Static resx:ResUI.SvoRayAppWebDavFolder}"
+                        Style="{StaticResource SvoRay.SettingValue}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppWebDavFolderTip}">
+                        <TextBox
+                            Width="200"
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppWebDavFolder}"
+                            Style="{StaticResource SvoRay.SettingTextField}"
+                            Text="{Binding WebDav[WebDavItem.DirName], UpdateSourceTrigger=PropertyChanged}" />
+                    </HeaderedContentControl>
+                    <Button
+                        x:Name="btnWebDavCheck"
+                        Content="{x:Static resx:ResUI.SvoRayAppWebDavCheck}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+                    <Button
+                        x:Name="btnWebDavBackup"
+                        Content="{x:Static resx:ResUI.SvoRayAppWebDavBackup}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+                    <Button
+                        x:Name="btnWebDavRestore"
+                        Content="{x:Static resx:ResUI.SvoRayAppWebDavRestore}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+                </StackPanel>
+            </Expander>
+
+            <!--  ===== Hotkeys (for experts) =====  -->
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppHotkeys}" Style="{StaticResource SvoRay.ExpertGroup}">
+                <StackPanel>
+                    <TextBlock
+                        Margin="10,10,10,6"
+                        Style="{StaticResource SvoRay.Caption}"
+                        Text="{x:Static resx:ResUI.SvoRayAppHotkeysTip}" />
+                    <StackPanel x:Name="pnlHotkeys" />
+                    <Button
+                        x:Name="btnClearHotkeys"
+                        Margin="0,4,0,2"
+                        HorizontalAlignment="Left"
+                        Content="{x:Static resx:ResUI.SvoRayAppHotkeysClear}"
+                        Style="{StaticResource App.Action}" />
+                </StackPanel>
+            </Expander>
+
+            <!--  ===== Tests (for experts) =====  -->
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppTests}" Style="{StaticResource SvoRay.ExpertGroup}">
+                <StackPanel>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppDelayTestUrl}" Style="{StaticResource App.WideValue}">
+                        <svoray:SvoRayPresetField x:Name="fldDelayUrl" Text="{Binding Settings[SpeedTestItem.SpeedPingTestUrl]}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppSpeedTestUrl}" Style="{StaticResource App.WideValue}">
+                        <svoray:SvoRayPresetField x:Name="fldSpeedUrl" Text="{Binding Settings[SpeedTestItem.SpeedTestUrl]}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppUdpTestTarget}" Style="{StaticResource App.WideValue}">
+                        <svoray:SvoRayPresetField x:Name="fldUdpTarget" Text="{Binding Settings[SpeedTestItem.UdpTestTarget]}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppIpTestUrl}" Style="{StaticResource App.WideValue}">
+                        <svoray:SvoRayPresetField x:Name="fldIpUrl" Text="{Binding Settings[SpeedTestItem.IPAPIUrl]}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppTestTimeout}" Style="{StaticResource SvoRay.SettingValue}">
+                        <TextBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppTestTimeout}"
+                            Style="{StaticResource App.Number}"
+                            Text="{Binding Settings[SpeedTestItem.SpeedTestTimeout], ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppTestThreads}" Style="{StaticResource SvoRay.SettingValue}">
+                        <TextBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppTestThreads}"
+                            Style="{StaticResource App.Number}"
+                            Text="{Binding Settings[SpeedTestItem.MixedConcurrencyCount], ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+                    </HeaderedContentControl>
+                </StackPanel>
+            </Expander>
+
+            <!--  ===== Data (for experts) =====  -->
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppData}" Style="{StaticResource SvoRay.ExpertGroup}">
+                <StackPanel>
+                    <Button
+                        x:Name="btnOpenDataFolder"
+                        Content="{x:Static resx:ResUI.SvoRayAppOpenDataFolder}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+                    <Button
+                        x:Name="btnClearStatistics"
+                        Content="{x:Static resx:ResUI.SvoRayAppClearStatistics}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+                    <ToggleButton
+                        Content="{x:Static resx:ResUI.SvoRayAppStatistics}"
+                        IsChecked="{Binding Settings[GuiItem.EnableStatistics]}"
+                        Style="{StaticResource SvoRay.SettingSwitch}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppNeedsRestart}" />
+                    <ToggleButton
+                        Content="{x:Static resx:ResUI.SvoRayAppRealTimeSpeed}"
+                        IsChecked="{Binding Settings[GuiItem.DisplayRealTimeSpeed]}"
+                        Style="{StaticResource SvoRay.SettingSwitch}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppNeedsRestart}" />
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppTrayLimit}" Style="{StaticResource SvoRay.SettingValue}">
+                        <TextBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppTrayLimit}"
+                            Style="{StaticResource App.Number}"
+                            Text="{Binding Settings[GuiItem.TrayMenuServersLimit], ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+                    </HeaderedContentControl>
+                    <Button
+                        x:Name="btnUwpLoopback"
+                        Content="{x:Static resx:ResUI.SvoRayAppUwpLoopback}"
+                        Style="{StaticResource SvoRay.SettingLink}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppUwpLoopbackTag}" />
+                    <ToggleButton
+                        Content="{x:Static resx:ResUI.SvoRayAppDoubleClick}"
+                        IsChecked="{Binding Settings[UiItem.DoubleClick2Activate]}"
+                        Style="{StaticResource SvoRay.SettingSwitch}" />
+                    <ToggleButton
+                        Content="{x:Static resx:ResUI.SvoRayAppDragDrop}"
+                        IsChecked="{Binding Settings[UiItem.EnableDragDropSort]}"
+                        Style="{StaticResource SvoRay.SettingSwitch}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppNeedsRestart}" />
+                    <ToggleButton
+                        Content="{x:Static resx:ResUI.SvoRayAppKeepOlder}"
+                        IsChecked="{Binding Settings[GuiItem.KeepOlderDedupl]}"
+                        Style="{StaticResource SvoRay.SettingSwitch}" />
+                </StackPanel>
+            </Expander>
+
+            <!--  ===== Cores (for experts) =====  -->
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppCores}" Style="{StaticResource SvoRay.ExpertGroup}">
+                <StackPanel>
+                    <TextBlock
+                        Margin="10,10,10,6"
+                        Style="{StaticResource SvoRay.Caption}"
+                        Text="{x:Static resx:ResUI.SvoRayAppCoresTip}" />
+                    <StackPanel x:Name="pnlCoreTypes" />
+                    <TextBlock
+                        Margin="10,14,10,6"
+                        Foreground="{x:Static common:SvoRayPalette.Warning}"
+                        Style="{StaticResource SvoRay.Caption}"
+                        Text="{x:Static resx:ResUI.SvoRayAppTemplateWarning}" />
+                    <Button
+                        x:Name="btnTemplateXray"
+                        Content="{x:Static resx:ResUI.SvoRayAppTemplateXray}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+                    <Button
+                        x:Name="btnTemplateSingbox"
+                        Content="{x:Static resx:ResUI.SvoRayAppTemplateSingbox}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+                </StackPanel>
+            </Expander>
         </StackPanel>
     </ScrollViewer>
 </svoray:SvoRayPage>
