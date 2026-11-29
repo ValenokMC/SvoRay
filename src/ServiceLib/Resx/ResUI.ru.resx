@@ -2085,9 +2085,6 @@
   <data name="SvoRayRoutingSaveFailed" xml:space="preserve">
     <value>Не удалось сохранить маршрутизацию. Откройте расширенные настройки.</value>
   </data>
-  <data name="SvoRayRoutingSaved" xml:space="preserve">
-    <value>Маршрутизация сохранена.</value>
-  </data>
   <data name="SvoRayRoutingTip" xml:space="preserve">
     <value>Правила маршрутизации: какие сайты открываются через VPN, а какие — напрямую</value>
   </data>
@@ -2748,6 +2745,165 @@
   </data>
   <data name="SvoRayCloseEditor" xml:space="preserve">
     <value>Закрыть</value>
+  </data>
+  <data name="SvoRayRoutingDomainsGroup" xml:space="preserve">
+    <value>ДОМЕНЫ</value>
+  </data>
+  <data name="SvoRayGameModeGroup" xml:space="preserve">
+    <value>ИГРОВОЙ РЕЖИМ</value>
+  </data>
+  <data name="SvoRayRoutingExpertGroup" xml:space="preserve">
+    <value>Для опытных: наборы правил v2rayN</value>
+  </data>
+  <data name="SvoRayRoutingSetsTip" xml:space="preserve">
+    <value>Наборы правил v2rayN. Действия с наборами сохраняются сразу, доменная стратегия — кнопкой «Сохранить». Набор «SvoRay» SvoRay собирает сам из настроек выше и снова включает при подключении, при сохранении маршрутизации и при переключении игрового режима, поэтому другой активный набор действует только до этого.</value>
+  </data>
+  <data name="SvoRayRoutingSetsCaption" xml:space="preserve">
+    <value>НАБОРЫ ПРАВИЛ</value>
+  </data>
+  <data name="SvoRayRoutingSetActive" xml:space="preserve">
+    <value>активный</value>
+  </data>
+  <data name="SvoRayRoutingSetActions" xml:space="preserve">
+    <value>Действия с набором</value>
+  </data>
+  <data name="SvoRayRoutingImportBuiltin" xml:space="preserve">
+    <value>Импортировать встроенные наборы</value>
+  </data>
+  <data name="SvoRayRoutingImportBuiltinTip" xml:space="preserve">
+    <value>Добавляет встроенные наборы v2rayN (Whitelist, Blacklist, Global) ещё раз</value>
+  </data>
+  <data name="SvoRayRoutingSetView" xml:space="preserve">
+    <value>Посмотреть правила</value>
+  </data>
+  <data name="SvoRayRoutingSetEdit" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="SvoRayRoutingSetCopy" xml:space="preserve">
+    <value>Копировать набор</value>
+  </data>
+  <data name="SvoRayRoutingSetActivated" xml:space="preserve">
+    <value>Активный набор: «{0}»</value>
+  </data>
+  <data name="SvoRayRoutingSetActivatedUntilConnectSuffix" xml:space="preserve">
+    <value>. SvoRay снова включит свой набор при подключении, при сохранении маршрутизации здесь и при переключении игрового режима.</value>
+  </data>
+  <data name="SvoRayRoutingSetRemoveQuestion" xml:space="preserve">
+    <value>Удалить набор правил «{0}»?</value>
+  </data>
+  <data name="SvoRayRoutingSetRemoved" xml:space="preserve">
+    <value>Набор «{0}» удалён</value>
+  </data>
+  <data name="SvoRayRoutingBuiltinImported" xml:space="preserve">
+    <value>Встроенные наборы добавлены</value>
+  </data>
+  <data name="SvoRayRoutingCopyWord" xml:space="preserve">
+    <value>копия</value>
+  </data>
+  <data name="SvoRayRoutingSetCopied" xml:space="preserve">
+    <value>Создана копия: «{0}»</value>
+  </data>
+  <data name="SvoRayRoutingSetSaved" xml:space="preserve">
+    <value>Набор «{0}» сохранён</value>
+  </data>
+  <data name="SvoRayRoutingSetNotSaved" xml:space="preserve">
+    <value>Изменения набора не сохранены</value>
+  </data>
+  <data name="SvoRayRoutingRuleTitle" xml:space="preserve">
+    <value>Правило</value>
+  </data>
+  <data name="SvoRayRoutingSetUnnamed" xml:space="preserve">
+    <value>Без названия</value>
+  </data>
+  <data name="SvoRayRoutingSetRuleCount" xml:space="preserve">
+    <value>Правил: {0}</value>
+  </data>
+  <data name="SvoRayRoutingSetAutomatic" xml:space="preserve">
+    <value>создаётся автоматически, изменения перезапишутся</value>
+  </data>
+  <data name="SvoRayRoutingSetAutomaticNotice" xml:space="preserve">
+    <value>Этот набор создаётся автоматически из настроек маршрутизации SvoRay, изменения перезапишутся. Его можно только посмотреть или скопировать, а копию — менять.</value>
+  </data>
+  <data name="SvoRayRoutingImport" xml:space="preserve">
+    <value>Импорт</value>
+  </data>
+  <data name="SvoRayRoutingNoRules" xml:space="preserve">
+    <value>Правил пока нет</value>
+  </data>
+  <data name="SvoRayRoutingRuleEnabled" xml:space="preserve">
+    <value>Правило включено</value>
+  </data>
+  <data name="SvoRayRoutingRuleActions" xml:space="preserve">
+    <value>Действия с правилом</value>
+  </data>
+  <data name="SvoRayRoutingRulesKeysTip" xml:space="preserve">
+    <value>Правила применяются сверху вниз. Двойной щелчок или Enter — изменить, Delete — удалить, Ctrl+C — скопировать выбранные; T, U, D, B — в самый верх, вверх, вниз, в самый низ.</value>
+  </data>
+  <data name="SvoRayRoutingRulesReadOnlyTip" xml:space="preserve">
+    <value>Правила применяются сверху вниз. Ctrl+C копирует выбранные в буфер обмена.</value>
+  </data>
+  <data name="SvoRayRoutingRulesCaption" xml:space="preserve">
+    <value>ПРАВИЛА · {0}</value>
+  </data>
+  <data name="SvoRayRoutingRulesExported" xml:space="preserve">
+    <value>Скопировано правил: {0}</value>
+  </data>
+  <data name="SvoRayRoutingRuleRemoveQuestion" xml:space="preserve">
+    <value>Удалить правило «{0}»?</value>
+  </data>
+  <data name="SvoRayRoutingRulesRemoveQuestion" xml:space="preserve">
+    <value>Удалить выбранные правила ({0})?</value>
+  </data>
+  <data name="SvoRayRoutingImportAppend" xml:space="preserve">
+    <value>Добавить к правилам</value>
+  </data>
+  <data name="SvoRayRoutingImportReplace" xml:space="preserve">
+    <value>Заменить все правила</value>
+  </data>
+  <data name="SvoRayRoutingDownloadingRules" xml:space="preserve">
+    <value>Загружаем правила…</value>
+  </data>
+  <data name="SvoRayRoutingImportFailed" xml:space="preserve">
+    <value>Не удалось импортировать правила: данных нет или они не в формате правил v2rayN</value>
+  </data>
+  <data name="SvoRayRoutingImported" xml:space="preserve">
+    <value>Импортировано. Правил в наборе: {0}</value>
+  </data>
+  <data name="SvoRayRoutingReservedName" xml:space="preserve">
+    <value>Имя «SvoRay» занято набором, который SvoRay создаёт сам</value>
+  </data>
+  <data name="SvoRayRoutingSortInvalid" xml:space="preserve">
+    <value>Сортировка — целое число</value>
+  </data>
+  <data name="SvoRayRoutingRuleUnnamed" xml:space="preserve">
+    <value>Без названия</value>
+  </data>
+  <data name="SvoRayRoutingAutoSort" xml:space="preserve">
+    <value>Сортировать списки при сохранении</value>
+  </data>
+  <data name="SvoRayRoutingSearchProfile" xml:space="preserve">
+    <value>Поиск по имени или адресу</value>
+  </data>
+  <data name="SvoRayRoutingNoProfileFound" xml:space="preserve">
+    <value>Ничего не найдено</value>
+  </data>
+  <data name="SvoRayRoutingRuleDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="SvoRayRoutingProfileNameNotUnique" xml:space="preserve">
+    <value>имя не уникально</value>
+  </data>
+  <data name="SvoRayRoutingSetActiveUntilConnect" xml:space="preserve">
+    <value>активен временно</value>
+  </data>
+  <data name="SvoRayRoutingStrategyTip" xml:space="preserve">
+    <value>Набор правил со своей стратегией заменяет эту, пока он активен; набор «SvoRay» берёт стратегию, которую передаёт подписка, или последнюю полученную.</value>
+  </data>
+  <data name="SvoRayRoutingSetActiveTemporaryTip" xml:space="preserve">
+    <value>SvoRay снова включит свой набор при подключении, при сохранении маршрутизации и при переключении игрового режима.</value>
+  </data>
+  <data name="SvoRayRoutingRulesetExample" xml:space="preserve">
+    <value>Пример файла набора правил для sing-box</value>
   </data>
   <data name="SvoRayServersSearch" xml:space="preserve">
     <value>Поиск по имени или адресу</value>
