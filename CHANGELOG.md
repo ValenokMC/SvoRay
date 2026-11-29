@@ -7,6 +7,12 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Changed
 
+- **Colour tiles for servers without a flag.** The icons of WARP, FreeTurn and other servers with
+  no country flag were grey outlines next to colourful flags, and the eye did not tell them apart.
+  They are now tiles of the flags' size and shape with a white symbol: orange with a shield for
+  WireGuard and WARP, blue with a handset for FreeTurn, grey-teal with a server for the rest. On
+  Home (the open list and the chosen server), on the Servers page and in the tray menu. The
+  colours have a dark-theme and a light-theme shade.
 - **Notices drop in at the top.** The short messages after an action (Kill Switch on or off,
   saved, copied, a failed download) used to appear at the bottom of the window as one more line
   of the interface. They are now a card at the top of the window, over the page and the editor

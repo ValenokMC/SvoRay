@@ -946,6 +946,48 @@
     <Style BasedOn="{StaticResource SvoRay.ScrollViewer}" TargetType="{x:Type ScrollViewer}" />
 
     <!--
+        The tile of a server without a country flag (SvoRayServerTile), in the flags' column: a
+        4:3 tile like the flag pictures (64×48), a 2 px corner, full colour, a white filled symbol.
+        Filled symbols, because an outline at 10 px is a smudge. A shield for WireGuard and WARP, a
+        handset for FreeTurn, a server for the rest. No company logos, only the generic symbols.
+    -->
+    <Style TargetType="{x:Type common:SvoRayServerTile}">
+        <Setter Property="Width" Value="19" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Padding" Value="2" />
+        <Setter Property="Background" Value="{DynamicResource SvoRay.Brush.ServerTileOther}" />
+        <Setter Property="Foreground" Value="{DynamicResource SvoRay.Brush.ServerTileGlyph}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type common:SvoRayServerTile}">
+                    <Border
+                        Padding="{TemplateBinding Padding}"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="2">
+                        <Viewbox>
+                            <materialDesign:PackIcon
+                                x:Name="Glyph"
+                                Foreground="{TemplateBinding Foreground}"
+                                Kind="Server" />
+                        </Viewbox>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Icon" Value="WireGuard">
+                            <Setter TargetName="Glyph" Property="Kind" Value="Shield" />
+                            <Setter Property="Background" Value="{DynamicResource SvoRay.Brush.ServerTileWireGuard}" />
+                        </Trigger>
+                        <Trigger Property="Icon" Value="FreeTurn">
+                            <Setter TargetName="Glyph" Property="Kind" Value="Phone" />
+                            <Setter Property="Background" Value="{DynamicResource SvoRay.Brush.ServerTileFreeTurn}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
         The advanced interface (the screens v2rayN brought along) in SvoRay's look.
 
         Those screens follow the app's Light / Dark / System theme, so their brushes are not the
@@ -968,6 +1010,10 @@
     <SolidColorBrush x:Key="SvoRay.Brush.Knob" Color="{Binding Knob, Source={x:Static common:SvoRayAdaptivePalette.Current}}" />
     <SolidColorBrush x:Key="SvoRay.Brush.KnobOn" Color="{Binding KnobOn, Source={x:Static common:SvoRayAdaptivePalette.Current}}" />
     <SolidColorBrush x:Key="SvoRay.Brush.Danger" Color="{Binding Danger, Source={x:Static common:SvoRayAdaptivePalette.Current}}" />
+    <SolidColorBrush x:Key="SvoRay.Brush.ServerTileWireGuard" Color="{Binding ServerTileWireGuard, Source={x:Static common:SvoRayAdaptivePalette.Current}}" />
+    <SolidColorBrush x:Key="SvoRay.Brush.ServerTileFreeTurn" Color="{Binding ServerTileFreeTurn, Source={x:Static common:SvoRayAdaptivePalette.Current}}" />
+    <SolidColorBrush x:Key="SvoRay.Brush.ServerTileOther" Color="{Binding ServerTileOther, Source={x:Static common:SvoRayAdaptivePalette.Current}}" />
+    <SolidColorBrush x:Key="SvoRay.Brush.ServerTileGlyph" Color="{Binding ServerTileGlyph, Source={x:Static common:SvoRayAdaptivePalette.Current}}" />
 
     <!--
         A button of the advanced screens. Neutral by default; the dialog's default button

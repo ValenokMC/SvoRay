@@ -51,6 +51,15 @@ public sealed class SvoRayAdaptivePalette : INotifyPropertyChanged
 
     public Color Danger => IsDark ? SvoRayPalette.DangerColor : Rgb(0xC9, 0x3C, 0x34);
 
+    /// <summary>
+    /// The tiles of servers without a flag (SvoRayServerTile). A shade deeper on light surfaces,
+    /// so the tile keeps its edge on white and the white symbol keeps its contrast.
+    /// </summary>
+    public Color ServerTileWireGuard => IsDark ? SvoRayPalette.ServerTileWireGuardColor : Rgb(0xC2, 0x5F, 0x1C);
+    public Color ServerTileFreeTurn => IsDark ? SvoRayPalette.ServerTileFreeTurnColor : Rgb(0x1F, 0x6A, 0xD0);
+    public Color ServerTileOther => IsDark ? SvoRayPalette.ServerTileOtherColor : Rgb(0x3E, 0x67, 0x63);
+    public Color ServerTileGlyph => IsDark ? SvoRayPalette.ServerTileGlyphColor : Rgb(0xFF, 0xFF, 0xFF);
+
     public void SetDark(bool isDark)
     {
         if (IsDark == isDark)

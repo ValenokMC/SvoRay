@@ -258,16 +258,15 @@
                                 RenderOptions.BitmapScalingMode="HighQuality"
                                 Source="{Binding Converter={StaticResource Servers.RowText}, ConverterParameter=flag}"
                                 Stretch="Uniform" />
-                                <!--  In place of the flag for a server whose name has none: WireGuard, FreeTurn or any other  -->
-                                <materialDesign:PackIcon
+                                <!--  In place of the flag picture, the same size: a coloured tile for WireGuard, FreeTurn or any other  -->
+                                <common:SvoRayServerTile
                                     x:Name="RowIcon"
                                     Grid.Column="1"
-                                    Width="20"
-                                    Height="16"
+                                    Width="19"
+                                    Height="14"
                                     Margin="8,0,0,0"
                                     VerticalAlignment="Center"
-                                    Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
-                                    Kind="{Binding Converter={StaticResource Servers.RowText}, ConverterParameter=icon}"
+                                    Icon="{Binding Converter={StaticResource Servers.RowText}, ConverterParameter=icon}"
                                     Visibility="Collapsed" />
                             <StackPanel
                                 Grid.Column="2"
