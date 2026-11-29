@@ -2508,6 +2508,202 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayBypassPageDescription" xml:space="preserve">
     <value>Fragmentation and the TLS fingerprint, for when your provider gets in the way of the connection.</value>
   </data>
+  <!-- Network and Bypass pages (one-window stage 5) -->
+  <data name="SvoRayValueNotSet" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="SvoRayValueOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="SvoRayValueOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="SvoRayPresetPick" xml:space="preserve">
+    <value>Pick from the list</value>
+  </data>
+  <data name="SvoRayFixInvalidFields" xml:space="preserve">
+    <value>Some values are not valid. Fix the fields marked in red.</value>
+  </data>
+  <data name="SvoRayNetAnchorProxy" xml:space="preserve">
+    <value>Proxy</value>
+  </data>
+  <data name="SvoRayNetAnchorLan" xml:space="preserve">
+    <value>Local network</value>
+  </data>
+  <data name="SvoRayNetAnchorTun" xml:space="preserve">
+    <value>TUN</value>
+  </data>
+  <data name="SvoRayNetAnchorDns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="SvoRayNetAnchorInbound" xml:space="preserve">
+    <value>Inbound</value>
+  </data>
+  <data name="SvoRayNetProxyGroup" xml:space="preserve">
+    <value>Proxy mode</value>
+  </data>
+  <data name="SvoRayNetLocalPortTip" xml:space="preserve">
+    <value>HTTP and SOCKS on one port. SvoRay also keeps the next seven ports for itself (second port, LAN port, PAC, core APIs).</value>
+  </data>
+  <data name="SvoRayNetExceptions" xml:space="preserve">
+    <value>Exceptions</value>
+  </data>
+  <data name="SvoRayNetExceptionsTip" xml:space="preserve">
+    <value>Addresses that go past the system proxy, separated by semicolons (;), for example localhost;192.168.*</value>
+  </data>
+  <data name="SvoRayNetSecondPortTip" xml:space="preserve">
+    <value>One more mixed port: the local port + 1.</value>
+  </data>
+  <data name="SvoRayNetPacPathTip" xml:space="preserve">
+    <value>A PAC file of your own for the PAC mode of the system proxy. Empty means the built-in one.</value>
+  </data>
+  <data name="SvoRayNetProxyTemplate" xml:space="preserve">
+    <value>Proxy string template</value>
+  </data>
+  <data name="SvoRayNetProxyTemplateTip" xml:space="preserve">
+    <value>What SvoRay writes into the proxy settings of Windows. Not set means the usual address and port.</value>
+  </data>
+  <data name="SvoRayNetLanGroup" xml:space="preserve">
+    <value>Access from the local network</value>
+  </data>
+  <data name="SvoRayNetAllowLanTip" xml:space="preserve">
+    <value>Other devices on your network can use the proxy of this computer.</value>
+  </data>
+  <data name="SvoRayNetLanPort" xml:space="preserve">
+    <value>Separate port with a login</value>
+  </data>
+  <data name="SvoRayNetLanPortTip" xml:space="preserve">
+    <value>The network gets a port of its own (the local port + 2) instead of the main one.</value>
+  </data>
+  <data name="SvoRayNetLanLoginTip" xml:space="preserve">
+    <value>Fill in both the user and the password, or the port stays open without a login.</value>
+  </data>
+  <data name="SvoRayNetTunGroup" xml:space="preserve">
+    <value>TUN mode</value>
+  </data>
+  <data name="SvoRayNetTunAbout" xml:space="preserve">
+    <value>SvoRay sets up the TUN adapter itself on every connect. What it sets is shown read-only; the three values right below are yours.</value>
+  </data>
+  <data name="SvoRayNetTunAddressTip" xml:space="preserve">
+    <value>Change it only if this address clashes with your network.</value>
+  </data>
+  <data name="SvoRayNetKillSwitchSame" xml:space="preserve">
+    <value>The same switch as on the home screen. It applies at once.</value>
+  </data>
+  <data name="SvoRayNetDnsGroup" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="SvoRayNetDnsCustomOn" xml:space="preserve">
+    <value>Custom DNS is on for both cores, so the DNS settings below are not used.</value>
+  </data>
+  <data name="SvoRayNetSystemHostsTip" xml:space="preserve">
+    <value>Names from the hosts file of Windows resolve as they do on this computer.</value>
+  </data>
+  <data name="SvoRayNetHosts" xml:space="preserve">
+    <value>Your hosts entries</value>
+  </data>
+  <data name="SvoRayNetHostsTip" xml:space="preserve">
+    <value>One per line: a name and its addresses, for example "example.com 1.2.3.4".</value>
+  </data>
+  <data name="SvoRayNetDirectDns" xml:space="preserve">
+    <value>Direct DNS</value>
+  </data>
+  <data name="SvoRayNetFakeIpRange" xml:space="preserve">
+    <value>FakeIP range</value>
+  </data>
+  <data name="SvoRayNetExpectedIpsTip" xml:space="preserve">
+    <value>Checks the addresses direct DNS returns for regional domains and keeps only the expected ones, for example geoip:ru.</value>
+  </data>
+  <data name="SvoRayNetCustomDnsXray" xml:space="preserve">
+    <value>Custom DNS for Xray</value>
+  </data>
+  <data name="SvoRayNetCustomDnsSingbox" xml:space="preserve">
+    <value>Custom DNS for sing-box</value>
+  </data>
+  <data name="SvoRayNetCustomDnsTip" xml:space="preserve">
+    <value>Replaces the DNS settings above for this core.</value>
+  </data>
+  <data name="SvoRayNetDnsDocs" xml:space="preserve">
+    <value>Description of the format</value>
+  </data>
+  <data name="SvoRayNetDnsImport" xml:space="preserve">
+    <value>Fill in the built-in example</value>
+  </data>
+  <data name="SvoRayNetDnsJsonProxy" xml:space="preserve">
+    <value>DNS for proxy mode (JSON)</value>
+  </data>
+  <data name="SvoRayNetDnsJsonTun" xml:space="preserve">
+    <value>DNS for TUN mode (JSON)</value>
+  </data>
+  <data name="SvoRayNetInboundGroup" xml:space="preserve">
+    <value>Inbound connections</value>
+  </data>
+  <data name="SvoRayNetSniffingTip" xml:space="preserve">
+    <value>Reads the site name from the traffic, so routing rules by domain work.</value>
+  </data>
+  <data name="SvoRayNetRouteOnlyTip" xml:space="preserve">
+    <value>The name found is used for routing only; the connection still goes to the original address.</value>
+  </data>
+  <data name="SvoRayNetAnchorCore" xml:space="preserve">
+    <value>Core</value>
+  </data>
+  <data name="SvoRayNetCoreGroup" xml:space="preserve">
+    <value>Core: log and cache</value>
+  </data>
+  <data name="SvoRayNetCoreLogTip" xml:space="preserve">
+    <value>The core also writes its log to a file in SvoRay's data folder.</value>
+  </data>
+  <data name="SvoRayNetCoreCacheTip" xml:space="preserve">
+    <value>sing-box keeps downloaded rule sets between starts, so it starts faster.</value>
+  </data>
+  <data name="SvoRayBypassFragmentGroup" xml:space="preserve">
+    <value>Fragmentation</value>
+  </data>
+  <data name="SvoRayBypassFragment" xml:space="preserve">
+    <value>Split the TLS handshake</value>
+  </data>
+  <data name="SvoRayBypassFragmentTip" xml:space="preserve">
+    <value>Sends the first packets of a connection in pieces, so the provider's filter cannot read the site name. The start of a connection may get a little slower.</value>
+  </data>
+  <data name="SvoRayBypassRangeTip" xml:space="preserve">
+    <value>Bytes: a number or a range such as 50-100; several separated by commas.</value>
+  </data>
+  <data name="SvoRayBypassIntervalTip" xml:space="preserve">
+    <value>Milliseconds: a number or a range such as 10-20; several separated by commas.</value>
+  </data>
+  <data name="SvoRayBypassMaxSplitTip" xml:space="preserve">
+    <value>How many pieces at most: a number or a range. Empty means no limit.</value>
+  </data>
+  <data name="SvoRayBypassTlsGroup" xml:space="preserve">
+    <value>Disguise</value>
+  </data>
+  <data name="SvoRayBypassFingerprintTip" xml:space="preserve">
+    <value>Which browser the TLS handshake looks like, for servers that do not set one.</value>
+  </data>
+  <data name="SvoRayBypassTransportGroup" xml:space="preserve">
+    <value>Transport</value>
+  </data>
+  <data name="SvoRayBypassMuxTip" xml:space="preserve">
+    <value>Mux applies only to servers that have it turned on. An empty concurrency keeps Xray's default.</value>
+  </data>
+  <data name="SvoRayBypassHysteriaUp" xml:space="preserve">
+    <value>Hysteria upload, Mbit/s</value>
+  </data>
+  <data name="SvoRayBypassHysteriaDown" xml:space="preserve">
+    <value>Hysteria download, Mbit/s</value>
+  </data>
+  <data name="SvoRayBypassHysteriaTip" xml:space="preserve">
+    <value>The real speed of your line; 0 leaves it unset.</value>
+  </data>
+  <data name="SvoRayBypassTransportInvalid" xml:space="preserve">
+    <value>Mux limits must be empty or above zero, and Hysteria speeds zero or more.</value>
+  </data>
+  <data name="SvoRayBypassFreeTurn" xml:space="preserve">
+    <value>FreeTurn</value>
+  </data>
+  <data name="SvoRayBypassFreeTurnSoon" xml:space="preserve">
+    <value>WireGuard through the relays of VK calls. It will appear here in one of the next versions.</value>
+  </data>
   <data name="SvoRayAppSettingsPageDescription" xml:space="preserve">
     <value>Look, startup, updates, backup and settings for experts.</value>
   </data>
@@ -2708,6 +2904,219 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayRoutingRulesetExample" xml:space="preserve">
     <value>Example of a sing-box rule set file</value>
+  </data>
+  <data name="SvoRayServersSearch" xml:space="preserve">
+    <value>Search by name or address</value>
+  </data>
+  <data name="SvoRayServersAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="SvoRayServersCheckAll" xml:space="preserve">
+    <value>Check all</value>
+  </data>
+  <data name="SvoRayServersCheckAllTip" xml:space="preserve">
+    <value>Real delay of every server in the list. Esc stops the check.</value>
+  </data>
+  <data name="SvoRayServersMore" xml:space="preserve">
+    <value>More actions with the list</value>
+  </data>
+  <data name="SvoRayServersEmpty" xml:space="preserve">
+    <value>No servers yet. Add a subscription on the home screen, or a server with “Add”.</value>
+  </data>
+  <data name="SvoRayServersNothingFound" xml:space="preserve">
+    <value>Nothing found</value>
+  </data>
+  <data name="SvoRayServersSelected" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="SvoRayServersClearSelection" xml:space="preserve">
+    <value>Clear the selection</value>
+  </data>
+  <data name="SvoRayServersListWideOnly" xml:space="preserve">
+    <value>Works on “All” or on a subscription</value>
+  </data>
+  <data name="SvoRayServersStopTest" xml:space="preserve">
+    <value>Stop the check</value>
+  </data>
+  <data name="SvoRayServersTestAllMixed" xml:space="preserve">
+    <value>Delay and speed of all servers</value>
+  </data>
+  <data name="SvoRayServersSortByResult" xml:space="preserve">
+    <value>Sort by test result</value>
+  </data>
+  <data name="SvoRayServersRemoveInvalid" xml:space="preserve">
+    <value>Remove servers that failed the check</value>
+  </data>
+  <data name="SvoRayServerActive" xml:space="preserve">
+    <value>Active server</value>
+  </data>
+  <data name="SvoRayServerActions" xml:space="preserve">
+    <value>Server actions</value>
+  </data>
+  <data name="SvoRaySpeedMegabytes" xml:space="preserve">
+    <value>{0} MB/s</value>
+  </data>
+  <data name="SvoRayDelayFailed" xml:space="preserve">
+    <value>no answer</value>
+  </data>
+  <data name="SvoRayServerProtocol" xml:space="preserve">
+    <value>Protocol</value>
+  </data>
+  <data name="SvoRayServerSource" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="SvoRayServerDelay" xml:space="preserve">
+    <value>Delay</value>
+  </data>
+  <data name="SvoRayServerSpeed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="SvoRayServerKindCustom" xml:space="preserve">
+    <value>Custom config</value>
+  </data>
+  <data name="SvoRayServerKindOutbound" xml:space="preserve">
+    <value>Custom outbound</value>
+  </data>
+  <data name="SvoRayAddFromClipboard" xml:space="preserve">
+    <value>From clipboard</value>
+  </data>
+  <data name="SvoRayAddQrScreen" xml:space="preserve">
+    <value>QR code on the screen</value>
+  </data>
+  <data name="SvoRayAddQrImage" xml:space="preserve">
+    <value>QR code from an image</value>
+  </data>
+  <data name="SvoRayAddManually" xml:space="preserve">
+    <value>Manually</value>
+  </data>
+  <data name="SvoRayAddCustomConfig" xml:space="preserve">
+    <value>Custom config file</value>
+  </data>
+  <data name="SvoRayAddCustomOutbound" xml:space="preserve">
+    <value>Custom outbound</value>
+  </data>
+  <data name="SvoRayAddPolicyGroup" xml:space="preserve">
+    <value>Policy group</value>
+  </data>
+  <data name="SvoRayAddProxyChain" xml:space="preserve">
+    <value>Proxy chain</value>
+  </data>
+  <data name="SvoRayServerDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="SvoRayServerMakeActive" xml:space="preserve">
+    <value>Make active</value>
+  </data>
+  <data name="SvoRayServerTests" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="SvoRayServerShare" xml:space="preserve">
+    <value>Share (QR code)</value>
+  </data>
+  <data name="SvoRayServerCopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="SvoRayServerEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="SvoRayServerClone" xml:space="preserve">
+    <value>Clone</value>
+  </data>
+  <data name="SvoRayServerDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="SvoRayServerMove" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="SvoRayServerMoveToGroup" xml:space="preserve">
+    <value>Move to group</value>
+  </data>
+  <data name="SvoRayServerExport" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="SvoRayExportConfigFile" xml:space="preserve">
+    <value>Full config to a file…</value>
+  </data>
+  <data name="SvoRayExportConfigClipboard" xml:space="preserve">
+    <value>Full config to the clipboard</value>
+  </data>
+  <data name="SvoRayExportBase64" xml:space="preserve">
+    <value>Base64 links to the clipboard</value>
+  </data>
+  <data name="SvoRayExportInner" xml:space="preserve">
+    <value>v2rayN inner link to the clipboard</value>
+  </data>
+  <data name="SvoRayServerGenGroup" xml:space="preserve">
+    <value>Create a policy group</value>
+  </data>
+  <data name="SvoRayServerDeleteOne" xml:space="preserve">
+    <value>Delete the server “{0}”?</value>
+  </data>
+  <data name="SvoRayServerDeleteMany" xml:space="preserve">
+    <value>Delete the selected servers ({0})?</value>
+  </data>
+  <data name="SvoRayServerRemoveQuestion" xml:space="preserve">
+    <value>Remove these servers? This cannot be undone.</value>
+  </data>
+  <data name="SvoRayShareTitle" xml:space="preserve">
+    <value>Share the server</value>
+  </data>
+  <data name="SvoRayShareHint" xml:space="preserve">
+    <value>Scan the QR code or copy the link. It holds everything needed to connect: share it only with people you trust.</value>
+  </data>
+  <data name="SvoRayLinkCopied" xml:space="preserve">
+    <value>Link copied</value>
+  </data>
+  <data name="SvoRayEditServerTitle" xml:space="preserve">
+    <value>Edit the server</value>
+  </data>
+  <data name="SvoRayNewServerTitle" xml:space="preserve">
+    <value>New server · {0}</value>
+  </data>
+  <data name="SvoRayEditorMain" xml:space="preserve">
+    <value>Main</value>
+  </data>
+  <data name="SvoRayEditorSecurity" xml:space="preserve">
+    <value>TLS / Reality</value>
+  </data>
+  <data name="SvoRayEditorExpertProtocol" xml:space="preserve">
+    <value>For experts: protocol</value>
+  </data>
+  <data name="SvoRayEditorExpertTransport" xml:space="preserve">
+    <value>For experts: transport</value>
+  </data>
+  <data name="SvoRayEditorExpertTls" xml:space="preserve">
+    <value>For experts: certificate and ECH</value>
+  </data>
+  <data name="SvoRayEditorSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SvoRayEditorCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SvoRayNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="SvoRayGroupEditorInWindow" xml:space="preserve">
+    <value>Policy groups and proxy chains open in their own window for now.</value>
+  </data>
+  <data name="SvoRayServersSortBy" xml:space="preserve">
+    <value>Sort by</value>
+  </data>
+  <data name="SvoRayServersSortByTip" xml:space="preserve">
+    <value>Pick the same column again for the reverse order</value>
+  </data>
+  <data name="SvoRayServersGenGroupNeedsSub" xml:space="preserve">
+    <value>Pick a subscription first: the group is made of its servers</value>
+  </data>
+  <data name="SvoRayEditorDiscardQuestion" xml:space="preserve">
+    <value>Close without saving? The changes to this server will be lost.</value>
+  </data>
+  <data name="SvoRayEditorDiscard" xml:space="preserve">
+    <value>Don't save</value>
+  </data>
+  <data name="SvoRayLinksCopied" xml:space="preserve">
+    <value>{0} links copied</value>
   </data>
   <!-- SvoRay: the Subscriptions page -->
   <data name="SvoRaySubsAdd" xml:space="preserve">

@@ -19,7 +19,9 @@ namespace v2rayN.Views.SvoRay;
        keeps its state, unsaved edits included, while the user looks at another section.
     3. The shell calls OnShown each time the page comes up and OnHidden when another one replaces
        it. Shell gives the page the window's services: Navigate to another section, ShowEditor for
-       the panel that slides in from the right, ShowStatus for a short notice.
+       the panel that slides in from the right (with an optional canClose for a panel holding
+       edits, asked before Esc, the close button, a click beside it or another section close it),
+       ShowStatus for a short notice.
     4. While the page is shown and has unsaved changes (HasChanges), the shell shows the sticky
        bar "Unsaved changes - Discard / Save". Save calls SaveChangesAsync (return false to keep
        the bar, for example when a value is invalid), Discard calls DiscardChangesAsync.
@@ -50,12 +52,18 @@ public interface ISvoRayShell
 
     /// <summary>
     /// Slides a panel in from the right over the page, inside the window, with a title and a close
-    /// button. Esc, the close button or a click beside the panel close it; <paramref name="closed"/>
-    /// runs once it is gone. Showing another editor replaces the open one.
+    /// button. Esc, the close button, a click beside the panel or picking another section close it;
+    /// <paramref name="closed"/> runs once it is gone. Showing another editor replaces the open one.
     /// </summary>
-    void ShowEditor(string title, FrameworkElement content, Action? closed = null);
+    /// <param name="canClose">
+    /// Optional: asked before the user closes the panel in one of those ways, for a panel that may
+    /// hold edits (ask "close without saving?" and return the answer). False keeps the panel, and
+    /// keeps the current section. Not asked by <see cref="CloseEditor"/>, which a page calls itself
+    /// after a save or its own Cancel.
+    /// </param>
+    void ShowEditor(string title, FrameworkElement content, Action? closed = null, Func<bool>? canClose = null);
 
-    /// <summary>Closes the editor panel, if one is open.</summary>
+    /// <summary>Closes the editor panel, if one is open, without asking its canClose.</summary>
     void CloseEditor();
 
     /// <summary>A short notice at the bottom of the window, the same one the home screen uses.</summary>

@@ -3,27 +3,658 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:options="clr-namespace:ServiceLib.Common;assembly=ServiceLib"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay">
-    <!--  Placeholder until its stage of the one-window redesign lands (network: proxy port, LAN access, TUN, kill switch, DNS, inbound).  -->
-    <ScrollViewer Style="{StaticResource SvoRay.PageScroll}">
+    <!--
+        Network: proxy mode, access from the local network, TUN, the kill switch, DNS and the
+        inbound. Config fields go through Settings (SvoRaySettingsBinder, keys from
+        SvoRaySettingsCatalog); the custom DNS of each core is a database row (XrayDns, SingboxDns);
+        the kill switch is the home screen's switch. TUN and the inbound are for experts only.
+    -->
+    <svoray:SvoRayPage.Resources>
+        <svoray:SvoRayValueTextConverter x:Key="ValueText" />
+
+        <!--  Row styles of SvoRayPages.xaml whose names wrap instead of being cut off in a narrow window  -->
+        <DataTemplate x:Key="Net.WrapText">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+        </DataTemplate>
+        <Style
+            x:Key="Net.Value"
+            BasedOn="{StaticResource SvoRay.SettingValue}"
+            TargetType="{x:Type HeaderedContentControl}">
+            <Setter Property="HeaderTemplate" Value="{StaticResource Net.WrapText}" />
+        </Style>
+        <Style
+            x:Key="Net.Switch"
+            BasedOn="{StaticResource SvoRay.SettingSwitch}"
+            TargetType="{x:Type ToggleButton}">
+            <Setter Property="ContentTemplate" Value="{StaticResource Net.WrapText}" />
+        </Style>
+        <Style
+            x:Key="Net.ReadOnly"
+            BasedOn="{StaticResource SvoRay.SettingReadOnly}"
+            TargetType="{x:Type HeaderedContentControl}">
+            <Setter Property="HeaderTemplate" Value="{StaticResource Net.WrapText}" />
+        </Style>
+
+        <!--  A fixed list at the end of a row; an empty entry reads "not set"  -->
+        <Style
+            x:Key="Net.Combo"
+            BasedOn="{StaticResource SvoRay.ComboBox}"
+            TargetType="{x:Type ComboBox}">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="MinWidth" Value="140" />
+            <Setter Property="MaxWidth" Value="230" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="ItemTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Converter={StaticResource ValueText}}" TextTrimming="CharacterEllipsis" />
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--  A field under its name that takes several lines (exceptions, hosts)  -->
+        <Style
+            x:Key="Net.MultiLine"
+            BasedOn="{StaticResource SvoRay.SettingTextField}"
+            TargetType="{x:Type TextBox}">
+            <Setter Property="Height" Value="Auto" />
+            <Setter Property="MinHeight" Value="76" />
+            <Setter Property="MaxHeight" Value="200" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="AcceptsReturn" Value="True" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        </Style>
+
+        <!--  The same for JSON: monospaced, taller  -->
+        <Style
+            x:Key="Net.Json"
+            BasedOn="{StaticResource Net.MultiLine}"
+            TargetType="{x:Type TextBox}">
+            <Setter Property="MinHeight" Value="120" />
+            <Setter Property="MaxHeight" Value="280" />
+            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+        </Style>
+
+        <!--  The password of the LAN port, masked, looking like the text fields  -->
+        <Style x:Key="Net.PasswordField" TargetType="{x:Type PasswordBox}">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="MinWidth" Value="140" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
+            <Setter Property="CaretBrush" Value="{x:Static common:SvoRayPalette.Accent}" />
+            <Setter Property="SelectionBrush" Value="{x:Static common:SvoRayPalette.AccentBorder}" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type PasswordBox}">
+                        <Border
+                            x:Name="Frame"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{x:Static common:SvoRayPalette.Surface}"
+                            BorderBrush="{x:Static common:SvoRayPalette.Border}"
+                            BorderThickness="1"
+                            CornerRadius="12">
+                            <ScrollViewer
+                                x:Name="PART_ContentHost"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                Focusable="False" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{x:Static common:SvoRayPalette.BorderStrong}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{x:Static common:SvoRayPalette.AccentBorder}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--  An explanation at the top of a group's card  -->
+        <Style x:Key="Net.About" TargetType="{x:Type TextBlock}">
+            <Setter Property="Margin" Value="10,10,10,8" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="Net.Field" TargetType="{x:Type FrameworkElement}">
+            <Setter Property="MinWidth" Value="140" />
+            <Setter Property="MaxWidth" Value="230" />
+        </Style>
+    </svoray:SvoRayPage.Resources>
+
+    <ScrollViewer x:Name="scroll" Style="{StaticResource SvoRay.PageScroll}">
         <StackPanel Style="{StaticResource SvoRay.PageColumn}">
             <HeaderedContentControl
                 Content="{x:Static resx:ResUI.SvoRayNetworkPageDescription}"
                 Header="{x:Static resx:ResUI.SvoRayNavNetwork}"
                 Style="{StaticResource SvoRay.PageHeader}" />
-            <Border Style="{StaticResource SvoRay.Notice}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SvoRay.Caption}" Text="{x:Static resx:ResUI.SvoRayPagePlaceholder}" />
-                    <Button
-                        x:Name="btnOpenClassic"
-                        Margin="-10,8,0,0"
-                        HorizontalAlignment="Left"
-                        Content="{x:Static resx:ResUI.SvoRayOpenClassic}"
-                        Foreground="{x:Static common:SvoRayPalette.Accent}"
-                        Style="{StaticResource SvoRay.GhostButton}" />
-                </StackPanel>
-            </Border>
+
+            <!--  Anchors to the groups below, filled in by the page  -->
+            <WrapPanel x:Name="anchors" Margin="-10,-10,0,12" />
+
+            <!--  ===== Proxy mode =====  -->
+            <StackPanel x:Name="secProxy">
+                <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayNetProxyGroup}" Style="{StaticResource SvoRay.SettingGroup}">
+                    <StackPanel>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.TbSettingsSocksPort}"
+                            Style="{StaticResource Net.Value}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetLocalPortTip}">
+                            <TextBox
+                                Width="100"
+                                MinWidth="0"
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsSocksPort}"
+                                Style="{StaticResource SvoRay.SettingTextField}"
+                                Text="{Binding Settings[Inbound.LocalPort], ValidatesOnExceptions=True}" />
+                        </HeaderedContentControl>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbSettingsNotProxyLocalAddress}"
+                            IsChecked="{Binding Settings[SystemProxyItem.NotProxyLocalAddress]}"
+                            Style="{StaticResource Net.Switch}" />
+                        <HeaderedContentControl Style="{StaticResource SvoRay.SettingValue}">
+                            <HeaderedContentControl.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static resx:ResUI.SvoRayNetExceptions}" TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Margin="0,2,0,0"
+                                        Style="{StaticResource SvoRay.Caption}"
+                                        Text="{x:Static resx:ResUI.SvoRayNetExceptionsTip}" />
+                                    <TextBox
+                                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayNetExceptions}"
+                                        Style="{StaticResource Net.MultiLine}"
+                                        Text="{Binding Settings[SystemProxyItem.SystemProxyExceptions], UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </HeaderedContentControl.Header>
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </HeaderedContentControl>
+                <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+                    <StackPanel>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbSettingsSecondLocalPortEnabled}"
+                            IsChecked="{Binding Settings[Inbound.SecondLocalPortEnabled]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetSecondPortTip}" />
+                        <HeaderedContentControl Style="{StaticResource SvoRay.SettingValue}">
+                            <HeaderedContentControl.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static resx:ResUI.TbSettingsCustomSystemProxyPacPath}" TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Margin="0,2,0,0"
+                                        Style="{StaticResource SvoRay.Caption}"
+                                        Text="{x:Static resx:ResUI.SvoRayNetPacPathTip}" />
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox
+                                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsCustomSystemProxyPacPath}"
+                                            Style="{StaticResource SvoRay.SettingTextField}"
+                                            Text="{Binding Settings[SystemProxyItem.CustomSystemProxyPacPath], UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button
+                                            x:Name="btnBrowsePac"
+                                            Grid.Column="1"
+                                            Margin="4,0,0,0"
+                                            Content="{x:Static resx:ResUI.TbBrowse}"
+                                            Foreground="{x:Static common:SvoRayPalette.Accent}"
+                                            Style="{StaticResource SvoRay.GhostButton}" />
+                                    </Grid>
+                                </StackPanel>
+                            </HeaderedContentControl.Header>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRayNetProxyTemplate}"
+                            Style="{StaticResource Net.Value}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetProxyTemplateTip}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayNetProxyTemplate}"
+                                ItemsSource="{x:Static options:SvoRayNetworkOptions.SystemProxyProtocols}"
+                                SelectedItem="{Binding Settings[SystemProxyItem.SystemProxyAdvancedProtocol]}"
+                                Style="{StaticResource Net.Combo}" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+
+            <!--  ===== Access from the local network =====  -->
+            <StackPanel x:Name="secLan">
+                <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayNetLanGroup}" Style="{StaticResource SvoRay.SettingGroup}">
+                    <StackPanel>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbSettingsAllowLAN}"
+                            IsChecked="{Binding Settings[Inbound.AllowLANConn]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetAllowLanTip}" />
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.SvoRayNetLanPort}"
+                            IsChecked="{Binding Settings[Inbound.NewPort4LAN]}"
+                            IsEnabled="{Binding Settings[Inbound.AllowLANConn]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetLanPortTip}" />
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.TbSettingsUser}"
+                            IsEnabled="{Binding Settings[Inbound.NewPort4LAN]}"
+                            Style="{StaticResource Net.Value}">
+                            <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsUser}"
+                                Style="{StaticResource SvoRay.SettingTextField}"
+                                Text="{Binding Settings[Inbound.User], UpdateSourceTrigger=PropertyChanged}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.TbSettingsPass}"
+                            IsEnabled="{Binding Settings[Inbound.NewPort4LAN]}"
+                            Style="{StaticResource Net.Value}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetLanLoginTip}">
+                            <PasswordBox
+                                x:Name="pwdLan"
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsPass}"
+                                Style="{StaticResource Net.PasswordField}" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </HeaderedContentControl>
+            </StackPanel>
+
+            <!--  ===== TUN: for experts only; most of it SvoRay sets itself on every connect =====  -->
+            <StackPanel x:Name="secTun" Visibility="{Binding IsOn, Source={x:Static svoray:SvoRayExpertMode.Current}, Converter={StaticResource SvoRay.BoolToVisibility}}">
+                <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayNetTunGroup}" Style="{StaticResource SvoRay.SettingGroup}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Net.About}" Text="{x:Static resx:ResUI.SvoRayNetTunAbout}" />
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbIcmpRoutingPolicy}" Style="{StaticResource Net.Value}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbIcmpRoutingPolicy}"
+                                ItemsSource="{x:Static options:SvoRayNetworkOptions.TunIcmpRoutingPolicies}"
+                                SelectedItem="{Binding Settings[TunModeItem.IcmpRouting]}"
+                                Style="{StaticResource Net.Combo}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.TbIpv4Address}"
+                            Style="{StaticResource Net.Value}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetTunAddressTip}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbIpv4Address}"
+                                ItemsSource="{x:Static options:SvoRayNetworkOptions.TunIPv4Addresses}"
+                                SelectedItem="{Binding Settings[TunModeItem.IPv4Address]}"
+                                Style="{StaticResource Net.Combo}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbIpv6Address}" Style="{StaticResource Net.Value}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbIpv6Address}"
+                                ItemsSource="{x:Static options:SvoRayNetworkOptions.TunIPv6Addresses}"
+                                SelectedItem="{Binding Settings[TunModeItem.IPv6Address]}"
+                                Style="{StaticResource Net.Combo}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Content="{Binding Settings[TunModeItem.Stack], Converter={StaticResource ValueText}}"
+                            Header="{x:Static resx:ResUI.TbSettingsTunStack}"
+                            Style="{StaticResource Net.ReadOnly}" />
+                        <HeaderedContentControl
+                            Content="{Binding Settings[TunModeItem.Mtu], Converter={StaticResource ValueText}}"
+                            Header="{x:Static resx:ResUI.TbMtu}"
+                            Style="{StaticResource Net.ReadOnly}" />
+                        <HeaderedContentControl
+                            Content="{Binding Settings[TunModeItem.AutoRoute], Converter={StaticResource ValueText}}"
+                            Header="{x:Static resx:ResUI.TbSettingsTunAutoRoute}"
+                            Style="{StaticResource Net.ReadOnly}" />
+                        <HeaderedContentControl
+                            Content="{Binding Settings[TunModeItem.StrictRoute], Converter={StaticResource ValueText}}"
+                            Header="{x:Static resx:ResUI.TbSettingsTunStrictRoute}"
+                            Style="{StaticResource Net.ReadOnly}" />
+                        <HeaderedContentControl
+                            Content="{Binding Settings[TunModeItem.EnableIPv6Address], Converter={StaticResource ValueText}}"
+                            Header="{x:Static resx:ResUI.TbSettingsEnableIPv6Address}"
+                            Style="{StaticResource Net.ReadOnly}" />
+                        <HeaderedContentControl
+                            Content="{Binding Settings[TunModeItem.EnableLegacyProtect], Converter={StaticResource ValueText}}"
+                            Header="{x:Static resx:ResUI.TbLegacyProtect}"
+                            Style="{StaticResource Net.ReadOnly}" />
+                        <HeaderedContentControl
+                            Content="{Binding Settings[TunModeItem.RouteExcludeAddress], Converter={StaticResource ValueText}}"
+                            Header="{x:Static resx:ResUI.TbRouteExcludeAddress}"
+                            Style="{StaticResource Net.ReadOnly}" />
+                        <HeaderedContentControl
+                            Content="{Binding Settings[CoreBasicItem.BindInterface], Converter={StaticResource ValueText}}"
+                            Header="{x:Static resx:ResUI.TbSettingsBindInterface}"
+                            Style="{StaticResource Net.ReadOnly}" />
+                        <HeaderedContentControl
+                            Content="{Binding Settings[CoreBasicItem.SendThrough], Converter={StaticResource ValueText}}"
+                            Header="{x:Static resx:ResUI.TbSettingsSendThrough}"
+                            Style="{StaticResource Net.ReadOnly}" />
+                    </StackPanel>
+                </HeaderedContentControl>
+            </StackPanel>
+
+            <!--  ===== Kill switch: the home screen's switch, explained =====  -->
+            <StackPanel x:Name="secKillSwitch">
+                <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayKillSwitch}" Style="{StaticResource SvoRay.SettingGroup}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Net.About}" Text="{x:Static resx:ResUI.SvoRayKillSwitchTip}" />
+                        <ToggleButton
+                            x:Name="togKillSwitch"
+                            Content="{x:Static resx:ResUI.SvoRayKillSwitch}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetKillSwitchSame}" />
+                    </StackPanel>
+                </HeaderedContentControl>
+            </StackPanel>
+
+            <!--  ===== DNS =====  -->
+            <StackPanel x:Name="secDns">
+                <Border
+                    x:Name="bdCustomDnsOn"
+                    Margin="0,0,0,12"
+                    Style="{StaticResource SvoRay.Notice}"
+                    Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource SvoRay.Caption}" Text="{x:Static resx:ResUI.SvoRayNetDnsCustomOn}" />
+                </Border>
+                <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayNetDnsGroup}" Style="{StaticResource SvoRay.SettingGroup}">
+                    <StackPanel>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbSettingsUseSystemHosts}"
+                            IsChecked="{Binding Settings[SimpleDNSItem.UseSystemHosts]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetSystemHostsTip}" />
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbBlockAAAAQueries}"
+                            IsChecked="{Binding Settings[SimpleDNSItem.BlockAAAAQuery]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.TbBlockAAAAQueriesTips}" />
+                        <HeaderedContentControl Style="{StaticResource SvoRay.SettingValue}">
+                            <HeaderedContentControl.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static resx:ResUI.SvoRayNetHosts}" TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Margin="0,2,0,0"
+                                        Style="{StaticResource SvoRay.Caption}"
+                                        Text="{x:Static resx:ResUI.SvoRayNetHostsTip}" />
+                                    <TextBox
+                                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayNetHosts}"
+                                        Style="{StaticResource Net.MultiLine}"
+                                        Text="{Binding Settings[SimpleDNSItem.Hosts], UpdateSourceTrigger=PropertyChanged}"
+                                        TextWrapping="NoWrap" />
+                                </StackPanel>
+                            </HeaderedContentControl.Header>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Content="{Binding Settings[SimpleDNSItem.DirectDNS], Converter={StaticResource ValueText}}"
+                            Header="{x:Static resx:ResUI.SvoRayNetDirectDns}"
+                            Style="{StaticResource Net.ReadOnly}" />
+                        <HeaderedContentControl
+                            Content="{Binding Settings[SimpleDNSItem.RemoteDNS], Converter={StaticResource ValueText}}"
+                            Header="{x:Static resx:ResUI.TbRemoteDNS}"
+                            Style="{StaticResource Net.ReadOnly}" />
+                        <HeaderedContentControl
+                            Content="{Binding Settings[SimpleDNSItem.BootstrapDNS], Converter={StaticResource ValueText}}"
+                            Header="{x:Static resx:ResUI.TbBootstrapDNS}"
+                            Style="{StaticResource Net.ReadOnly}" />
+                    </StackPanel>
+                </HeaderedContentControl>
+                <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+                    <StackPanel>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.TbDirectResolveStrategy}"
+                            Style="{StaticResource Net.Value}"
+                            Tag="{x:Static resx:ResUI.TbDirectResolveStrategyTips}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbDirectResolveStrategy}"
+                                ItemsSource="{x:Static options:SvoRayNetworkOptions.DomainStrategies}"
+                                SelectedItem="{Binding Settings[SimpleDNSItem.Strategy4Freedom]}"
+                                Style="{StaticResource Net.Combo}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.TbRemoteResolveStrategy}"
+                            Style="{StaticResource Net.Value}"
+                            Tag="{x:Static resx:ResUI.TbRemoteResolveStrategyTips}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbRemoteResolveStrategy}"
+                                ItemsSource="{x:Static options:SvoRayNetworkOptions.DomainStrategies}"
+                                SelectedItem="{Binding Settings[SimpleDNSItem.Strategy4Proxy]}"
+                                Style="{StaticResource Net.Combo}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.TbProxyDialResolveStrategy}"
+                            Style="{StaticResource Net.Value}"
+                            Tag="{x:Static resx:ResUI.TbProxyDialResolveStrategyTip}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbProxyDialResolveStrategy}"
+                                ItemsSource="{x:Static options:SvoRayNetworkOptions.DomainStrategies}"
+                                SelectedItem="{Binding Settings[SimpleDNSItem.Strategy4ProxyDial]}"
+                                Style="{StaticResource Net.Combo}" />
+                        </HeaderedContentControl>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbParallelQuery}"
+                            IsChecked="{Binding Settings[SimpleDNSItem.ParallelQuery]}"
+                            Style="{StaticResource Net.Switch}" />
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbServeStale}"
+                            IsChecked="{Binding Settings[SimpleDNSItem.ServeStale]}"
+                            Style="{StaticResource Net.Switch}" />
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbEnableHappyEyeballs}"
+                            IsChecked="{Binding Settings[SimpleDNSItem.EnableHappyEyeballs]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.TbEnableHappyEyeballsTip}" />
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbFakeIP}"
+                            IsChecked="{Binding Settings[SimpleDNSItem.FakeIP]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.TbFakeIPTips}" />
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRayNetFakeIpRange}"
+                            IsEnabled="{Binding Settings[SimpleDNSItem.FakeIP], TargetNullValue=False}"
+                            Style="{StaticResource Net.Value}">
+                            <svoray:SvoRayPresetField
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayNetFakeIpRange}"
+                                Options="{x:Static options:SvoRayNetworkOptions.FakeIPRanges}"
+                                Style="{StaticResource Net.Field}"
+                                Text="{Binding Settings[SimpleDNSItem.FakeIPRange]}" />
+                        </HeaderedContentControl>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbBlockSVCBHTTPSQueries}"
+                            IsChecked="{Binding Settings[SimpleDNSItem.BlockBindingQuery]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.TbBlockSVCBHTTPSQueriesTips}" />
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.TbValidateDirectExpectedIPs}"
+                            Style="{StaticResource Net.Value}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetExpectedIpsTip}">
+                            <svoray:SvoRayPresetField
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbValidateDirectExpectedIPs}"
+                                Options="{x:Static options:SvoRayNetworkOptions.ExpectedIPs}"
+                                Style="{StaticResource Net.Field}"
+                                Text="{Binding Settings[SimpleDNSItem.DirectExpectedIPs]}" />
+                        </HeaderedContentControl>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbAddCommonDNSHosts}"
+                            IsChecked="{Binding Settings[SimpleDNSItem.AddCommonHosts]}"
+                            Style="{StaticResource Net.Switch}" />
+                    </StackPanel>
+                </Expander>
+
+                <!--  Custom DNS of Xray: a database row of its own (SvoRayCustomDnsEdit)  -->
+                <Expander DataContext="{Binding XrayDns}" Header="{x:Static resx:ResUI.SvoRayNetCustomDnsXray}" Style="{StaticResource SvoRay.ExpertGroup}">
+                    <StackPanel>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbCustomDNSEnable}"
+                            IsChecked="{Binding Enabled}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetCustomDnsTip}" />
+                        <Button
+                            x:Name="btnXrayDnsDocs"
+                            Content="{x:Static resx:ResUI.SvoRayNetDnsDocs}"
+                            Style="{StaticResource SvoRay.SettingLink}"
+                            Tag="xtls.github.io" />
+                        <Button
+                            x:Name="btnXrayDnsImport"
+                            Content="{x:Static resx:ResUI.SvoRayNetDnsImport}"
+                            Style="{StaticResource SvoRay.SettingLink}" />
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbSettingsUseSystemHosts}"
+                            IsChecked="{Binding UseSystemHosts}"
+                            Style="{StaticResource Net.Switch}" />
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbSettingsDomainStrategy4Freedom}" Style="{StaticResource Net.Value}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsDomainStrategy4Freedom}"
+                                ItemsSource="{x:Static options:SvoRayNetworkOptions.DomainStrategies}"
+                                SelectedItem="{Binding DomainStrategy4Freedom}"
+                                Style="{StaticResource Net.Combo}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbSettingsDomainDNSAddress}" Style="{StaticResource Net.Value}">
+                            <svoray:SvoRayPresetField
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsDomainDNSAddress}"
+                                Options="{x:Static options:SvoRayNetworkOptions.OutboundDnsAddresses}"
+                                Style="{StaticResource Net.Field}"
+                                Text="{Binding DomainDNSAddress}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SvoRay.SettingValue}">
+                            <HeaderedContentControl.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static resx:ResUI.SvoRayNetDnsJsonProxy}" TextWrapping="Wrap" />
+                                    <TextBox
+                                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayNetDnsJsonProxy}"
+                                        Style="{StaticResource Net.Json}"
+                                        Text="{Binding NormalDNS, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </HeaderedContentControl.Header>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SvoRay.SettingValue}">
+                            <HeaderedContentControl.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static resx:ResUI.SvoRayNetDnsJsonTun}" TextWrapping="Wrap" />
+                                    <TextBox
+                                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayNetDnsJsonTun}"
+                                        Style="{StaticResource Net.Json}"
+                                        Text="{Binding TunDNS, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </HeaderedContentControl.Header>
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </Expander>
+
+                <!--  Custom DNS of sing-box: the same set, without the hosts switch Xray has  -->
+                <Expander DataContext="{Binding SingboxDns}" Header="{x:Static resx:ResUI.SvoRayNetCustomDnsSingbox}" Style="{StaticResource SvoRay.ExpertGroup}">
+                    <StackPanel>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbCustomDNSEnable}"
+                            IsChecked="{Binding Enabled}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetCustomDnsTip}" />
+                        <Button
+                            x:Name="btnSingboxDnsDocs"
+                            Content="{x:Static resx:ResUI.SvoRayNetDnsDocs}"
+                            Style="{StaticResource SvoRay.SettingLink}"
+                            Tag="sing-box.sagernet.org" />
+                        <Button
+                            x:Name="btnSingboxDnsImport"
+                            Content="{x:Static resx:ResUI.SvoRayNetDnsImport}"
+                            Style="{StaticResource SvoRay.SettingLink}" />
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbSettingsDomainStrategy4Out}" Style="{StaticResource Net.Value}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsDomainStrategy4Out}"
+                                ItemsSource="{x:Static options:SvoRayNetworkOptions.DomainStrategiesSingbox}"
+                                SelectedItem="{Binding DomainStrategy4Freedom}"
+                                Style="{StaticResource Net.Combo}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbSettingsDomainDNSAddress}" Style="{StaticResource Net.Value}">
+                            <svoray:SvoRayPresetField
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsDomainDNSAddress}"
+                                Options="{x:Static options:SvoRayNetworkOptions.OutboundDnsAddresses}"
+                                Style="{StaticResource Net.Field}"
+                                Text="{Binding DomainDNSAddress}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SvoRay.SettingValue}">
+                            <HeaderedContentControl.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static resx:ResUI.SvoRayNetDnsJsonProxy}" TextWrapping="Wrap" />
+                                    <TextBox
+                                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayNetDnsJsonProxy}"
+                                        Style="{StaticResource Net.Json}"
+                                        Text="{Binding NormalDNS, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </HeaderedContentControl.Header>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource SvoRay.SettingValue}">
+                            <HeaderedContentControl.Header>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static resx:ResUI.SvoRayNetDnsJsonTun}" TextWrapping="Wrap" />
+                                    <TextBox
+                                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayNetDnsJsonTun}"
+                                        Style="{StaticResource Net.Json}"
+                                        Text="{Binding TunDNS, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </HeaderedContentControl.Header>
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+
+            <!--  ===== Inbound: for experts only =====  -->
+            <StackPanel x:Name="secInbound" Visibility="{Binding IsOn, Source={x:Static svoray:SvoRayExpertMode.Current}, Converter={StaticResource SvoRay.BoolToVisibility}}">
+                <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayNetInboundGroup}" Style="{StaticResource SvoRay.SettingGroup}">
+                    <StackPanel>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbSettingsUdpEnabled}"
+                            IsChecked="{Binding Settings[Inbound.UdpEnabled]}"
+                            Style="{StaticResource Net.Switch}" />
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbSettingsSniffingEnabled}"
+                            IsChecked="{Binding Settings[Inbound.SniffingEnabled]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetSniffingTip}" />
+                        <!--  One switch per sniffing type, made by the page from SvoRayNetworkOptions.SniffingProtocols  -->
+                        <StackPanel x:Name="sniffingTypes" IsEnabled="{Binding Settings[Inbound.SniffingEnabled]}" />
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbSettingsRouteOnly}"
+                            IsChecked="{Binding Settings[Inbound.RouteOnly]}"
+                            IsEnabled="{Binding Settings[Inbound.SniffingEnabled]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetRouteOnlyTip}" />
+                    </StackPanel>
+                </HeaderedContentControl>
+            </StackPanel>
+            <!--  ===== The core's log and sing-box's cache file: for experts only =====  -->
+            <StackPanel x:Name="secCore" Visibility="{Binding IsOn, Source={x:Static svoray:SvoRayExpertMode.Current}, Converter={StaticResource SvoRay.BoolToVisibility}}">
+                <Expander Header="{x:Static resx:ResUI.SvoRayNetCoreGroup}" Style="{StaticResource SvoRay.ExpertGroup}">
+                    <StackPanel>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbSettingsLogEnabledToFile}"
+                            IsChecked="{Binding Settings[CoreBasicItem.LogEnabled]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetCoreLogTip}" />
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbSettingsLogLevel}" Style="{StaticResource Net.Value}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsLogLevel}"
+                                ItemsSource="{x:Static options:SvoRayNetworkOptions.LogLevels}"
+                                SelectedItem="{Binding Settings[CoreBasicItem.Loglevel]}"
+                                Style="{StaticResource Net.Combo}" />
+                        </HeaderedContentControl>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.TbSettingsEnableCacheFile4Sbox}"
+                            IsChecked="{Binding Settings[CoreBasicItem.EnableCacheFile4Sbox]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetCoreCacheTip}" />
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </svoray:SvoRayPage>
