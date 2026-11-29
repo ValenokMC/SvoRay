@@ -26,7 +26,7 @@ public partial class LogPage
     public LogPage()
     {
         InitializeComponent();
-        fldFilter.Presets = Global.PresetMsgFilters;
+        fldFilter.Options = Global.PresetMsgFilters;
         fldFilter.Hint = ResUI.MsgFilterTitle;
 
         btnCopyAll.Click += (_, _) => CopyAll();

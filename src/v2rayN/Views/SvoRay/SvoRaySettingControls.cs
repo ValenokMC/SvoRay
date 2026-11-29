@@ -1,0 +1,232 @@
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using MaterialDesignThemes.Wpf;
+
+namespace v2rayN.Views.SvoRay;
+
+/*
+    Small pieces the Network and Bypass pages share: how a value reads in a read-only row or a
+    list, a text field with a menu of presets (v2rayN's editable combo boxes), and the anchors
+    that scroll a page to one of its groups.
+*/
+
+/// <summary>
+/// A setting's value as text for a read-only row or a list entry: empty is "not set", a switch
+/// reads "on" or "off", a list is joined with commas.
+/// </summary>
+public sealed class SvoRayValueTextConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => Format(value);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => Binding.DoNothing;
+
+    public static string Format(object? value) => value switch
+    {
+        null => ResUI.SvoRayValueNotSet,
+        bool on => on ? ResUI.SvoRayValueOn : ResUI.SvoRayValueOff,
+        string { Length: 0 } => ResUI.SvoRayValueNotSet,
+        string text => text,
+        IEnumerable<string> list when !list.Any() => ResUI.SvoRayValueNotSet,
+        IEnumerable<string> list => string.Join(", ", list),
+        _ => System.Convert.ToString(value, CultureInfo.InvariantCulture) ?? ResUI.SvoRayValueNotSet,
+    };
+}
+
+/// <summary>
+/// A list of strings (fragment lengths, intervals) as one line separated by commas, the way
+/// v2rayN's settings window shows and reads it.
+/// </summary>
+public sealed class SvoRayListTextConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is IEnumerable<string> list ? Utils.List2String(list.ToList()) : string.Empty;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => Utils.String2List(value as string) ?? [];
+}
+
+/// <summary>
+/// A number field where empty means 0, as in v2rayN's settings window (Hysteria's bandwidth).
+/// Anything else goes on to the setting as typed, which converts it or refuses it.
+/// </summary>
+public sealed class SvoRayEmptyAsZeroConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => System.Convert.ToString(value, CultureInfo.InvariantCulture);
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is string text && string.IsNullOrWhiteSpace(text) ? 0 : value;
+}
+
+/// <summary>
+/// A text field with a button that offers presets, for the values v2rayN offered in an editable
+/// combo box (a TLS fingerprint, a FakeIP range): the user picks one or types their own.
+/// </summary>
+public sealed class SvoRayPresetField : UserControl
+{
+    public static readonly DependencyProperty TextProperty = DependencyProperty.Register(
+        nameof(Text),
+        typeof(string),
+        typeof(SvoRayPresetField),
+        new FrameworkPropertyMetadata(string.Empty, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault)
+        {
+            DefaultUpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+        });
+
+    public static readonly DependencyProperty OptionsProperty = DependencyProperty.Register(
+        nameof(Options),
+        typeof(IEnumerable<string>),
+        typeof(SvoRayPresetField),
+        new PropertyMetadata(null));
+
+    /// <summary>The hint the empty field shows (SvoRay.TextField's Tag), such as "https://".</summary>
+    public static readonly DependencyProperty HintProperty = DependencyProperty.Register(
+        nameof(Hint),
+        typeof(string),
+        typeof(SvoRayPresetField),
+        new PropertyMetadata(null));
+
+    private readonly Button _pick;
+
+    public SvoRayPresetField()
+    {
+        Focusable = false;
+
+        var box = new TextBox();
+        box.SetResourceReference(StyleProperty, "SvoRay.SettingTextField");
+        box.SetBinding(TextBox.TextProperty, new Binding(nameof(Text))
+        {
+            Source = this,
+            Mode = BindingMode.TwoWay,
+            UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+        });
+        box.SetBinding(TagProperty, new Binding(nameof(Hint)) { Source = this });
+        box.SetBinding(AutomationProperties.NameProperty, new Binding
+        {
+            Path = new PropertyPath(AutomationProperties.NameProperty),
+            Source = this
+        });
+
+        _pick = new Button
+        {
+            Margin = new Thickness(4, 0, 0, 0),
+            Width = 34,
+            Height = 34,
+            ToolTip = ResUI.SvoRayPresetPick,
+            Content = new PackIcon { Kind = PackIconKind.ChevronDown, Width = 18, Height = 18 }
+        };
+        _pick.SetResourceReference(StyleProperty, "SvoRay.IconButton");
+        AutomationProperties.SetName(_pick, ResUI.SvoRayPresetPick);
+        _pick.Click += (_, _) => OpenPresets();
+        Grid.SetColumn(_pick, 1);
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.Children.Add(box);
+        grid.Children.Add(_pick);
+        Content = grid;
+    }
+
+    public string Text
+    {
+        get => (string)GetValue(TextProperty);
+        set => SetValue(TextProperty, value);
+    }
+
+    public IEnumerable<string>? Options
+    {
+        get => (IEnumerable<string>?)GetValue(OptionsProperty);
+        set => SetValue(OptionsProperty, value);
+    }
+
+    public string? Hint
+    {
+        get => (string?)GetValue(HintProperty);
+        set => SetValue(HintProperty, value);
+    }
+
+    private void OpenPresets()
+    {
+        var menu = new ContextMenu
+        {
+            PlacementTarget = _pick,
+            Placement = PlacementMode.Bottom
+        };
+        menu.SetResourceReference(StyleProperty, "SvoRay.ContextMenu");
+        foreach (var option in Options ?? [])
+        {
+            var item = new MenuItem { Header = SvoRayValueTextConverter.Format(option) };
+            item.Click += (_, _) => Text = option;
+            menu.Items.Add(item);
+        }
+        if (menu.Items.Count > 0)
+        {
+            menu.IsOpen = true;
+        }
+    }
+}
+
+/// <summary>The row of anchors at the top of a long page, each scrolling to one group.</summary>
+public static class SvoRayPageAnchors
+{
+    /// <summary>Scrolls the page so the section starts at the top of the view.</summary>
+    public static void ScrollTo(ScrollViewer scroll, FrameworkElement section)
+    {
+        if (scroll.Content is not Visual content || !section.IsVisible)
+        {
+            return;
+        }
+        var top = section.TransformToAncestor(content).Transform(new Point(0, 0)).Y;
+        scroll.ScrollToVerticalOffset(Math.Max(0, top - 8));
+    }
+
+    /// <summary>
+    /// Fills the anchor row: one button per section, in page order. A section hidden at the moment
+    /// (an expert one, with the switch off) hides its anchor too.
+    /// </summary>
+    public static void Build(Panel host, ScrollViewer scroll, params (string Title, FrameworkElement Section)[] sections)
+    {
+        foreach (var (title, section) in sections)
+        {
+            var anchor = new Button
+            {
+                Content = title,
+                Margin = new Thickness(0, 0, 4, 4),
+                Foreground = SvoRayPalette.Accent
+            };
+            anchor.SetResourceReference(FrameworkElement.StyleProperty, "SvoRay.GhostButton");
+            anchor.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(UIElement.Visibility)) { Source = section });
+            anchor.Click += (_, _) => ScrollTo(scroll, section);
+            host.Children.Add(anchor);
+        }
+    }
+}
+
+/// <summary>Checks a page runs before it saves.</summary>
+public static class SvoRayPageChecks
+{
+    /// <summary>
+    /// Whether a field of the page shows a value it refused (a port that is not a number): the
+    /// setting still holds the old value then, so saving would quietly drop what the user typed.
+    /// Walks the logical tree, which also holds the rows of a closed "for experts" group.
+    /// </summary>
+    public static bool HasInvalidField(DependencyObject root)
+    {
+        if (Validation.GetHasError(root))
+        {
+            return true;
+        }
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is DependencyObject element && HasInvalidField(element))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+}

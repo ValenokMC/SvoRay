@@ -32,6 +32,19 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   main screen no longer has the language switch, the autostart row and the update footer; while a
   newer SvoRay is known or downloading, an update button with a dot sits at the bottom of the
   navigation on every section, with the download progress in the wide panel.
+- **Servers section.** The server list moves out of the classic v2rayN table into its own page:
+  rows with the flag, name, delay (coloured) and speed, the active server marked, chips for «All»,
+  each subscription and the servers added on their own, a search and «Check all». «Add» takes
+  links from the clipboard (Ctrl+V), QR codes from the screen or an image, or a server of any
+  protocol by hand. Each server's menu checks it (tcping, real delay, UDP, speed), shares it as a
+  QR code, copies its link, edits, clones, moves or deletes it (with a question first); several
+  servers can be selected for the same actions. Address, port, transport, TLS, subscription and
+  traffic are in the server's side panel instead of table columns. A server is edited in a panel
+  inside the window with every field v2rayN had, grouped into main, transport and TLS/Reality; the
+  fields for experts, the export and the policy-group commands show with "Show settings for
+  experts" on. Policy groups and proxy chains still open their own window for now. The list can
+  be sorted by any column the old table had. Removing the servers that failed a check now asks
+  first, and so does closing an editor that holds unsaved changes.
 - **Subscriptions section.** Each subscription is a card with its name, the number of servers,
   the traffic left and the expiry date the provider reports, when a download last brought its
   servers and how often it updates by itself, and the buttons Update, Share (QR code and link),
@@ -46,6 +59,16 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   filter, conversion, User-Agent, HTTP headers, order, previous and next proxy (picked from a
   searchable list), the core and SOCKS port for custom configs, and a note. An update from this
   section that works also restarts the subscription's automatic-update interval.
+- **Network and Bypassing blocks sections.** Network holds the proxy port and its exceptions,
+  access from the local network (a separate port with a login; the password is masked), the kill
+  switch (the same switch as on Home), DNS and, for experts, TUN, the inbound and the core's log
+  and sing-box's cache file. Bypassing blocks
+  holds fragmentation and the TLS fingerprint and, for experts, the fragment parameters, Mux,
+  Hysteria's bandwidth and the User-Agent. Each section has links to its groups at the top, and
+  the expert groups show only with "Show settings for experts" on. What SvoRay sets itself on
+  every connect (the DNS servers, the TUN stack, MTU and routes) is shown read-only, marked
+  "set by SvoRay". A save writes only the fields you changed. The Chinese DNS presets and the
+  China-only hints of v2rayN's windows are gone.
 
 ### Fixed
 

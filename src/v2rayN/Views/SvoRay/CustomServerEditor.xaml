@@ -1,0 +1,107 @@
+<UserControl
+    x:Class="v2rayN.Views.SvoRay.CustomServerEditor"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/SvoRay/ServersStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!--
+        A custom config file or a custom outbound, in the window's side panel: AddServer2Window
+        (v2rayN) on the same AddServer2ViewModel. "Browse" imports the file at once, as there.
+    -->
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource Editor.Footer}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button
+                    x:Name="btnCancel"
+                    Margin="0,0,8,0"
+                    Content="{x:Static resx:ResUI.SvoRayEditorCancel}"
+                    Style="{StaticResource SvoRay.GhostButton}" />
+                <Button
+                    x:Name="btnSave"
+                    Command="{Binding SaveServerCmd}"
+                    Content="{x:Static resx:ResUI.SvoRayEditorSave}"
+                    Style="{StaticResource SvoRay.SmallPrimaryButton}" />
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer
+            Focusable="False"
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="18,4,18,18">
+                <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayEditorMain}" Style="{StaticResource SvoRay.SettingGroup}">
+                    <StackPanel>
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbRemarks}" Style="{StaticResource Editor.Field}">
+                            <TextBox
+                                x:Name="txtRemarks"
+                                Style="{StaticResource Editor.Text}"
+                                Text="{Binding SelectedSource.Remarks, UpdateSourceTrigger=PropertyChanged}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbAddress}" Style="{StaticResource Editor.Field}">
+                            <StackPanel>
+                                <TextBox
+                                    IsReadOnly="True"
+                                    Style="{StaticResource Editor.Text}"
+                                    Text="{Binding SelectedSource.Address, Mode=OneWay}" />
+                                <WrapPanel Margin="-6,6,0,0">
+                                    <Button
+                                        Command="{Binding BrowseServerCmd}"
+                                        Content="{x:Static resx:ResUI.TbBrowse}"
+                                        Style="{StaticResource Editor.FieldButton}" />
+                                    <Button
+                                        Command="{Binding EditServerCmd}"
+                                        Content="{x:Static resx:ResUI.TbEdit}"
+                                        Style="{StaticResource Editor.FieldButton}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbCoreType}" Style="{StaticResource Editor.Field}">
+                            <ComboBox x:Name="cmbCoreType" Style="{StaticResource Editor.Combo}" />
+                        </HeaderedContentControl>
+
+                        <!--  Custom config file  -->
+                        <StackPanel x:Name="pnlCustom" Visibility="Collapsed">
+                            <ToggleButton
+                                Content="{x:Static resx:ResUI.TbDisplayLog}"
+                                IsChecked="{Binding SelectedSource.DisplayLog}"
+                                Style="{StaticResource SvoRay.SettingSwitch}"
+                                Tag="{x:Static resx:ResUI.TipDisplayLog}" />
+                            <HeaderedContentControl
+                                Header="{x:Static resx:ResUI.TbPreSocksPort}"
+                                Style="{StaticResource Editor.Field}"
+                                Tag="{x:Static resx:ResUI.TipPreSocksPort}">
+                                <TextBox Style="{StaticResource Editor.Text}" Text="{Binding SelectedSource.PreSocksPort, UpdateSourceTrigger=PropertyChanged, TargetNullValue=''}" />
+                            </HeaderedContentControl>
+                            <TextBlock
+                                Margin="10,8,10,10"
+                                Style="{StaticResource SvoRay.Caption}"
+                                Text="{x:Static resx:ResUI.CustomServerTips}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <!--  Custom outbound  -->
+                        <StackPanel x:Name="pnlOutbound" Visibility="Collapsed">
+                            <ToggleButton
+                                Content="Sing-Box Endpoint"
+                                IsChecked="{Binding IsSingboxEndpoint}"
+                                Style="{StaticResource SvoRay.SettingSwitch}" />
+                            <TextBlock
+                                Margin="10,8,10,10"
+                                Style="{StaticResource SvoRay.Caption}"
+                                Text="{x:Static resx:ResUI.TbCustomOutboundTip}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </HeaderedContentControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -69,13 +69,13 @@ public partial class AppSettingsPage
         WebDav = BindSettings(WebDavKeys);
         DataContext = this;
 
-        fldGeoSource.Presets = Global.GeoFilesSources;
-        fldSrsSource.Presets = Global.SingboxRulesetSources;
-        fldRulesSource.Presets = Global.RoutingRulesSources;
-        fldDelayUrl.Presets = Global.SpeedPingTestUrls;
-        fldSpeedUrl.Presets = Global.SpeedTestUrls;
-        fldUdpTarget.Presets = Global.UdpTestTargets;
-        fldIpUrl.Presets = Global.IPAPIUrls;
+        fldGeoSource.Options = Global.GeoFilesSources;
+        fldSrsSource.Options = Global.SingboxRulesetSources;
+        fldRulesSource.Options = Global.RoutingRulesSources;
+        fldDelayUrl.Options = Global.SpeedPingTestUrls;
+        fldSpeedUrl.Options = Global.SpeedTestUrls;
+        fldUdpTarget.Options = Global.UdpTestTargets;
+        fldIpUrl.Options = Global.IPAPIUrls;
         fldGeoSource.Hint = fldSrsSource.Hint = fldRulesSource.Hint = "https://";
         cmbRootCert.ItemsSource = Global.RootCertProviders;
         _ = LoadFontsAsync();
