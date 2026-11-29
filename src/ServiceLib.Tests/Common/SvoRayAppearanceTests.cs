@@ -123,6 +123,17 @@ public class SvoRayAppearanceTests
     }
 
     [Test]
+    public void AccentName_ShouldMatchAStoredNameHoweverItIsSpelt()
+    {
+        SvoRayAccentName.Same("Yellow", "yellow").Should().BeTrue();
+        SvoRayAccentName.Same("Deep Purple", "deeppurple").Should().BeTrue();
+        SvoRayAccentName.Same("Aquatic", "aquatic").Should().BeTrue();
+        SvoRayAccentName.Same("yellow", "amber").Should().BeFalse();
+        SvoRayAccentName.Same(null, "yellow").Should().BeFalse();
+        SvoRayAccentName.Same(string.Empty, string.Empty).Should().BeFalse();
+    }
+
+    [Test]
     public void AccentName_ShouldKeepAnUnknownSwatchsOwnName()
     {
         SvoRayAccentName.Label("aquatic").Should().Be("Aquatic");

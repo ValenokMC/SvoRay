@@ -50,6 +50,33 @@ foreach ($theme in 'Dark', 'Light') {
     }
 }
 
+# 1b. The dark theme is SvoRay's original look and stays as it is: its colours are pinned here.
+#     A change to one of them is a deliberate redesign; update this table with it.
+$pinnedDark = [ordered]@{
+    Background = '#0F1115'; Frame = '#171A20'; Surface = '#171A20'; SurfaceHover = '#1E222A'
+    SurfacePressed = '#242932'; Border = '#262A33'; BorderStrong = '#363B47'; Text = '#E7E9EE'
+    TextSecondary = '#9AA0AD'; TextMuted = '#6B7180'; Accent = '#3DDC97'; AccentHover = '#5AE6AA'
+    AccentSurface = '#13241D'; AccentBorder = '#2E6B52'; OnAccent = '#0F1115'; Warning = '#E0A33A'
+    WarningSurface = '#2A2112'; Danger = '#E5534B'; DangerSurface = '#2B1515'; OnDanger = '#E7E9EE'
+    Track = '#2B303A'; Knob = '#E7E9EE'; ServerTileWireGuard = '#D9702A'; ServerTileFreeTurn = '#2F7DE1'
+    ServerTileOther = '#4A7470'; ServerTileGlyph = '#FFFFFF'
+}
+$darkInit = [regex]::Match($setBody, 'public static SvoRayColorSet Dark \{ get; \} = new\(\)\s*\{(.*?)\};', 'Singleline').Groups[1].Value
+$darkGiven = @{}
+foreach ($m in [regex]::Matches($darkInit, '(\w+)\s*=\s*Rgb\(0x([0-9A-Fa-f]{2}),\s*0x([0-9A-Fa-f]{2}),\s*0x([0-9A-Fa-f]{2})\)')) {
+    $darkGiven[$m.Groups[1].Value] = ('#' + $m.Groups[2].Value + $m.Groups[3].Value + $m.Groups[4].Value).ToUpperInvariant()
+}
+foreach ($name in $pinnedDark.Keys) {
+    if ($darkGiven[$name] -ne $pinnedDark[$name]) {
+        $failures.Add("Dark '$name' is $($darkGiven[$name]), pinned $($pinnedDark[$name]).")
+    }
+}
+foreach ($name in $setColors) {
+    if (-not $pinnedDark.Contains($name)) {
+        $failures.Add("Dark '$name' is not pinned in this script.")
+    }
+}
+
 # 2. Every XAML binding to the palette names one of its colours.
 $adaptiveBody = [regex]::Match($palette, 'public sealed class SvoRayAdaptivePalette(.*)', 'Singleline').Groups[1].Value
 $names = New-Object System.Collections.Generic.HashSet[string]

@@ -178,6 +178,9 @@ public sealed class SvoRayAdaptivePalette : INotifyPropertyChanged
     /// <summary>Dark until the theme says otherwise.</summary>
     public bool IsDark { get; private set; } = true;
 
+    /// <summary>SvoRay's own accent in the theme in use: the mint, a shade deeper when light.</summary>
+    public Color DefaultAccent => (IsDark ? SvoRayColorSet.Dark : SvoRayColorSet.Light).Accent;
+
     /// <summary>The colours as a whole.</summary>
     public SvoRayColorSet Colors => _colors;
 

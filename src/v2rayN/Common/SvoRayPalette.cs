@@ -21,9 +21,6 @@ public static class SvoRayPalette
     public static Color SurfaceColor => SvoRayAdaptivePalette.Current.Surface;
     public static Color FrameColor => SvoRayAdaptivePalette.Current.Frame;
 
-    /// <summary>SvoRay's own accent, the mint the app has until the user picks another colour.</summary>
-    public static readonly Color AccentColor = SvoRayColorSet.Dark.Accent;
-
     /// <summary>Window background.</summary>
     public static readonly SolidColorBrush Background = Make(nameof(SvoRayColorSet.Background));
 

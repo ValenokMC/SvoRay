@@ -128,6 +128,19 @@ public static class SvoRayAccentName
     public static string? KeyOf(string? swatchName)
         => swatchName is null ? null : KeyByName.GetValueOrDefault(string.Concat(swatchName.Where(char.IsLetterOrDigit)).ToLowerInvariant());
 
+    /// <summary>
+    /// Whether two names are the same swatch, however each is spelt ("Yellow" stored by another
+    /// build, "yellow" from MaterialDesign).
+    /// </summary>
+    public static bool Same(string? a, string? b)
+    {
+        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b))
+        {
+            return false;
+        }
+        return KeyOf(a) is { } key ? key == KeyOf(b) : string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>The translated name; a swatch without one keeps its own name, capitalised.</summary>
     public static string Label(string? swatchName)
     {

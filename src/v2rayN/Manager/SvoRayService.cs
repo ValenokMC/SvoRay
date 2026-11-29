@@ -30,8 +30,13 @@ internal static class SvoRayService
         void Apply() => ApplyWindowChrome(window, frameCaption ? SvoRayPalette.FrameColor : null);
         void OnChanged(object? sender, EventArgs e) => window.Dispatcher.BeginInvoke(Apply);
 
-        window.SourceInitialized += (_, _) => Apply();
-        SvoRayAdaptivePalette.Current.Changed += OnChanged;
+        // Subscribed only once the window is up: a window made but never shown (its owner
+        // not shown yet, say) would otherwise stay referenced by the palette for good.
+        window.SourceInitialized += (_, _) =>
+        {
+            Apply();
+            SvoRayAdaptivePalette.Current.Changed += OnChanged;
+        };
         window.Closed += (_, _) => SvoRayAdaptivePalette.Current.Changed -= OnChanged;
     }
 

@@ -324,6 +324,8 @@ public partial class AppSettingsPage
                 {
                     sizes.Add(new FontSizeChoice(theme.CurrentFontSize, theme.CurrentFontSize.ToString(CultureInfo.CurrentCulture)));
                     cmbFontSize.Items.Refresh();
+                    // The binding gave the size before it was in the list: select it now.
+                    cmbFontSize.GetBindingExpression(System.Windows.Controls.Primitives.Selector.SelectedValueProperty)?.UpdateTarget();
                 }
             }
             ListStoredSize();
@@ -798,7 +800,8 @@ public partial class AppSettingsPage
     /// </summary>
     private void WireAccent(v2rayN.ViewModels.ThemeSettingViewModel theme)
     {
-        var choices = new[] { new AccentChoice(null, ResUI.SvoRayValueDefault, SvoRayPalette.AccentColor) }
+        // "Default" shows SvoRay's own accent as the theme in use draws it (a deeper mint in light).
+        var choices = new[] { new AccentChoice(null, ResUI.SvoRayValueDefault, SvoRayAdaptivePalette.Current.DefaultAccent) }
             .Concat(theme.Swatches
                 .Where(swatch => swatch.ExemplarHue is not null)
                 .Select(swatch => new AccentChoice(swatch, SvoRayAccentName.Label(swatch.Name), swatch.ExemplarHue!.Color)))
@@ -842,6 +845,16 @@ public partial class AppSettingsPage
                 Dispatcher.BeginInvoke(ShowSwatch);
             }
         };
+        SvoRayAdaptivePalette.Current.Changed += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            var shade = SvoRayAdaptivePalette.Current.DefaultAccent;
+            if (choices[0].Color != shade)
+            {
+                choices[0] = choices[0] with { Color = shade };
+                cmbAccent.Items.Refresh();
+                ShowSwatch();
+            }
+        });
         ShowSwatch();
     }
 

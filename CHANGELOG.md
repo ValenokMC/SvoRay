@@ -8,10 +8,13 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 ### Changed
 
 - **The light theme, the accent and the font size now change SvoRay's window.** They used to
-  change only the classic v2rayN screens. Light, Dark and «Default» (as in Windows, and following
-  it when Windows switches) now recolour the whole window at once, without a restart: Home, every
-  page, the editor panel, notices, the tray menu, SvoRay's dialogs and the title bar. The dark
-  look is unchanged. A picked accent colour replaces the mint everywhere, a shade lighter or
+  change only the classic v2rayN screens. Light, Dark and «As in Windows» now recolour the whole
+  window at once, without a restart: Home, every page, the editor panel, notices, the tray menu,
+  SvoRay's dialogs and the title bar. **«As in Windows» is the default, so on a computer where
+  Windows uses its light mode the whole SvoRay window turns light after this update;** pick «Dark»
+  on the App page to keep the dark look. The light theme is soft (grey page, off-white cards, no
+  pure white), and the dark look is unchanged. The theme list no longer has both «Default» and
+  «As in Windows», which meant the same. A picked accent colour replaces the mint everywhere, a shade lighter or
   deeper where it would otherwise be hard to see. The font size scales every text of the window;
   the list offers 10 to 16, the sizes it lays out well.
 - **Accent colours have Russian names.** The list showed MaterialDesign's English names (Yellow,
