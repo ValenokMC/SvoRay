@@ -152,6 +152,10 @@ public static class SvoRaySettingsCatalog
         Expert(nameof(Config.Mux4SboxItem), nameof(Mux4SboxItem.Protocol)),
         Expert(nameof(Config.HysteriaItem), nameof(HysteriaItem.UpMbps)),
         Expert(nameof(Config.HysteriaItem), nameof(HysteriaItem.DownMbps)),
+        // FreeTurn over its links (SvoRayFreeTurnOptions); the reload restarts the client with them.
+        Expert(nameof(Config.SvoRayItem), nameof(SvoRayItem.FreeTurnStreams)),
+        Expert(nameof(Config.SvoRayItem), nameof(SvoRayItem.FreeTurnStreamsPerCred)),
+        Expert(nameof(Config.SvoRayItem), nameof(SvoRayItem.FreeTurnTransport)),
         // The core's log and sing-box's cache file (Network, "Core: log and cache", for experts).
         Expert(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.LogEnabled)),
         Expert(nameof(Config.CoreBasicItem), nameof(CoreBasicItem.Loglevel)),

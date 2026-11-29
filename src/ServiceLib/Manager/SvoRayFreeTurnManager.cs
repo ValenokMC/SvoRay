@@ -79,11 +79,21 @@ public sealed class SvoRayFreeTurnManager
     /// <summary>Raised from any thread when a client starts, stops or changes its status.</summary>
     public event Action? Changed;
 
-    /// <summary>The connection a FreeTurn profile stands for: the same link and call link share one client.</summary>
-    public static string KeyOf(ProfileItem node)
+    /// <summary>The expert options over the links (Bypass page); replaced in tests.</summary>
+    public Func<SvoRayFreeTurnOptions> GetOptions { get; set; } =
+        () => SvoRayFreeTurnOptions.From(AppManager.Instance.Config?.SvoRayItem);
+
+    /// <summary>
+    /// The connection a FreeTurn profile stands for: the same link and call link share one client,
+    /// as long as the expert options stay the same.
+    /// </summary>
+    public static string KeyOf(ProfileItem node) => KeyOf(node, Instance.GetOptions());
+
+    private static string KeyOf(ProfileItem node, SvoRayFreeTurnOptions options)
     {
         var extra = node.GetProtocolExtra();
-        return $"{extra.FreeTurnLink}|{extra.FreeTurnCallLink}";
+        var key = $"{extra.FreeTurnLink}|{extra.FreeTurnCallLink}";
+        return options.Key.IsNullOrEmpty() ? key : $"{key}|{options.Key}";
     }
 
     /// <summary>
@@ -139,7 +149,9 @@ public sealed class SvoRayFreeTurnManager
             return DeadEnd;
         }
 
-        var key = KeyOf(node);
+        var options = GetOptions();
+        link = options.ApplyTo(link);
+        var key = KeyOf(node, options);
         int port;
         string? refused = null;
         ISvoRayFreeTurnClient? gaveUp = null;

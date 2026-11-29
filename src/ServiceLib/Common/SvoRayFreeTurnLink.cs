@@ -22,7 +22,7 @@ public sealed record SvoRayFreeTurnLink
     public const string ProviderVk = "vk";
     public const string ProviderDirect = "direct";
 
-    private const int MaxStreams = 64;
+    public const int MaxStreams = 64;
     private const int MaxTimingMs = 1000;
 
     private static readonly string[] _providers = [ProviderVk, ProviderDirect];

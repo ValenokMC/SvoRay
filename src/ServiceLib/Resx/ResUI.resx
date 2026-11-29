@@ -3935,4 +3935,78 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayEditorExpertTlsTip" xml:space="preserve">
     <value>Certificate check and pinning, ECH</value>
   </data>
+  <data name="SvoRayFreeTurnGuide" xml:space="preserve">
+    <value>How FreeTurn works</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideTip" xml:space="preserve">
+    <value>What it is, what you need, step by step, common problems</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideWhatTitle" xml:space="preserve">
+    <value>What it is</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideWhat" xml:space="preserve">
+    <value>FreeTurn carries your VPN connection inside a VK call. It helps when the mobile operator switches on whitelists: only allowed sites open, but VK calls still work. Use it when ordinary servers do not connect: it is slower than they are.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideNeedTitle" xml:space="preserve">
+    <value>What you need</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideNeed" xml:space="preserve">
+    <value>• A FreeTurn link (freeturn://…). It comes from the owner of a FreeTurn server: your own, or of someone you trust.
+• A VK call link. You make it yourself in VK, in the app or on the site.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideStepsTitle" xml:space="preserve">
+    <value>Step by step</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideSteps" xml:space="preserve">
+    <value>1. Paste the FreeTurn link into “FreeTurn link” below and press “Add”.
+2. Start a call in VK and keep it going while you use FreeTurn.
+3. Copy the call’s link, paste it into “VK call link” and press “Save”.
+4. On the Home screen pick the server “FreeTurn · …” and connect.
+5. If VK asks for a captcha, the Home screen says so: press “Open captcha” and solve it.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideClientIdTitle" xml:space="preserve">
+    <value>Client ID</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideClientId" xml:space="preserve">
+    <value>A FreeTurn server tells its users apart by a Client ID. When the link carries one, it shows in the status box below once the connection is added. The server owner adds it to the allowed list, or the server does not let you in.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideProblemsTitle" xml:space="preserve">
+    <value>If something goes wrong</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideProblems" xml:space="preserve">
+    <value>• The call ended: the connection drops. Start a new call, paste its link and press “Save”.
+• A captcha: VK sometimes checks that you are not a robot. Solve it on the page SvoRay opens; then it connects by itself.
+• It is slow: the traffic goes through a call, so it cannot be as fast as an ordinary server. With settings for experts on, try more streams under “More: FreeTurn”.
+• It does not connect at all: check that the call is still on and that the server owner has allowed your Client ID.</value>
+  </data>
+  <data name="SvoRayBypassMoreFreeTurn" xml:space="preserve">
+    <value>More: FreeTurn</value>
+  </data>
+  <data name="SvoRayBypassMoreFreeTurnTip" xml:space="preserve">
+    <value>Streams and transport to the VK relay, over what the link says</value>
+  </data>
+  <data name="SvoRayFreeTurnOptionsAbout" xml:space="preserve">
+    <value>For every FreeTurn connection. 0 or “not set” keeps what the link says. Saving reconnects a running FreeTurn connection.</value>
+  </data>
+  <data name="SvoRayFreeTurnStreams" xml:space="preserve">
+    <value>Streams</value>
+  </data>
+  <data name="SvoRayFreeTurnStreamsTip" xml:space="preserve">
+    <value>Parallel streams through the VK relay, 1 to 64; 0 keeps the link’s (for VK the client takes 12). More streams can be faster and steadier, but need more VK logins, so captchas come more often.</value>
+  </data>
+  <data name="SvoRayFreeTurnStreamsPerCred" xml:space="preserve">
+    <value>Streams per VK login</value>
+  </data>
+  <data name="SvoRayFreeTurnStreamsPerCredTip" xml:space="preserve">
+    <value>How many streams share one VK login, 1 to 64; 0 keeps the link’s (the client takes 12). Fewer per login means more logins and more captchas.</value>
+  </data>
+  <data name="SvoRayFreeTurnTransport" xml:space="preserve">
+    <value>Transport to the VK relay</value>
+  </data>
+  <data name="SvoRayFreeTurnTransportTip" xml:space="preserve">
+    <value>TCP or UDP to the VK relay; not set keeps the link’s (the client takes TCP). If TCP is slow, try UDP; if UDP does not connect, TCP.</value>
+  </data>
+  <data name="SvoRayFreeTurnOptionsInvalid" xml:space="preserve">
+    <value>FreeTurn streams must be from 0 to 64.</value>
+  </data>
 </root>

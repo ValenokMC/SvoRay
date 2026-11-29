@@ -66,6 +66,7 @@ public class SvoRayFreeTurnManagerTests
         File.WriteAllText(_exe, string.Empty);
         var manager = SvoRayFreeTurnManager.Instance;
         manager.StopAll();
+        manager.GetOptions = () => SvoRayFreeTurnOptions.None;
         manager.FindClientExe = () => _exe;
         manager.CreateClient = settings =>
         {
@@ -82,6 +83,7 @@ public class SvoRayFreeTurnManagerTests
         manager.StopAll();
         manager.CreateClient = settings => new SvoRayFreeTurnClient(settings);
         manager.FindClientExe = SvoRayFreeTurnManager.DefaultClientExe;
+        manager.GetOptions = () => SvoRayFreeTurnOptions.From(AppManager.Instance.Config?.SvoRayItem);
         SvoRayCoreGuard.FindProblem = RealGuard;
         File.Delete(_exe);
     }
@@ -197,6 +199,38 @@ public class SvoRayFreeTurnManagerTests
         asked.Should().Equal("ft-1", "ft-1");
         setup.Should().BeEmpty("a captcha shows on the home screen and in the tray, not by leaving it");
         SvoRayFreeTurnManager.Instance.GetStatus(Profile("another-id"))!.State.Should().Be(ESvoRayFreeTurnState.WaitingForCaptcha);
+    }
+
+    [Test]
+    public void TryResolveEndpoint_ExpertOptions_ShouldGoOverTheLinkInANewClient()
+    {
+        var profile = Profile();
+        Resolve(profile);
+        _started[0].Settings.BuildArguments(1).Should().Contain(["-n=1", "-transport=tcp"]).And.NotContain(a => a.StartsWith("-streams-per-cred"));
+
+        SvoRayFreeTurnManager.Instance.GetOptions = () => new SvoRayFreeTurnOptions(Streams: 8, StreamsPerCred: 4, Transport: "udp");
+        SvoRayFreeTurnManager.Instance.MarkStale();
+        Resolve(profile);
+        SvoRayFreeTurnManager.Instance.StopStale();
+
+        _started.Should().HaveCount(2, "a client keeps the options it started with");
+        _started[0].Disposed.Should().BeTrue();
+        _started[1].Settings.BuildArguments(1).Should().Contain(["-n=8", "-streams-per-cred=4", "-transport=udp"])
+            .And.NotContain(["-n=1", "-transport=tcp"]);
+    }
+
+    [Test]
+    public void Options_ShouldKeepTheLinksValue_WhenUnsetOrOutOfRange()
+    {
+        var link = SvoRayFreeTurnFmt.GetLink(Profile())!;
+
+        SvoRayFreeTurnOptions.None.ApplyTo(link).Should().Be(link);
+        new SvoRayFreeTurnOptions(Streams: 65, StreamsPerCred: -1, Transport: "quic").ApplyTo(link).Should().Be(link);
+        SvoRayFreeTurnOptions.From(new SvoRayItem { FreeTurnTransport = "" }).Should().Be(SvoRayFreeTurnOptions.None);
+        SvoRayFreeTurnOptions.None.Key.Should().BeEmpty("a client started without options keeps its key across an update");
+        SvoRayFreeTurnOptions.IsValidStreams(0).Should().BeTrue();
+        SvoRayFreeTurnOptions.IsValidStreams(SvoRayFreeTurnLink.MaxStreams).Should().BeTrue();
+        SvoRayFreeTurnOptions.IsValidStreams(SvoRayFreeTurnLink.MaxStreams + 1).Should().BeFalse();
     }
 
     [Test]

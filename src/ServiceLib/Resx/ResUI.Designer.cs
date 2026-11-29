@@ -9476,5 +9476,137 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayEditorExpertTlsTip", resourceCulture);
             }
         }
+
+        public static string SvoRayFreeTurnGuide {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuide", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideTip {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideWhatTitle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideWhatTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideWhat {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideWhat", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideNeedTitle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideNeedTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideNeed {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideNeed", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideStepsTitle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideStepsTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideSteps {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideSteps", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideClientIdTitle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideClientIdTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideClientId {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideClientId", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideProblemsTitle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideProblemsTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideProblems {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideProblems", resourceCulture);
+            }
+        }
+
+        public static string SvoRayBypassMoreFreeTurn {
+            get {
+                return ResourceManager.GetString("SvoRayBypassMoreFreeTurn", resourceCulture);
+            }
+        }
+
+        public static string SvoRayBypassMoreFreeTurnTip {
+            get {
+                return ResourceManager.GetString("SvoRayBypassMoreFreeTurnTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnOptionsAbout {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnOptionsAbout", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStreams {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStreams", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStreamsTip {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStreamsTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStreamsPerCred {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStreamsPerCred", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStreamsPerCredTip {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStreamsPerCredTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnTransport {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnTransport", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnTransportTip {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnTransportTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnOptionsInvalid {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnOptionsInvalid", resourceCulture);
+            }
+        }
     }
 }

@@ -20,8 +20,11 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   without a call link. When VK asks for a captcha, the home screen and a tray notification
   say so and open the page with one click. The client's output is in the log, with secrets
   masked. The call link survives subscription refreshes, and a client that keeps failing
-  stops trying until the next connect. Links for FreeTurn's TCP mode and with AmneziaWG are
-  refused for now.
+  stops trying until the next connect. A folded guide in the section explains FreeTurn to someone
+  new to it: what it is for, what is needed, the steps, the Client ID and common problems. With
+  settings for experts on, «Дополнительно: FreeTurn» sets the number of streams, streams per VK
+  login and the transport to the VK relay over what the link says. Links for FreeTurn's TCP mode
+  and with AmneziaWG are refused for now.
 
 ### Changed
 

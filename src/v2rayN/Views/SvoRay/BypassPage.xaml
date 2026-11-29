@@ -231,6 +231,40 @@
                 <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayBypassFreeTurn}" Style="{StaticResource SvoRay.SettingGroup}">
                     <views:SvoRayFreeTurnPanel Margin="0,4,0,4" />
                 </HeaderedContentControl>
+                <!--  Over what every link says (SvoRayFreeTurnOptions); unset keeps the link's  -->
+                <Expander Header="{x:Static resx:ResUI.SvoRayBypassMoreFreeTurn}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayBypassMoreFreeTurnTip}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Bypass.About}" Text="{x:Static resx:ResUI.SvoRayFreeTurnOptionsAbout}" />
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRayFreeTurnStreams}"
+                            Style="{StaticResource Bypass.Value}"
+                            Tag="{x:Static resx:ResUI.SvoRayFreeTurnStreamsTip}">
+                            <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFreeTurnStreams}"
+                                Style="{StaticResource Bypass.Number}"
+                                Text="{Binding Settings[SvoRayItem.FreeTurnStreams], Converter={StaticResource EmptyAsZero}, ValidatesOnExceptions=True}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRayFreeTurnStreamsPerCred}"
+                            Style="{StaticResource Bypass.Value}"
+                            Tag="{x:Static resx:ResUI.SvoRayFreeTurnStreamsPerCredTip}">
+                            <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFreeTurnStreamsPerCred}"
+                                Style="{StaticResource Bypass.Number}"
+                                Text="{Binding Settings[SvoRayItem.FreeTurnStreamsPerCred], Converter={StaticResource EmptyAsZero}, ValidatesOnExceptions=True}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRayFreeTurnTransport}"
+                            Style="{StaticResource Bypass.Value}"
+                            Tag="{x:Static resx:ResUI.SvoRayFreeTurnTransportTip}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFreeTurnTransport}"
+                                ItemsSource="{x:Static options:SvoRayFreeTurnOptions.Transports}"
+                                SelectedItem="{Binding Settings[SvoRayItem.FreeTurnTransport]}"
+                                Style="{StaticResource Bypass.Combo}" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

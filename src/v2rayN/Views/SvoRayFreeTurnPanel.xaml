@@ -15,6 +15,39 @@
             Style="{StaticResource SvoRay.Caption}"
             Text="{x:Static resx:ResUI.SvoRayFreeTurnDescription}" />
 
+        <!--
+            The guide for someone who has never met FreeTurn: folded, for everyone (the expert
+            group's look, shown without the experts' switch). It names the fields below as they read.
+        -->
+        <Expander
+            Margin="0,12,0,0"
+            Header="{x:Static resx:ResUI.SvoRayFreeTurnGuide}"
+            Style="{StaticResource SvoRay.ExpertGroup}"
+            Tag="{x:Static resx:ResUI.SvoRayFreeTurnGuideTip}"
+            Visibility="Visible">
+            <StackPanel Margin="10,0,10,10">
+                <StackPanel.Resources>
+                    <Style x:Key="Guide.Title" BasedOn="{StaticResource SvoRay.Body}" TargetType="{x:Type TextBlock}">
+                        <Setter Property="Margin" Value="0,12,0,4" />
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                    </Style>
+                    <Style x:Key="Guide.Text" BasedOn="{StaticResource SvoRay.Caption}" TargetType="{x:Type TextBlock}">
+                        <Setter Property="LineHeight" Value="{common:SvoRayFontSize 18}" />
+                    </Style>
+                </StackPanel.Resources>
+                <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideWhatTitle}" />
+                <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideWhat}" />
+                <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideNeedTitle}" />
+                <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideNeed}" />
+                <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideStepsTitle}" />
+                <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideSteps}" />
+                <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideClientIdTitle}" />
+                <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideClientId}" />
+                <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideProblemsTitle}" />
+                <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideProblems}" />
+            </StackPanel>
+        </Expander>
+
         <Border
             x:Name="borderMissingClient"
             Margin="0,12,0,0"

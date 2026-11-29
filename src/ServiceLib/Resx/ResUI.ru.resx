@@ -3935,4 +3935,78 @@
   <data name="SvoRayEditorExpertTlsTip" xml:space="preserve">
     <value>Проверка и привязка сертификата, ECH</value>
   </data>
+  <data name="SvoRayFreeTurnGuide" xml:space="preserve">
+    <value>Как работает FreeTurn</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideTip" xml:space="preserve">
+    <value>Что это, что нужно, по шагам, частые проблемы</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideWhatTitle" xml:space="preserve">
+    <value>Что это</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideWhat" xml:space="preserve">
+    <value>FreeTurn проводит VPN-подключение внутри звонка ВКонтакте. Он помогает, когда мобильный оператор включает белые списки: открываются только разрешённые сайты, а звонки ВК работают. Включайте его, когда обычные серверы не подключаются: он медленнее их.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideNeedTitle" xml:space="preserve">
+    <value>Что нужно</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideNeed" xml:space="preserve">
+    <value>• Ссылка FreeTurn (freeturn://…). Её даёт владелец сервера FreeTurn — ваш собственный или того, кому вы доверяете.
+• Ссылка на звонок ВК. Её вы создаёте сами во ВКонтакте — в приложении или на сайте.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideStepsTitle" xml:space="preserve">
+    <value>По шагам</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideSteps" xml:space="preserve">
+    <value>1. Вставьте ссылку FreeTurn в поле «Ссылка FreeTurn» ниже и нажмите «Добавить».
+2. Создайте звонок во ВКонтакте и не завершайте его, пока пользуетесь FreeTurn.
+3. Скопируйте ссылку на звонок, вставьте её в поле «Ссылка на звонок ВК» и нажмите «Сохранить».
+4. На Главной выберите сервер «FreeTurn · …» и подключитесь.
+5. Если ВК попросит капчу, Главная скажет об этом: нажмите «Открыть капчу» и пройдите её.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideClientIdTitle" xml:space="preserve">
+    <value>Client ID</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideClientId" xml:space="preserve">
+    <value>Сервер FreeTurn различает пользователей по Client ID. Если он есть в ссылке, то после добавления подключения показан в окошке состояния ниже. Владелец сервера добавляет его в список разрешённых — иначе сервер вас не пустит.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideProblemsTitle" xml:space="preserve">
+    <value>Если что-то не так</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideProblems" xml:space="preserve">
+    <value>• Звонок завершился — подключение пропадёт. Создайте новый звонок, вставьте его ссылку и нажмите «Сохранить».
+• Капча — ВК иногда проверяет, что вы не робот. Пройдите её на странице, которую откроет SvoRay; дальше подключение пойдёт само.
+• Медленно — трафик идёт через звонок, поэтому быстрее обычного сервера не будет. С включёнными настройками для экспертов попробуйте больше потоков в разделе «Дополнительно: FreeTurn».
+• Не подключается совсем — проверьте, что звонок идёт и что владелец сервера разрешил ваш Client ID.</value>
+  </data>
+  <data name="SvoRayBypassMoreFreeTurn" xml:space="preserve">
+    <value>Дополнительно: FreeTurn</value>
+  </data>
+  <data name="SvoRayBypassMoreFreeTurnTip" xml:space="preserve">
+    <value>Потоки и транспорт до релея ВК поверх того, что в ссылке</value>
+  </data>
+  <data name="SvoRayFreeTurnOptionsAbout" xml:space="preserve">
+    <value>Для всех подключений FreeTurn. 0 или «не задано» — как в ссылке. Сохранение переподключает работающее подключение FreeTurn.</value>
+  </data>
+  <data name="SvoRayFreeTurnStreams" xml:space="preserve">
+    <value>Потоки</value>
+  </data>
+  <data name="SvoRayFreeTurnStreamsTip" xml:space="preserve">
+    <value>Параллельные потоки через релей ВК, от 1 до 64; 0 — как в ссылке (для ВК клиент берёт 12). Больше потоков — быстрее и устойчивее, но нужно больше входов в ВК, и капча будет чаще.</value>
+  </data>
+  <data name="SvoRayFreeTurnStreamsPerCred" xml:space="preserve">
+    <value>Потоков на один вход в ВК</value>
+  </data>
+  <data name="SvoRayFreeTurnStreamsPerCredTip" xml:space="preserve">
+    <value>Сколько потоков делят один вход в ВК, от 1 до 64; 0 — как в ссылке (клиент берёт 12). Меньше потоков на вход — больше входов и чаще капча.</value>
+  </data>
+  <data name="SvoRayFreeTurnTransport" xml:space="preserve">
+    <value>Транспорт до релея ВК</value>
+  </data>
+  <data name="SvoRayFreeTurnTransportTip" xml:space="preserve">
+    <value>TCP или UDP до релея ВК; «не задано» — как в ссылке (клиент берёт TCP). Если TCP медленный, попробуйте UDP; если UDP не подключается — TCP.</value>
+  </data>
+  <data name="SvoRayFreeTurnOptionsInvalid" xml:space="preserve">
+    <value>Потоки FreeTurn — от 0 до 64.</value>
+  </data>
 </root>
