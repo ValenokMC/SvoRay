@@ -95,6 +95,12 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   lines only while it was on screen, so opening it showed what had arrived during the previous
   visit and nothing since. SvoRay now keeps the last 1000 lines all the time; the section shows
   them as soon as it opens and then adds new ones. Clear empties that history too.
+- **The Log fits the window.** Long core lines no longer run off to the side with a horizontal
+  scroll bar: they wrap, and the continuation is indented under the text, so the time shows where
+  the next line starts. The time is short ("10:40:43"); the date is shown only for a line of
+  another day. Warnings and errors are coloured, FreeTurn's lines are in a muted accent, and the
+  same line repeated in a row shows once with "×N". The font is a point smaller. Copy still takes
+  the lines exactly as the core wrote them.
 - **"Default" instead of empty choices.** Theme, accent colour and font size (App) and the default
   TLS fingerprint (Bypassing blocks) looked empty when they were at v2rayN's default, which read
   like a fault. They now show "Default", and each list starts with it; picking it puts the

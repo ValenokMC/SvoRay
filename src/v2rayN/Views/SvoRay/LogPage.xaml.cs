@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
@@ -30,14 +31,20 @@ public partial class LogPage
     /// <summary>The History sequence number of the next line the box has not got yet.</summary>
     private long _logNext;
 
-    /// <summary>Lines in the box; past twice the History's size the box is filled anew from it.</summary>
+    /// <summary>Lines in the list (repeats counted); past twice the History's size the list is filled anew from it.</summary>
     private int _logLines;
+
+    /// <summary>The rows the list shows, the newest last.</summary>
+    private ObservableCollection<SvoRayLogRow> _rows = [];
+
+    private ScrollViewer? _logScroll;
 
     public LogPage()
     {
         InitializeComponent();
         fldFilter.Options = Global.PresetMsgFilters;
         fldFilter.Hint = ResUI.MsgFilterTitle;
+        lstMsg.ItemsSource = _rows;
 
         _logTimer.Tick += (_, _) => PullLog();
         togAutoRefresh.Checked += (_, _) => PullLog();
@@ -48,10 +55,11 @@ public partial class LogPage
         menuClear.Click += (_, _) => ClearMsg();
         menuSelectAll.Click += (_, _) =>
         {
-            txtMsg.Focus();
-            txtMsg.SelectAll();
+            lstMsg.Focus();
+            lstMsg.SelectAll();
         };
-        menuCopy.Click += (_, _) => WindowsUtils.SetClipboardData(txtMsg.SelectedText.TrimEx());
+        menuCopy.Click += (_, _) => CopySelected();
+        lstMsg.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy, (_, _) => CopySelected()));
 
         rdoTabLog.Checked += (_, _) => ShowTab();
         rdoTabConnections.Checked += (_, _) => ShowTab();
@@ -148,9 +156,9 @@ public partial class LogPage
     #region Log
 
     /// <summary>
-    /// Adds the lines the box has not got yet. As MsgView: nothing while "Update" is off or the
+    /// Adds the lines the list has not got yet. As MsgView: nothing while "Update" is off or the
     /// window is in the tray, and the end is followed if asked. When lines were missed because the
-    /// History dropped them, or the box has grown to twice its size, the box shows the History anew.
+    /// History dropped them, or the list has grown to twice its size, the list shows the History anew.
     /// </summary>
     private void PullLog()
     {
@@ -162,11 +170,11 @@ public partial class LogPage
 
         var history = main.MsgViewModel.History;
         var read = history.ReadFrom(_logNext);
-        if (!read.Reset && read.Lines == 0)
+        if (!read.Reset && read.Count == 0)
         {
             return;
         }
-        if (!read.Reset && _logLines + read.Lines > history.Capacity * 2)
+        if (!read.Reset && _logLines + read.Count > history.Capacity * 2)
         {
             read = history.ReadAll();
         }
@@ -174,21 +182,80 @@ public partial class LogPage
         _logNext = read.Next;
         if (read.Reset)
         {
-            txtMsg.Text = read.Text;
-            _logLines = read.Lines;
+            // A new collection rather than a thousand Add notifications.
+            var rows = new List<SvoRayLogRow>();
+            AddLines(rows, read.Lines);
+            _rows = new ObservableCollection<SvoRayLogRow>(rows);
+            lstMsg.ItemsSource = _rows;
+            _logLines = read.Count;
         }
         else
         {
-            txtMsg.AppendText(read.Text);
-            _logLines += read.Lines;
+            AddLines(_rows, read.Lines);
+            _logLines += read.Count;
         }
         if (togScrollToEnd.IsChecked != false)
         {
-            txtMsg.ScrollToEnd();
+            ScrollToEnd();
         }
     }
 
-    /// <summary>Empties the box and the History behind it, so the lines do not come back on the next showing.</summary>
+    /// <summary>A line that says the same as the row before it adds to that row's count instead.</summary>
+    private static void AddLines(IList<SvoRayLogRow> rows, IEnumerable<string> lines)
+    {
+        var today = DateTime.Now;
+        foreach (var raw in lines)
+        {
+            var line = SvoRayLogLine.Parse(raw, today);
+            if (rows.Count > 0 && line.Repeats(rows[^1].Line))
+            {
+                rows[^1].Add(line);
+            }
+            else
+            {
+                rows.Add(new SvoRayLogRow(line));
+            }
+        }
+    }
+
+    private void ScrollToEnd()
+    {
+        if (LogScroll() is not { } scroll)
+        {
+            return;
+        }
+        scroll.ScrollToEnd();
+        // Once the new rows are measured as well: the first showing comes before any layout.
+        Dispatcher.BeginInvoke(scroll.ScrollToEnd, DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// The list's scroll viewer, its template applied if need be. Rows are measured as they come
+    /// into view, so the height of the whole list keeps changing for a while after a jump to the
+    /// end: while "Scroll to the end" is on and the view was at the end, it stays there.
+    /// </summary>
+    private ScrollViewer? LogScroll()
+    {
+        if (_logScroll is null)
+        {
+            lstMsg.ApplyTemplate();
+            _logScroll = lstMsg.Template.FindName("PART_Scroll", lstMsg) as ScrollViewer;
+            if (_logScroll is { } scroll)
+            {
+                scroll.ScrollChanged += (_, e) =>
+                {
+                    var wasAtEnd = e.VerticalOffset - e.VerticalChange + e.ViewportHeight >= e.ExtentHeight - e.ExtentHeightChange - 2;
+                    if (e.ExtentHeightChange != 0 && wasAtEnd && togScrollToEnd.IsChecked != false)
+                    {
+                        scroll.ScrollToEnd();
+                    }
+                };
+            }
+        }
+        return _logScroll;
+    }
+
+    /// <summary>Empties the list and the History behind it, so the lines do not come back on the next showing.</summary>
     private void ClearMsg()
     {
         if (_main is { } main)
@@ -197,15 +264,30 @@ public partial class LogPage
             history.Clear();
             _logNext = history.End;
         }
-        txtMsg.Clear();
-        txtMsg.AppendText("----- Message cleared -----\n");
+        _rows.Clear();
+        _rows.Add(new SvoRayLogRow(SvoRayLogLine.Parse("----- Message cleared -----", DateTime.Now)));
         _logLines = 1;
     }
 
+    /// <summary>The lines as the core wrote them, full date and all, not the short form the rows show.</summary>
+    private static string RawText(IEnumerable<SvoRayLogRow> rows)
+        => string.Concat(rows.SelectMany(row => row.Raws).Select(raw => raw + Environment.NewLine));
+
     private void CopyAll()
     {
-        WindowsUtils.SetClipboardData(txtMsg.Text);
+        WindowsUtils.SetClipboardData(RawText(_rows));
         Shell?.ShowStatus(ResUI.SvoRayLogCopied, false);
+    }
+
+    private void CopySelected()
+    {
+        if (lstMsg.SelectedItems.Count == 0)
+        {
+            return;
+        }
+        // In the list's order, not the order they were picked in.
+        var selected = lstMsg.SelectedItems.OfType<SvoRayLogRow>().ToHashSet();
+        WindowsUtils.SetClipboardData(RawText(_rows.Where(selected.Contains)).TrimEx());
     }
 
     #endregion Log
@@ -230,4 +312,50 @@ public partial class LogPage
     }
 
     #endregion Connections
+}
+
+/// <summary>
+/// A row of the Log: one line in its short form, or several identical lines in a row shown once
+/// with "×N" (the time is the latest one's). The lines as they came are kept for copying.
+/// </summary>
+public sealed class SvoRayLogRow : INotifyPropertyChanged
+{
+    private readonly List<string> _raws = [];
+
+    public SvoRayLogRow(SvoRayLogLine line)
+    {
+        Line = line;
+        _raws.Add(line.Raw);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>The latest of the lines.</summary>
+    public SvoRayLogLine Line { get; private set; }
+
+    public string Time => Line.Time;
+
+    /// <summary>Before the message: the date of a line from another day, otherwise nothing.</summary>
+    public string DateText => Line.Date.Length > 0 ? Line.Date + " " : string.Empty;
+
+    public string Message => Line.Message;
+
+    public ESvoRayLogKind Kind => Line.Kind;
+
+    public int Count => _raws.Count;
+
+    /// <summary>After the message: "  ×N" for a line that came N times in a row, otherwise nothing.</summary>
+    public string CountText => Count > 1 ? $"  ×{Count}" : string.Empty;
+
+    public IReadOnlyList<string> Raws => _raws;
+
+    /// <summary>One more of the same line.</summary>
+    public void Add(SvoRayLogLine line)
+    {
+        Line = line;
+        _raws.Add(line.Raw);
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Time)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DateText)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CountText)));
+    }
 }

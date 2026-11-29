@@ -20,7 +20,7 @@ public class SvoRayLogBufferTests
 
         var first = buffer.ReadFrom(0);
         first.Reset.Should().BeFalse();
-        first.Lines.Should().Be(3);
+        first.Count.Should().Be(3);
         first.Text.Should().Be(Lines("one", "two", "three"));
 
         buffer.Append("four");
@@ -31,7 +31,7 @@ public class SvoRayLogBufferTests
 
         var none = buffer.ReadFrom(next.Next);
         none.Reset.Should().BeFalse();
-        none.Lines.Should().Be(0);
+        none.Count.Should().Be(0);
         none.Text.Should().BeEmpty();
     }
 
@@ -132,6 +132,6 @@ public class SvoRayLogBufferTests
         })));
 
         buffer.Count.Should().Be(4000);
-        buffer.ReadAll().Lines.Should().Be(4000);
+        buffer.ReadAll().Count.Should().Be(4000);
     }
 }

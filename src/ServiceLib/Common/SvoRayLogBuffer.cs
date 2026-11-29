@@ -5,6 +5,8 @@ namespace ServiceLib.Common;
 /// them. v2rayN's MsgView received the lines only while it was on screen, so SvoRay's Log page,
 /// which is hidden most of the time, showed only what arrived during its last visit. The page now
 /// reads from here: on showing it takes what it has not seen yet, and drawing stays its own job.
+/// Lines are kept as the core wrote them (full date, all digits); <see cref="SvoRayLogLine"/> makes
+/// the short form the page shows, and copying takes these.
 /// </summary>
 /// <remarks>
 /// Every line gets a sequence number. A reader keeps the number it should read next and asks for
@@ -97,12 +99,12 @@ public sealed class SvoRayLogBuffer
         {
             var reset = from < _start || from > _end;
             var first = reset ? _start : from;
-            var sb = new StringBuilder();
+            var lines = new string[_end - first];
             for (var seq = first; seq < _end; seq++)
             {
-                sb.Append(_lines[(int)(seq % _lines.Length)]).Append(Environment.NewLine);
+                lines[seq - first] = _lines[(int)(seq % _lines.Length)];
             }
-            return new SvoRayLogRead(sb.ToString(), _end, reset, (int)(_end - first));
+            return new SvoRayLogRead(lines, _end, reset);
         }
     }
 
@@ -111,8 +113,14 @@ public sealed class SvoRayLogBuffer
 }
 
 /// <summary>
-/// What a read of <see cref="SvoRayLogBuffer"/> gave: the text (each line ends with a line break),
-/// the sequence number to read from next time, and whether the text replaces what the reader
-/// shows (<paramref name="Reset"/>) rather than following it.
+/// What a read of <see cref="SvoRayLogBuffer"/> gave: the lines (without line breaks), the
+/// sequence number to read from next time, and whether the lines replace what the reader shows
+/// (<paramref name="Reset"/>) rather than following it.
 /// </summary>
-public readonly record struct SvoRayLogRead(string Text, long Next, bool Reset, int Lines);
+public readonly record struct SvoRayLogRead(IReadOnlyList<string> Lines, long Next, bool Reset)
+{
+    public int Count => Lines.Count;
+
+    /// <summary>The lines as one text, each ending with a line break.</summary>
+    public string Text => string.Concat(Lines.Select(line => line + Environment.NewLine));
+}
