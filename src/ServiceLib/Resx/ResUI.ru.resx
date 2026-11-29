@@ -3665,4 +3665,28 @@
   <data name="SvoRayValueDefault" xml:space="preserve">
     <value>По умолчанию</value>
   </data>
+  <data name="SvoRayFoundGamesCaption" xml:space="preserve">
+    <value>НАЙДЕНО АВТОМАТИЧЕСКИ</value>
+  </data>
+  <data name="SvoRayFoundGamesTip" xml:space="preserve">
+    <value>SvoRay нашёл эти игры и лаунчеры сам. Пока игровой режим включён (в режиме TUN), они подключаются напрямую, без VPN; когда он выключен — через VPN.</value>
+  </data>
+  <data name="SvoRayFoundGamesSearching" xml:space="preserve">
+    <value>Ищу игры…</value>
+  </data>
+  <data name="SvoRayFoundGamesEmpty" xml:space="preserve">
+    <value>Игр на этом компьютере не найдено. Добавьте их папки выше.</value>
+  </data>
+  <data name="SvoRayGameLibraryName" xml:space="preserve">
+    <value>Библиотека {0}</value>
+  </data>
+  <data name="SvoRayGameKindLibrary" xml:space="preserve">
+    <value>Все игры в этой папке</value>
+  </data>
+  <data name="SvoRayGameKindLauncher" xml:space="preserve">
+    <value>Лаунчер</value>
+  </data>
+  <data name="SvoRayGameKindAntiCheat" xml:space="preserve">
+    <value>Античит</value>
+  </data>
 </root>

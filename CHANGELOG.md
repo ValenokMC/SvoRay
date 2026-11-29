@@ -7,6 +7,12 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Changed
 
+- **Routing shows the games found automatically.** The game mode group on the Routing page listed
+  only the folders added by hand, so there was no way to tell which games actually bypass the VPN.
+  Under them is now a read-only list «Found automatically»: each game, library, launcher and
+  anti-cheat SvoRay found on its own, with the launcher that reported it and the full path in a
+  tooltip. It comes from the same detection the routing runs on connect, scanned in the
+  background while the page says it is looking.
 - **Colour tiles for servers without a flag.** The icons of WARP, FreeTurn and other servers with
   no country flag were grey outlines next to colourful flags, and the eye did not tell them apart.
   They are now tiles of the flags' size and shape with a white symbol: orange with a shield for

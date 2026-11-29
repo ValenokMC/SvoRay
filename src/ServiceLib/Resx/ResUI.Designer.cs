@@ -8933,5 +8933,53 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayValueDefault", resourceCulture);
             }
         }
+
+        public static string SvoRayFoundGamesCaption {
+            get {
+                return ResourceManager.GetString("SvoRayFoundGamesCaption", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFoundGamesTip {
+            get {
+                return ResourceManager.GetString("SvoRayFoundGamesTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFoundGamesSearching {
+            get {
+                return ResourceManager.GetString("SvoRayFoundGamesSearching", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFoundGamesEmpty {
+            get {
+                return ResourceManager.GetString("SvoRayFoundGamesEmpty", resourceCulture);
+            }
+        }
+
+        public static string SvoRayGameLibraryName {
+            get {
+                return ResourceManager.GetString("SvoRayGameLibraryName", resourceCulture);
+            }
+        }
+
+        public static string SvoRayGameKindLibrary {
+            get {
+                return ResourceManager.GetString("SvoRayGameKindLibrary", resourceCulture);
+            }
+        }
+
+        public static string SvoRayGameKindLauncher {
+            get {
+                return ResourceManager.GetString("SvoRayGameKindLauncher", resourceCulture);
+            }
+        }
+
+        public static string SvoRayGameKindAntiCheat {
+            get {
+                return ResourceManager.GetString("SvoRayGameKindAntiCheat", resourceCulture);
+            }
+        }
     }
 }

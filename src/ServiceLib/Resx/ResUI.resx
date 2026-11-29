@@ -3665,4 +3665,28 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayValueDefault" xml:space="preserve">
     <value>Default</value>
   </data>
+  <data name="SvoRayFoundGamesCaption" xml:space="preserve">
+    <value>FOUND AUTOMATICALLY</value>
+  </data>
+  <data name="SvoRayFoundGamesTip" xml:space="preserve">
+    <value>SvoRay found these games and launchers on its own. While game mode is on (in TUN mode) they connect directly, without the VPN; with game mode off they go through the VPN.</value>
+  </data>
+  <data name="SvoRayFoundGamesSearching" xml:space="preserve">
+    <value>Looking for games…</value>
+  </data>
+  <data name="SvoRayFoundGamesEmpty" xml:space="preserve">
+    <value>No games found on this PC. Add their folders above.</value>
+  </data>
+  <data name="SvoRayGameLibraryName" xml:space="preserve">
+    <value>{0} library</value>
+  </data>
+  <data name="SvoRayGameKindLibrary" xml:space="preserve">
+    <value>Every game in this folder</value>
+  </data>
+  <data name="SvoRayGameKindLauncher" xml:space="preserve">
+    <value>Launcher</value>
+  </data>
+  <data name="SvoRayGameKindAntiCheat" xml:space="preserve">
+    <value>Anti-cheat</value>
+  </data>
 </root>
