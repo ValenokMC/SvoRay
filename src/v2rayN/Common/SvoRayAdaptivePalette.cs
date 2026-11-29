@@ -11,6 +11,12 @@ public sealed record SvoRayColorSet
     /// <summary>Window background.</summary>
     public Color Background { get; init; }
 
+    /// <summary>
+    /// The window's frame: title bar, navigation rail and panel. The same as
+    /// <see cref="Surface"/> in the dark theme, a step darker than the page in the light one.
+    /// </summary>
+    public Color Frame { get; init; }
+
     /// <summary>Rows, fields, cards and the tab strip.</summary>
     public Color Surface { get; init; }
     public Color SurfaceHover { get; init; }
@@ -60,6 +66,7 @@ public sealed record SvoRayColorSet
     public static SvoRayColorSet Dark { get; } = new()
     {
         Background = Rgb(0x0F, 0x11, 0x15),
+        Frame = Rgb(0x17, 0x1A, 0x20),
         Surface = Rgb(0x17, 0x1A, 0x20),
         SurfaceHover = Rgb(0x1E, 0x22, 0x2A),
         SurfacePressed = Rgb(0x24, 0x29, 0x32),
@@ -87,32 +94,34 @@ public sealed record SvoRayColorSet
     };
 
     /// <summary>
-    /// Light surfaces, near-black text, and the accent and warning a shade deeper, so that as
-    /// text and icons they keep at least 4:1 against white.
+    /// Soft light: no white sheets. The page is a light grey, cards a step lighter, the frame
+    /// (title bar and rail) a step darker; text is near-black, not black. Text and the accent
+    /// keep at least 4.5:1 on the cards and 4:1 on the page; the green is deep enough not to glow.
     /// </summary>
     public static SvoRayColorSet Light { get; } = new()
     {
-        Background = Rgb(0xF4, 0xF5, 0xF8),
-        Surface = Rgb(0xFF, 0xFF, 0xFF),
-        SurfaceHover = Rgb(0xEE, 0xF0, 0xF4),
-        SurfacePressed = Rgb(0xE4, 0xE7, 0xED),
-        Border = Rgb(0xDA, 0xDE, 0xE5),
-        BorderStrong = Rgb(0xC6, 0xCB, 0xD5),
-        Text = Rgb(0x15, 0x18, 0x1E),
-        TextSecondary = Rgb(0x52, 0x59, 0x67),
-        TextMuted = Rgb(0x6E, 0x75, 0x83),
-        Accent = Rgb(0x0F, 0x8F, 0x5C),
-        AccentHover = Rgb(0x0D, 0x7E, 0x51),
-        AccentSurface = Rgb(0xE7, 0xF4, 0xEF),
-        AccentBorder = Rgb(0x9F, 0xD2, 0xBE),
+        Background = Rgb(0xEC, 0xEE, 0xF1),
+        Frame = Rgb(0xE3, 0xE6, 0xEA),
+        Surface = Rgb(0xF6, 0xF7, 0xF9),
+        SurfaceHover = Rgb(0xEB, 0xED, 0xF0),
+        SurfacePressed = Rgb(0xE1, 0xE4, 0xE8),
+        Border = Rgb(0xD5, 0xD9, 0xDF),
+        BorderStrong = Rgb(0xC2, 0xC7, 0xCF),
+        Text = Rgb(0x1F, 0x23, 0x28),
+        TextSecondary = Rgb(0x59, 0x61, 0x6B),
+        TextMuted = Rgb(0x5F, 0x67, 0x70),
+        Accent = Rgb(0x11, 0x7A, 0x4B),
+        AccentHover = Rgb(0x0D, 0x68, 0x40),
+        AccentSurface = Rgb(0xDC, 0xEE, 0xE5),
+        AccentBorder = Rgb(0x9B, 0xC7, 0xB5),
         OnAccent = Rgb(0xFF, 0xFF, 0xFF),
-        Warning = Rgb(0xB2, 0x6B, 0x00),
-        WarningSurface = Rgb(0xFD, 0xF1, 0xDE),
-        Danger = Rgb(0xC9, 0x3C, 0x34),
-        DangerSurface = Rgb(0xFB, 0xE9, 0xE7),
+        Warning = Rgb(0x9A, 0x5B, 0x00),
+        WarningSurface = Rgb(0xF5, 0xEA, 0xD6),
+        Danger = Rgb(0xB8, 0x35, 0x2E),
+        DangerSurface = Rgb(0xF5, 0xE2, 0xE0),
         OnDanger = Rgb(0xFF, 0xFF, 0xFF),
-        Track = Rgb(0xDC, 0xE0, 0xE6),
-        Knob = Rgb(0x7C, 0x83, 0x91),
+        Track = Rgb(0xCD, 0xD2, 0xD9),
+        Knob = Rgb(0x6E, 0x76, 0x81),
         ServerTileWireGuard = Rgb(0xC2, 0x5F, 0x1C),
         ServerTileFreeTurn = Rgb(0x1F, 0x6A, 0xD0),
         ServerTileOther = Rgb(0x3E, 0x67, 0x63),
@@ -173,6 +182,7 @@ public sealed class SvoRayAdaptivePalette : INotifyPropertyChanged
     public SvoRayColorSet Colors => _colors;
 
     public Color Background => _colors.Background;
+    public Color Frame => _colors.Frame;
     public Color Surface => _colors.Surface;
     public Color SurfaceHover => _colors.SurfaceHover;
     public Color SurfacePressed => _colors.SurfacePressed;

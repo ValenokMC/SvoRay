@@ -23,11 +23,11 @@ internal static class SvoRayService
     /// or the accent changes (SvoRayAdaptivePalette), until the window closes: the title bar is
     /// drawn by Windows and does not follow WPF's brushes by itself.
     /// </summary>
-    /// <param name="surfaceCaption">Whether the title bar takes the surface colour (the main
+    /// <param name="frameCaption">Whether the title bar takes the frame colour (the main
     /// window's rail) rather than the background.</param>
-    public static void FollowWindowChrome(Window window, bool surfaceCaption = false)
+    public static void FollowWindowChrome(Window window, bool frameCaption = false)
     {
-        void Apply() => ApplyWindowChrome(window, surfaceCaption ? SvoRayPalette.SurfaceColor : null);
+        void Apply() => ApplyWindowChrome(window, frameCaption ? SvoRayPalette.FrameColor : null);
         void OnChanged(object? sender, EventArgs e) => window.Dispatcher.BeginInvoke(Apply);
 
         window.SourceInitialized += (_, _) => Apply();

@@ -11,7 +11,7 @@ using AwesomeAssertions;
 public class SvoRayAppearanceTests
 {
     private static readonly SvoRayRgb DarkSurface = new(0x17, 0x1A, 0x20);
-    private static readonly SvoRayRgb LightSurface = SvoRayRgb.White;
+    private static readonly SvoRayRgb LightSurface = new(0xF6, 0xF7, 0xF9);
     private static readonly SvoRayRgb DarkText = new(0x0F, 0x11, 0x15);
 
     /// <summary>MaterialDesign's swatches, the colours the App page offers.</summary>

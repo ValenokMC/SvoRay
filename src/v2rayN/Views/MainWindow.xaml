@@ -62,7 +62,7 @@
 
         <Grid
             x:Name="TitleBar"
-            Background="{x:Static common:SvoRayPalette.Surface}"
+            Background="{x:Static common:SvoRayPalette.Frame}"
             TextElement.FontFamily="{StaticResource SvoRay.Font}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -182,7 +182,7 @@
                 one colour and make an L-shaped frame; the page sits in it as a darker sheet with a
                 rounded top-left corner (PageFrame), so the rail flows into the title bar.
             -->
-            <Grid x:Name="ShellRoot" Background="{x:Static common:SvoRayPalette.Surface}">
+            <Grid x:Name="ShellRoot" Background="{x:Static common:SvoRayPalette.Frame}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition x:Name="colNavigation" Width="56" />
                     <ColumnDefinition Width="*" />
@@ -1431,7 +1431,7 @@
                 <Border
                     x:Name="NavRail"
                     Grid.Column="0"
-                    Background="{x:Static common:SvoRayPalette.Surface}">
+                    Background="{x:Static common:SvoRayPalette.Frame}">
                     <Border.Resources>
                         <Style BasedOn="{StaticResource SvoRay.ToolTip}" TargetType="{x:Type ToolTip}" />
                     </Border.Resources>
@@ -1513,7 +1513,7 @@
                     Grid.ColumnSpan="2"
                     Width="220"
                     HorizontalAlignment="Left"
-                    Background="{x:Static common:SvoRayPalette.Surface}"
+                    Background="{x:Static common:SvoRayPalette.Frame}"
                     BorderBrush="{x:Static common:SvoRayPalette.Border}"
                     BorderThickness="0,0,1,0"
                     KeyboardNavigation.TabNavigation="Cycle"

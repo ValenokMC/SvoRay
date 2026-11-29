@@ -19,12 +19,16 @@ public static class SvoRayPalette
     /// <summary>The dark theme's background and surface, which the light theme replaces.</summary>
     public static Color BackgroundColor => SvoRayAdaptivePalette.Current.Background;
     public static Color SurfaceColor => SvoRayAdaptivePalette.Current.Surface;
+    public static Color FrameColor => SvoRayAdaptivePalette.Current.Frame;
 
     /// <summary>SvoRay's own accent, the mint the app has until the user picks another colour.</summary>
     public static readonly Color AccentColor = SvoRayColorSet.Dark.Accent;
 
     /// <summary>Window background.</summary>
     public static readonly SolidColorBrush Background = Make(nameof(SvoRayColorSet.Background));
+
+    /// <summary>The window's frame: title bar, navigation rail and panel.</summary>
+    public static readonly SolidColorBrush Frame = Make(nameof(SvoRayColorSet.Frame));
 
     /// <summary>Rows, fields and cards.</summary>
     public static readonly SolidColorBrush Surface = Make(nameof(SvoRayColorSet.Surface));
