@@ -3390,7 +3390,7 @@
     <value>Тема</value>
   </data>
   <data name="SvoRayAppThemeTip" xml:space="preserve">
-    <value>«По умолчанию» — как в Windows: светлая или тёмная.</value>
+    <value>«Как в Windows» — светлая или тёмная, как Windows, и переключается вместе с ней.</value>
   </data>
   <data name="SvoRayAppThemeSystem" xml:space="preserve">
     <value>Как в Windows</value>

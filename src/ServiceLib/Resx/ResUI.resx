@@ -3390,7 +3390,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Theme</value>
   </data>
   <data name="SvoRayAppThemeTip" xml:space="preserve">
-    <value>“Default” follows Windows: light or dark.</value>
+    <value>“As in Windows” is light or dark like Windows, and switches with it.</value>
   </data>
   <data name="SvoRayAppThemeSystem" xml:space="preserve">
     <value>As in Windows</value>

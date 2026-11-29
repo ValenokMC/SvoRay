@@ -54,15 +54,15 @@ public sealed class SvoRayDefaultTextConverter : IValueConverter
 }
 
 /// <summary>
-/// A selector bound to a text setting where null and "" both mean the default: null shows as the
-/// "" choice, and a selector without a selection (null) writes nothing back.
+/// The theme selector: null, "" and FollowSystem all show as the one "As in Windows" choice
+/// (SvoRayThemeValue.Shown), and a selector without a selection (null) writes nothing back.
 /// </summary>
-public sealed class SvoRayNullAsEmptyConverter : IValueConverter
+public sealed class SvoRayThemeChoiceConverter : IValueConverter
 {
-    public static readonly SvoRayNullAsEmptyConverter Instance = new();
+    public static readonly SvoRayThemeChoiceConverter Instance = new();
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value ?? string.Empty;
+        => SvoRayThemeValue.Shown(value as string);
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => value is string text ? text : Binding.DoNothing;
