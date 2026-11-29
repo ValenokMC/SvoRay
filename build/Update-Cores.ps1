@@ -46,7 +46,12 @@ function Get-NewestPin {
             Write-Host "$Repo $version has no $name with a SHA-256 digest; skipped."
             continue
         }
-        [pscustomobject]@{ version = $version; url = $asset.browser_download_url; sha256 = $Matches[1] }
+        $digest = $Matches[1]
+        if (-not "$($asset.browser_download_url)".StartsWith("https://github.com/$Repo/releases/download/", [StringComparison]::Ordinal)) {
+            Write-Host "$Repo $version offers $name from elsewhere ($($asset.browser_download_url)); skipped."
+            continue
+        }
+        [pscustomobject]@{ version = $version; url = $asset.browser_download_url; sha256 = $digest }
     }
     @($candidates) | Sort-Object { [version]$_.version } -Descending | Select-Object -First 1
 }

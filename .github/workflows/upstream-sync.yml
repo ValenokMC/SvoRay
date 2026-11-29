@@ -168,7 +168,7 @@ jobs:
             # "v2rayN <version>: Claude ...", open or closed. The weekly run does not spend the
             # subscription on the same version again; a manual run with "retry_claude" does.
             if ($forClaude -and $env:RETRY_CLAUDE -ne 'true') {
-              $tried = gh issue list --state all --limit 1 --search "in:title `"v2rayN $env:TO: Claude`"" --json number --jq '.[0].number'
+              $tried = gh issue list --state all --author app/github-actions --limit 1 --search "in:title `"v2rayN $env:TO: Claude`"" --json number --jq '.[0].number'
               if ($tried) {
                 Write-Host "Claude already had a go at v2rayN $env:TO (issue #$tried); not running it again."
                 $forClaude = $false
@@ -176,7 +176,9 @@ jobs:
             }
             "for_claude=$($forClaude.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
             $list = (@($conflicts | ForEach-Object { "- ``$_``" }) + @($rejected | ForEach-Object { "- $_" })) -join "`n"
-            "list<<EOF`n$list`nEOF" >> $env:GITHUB_OUTPUT
+            # A delimiter no file name can contain, so the list cannot end the value early.
+            $delimiter = "LIST_$([guid]::NewGuid().ToString('N'))"
+            "list<<$delimiter`n$list`n$delimiter" >> $env:GITHUB_OUTPUT
             exit 0
           }
           ./build/Set-UpstreamPin.ps1 -From $env:FROM -To $env:TO -Url $env:URL -Sha256 $env:SHA
@@ -292,22 +294,21 @@ jobs:
           Upstream: v2rayN $FROM -> $TO.
           Files with conflicts:
           $(cat "$RUNNER_TEMP/conflicts.txt")"
+          # .git cannot be written while Claude runs: no hooks, no config that later git runs pick up.
+          chmod -R a-w .git
           # Read and edit only: no shell at all (even git can write files, "git diff --output",
-          # or run a command an edited .git/config names), no web, no push. Upstream's versions
-          # of the files are in .upstream/. The report goes to a file for the issue, not to the
-          # public log.
-          claude -p "$prompt" \
-            --model "$CLAUDE_MODEL" \
-            --max-turns "$CLAUDE_MAX_TURNS" \
-            --permission-mode acceptEdits \
-            --allowedTools "Read,Edit,MultiEdit,Write,Glob,Grep" \
-            --disallowedTools "Bash,WebFetch,WebSearch" \
-            --output-format text > "$RUNNER_TEMP/resolution.md"
+          # or run a command an edited .git/config names), no web, no push. Edits only under src/.
+          # No reading of the process environment (the token is in it) or of tool settings in
+          # the home folder; the checkout itself is under the home folder, so not all of it.
+          # Upstream's versions of the files are in .upstream/. The report goes to a file for the
+          # issue, not to the public log.
+          claude -p "$prompt"             --model "$CLAUDE_MODEL"             --max-turns "$CLAUDE_MAX_TURNS"             --permission-mode acceptEdits             --allowedTools "Read,Glob,Grep,Edit(src/**),MultiEdit(src/**),Write(src/**)"             --disallowedTools "Bash,WebFetch,WebSearch,Read(//proc/**),Read(//sys/**),Read(~/.claude/**),Read(~/.claude.json),Read(~/.config/**),Read(~/.npmrc),Read(~/.gitconfig),Edit(.git/**),MultiEdit(.git/**),Write(.git/**)"             --output-format text > "$RUNNER_TEMP/resolution.md"
           echo "Claude finished: $(wc -c < "$RUNNER_TEMP/resolution.md") bytes of report."
 
-      # From here on git runs without hooks or an fsmonitor: Claude could write files in .git.
+      # From here on git runs without hooks or an fsmonitor, should anything have reached .git.
       - name: Check what Claude left
         run: |
+          chmod -R u+w .git
           git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
           left=0
           while IFS= read -r file; do
@@ -330,6 +331,24 @@ jobs:
           git add -A -- src
           git diff --cached --binary HEAD -- src/ > "$RUNNER_TEMP/claude.patch"
           test -s "$RUNNER_TEMP/claude.patch" || { echo '::error::Claude left no change in src/'; exit 1; }
+
+      # Artifacts of a public repository can be downloaded by anyone signed in: a file that looks
+      # like it holds a token is dropped, not uploaded.
+      - name: Scan for tokens
+        if: always()
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          leaked=0
+          for file in "$RUNNER_TEMP/claude.patch" "$RUNNER_TEMP/resolution.md"; do
+            [ -f "$file" ] || continue
+            if grep -qE 'sk-ant-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----' "$file" ||
+               { [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] && grep -qF -- "$CLAUDE_CODE_OAUTH_TOKEN" "$file"; }; then
+              echo "::error::$(basename "$file") contains something that looks like a token; it is not kept."
+              rm -f "$file"; leaked=1
+            fi
+          done
+          exit $leaked
 
       - name: Hand on the patch
         uses: actions/upload-artifact@v7
@@ -432,6 +451,8 @@ jobs:
       LIST: ${{ needs.sync.outputs.list }}
       RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       REPO: ${{ github.server_url }}/${{ github.repository }}
+      # Checked again here, before anything is pushed or posted.
+      TOKEN_PATTERN: 'sk-ant-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
 
     steps:
       - name: Decide
@@ -487,6 +508,9 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
+          if grep -qE "$TOKEN_PATTERN" "$RUNNER_TEMP/result/result.patch"; then
+            echo '::error::the result contains something that looks like a token; not pushed'; exit 1
+          fi
           git apply --index --binary "$RUNNER_TEMP/result/result.patch"
           # The only paths the bot may change, and exactly the tree the gate tested.
           outside=$(git diff --cached --name-only --no-renames | grep -vE '^(src/.+|build/cores\.json|README\.md|README_RU\.md)$' || true)
@@ -529,6 +553,7 @@ jobs:
           $compare = "$env:REPO/compare/main...bot/upstream-$env:TO"
           $reportPath = Join-Path $env:RUNNER_TEMP 'claude/resolution.md'
           $report = if (Test-Path $reportPath) { Get-Content $reportPath -Raw } else { '(no report)' }
+          if ($report -match $env:TOKEN_PATTERN) { $report = '(withheld: it contains something that looks like a token)' }
           if ($report.Length -gt 40000) { $report = $report.Substring(0, 40000) + "`n…(cut; full report in the run's artifacts)" }
           $fail = $true
           if ($env:PUSH -eq 'true' -and $env:PUSHED -ne 'true') {
@@ -581,6 +606,6 @@ jobs:
             }
           }
           $body = "$(if ($fail) { "@$env:OWNER " })$body`n`nLog: $env:RUN"
-          $open = @(gh issue list --state open --limit 200 --json number,title | ConvertFrom-Json | Where-Object { $_.title -eq $title })
+          $open = @(gh issue list --state open --author app/github-actions --limit 200 --json number,title | ConvertFrom-Json | Where-Object { $_.title -eq $title })
           if ($open) { Write-Host "Issue #$($open[0].number) is already open." } else { gh issue create --title $title --body $body }
           if ($fail) { exit 1 }
