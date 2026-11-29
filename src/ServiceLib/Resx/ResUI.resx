@@ -2478,6 +2478,12 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayNavClassic" xml:space="preserve">
     <value>Classic v2rayN</value>
   </data>
+  <data name="SvoRayClassicBack" xml:space="preserve">
+    <value>Back to SvoRay</value>
+  </data>
+  <data name="SvoRayClassicNote" xml:space="preserve">
+    <value>Classic v2rayN interface: every setting of the original. SvoRay sections are on the left.</value>
+  </data>
   <data name="SvoRayNavMenu" xml:space="preserve">
     <value>Show sections</value>
   </data>

@@ -2478,6 +2478,12 @@
   <data name="SvoRayNavClassic" xml:space="preserve">
     <value>Классический v2rayN</value>
   </data>
+  <data name="SvoRayClassicBack" xml:space="preserve">
+    <value>Вернуться в SvoRay</value>
+  </data>
+  <data name="SvoRayClassicNote" xml:space="preserve">
+    <value>Классический интерфейс v2rayN: все настройки оригинала. Разделы SvoRay — слева.</value>
+  </data>
   <data name="SvoRayNavMenu" xml:space="preserve">
     <value>Показать разделы</value>
   </data>

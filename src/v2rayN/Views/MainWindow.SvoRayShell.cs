@@ -70,6 +70,7 @@ public partial class MainWindow : ISvoRayShell
         }
 
         btnNavMenu.Click += (_, _) => OpenNav();
+        btnClassicBack.Click += (_, _) => Navigate(SvoRayPageKey.Home);
         btnNavClose.Click += (_, _) => CloseNav();
         togNavPin.Click += TogNavPin_Click;
         NavScrim.MouseLeftButtonDown += (_, _) => CloseNav();
@@ -569,7 +570,7 @@ public partial class MainWindow : ISvoRayShell
         // height); a new one opens its slot and drops in from above.
         var shown = ToastSlot.Visibility == Visibility.Visible;
         ToastSlot.Visibility = Visibility.Visible;
-        Slide(ToastSlot, HeightProperty, shown ? ToastSlot.ActualHeight : 0, MeasureToast());
+        Slide(ToastSlot, HeightProperty, shown ? ToastSlot.Height : 0, MeasureToast());
         Slide(Toast, OpacityProperty, shown ? Toast.Opacity : 0, 1);
         Slide(ToastShift, TranslateTransform.YProperty, shown ? ToastShift.Y : -10, 0);
 
@@ -594,7 +595,7 @@ public partial class MainWindow : ISvoRayShell
         var version = _toastVersion;
         Slide(ToastShift, TranslateTransform.YProperty, ToastShift.Y, -6);
         Slide(Toast, OpacityProperty, Toast.Opacity, 0);
-        Slide(ToastSlot, HeightProperty, ToastSlot.ActualHeight, 0, () =>
+        Slide(ToastSlot, HeightProperty, ToastSlot.Height, 0, () =>
         {
             if (version == _toastVersion)
             {
@@ -606,6 +607,13 @@ public partial class MainWindow : ISvoRayShell
     /// <summary>The height the notice needs at the page's current width, margins and shadow included.</summary>
     private double MeasureToast()
     {
+        // A new text only marks its TextBlock as stale. Without marking the way up to the card,
+        // a second notice in the same frame would get the first one's height from Measure.
+        for (var element = (UIElement)txtToast; !ReferenceEquals(element, Toast); element = (UIElement)VisualTreeHelper.GetParent(element))
+        {
+            element.InvalidateMeasure();
+        }
+        Toast.InvalidateMeasure();
         Toast.Measure(new Size(Math.Max(PageArea.ActualWidth, 0), double.PositiveInfinity));
         return Toast.DesiredSize.Height;
     }

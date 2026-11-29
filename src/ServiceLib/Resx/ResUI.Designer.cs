@@ -6562,6 +6562,18 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayClassicBack {
+            get {
+                return ResourceManager.GetString("SvoRayClassicBack", resourceCulture);
+            }
+        }
+
+        public static string SvoRayClassicNote {
+            get {
+                return ResourceManager.GetString("SvoRayClassicNote", resourceCulture);
+            }
+        }
+
         public static string SvoRayNavMenu {
             get {
                 return ResourceManager.GetString("SvoRayNavMenu", resourceCulture);

@@ -77,6 +77,39 @@
                 <DockPanel.Resources>
                     <ResourceDictionary Source="/Resources/SvoRayAdvanced.xaml" />
                 </DockPanel.Resources>
+                <!--  Says where the user is and gives a plain way back, beside the rail's Home  -->
+                <Border
+                    Padding="12,6,8,6"
+                    Background="{x:Static common:SvoRayPalette.Surface}"
+                    BorderBrush="{x:Static common:SvoRayPalette.Border}"
+                    BorderThickness="0,0,0,1"
+                    DockPanel.Dock="Top"
+                    TextElement.FontFamily="{StaticResource SvoRay.Font}">
+                    <DockPanel>
+                        <Button
+                            x:Name="btnClassicBack"
+                            Margin="8,0,0,0"
+                            DockPanel.Dock="Right"
+                            Style="{StaticResource SvoRay.SmallPrimaryButton}">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon
+                                    Width="16"
+                                    Height="16"
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    Kind="ArrowLeft" />
+                                <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRayClassicBack}" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
+                            Text="{x:Static resx:ResUI.SvoRayClassicNote}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTip="{x:Static resx:ResUI.SvoRayClassicNote}" />
+                    </DockPanel>
+                </Border>
                 <ToolBarTray DockPanel.Dock="Top">
                     <ToolBar
                         HorizontalAlignment="Center"
