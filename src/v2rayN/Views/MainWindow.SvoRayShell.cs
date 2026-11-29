@@ -1,4 +1,4 @@
-using System.Windows.Automation;
+﻿using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -26,6 +26,9 @@ public partial class MainWindow : ISvoRayShell
 {
     private const double NavRailWidth = 56;
     private const double NavPanelWidth = 220;
+
+    /// <summary>The rounded top-left corner of the page sheet; PageFrame's CornerRadius in MainWindow.xaml.</summary>
+    private const double PageCornerRadius = 10;
     private const double EditorWidth = 400;
     private const double ScrimOpacity = 0.32;
     private static readonly Duration SlideDuration = new(TimeSpan.FromMilliseconds(150));
@@ -67,6 +70,7 @@ public partial class MainWindow : ISvoRayShell
         }
 
         btnNavMenu.Click += (_, _) => OpenNav();
+        btnClassicBack.Click += (_, _) => Navigate(SvoRayPageKey.Home);
         btnNavClose.Click += (_, _) => CloseNav();
         togNavPin.Click += TogNavPin_Click;
         NavScrim.MouseLeftButtonDown += (_, _) => CloseNav();
@@ -75,7 +79,12 @@ public partial class MainWindow : ISvoRayShell
         btnSaveChanges.Click += BtnSaveChanges_Click;
         btnDiscardChanges.Click += BtnDiscardChanges_Click;
         SizeChanged += (_, _) => UpdateNavMode();
-        PageArea.SizeChanged += (_, _) => FitEditorWidth();
+        PageArea.SizeChanged += (_, _) =>
+        {
+            FitEditorWidth();
+            ClipPageArea();
+            FitToastSlot();
+        };
         // Bubbling, not Preview: an open selector or a text field gets Esc first.
         KeyDown += Shell_KeyDown;
 
@@ -254,6 +263,8 @@ public partial class MainWindow : ISvoRayShell
             NavRail.Visibility = Visibility.Collapsed;
             NavDrawer.Visibility = Visibility.Visible;
             btnNavClose.Visibility = Visibility.Collapsed;
+            // Docked, the panel is part of the frame and the page sheet draws the edge between them.
+            NavDrawer.BorderThickness = new Thickness(0);
         }
         else
         {
@@ -261,6 +272,7 @@ public partial class MainWindow : ISvoRayShell
             NavRail.Visibility = Visibility.Visible;
             NavDrawer.Visibility = Visibility.Collapsed;
             btnNavClose.Visibility = Visibility.Visible;
+            NavDrawer.BorderThickness = new Thickness(0, 0, 1, 0);
         }
 
         if (focusInNav)
@@ -554,9 +566,11 @@ public partial class MainWindow : ISvoRayShell
         txtToast.Text = message;
 
         _toastVersion++;
-        // A notice that replaces one on screen only swaps its text; a new one drops in from above.
-        var shown = Toast.Visibility == Visibility.Visible;
-        Toast.Visibility = Visibility.Visible;
+        // A notice that replaces one on screen only swaps its text (its slot follows the new
+        // height); a new one opens its slot and drops in from above.
+        var shown = ToastSlot.Visibility == Visibility.Visible;
+        ToastSlot.Visibility = Visibility.Visible;
+        Slide(ToastSlot, HeightProperty, shown ? ToastSlot.Height : 0, MeasureToast());
         Slide(Toast, OpacityProperty, shown ? Toast.Opacity : 0, 1);
         Slide(ToastShift, TranslateTransform.YProperty, shown ? ToastShift.Y : -10, 0);
 
@@ -580,16 +594,74 @@ public partial class MainWindow : ISvoRayShell
         _toastTimer?.Stop();
         var version = _toastVersion;
         Slide(ToastShift, TranslateTransform.YProperty, ToastShift.Y, -6);
-        Slide(Toast, OpacityProperty, Toast.Opacity, 0, () =>
+        Slide(Toast, OpacityProperty, Toast.Opacity, 0);
+        Slide(ToastSlot, HeightProperty, ToastSlot.Height, 0, () =>
         {
             if (version == _toastVersion)
             {
-                Toast.Visibility = Visibility.Collapsed;
+                ToastSlot.Visibility = Visibility.Collapsed;
             }
         });
     }
 
+    /// <summary>The height the notice needs at the page's current width, margins and shadow included.</summary>
+    private double MeasureToast()
+    {
+        // A new text only marks its TextBlock as stale. Without marking the way up to the card,
+        // a second notice in the same frame would get the first one's height from Measure.
+        for (var element = (UIElement)txtToast; !ReferenceEquals(element, Toast); element = (UIElement)VisualTreeHelper.GetParent(element))
+        {
+            element.InvalidateMeasure();
+        }
+        Toast.InvalidateMeasure();
+        Toast.Measure(new Size(Math.Max(PageArea.ActualWidth, 0), double.PositiveInfinity));
+        return Toast.DesiredSize.Height;
+    }
+
+    /// <summary>
+    /// A resize while a notice is up can rewrap its text: the slot takes the new height at once,
+    /// so the notice is neither cut off nor followed by a gap.
+    /// </summary>
+    private void FitToastSlot()
+    {
+        if (ToastSlot.Visibility == Visibility.Visible && _toastTimer?.IsEnabled == true)
+        {
+            Stop(ToastSlot, HeightProperty, MeasureToast());
+        }
+    }
+
     #endregion Status
+
+    #region Frame
+
+    /// <summary>
+    /// Clips the page sheet to its rounded top-left corner, the same shape PageFrame draws, so
+    /// nothing a page paints there squares the corner off.
+    /// </summary>
+    private void ClipPageArea()
+    {
+        var width = PageArea.ActualWidth;
+        var height = PageArea.ActualHeight;
+        if (width <= PageCornerRadius || height <= PageCornerRadius)
+        {
+            PageArea.Clip = null;
+            return;
+        }
+
+        var shape = new StreamGeometry();
+        using (var context = shape.Open())
+        {
+            context.BeginFigure(new Point(0, PageCornerRadius), true, true);
+            context.ArcTo(new Point(PageCornerRadius, 0), new Size(PageCornerRadius, PageCornerRadius), 0, false, SweepDirection.Clockwise, true, false);
+            context.LineTo(new Point(width, 0), true, false);
+            context.LineTo(new Point(width, height), true, false);
+            context.LineTo(new Point(0, height), true, false);
+        }
+        shape.Freeze();
+        PageArea.Clip = shape;
+    }
+
+    #endregion Frame
 
     #region Animation
 

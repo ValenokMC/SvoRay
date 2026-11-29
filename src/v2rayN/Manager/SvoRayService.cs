@@ -22,8 +22,10 @@ internal static class SvoRayService
     /// Dark, rounded window chrome whose title bar takes the app's own background, so the frame
     /// and the content read as one surface. All of it is drawn by the desktop compositor, which
     /// costs the app nothing per frame - unlike the blurred glows the previous look used.
+    /// The main window passes the colour of its navigation rail instead: the title bar and the
+    /// rail then make one frame around the page (MainWindow.xaml, PageFrame).
     /// </summary>
-    public static void ApplyWindowChrome(Window window)
+    public static void ApplyWindowChrome(Window window, System.Windows.Media.Color? captionColor = null)
     {
         try
         {
@@ -35,7 +37,7 @@ internal static class SvoRayService
 
             var enabled = 1;
             var rounded = 2;
-            var caption = ToColorRef(SvoRayPalette.BackgroundColor);
+            var caption = ToColorRef(captionColor ?? SvoRayPalette.BackgroundColor);
             var border = ToColorRef(SvoRayPalette.SurfaceColor);
             var text = ToColorRef(System.Windows.Media.Color.FromRgb(0xC9, 0xCD, 0xD6));
             _ = DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkMode, ref enabled, sizeof(int));
