@@ -1231,6 +1231,19 @@
                                     </Button>
                                 </Grid>
 
+                                <!--
+                                    With a subscription's "Auto" row selected: the server its automatic
+                                    choice uses now and that server's delay (MainWindow.SvoRayAutoServer.cs)
+                                -->
+                                <TextBlock
+                                    x:Name="txtAutoServer"
+                                    Margin="4,6,4,0"
+                                    FontSize="{common:SvoRayFontSize 12}"
+                                    Foreground="{x:Static common:SvoRayPalette.TextMuted}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTip="{x:Static resx:ResUI.SvoRayAutoFastestTip}"
+                                    Visibility="Collapsed" />
+
                                 <!--  The quota of the selected server's subscription, under that server  -->
                                 <TextBlock
                                     x:Name="txtUsage"

@@ -166,6 +166,19 @@
                                     Margin="0,2,0,0"
                                     Style="{StaticResource SvoRay.Caption}"
                                     Text="{Binding RefreshText}" />
+                                <!--
+                                    Only for a subscription with two servers or more that can take turns;
+                                    the home screen's "Auto" row is the same switch.
+                                -->
+                                <ToggleButton
+                                    Margin="-10,6,-2,0"
+                                    AutomationProperties.Name="{Binding AutoName}"
+                                    Click="TogAuto_Click"
+                                    Content="{x:Static resx:ResUI.SvoRaySubsAutoFastest}"
+                                    IsChecked="{Binding AutoFastest, Mode=OneWay}"
+                                    Style="{StaticResource SvoRay.SettingSwitch}"
+                                    Tag="{x:Static resx:ResUI.SvoRaySubsAutoFastestTip}"
+                                    Visibility="{Binding AutoVisibility}" />
                                 <DockPanel Margin="-8,6,0,0">
                                     <!--  Remove sits apart from the rest, an icon with its name in the tooltip, so the row fits a 460 px window  -->
                                     <Button

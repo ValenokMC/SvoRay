@@ -63,6 +63,12 @@ public sealed class SQLiteHelper
         return await _dbAsync.ExecuteAsync(sql);
     }
 
+    /// <summary>A statement with <c>?</c> placeholders filled from <paramref name="args"/>.</summary>
+    public async Task<int> ExecuteAsync(string sql, params object[] args)
+    {
+        return await _dbAsync.ExecuteAsync(sql, args);
+    }
+
     public async Task<List<T>> QueryAsync<T>(string sql) where T : new()
     {
         return await _dbAsync.QueryAsync<T>(sql);

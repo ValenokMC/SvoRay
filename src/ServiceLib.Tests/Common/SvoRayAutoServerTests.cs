@@ -1,0 +1,271 @@
+using ServiceLib.Services;
+
+namespace ServiceLib.Tests.Common;
+
+// Inside the namespace: this scope is searched first, so Should() binds to AwesomeAssertions, not to TUnit's global Should().
+using AwesomeAssertions;
+
+/// <summary>
+/// "Automatically the fastest server": which servers take part, when a round moves to another
+/// one (and when it must not), and what the home screen shows for it.
+/// </summary>
+public class SvoRayAutoServerTests
+{
+    private const string Sub = "sub-a";
+
+    private static ProfileItem Vless(string indexId, string subId = Sub, string address = "198.51.100.1") => new()
+    {
+        IndexId = indexId,
+        ConfigType = EConfigType.VLESS,
+        Remarks = indexId,
+        Address = address,
+        Port = 443,
+        Password = "6f1c3b1e-2d4a-4b8e-9f00-0a1b2c3d4e5f",
+        Subid = subId,
+    };
+
+    private static ProfileItem Hysteria2(string indexId, string subId = Sub) => new()
+    {
+        IndexId = indexId,
+        ConfigType = EConfigType.Hysteria2,
+        Remarks = indexId,
+        Address = "198.51.100.2",
+        Port = 8443,
+        Password = "test-password",
+        Subid = subId,
+    };
+
+    private static readonly string[] Ids = ["a", "b", "c"];
+
+    private static SvoRayAutoChoice Decide(string? current, Dictionary<string, int> delays,
+        bool gameMode = false, bool firstRound = false)
+        => SvoRayAutoServer.Decide(current, Ids, delays, gameMode, firstRound);
+
+    #region Row ids
+
+    [Test]
+    public void RowId_ShouldRoundTripAndNotMatchServerIds()
+    {
+        SvoRayAutoServer.TryParseRowId(SvoRayAutoServer.RowId("sub-1"), out var subId).Should().BeTrue();
+        subId.Should().Be("sub-1");
+
+        SvoRayAutoServer.TryParseRowId("5f2a9c", out _).Should().BeFalse();
+        SvoRayAutoServer.TryParseRowId(SvoRayAutoServer.RowIdPrefix, out _).Should().BeFalse("a prefix alone names no subscription");
+        SvoRayAutoServer.TryParseRowId(null, out _).Should().BeFalse();
+    }
+
+    #endregion Row ids
+
+    #region Candidates
+
+    [Test]
+    public void Candidates_ShouldTakeOnlyPlainServersOfThatSubscription()
+    {
+        var wireGuard = new ProfileItem { IndexId = "wg", ConfigType = EConfigType.WireGuard, Address = "198.51.100.3", Port = 51820, Subid = Sub };
+        var group = new ProfileItem { IndexId = "group", ConfigType = EConfigType.PolicyGroup, Subid = Sub };
+        var custom = new ProfileItem { IndexId = "custom", ConfigType = EConfigType.Custom, Address = "x.json", Subid = Sub };
+        var broken = Vless("broken");
+        broken.Port = 0;
+        var profiles = new List<ProfileItem>
+        {
+            Vless("xhttp"), Hysteria2("hy2"), Vless("reality"),
+            wireGuard, group, custom, broken,
+            Vless("other", "sub-b"),
+            // Servers added on their own (WARP, FreeTurn) belong to no subscription.
+            Vless("standalone", ""),
+            Vless("xhttp"),
+        };
+
+        SvoRayAutoServer.Candidates(Sub, profiles).Select(p => p.IndexId)
+            .Should().Equal("xhttp", "hy2", "reality");
+    }
+
+    [Test]
+    public void Candidates_ShouldBeEmptyWithoutASubscription()
+    {
+        SvoRayAutoServer.Candidates("", [Vless("standalone", "")]).Should().BeEmpty();
+        SvoRayAutoServer.Candidates(null, [Vless("a")]).Should().BeEmpty();
+    }
+
+    [Test]
+    public void Candidates_ShouldStopAtTheLimit()
+    {
+        var profiles = Enumerable.Range(0, SvoRayAutoServer.MaxCandidates + 5).Select(i => Vless($"s{i:D3}")).ToList();
+
+        SvoRayAutoServer.Candidates(Sub, profiles).Should().HaveCount(SvoRayAutoServer.MaxCandidates);
+    }
+
+    #endregion Candidates
+
+    #region Decide
+
+    [Test]
+    public void Decide_ShouldSwitchToAClearlyFasterServer()
+    {
+        var choice = Decide("a", new() { ["a"] = 180, ["b"] = 90, ["c"] = 120 });
+
+        choice.Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 90, 180));
+    }
+
+    [Test]
+    public void Decide_ShouldKeepTheServerWhenTheGainIsWithinTheMargin()
+    {
+        // 15 % faster: under the 25 % share.
+        Decide("a", new() { ["a"] = 200, ["b"] = 170 }).Decision.Should().Be(ESvoRayAutoDecision.Keep);
+        // 50 % faster, but only 20 ms: noise at these delays.
+        Decide("a", new() { ["a"] = 40, ["b"] = 20 }).Decision.Should().Be(ESvoRayAutoDecision.Keep);
+    }
+
+    [Test]
+    public void Decide_FirstRoundShouldUseTheSmallerMargins()
+    {
+        var delays = new Dictionary<string, int> { ["a"] = 200, ["b"] = 170 };
+
+        Decide("a", delays, firstRound: true).Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 170, 200));
+        Decide("a", new() { ["a"] = 100, ["b"] = 95 }, firstRound: true).Decision.Should().Be(ESvoRayAutoDecision.Keep);
+    }
+
+    [Test]
+    public void Decide_ShouldKeepTheFastestServer()
+    {
+        Decide("b", new() { ["a"] = 180, ["b"] = 90, ["c"] = 120 })
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Keep, "b", 90, 90));
+    }
+
+    [Test]
+    public void Decide_ShouldLeaveAServerThatDoesNotAnswerForAnyThatDoes()
+    {
+        Decide("a", new() { ["a"] = -1, ["b"] = 400, ["c"] = 300 })
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "c", 300, -1));
+        Decide("a", new() { ["b"] = 400 }).ServerId.Should().Be("b", "a server not measured at all did not answer either");
+    }
+
+    [Test]
+    public void Decide_ShouldLeaveAServerTheSubscriptionNoLongerLists()
+    {
+        Decide("gone", new() { ["a"] = 300, ["b"] = 250 })
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 250, -1));
+    }
+
+    [Test]
+    public void Decide_InGameModeShouldMoveOnlyAwayFromADeadServer()
+    {
+        Decide("a", new() { ["a"] = 180, ["b"] = 60 }, gameMode: true).Decision
+            .Should().Be(ESvoRayAutoDecision.Keep, "a switch closes the game's connection");
+        Decide("a", new() { ["a"] = 0, ["b"] = 60 }, gameMode: true)
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 60, 0));
+    }
+
+    [Test]
+    public void Decide_ShouldReportWhenNothingAnswers()
+    {
+        Decide("a", new() { ["a"] = -1, ["b"] = 0 })
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.NoneAnswers, "a", -1, -1));
+        Decide("a", []).Decision.Should().Be(ESvoRayAutoDecision.NoneAnswers);
+    }
+
+    [Test]
+    public void Decide_TieShouldGoToTheEarlierServer()
+    {
+        Decide("a", new() { ["a"] = -1, ["b"] = 100, ["c"] = 100 }).ServerId.Should().Be("b");
+    }
+
+    [Test]
+    public void IsClearlyFaster_ShouldNeedBothMargins()
+    {
+        SvoRayAutoServer.IsClearlyFaster(150, 200, firstRound: false).Should().BeTrue("25 % and 50 ms");
+        SvoRayAutoServer.IsClearlyFaster(151, 200, firstRound: false).Should().BeFalse("under 25 %");
+        SvoRayAutoServer.IsClearlyFaster(71, 100, firstRound: false).Should().BeFalse("29 ms");
+        SvoRayAutoServer.IsClearlyFaster(70, 100, firstRound: false).Should().BeTrue();
+        SvoRayAutoServer.IsClearlyFaster(0, 100, firstRound: false).Should().BeFalse("no answer is not fast");
+        SvoRayAutoServer.IsClearlyFaster(50, -1, firstRound: false).Should().BeFalse("handled as a dead server, not a gain");
+    }
+
+    #endregion Decide
+
+    #region Initial choice and the selector
+
+    [Test]
+    public void InitialChoice_ShouldTakeTheFastestKnownElseTheFirst()
+    {
+        var candidates = new List<ProfileItem> { Vless("a"), Vless("b"), Vless("c") };
+
+        SvoRayAutoServer.InitialChoice(candidates, id => id switch { "b" => 150, "c" => 80, _ => 0 }).Should().Be("c");
+        SvoRayAutoServer.InitialChoice(candidates, _ => -1).Should().Be("a");
+        SvoRayAutoServer.InitialChoice([], _ => 0).Should().BeNull();
+    }
+
+    [Test]
+    public void SelectedRow_ShouldShowTheAutoRowWhileItIsOn()
+    {
+        var auto = new SimpleServerItem { Kind = ESimpleServerItemKind.Auto, ID = SvoRayAutoServer.RowId(Sub), SubId = Sub };
+        var server = new SimpleServerItem { Kind = ESimpleServerItemKind.Server, ID = "a", SubId = Sub };
+        var standalone = new SimpleServerItem { Kind = ESimpleServerItemKind.Server, ID = "warp" };
+        var rows = new List<SimpleServerItem> { auto, server, standalone };
+
+        SvoRayAutoServer.SelectedRow(rows, "a", _ => true).Should().BeSameAs(auto);
+        SvoRayAutoServer.SelectedRow(rows, "a", _ => false).Should().BeSameAs(server);
+        SvoRayAutoServer.SelectedRow(rows, "warp", _ => true).Should().BeSameAs(standalone, "a server of no subscription has no automatic row");
+        SvoRayAutoServer.SelectedRow(rows, "missing", _ => true).Should().BeNull();
+    }
+
+    [Test]
+    public void SelectedRow_WithoutAnAutoRowShouldShowTheServer()
+    {
+        var server = new SimpleServerItem { Kind = ESimpleServerItemKind.Server, ID = "a", SubId = Sub };
+
+        SvoRayAutoServer.SelectedRow([server], "a", _ => true).Should().BeSameAs(server);
+    }
+
+    #endregion Initial choice and the selector
+
+    #region Addresses kept reachable
+
+    [Test]
+    public void HostsToKeep_WithAutoOnShouldListEveryServerItMayMoveTo()
+    {
+        var current = Vless("a", address: "a.example.test");
+        var profiles = new List<ProfileItem>
+        {
+            current,
+            Vless("b", address: "b.example.test"),
+            Vless("c", address: "A.EXAMPLE.TEST"),
+            Vless("other", "sub-b", "other.example.test"),
+        };
+        var sub = new SubItem { Id = Sub, AutoFastest = true };
+
+        SvoRayAutoServer.HostsToKeep(current, sub, profiles).Should().Equal("a.example.test", "b.example.test");
+    }
+
+    [Test]
+    public void HostsToKeep_WithAutoOffShouldListTheServerAlone()
+    {
+        var current = Vless("a", address: "a.example.test");
+        var profiles = new List<ProfileItem> { current, Vless("b", address: "b.example.test") };
+
+        SvoRayAutoServer.HostsToKeep(current, new SubItem { Id = Sub }, profiles).Should().Equal("a.example.test");
+        SvoRayAutoServer.HostsToKeep(current, null, profiles).Should().Equal("a.example.test");
+        SvoRayAutoServer.HostsToKeep(null, new SubItem { Id = Sub, AutoFastest = true }, profiles).Should().BeEmpty();
+    }
+
+    #endregion Addresses kept reachable
+
+    #region Probe batches
+
+    [Test]
+    public void ProbeBatches_ShouldSplitByCoreAndPageSize()
+    {
+        var servers = new List<ProfileItem> { Vless("x1"), Hysteria2("s1"), Vless("x2"), Vless("x3") };
+
+        var batches = SvoRayAutoServerProbe.Batches(servers,
+            p => p.ConfigType == EConfigType.Hysteria2 ? ECoreType.sing_box : ECoreType.Xray, pageSize: 2);
+
+        batches.Select(b => b.Select(i => i.IndexId).ToList()).Should().BeEquivalentTo(
+            new List<List<string?>> { new() { "x1", "x2" }, new() { "x3" }, new() { "s1" } },
+            options => options.WithStrictOrdering());
+        batches.SelectMany(b => b).Should().OnlyContain(i => i.Profile != null);
+        batches[2][0].CoreType.Should().Be(ECoreType.sing_box);
+    }
+
+    #endregion Probe batches
+}

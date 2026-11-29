@@ -104,6 +104,7 @@ public partial class MainWindow
             ResetPingResult();
             // The quota and the server rules belong to the selected server's subscription.
             _ = RefreshServerRoutingFlagAsync();
+            UpdateAutoServerLine();
         };
         btnShowImport.Click += BtnShowImport_Click;
         btnCancelImport.Click += BtnCancelImport_Click;
@@ -192,6 +193,11 @@ public partial class MainWindow
                 .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateSimpleImportState)
                 .DisposeWith(disposables);
+
+            foreach (var subscription in SubscribeAutoServer())
+            {
+                subscription.DisposeWith(disposables);
+            }
 
             ViewModel.StatusBarViewModel.ConnectToggleRequested
                 .AsObservable()
@@ -741,7 +747,7 @@ public partial class MainWindow
         string? supportUrl = null;
         try
         {
-            var indexId = ViewModel?.StatusBarViewModel.SelectedServer?.ID;
+            var indexId = ProfileIdOf(ViewModel?.StatusBarViewModel.SelectedServer);
             var profile = indexId.IsNullOrEmpty()
                 ? null
                 : await AppManager.Instance.GetProfileItem(indexId);
@@ -939,7 +945,7 @@ public partial class MainWindow
 
     private string SelectedServerId()
     {
-        var id = (cmbSimpleServers.SelectedItem as ComboItem)?.ID;
+        var id = ProfileIdOf(cmbSimpleServers.SelectedItem as ComboItem);
         return id.IsNotEmpty() ? id! : _config.IndexId;
     }
 
@@ -1439,6 +1445,13 @@ public partial class MainWindow
             return;
         }
 
+        // Disconnected, the "Auto" row measures all of its subscription's servers and picks the fastest.
+        if (ViewModel?.StatusBarViewModel.SelectedServer is SimpleServerItem { IsAuto: true })
+        {
+            await CheckAutoServersAsync();
+            return;
+        }
+
         var indexId = ViewModel?.StatusBarViewModel.SelectedServer?.ID;
         if (indexId.IsNullOrEmpty())
         {
@@ -1613,6 +1626,7 @@ public partial class MainWindow
         UpdateForwardingGuard(state);
         UpdateKillSwitch();
         UpdateCoreWatch(state);
+        UpdateAutoServerState(state);
         togSvoRayConnect.IsChecked = state is ESvoRayConnectionState.Connecting or ESvoRayConnectionState.On;
         togSvoRayConnect.IsEnabled = state != ESvoRayConnectionState.Connecting;
         // The template tells "connecting" and "error" apart from plain on/off through Tag.

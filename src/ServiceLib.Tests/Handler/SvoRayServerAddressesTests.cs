@@ -96,4 +96,33 @@ public class SvoRayServerAddressesTests : IDisposable
         found.Should().BeEmpty();
         SvoRayServerAddresses.Current.Should().BeEmpty();
     }
+
+    [Test]
+    public async Task ResolveAllAsync_ShouldMakeEveryServersAddressesCurrent()
+    {
+        var byName = new Dictionary<string, IPAddress[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["a.example.test"] = [First],
+            ["b.example.test"] = [Second, First],
+        };
+
+        var found = await SvoRayServerAddresses.ResolveAllAsync(
+            ["a.example.test", "B.example.test", "a.example.test", "", null, "203.0.113.7"],
+            host => Task.FromResult(byName[host]), preferKnown: false);
+
+        found.Should().Equal(First, Second, IPAddress.Parse("203.0.113.7"));
+        SvoRayServerAddresses.Current.Should().Equal(found);
+    }
+
+    [Test]
+    public async Task ResolveAllAsync_WhileTheKillSwitchHolds_ShouldUseWhatIsKnownAndKeepTheRest()
+    {
+        await SvoRayServerAddresses.ResolveAsync("a.example.test", Answer(First), preferKnown: false);
+        _lookups = 0;
+
+        var found = await SvoRayServerAddresses.ResolveAllAsync(["a.example.test", "b.example.test"], Fail(), preferKnown: true);
+
+        found.Should().Equal(First);
+        _lookups.Should().Be(1, "only the server with no remembered answer is looked up");
+    }
 }

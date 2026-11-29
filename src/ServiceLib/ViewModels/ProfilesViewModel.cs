@@ -567,11 +567,20 @@ public partial class ProfilesViewModel : MyReactiveObject
         await SetDefaultServer(SelectedProfile.IndexId);
     }
 
-    public async Task SetDefaultServer(string? indexId)
+    /// <param name="automatic">
+    /// The switch is SvoRay's automatic choice of the fastest server. Any other is the user's, and
+    /// turns that choice off for the server's subscription - also when the server is the one in
+    /// use, which is how the user keeps the server the automatic choice picked.
+    /// </param>
+    public async Task SetDefaultServer(string? indexId, bool automatic = false)
     {
         if (indexId.IsNullOrEmpty())
         {
             return;
+        }
+        if (!automatic && await SvoRayAutoServer.TurnOffForManualChoiceAsync(indexId) is { } label)
+        {
+            AppEvents.SvoRayAutoServerTurnedOff.Publish(label);
         }
         if (indexId == _config.IndexId)
         {

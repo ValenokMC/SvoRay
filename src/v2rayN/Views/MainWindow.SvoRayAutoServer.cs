@@ -1,0 +1,459 @@
+using System.Net;
+using MaterialDesignThemes.Wpf;
+using ServiceLib.Services;
+using v2rayN.Manager;
+using v2rayN.Views.SvoRay;
+
+namespace v2rayN.Views;
+
+/// <summary>
+/// "Automatically the fastest server" of a subscription (<see cref="SvoRayAutoServer"/>): the
+/// rounds that measure its servers while connected, the move to a clearly faster one, the
+/// "Auto" row of the home screen's selector with the line under it that names the server in use,
+/// and the switch on the subscription's card (<see cref="ISvoRaySubscriptionActions.SetAutoFastestAsync"/>).
+/// </summary>
+public partial class MainWindow
+{
+    private DispatcherTimer? _autoRoundTimer;
+    private DispatcherTimer? _autoLiveTimer;
+    private CancellationTokenSource? _autoRoundCts;
+    private bool _autoRoundRunning;
+    private bool _autoFirstRoundDone;
+    private int _autoLiveFailures;
+    private ESvoRayConnectionState _autoLastState = ESvoRayConnectionState.Off;
+
+    /// <summary>The last delays measured, by server: the rounds' and the live checks' of the server in use.</summary>
+    private readonly Dictionary<string, int> _autoDelays = [];
+
+    /// <summary>The last round found no server of the subscription answering.</summary>
+    private bool _autoNoneAnswered;
+
+    /// <summary>A subscription with the automatic choice on, its servers that take part, and the server in use.</summary>
+    private sealed record AutoServerContext(ProfileItem Server, SubItem Sub, List<ProfileItem> Candidates);
+
+    /// <summary>The subscriptions for <c>WhenActivated</c>: the "Auto" row was picked, a manual pick turned it off.</summary>
+    private IEnumerable<IDisposable> SubscribeAutoServer()
+    {
+        yield return ViewModel!.StatusBarViewModel.AutoServerRequested
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Subscribe(async subId => await SetAutoServerAsync(subId, true, fromHome: true));
+        yield return AppEvents.SvoRayAutoServerTurnedOff
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Subscribe(label =>
+            {
+                ShowStatus(string.Format(ResUI.SvoRayAutoTurnedOffManual, label), false);
+                UpdateAutoServerLine();
+            });
+    }
+
+    /// <summary>Called on every connection state change: rounds run only while connected.</summary>
+    private void UpdateAutoServerState(ESvoRayConnectionState state)
+    {
+        var wasOn = _autoLastState == ESvoRayConnectionState.On;
+        _autoLastState = state;
+        if (state == ESvoRayConnectionState.On)
+        {
+            if (!wasOn)
+            {
+                _autoFirstRoundDone = false;
+                _autoLiveFailures = 0;
+                _ = RunAutoRoundLaterAsync(SvoRayAutoServer.FirstRoundDelay);
+            }
+            StartAutoTimers();
+        }
+        else
+        {
+            _autoRoundTimer?.Stop();
+            _autoLiveTimer?.Stop();
+            if (state is ESvoRayConnectionState.Off or ESvoRayConnectionState.Error)
+            {
+                _autoRoundCts?.Cancel();
+            }
+        }
+        UpdateAutoServerLine();
+    }
+
+    private void StartAutoTimers()
+    {
+        if (_autoRoundTimer is null)
+        {
+            _autoRoundTimer = new DispatcherTimer { Interval = SvoRayAutoServer.RoundInterval };
+            _autoRoundTimer.Tick += async (_, _) => await RunAutoRoundAsync(userAsked: false);
+        }
+        if (_autoLiveTimer is null)
+        {
+            _autoLiveTimer = new DispatcherTimer { Interval = SvoRayAutoServer.LiveCheckInterval };
+            _autoLiveTimer.Tick += async (_, _) => await CheckAutoLiveAsync();
+        }
+        _autoRoundTimer.Start();
+        _autoLiveTimer.Start();
+    }
+
+    private async Task RunAutoRoundLaterAsync(TimeSpan delay)
+    {
+        await Task.Delay(delay);
+        await RunAutoRoundAsync(userAsked: false);
+    }
+
+    /// <summary>
+    /// Whether a move may happen now: connected, and no reload, mode switch, game mode or kill
+    /// switch change half done. A round that finds a faster server while one is running leaves
+    /// the move to the next round.
+    /// </summary>
+    private bool CanAutoSwitchNow()
+    {
+        return _lastConnectionState == ESvoRayConnectionState.On
+            && !_killSwitchHeld
+            && togGameMode.IsEnabled
+            && togSvoRayConnect.IsEnabled
+            && ViewModel?.BlReloadEnabled == true;
+    }
+
+    /// <summary>The server in use, when its subscription has the automatic choice on; null otherwise.</summary>
+    private static async Task<AutoServerContext?> GetAutoServerContextAsync()
+    {
+        var server = await ConfigHandler.GetDefaultServer(_config);
+        if (server is null || server.Subid.IsNullOrEmpty())
+        {
+            return null;
+        }
+        var sub = await AppManager.Instance.GetSubItem(server.Subid);
+        if (sub is not { AutoFastest: true })
+        {
+            return null;
+        }
+        var candidates = SvoRayAutoServer.Candidates(sub.Id, await AppManager.Instance.ProfileItems(sub.Id) ?? []);
+        return new AutoServerContext(server, sub, candidates);
+    }
+
+    /// <summary>
+    /// One round: measures every server of the subscription in use and moves to the one
+    /// <see cref="SvoRayAutoServer.Decide"/> picks. Connected, it runs from the timers and moves
+    /// only when <see cref="CanAutoSwitchNow"/>; disconnected, only when the user asked (the
+    /// check button on the "Auto" row) - otherwise SvoRay would reach the servers unasked.
+    /// Returns the delay of the server in use afterwards; 0 or less when none answered.
+    /// </summary>
+    private async Task<int> RunAutoRoundAsync(bool userAsked)
+    {
+        if (_autoRoundRunning || await GetAutoServerContextAsync() is not { } context)
+        {
+            return 0;
+        }
+        var connected = _lastConnectionState == ESvoRayConnectionState.On;
+        if (connected ? !CanAutoSwitchNow() : !userAsked || _lastConnectionState != ESvoRayConnectionState.Off)
+        {
+            return 0;
+        }
+        if (context.Candidates.Count < 2)
+        {
+            _autoFirstRoundDone = true;
+            return _autoDelays.GetValueOrDefault(context.Server.IndexId);
+        }
+
+        _autoRoundRunning = true;
+        UpdateAutoServerLine();
+        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        _autoRoundCts = cts;
+        try
+        {
+            var delays = await Task.Run(() => SvoRayAutoServerProbe.MeasureAsync(_config, context.Candidates, cts.Token));
+            if (delays is null)
+            {
+                return 0;
+            }
+            foreach (var (id, delay) in delays)
+            {
+                _autoDelays[id] = delay;
+            }
+
+            // Measuring takes seconds: the user may have picked another server or disconnected meanwhile.
+            var now = await GetAutoServerContextAsync();
+            var stillConnected = _lastConnectionState == ESvoRayConnectionState.On;
+            if (now?.Server.IndexId != context.Server.IndexId || stillConnected != connected)
+            {
+                return 0;
+            }
+
+            // A test core that could not start (its port taken by the Servers page's own test,
+            // say) reports every server of its batch as silent. The server in use is not dead
+            // while the running connection still answers through it, and a switch would cut
+            // every open connection for nothing.
+            var currentId = context.Server.IndexId;
+            if (connected && delays.GetValueOrDefault(currentId, -1) <= 0
+                && await MeasureLiveAsync() is > 0 and var live)
+            {
+                delays[currentId] = live;
+                _autoDelays[currentId] = live;
+            }
+
+            var choice = SvoRayAutoServer.Decide(context.Server.IndexId,
+                context.Candidates.Select(p => p.IndexId).ToList(), delays,
+                gameMode: connected && _config.SvoRayItem.GameMode,
+                firstRound: !connected || !_autoFirstRoundDone);
+            _autoFirstRoundDone = true;
+            _autoNoneAnswered = choice.Decision == ESvoRayAutoDecision.NoneAnswers;
+
+            if (choice is { Decision: ESvoRayAutoDecision.Switch, ServerId: { } target }
+                && (connected ? CanAutoSwitchNow() : _lastConnectionState == ESvoRayConnectionState.Off))
+            {
+                var name = DisplayNameOf(context.Candidates.FirstOrDefault(p => p.IndexId == target));
+                await ViewModel!.ProfilesViewModel.SetDefaultServer(target, automatic: true);
+                ShowStatus(choice.CurrentDelay > 0 || !connected
+                    ? string.Format(ResUI.SvoRayAutoSwitched, name, choice.Delay)
+                    : string.Format(ResUI.SvoRayAutoSwitchedFromDead, name, choice.Delay), false);
+                return choice.Delay;
+            }
+            if (_autoNoneAnswered && userAsked)
+            {
+                ShowStatus(string.Format(ResUI.SvoRayAutoNoneAnswers, DisplayNameOf(context.Server)), true);
+            }
+            return choice.CurrentDelay;
+        }
+        catch (OperationCanceledException)
+        {
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay auto server round", ex);
+            return 0;
+        }
+        finally
+        {
+            _autoRoundCts = null;
+            _autoRoundRunning = false;
+            _autoLiveFailures = 0;
+            UpdateAutoServerLine();
+        }
+    }
+
+    /// <summary>
+    /// Between rounds, one request through the running connection a minute. When it fails
+    /// <see cref="SvoRayAutoServer.LiveFailuresBeforeRound"/> times in a row, the server in use
+    /// has most likely stopped answering, and a round runs at once instead of in up to 15 minutes.
+    /// </summary>
+    private async Task CheckAutoLiveAsync()
+    {
+        if (_autoRoundRunning || _lastConnectionState != ESvoRayConnectionState.On
+            || await GetAutoServerContextAsync() is not { } context)
+        {
+            _autoLiveFailures = 0;
+            return;
+        }
+        try
+        {
+            var delay = await MeasureLiveAsync();
+            if (delay > 0)
+            {
+                _autoLiveFailures = 0;
+                _autoDelays[context.Server.IndexId] = delay;
+                UpdateAutoServerLine();
+                return;
+            }
+            if (++_autoLiveFailures >= SvoRayAutoServer.LiveFailuresBeforeRound)
+            {
+                await RunAutoRoundAsync(userAsked: false);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay auto server live check", ex);
+        }
+    }
+
+    /// <summary>The delay of the running connection: a request through the core's local port.</summary>
+    private static async Task<int> MeasureLiveAsync()
+    {
+        var port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
+        return await ConnectionHandler.GetRealPingTime(new WebProxy($"socks5://{Global.Loopback}:{port}"));
+    }
+
+    /// <summary>
+    /// Turns the automatic choice of subscription <paramref name="subId"/> on or off - from its
+    /// card, or (<paramref name="fromHome"/>) because its "Auto" row was picked. Turned on while
+    /// another subscription's server is in use, it moves to this subscription's fastest known
+    /// server; connected, it measures them all at once.
+    /// </summary>
+    private async Task<bool> SetAutoServerAsync(string subId, bool enabled, bool fromHome)
+    {
+        if (ViewModel is not { } viewModel)
+        {
+            return false;
+        }
+        try
+        {
+            if (await AppManager.Instance.GetSubItem(subId) is not { } sub)
+            {
+                return false;
+            }
+            var label = SvoRaySubscriptionLabel.For(sub);
+            var current = await ConfigHandler.GetDefaultServer(_config);
+            var inUse = current?.Subid == subId;
+            if (sub.AutoFastest == enabled && (!enabled || inUse || !fromHome))
+            {
+                // Showing the row again after a refresh is not a new choice.
+                UpdateAutoServerLine();
+                return true;
+            }
+
+            if (sub.AutoFastest != enabled && !await SvoRayAutoServer.SetEnabledAsync(subId, enabled))
+            {
+                throw new InvalidOperationException("the subscription was not updated");
+            }
+            if (!enabled)
+            {
+                await viewModel.ProfilesViewModel.RefreshServers();
+                ShowStatus(string.Format(ResUI.SvoRayAutoOff, label), false);
+                return true;
+            }
+
+            _autoNoneAnswered = false;
+            if (!inUse && fromHome)
+            {
+                var candidates = SvoRayAutoServer.Candidates(subId, await AppManager.Instance.ProfileItems(subId) ?? []);
+                if (SvoRayAutoServer.InitialChoice(candidates, ProfileExManager.Instance.GetDelay) is { } initial)
+                {
+                    await viewModel.ProfilesViewModel.SetDefaultServer(initial, automatic: true);
+                    inUse = true;
+                }
+            }
+            else
+            {
+                await viewModel.ProfilesViewModel.RefreshServers();
+            }
+            ShowStatus(string.Format(ResUI.SvoRayAutoOn, label), false);
+
+            if (inUse && _lastConnectionState == ESvoRayConnectionState.On)
+            {
+                // The kill switch lets every server the choice may move to through from now on;
+                // TUN's routes past the tunnel take them all at the next connect.
+                if (_config.SvoRayItem.KillSwitch)
+                {
+                    _ = SvoRayService.ResolveServerAddressesAsync(_config);
+                }
+                _autoFirstRoundDone = false;
+                _ = RunAutoRoundLaterAsync(TimeSpan.FromSeconds(1));
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay auto server switch", ex);
+            ShowStatus(ResUI.SvoRayAutoFailed, true);
+            return false;
+        }
+        finally
+        {
+            UpdateAutoServerLine();
+        }
+    }
+
+    /// <inheritdoc />
+    Task<bool> ISvoRaySubscriptionActions.SetAutoFastestAsync(string subId, bool enabled)
+        => SetAutoServerAsync(subId, enabled, fromHome: false);
+
+    /// <summary>
+    /// The check button on the "Auto" row while disconnected: measures the subscription's servers
+    /// and picks the fastest, then shows its delay in the button.
+    /// </summary>
+    private async Task CheckAutoServersAsync()
+    {
+        btnCheckPing.IsEnabled = false;
+        icoCheckPing.Kind = PackIconKind.TimerSandEmpty;
+        icoCheckPing.Foreground = SvoRayPalette.TextSecondary;
+        txtCheckPing.Text = ResUI.SvoRayChecking;
+        txtCheckPing.Foreground = SvoRayPalette.TextSecondary;
+        try
+        {
+            var delay = await RunAutoRoundAsync(userAsked: true);
+            if (delay <= 0)
+            {
+                ShowPingFailure(ResUI.SvoRayNoResponse);
+                return;
+            }
+            icoCheckPing.Kind = PackIconKind.SpeedometerMedium;
+            txtCheckPing.Text = string.Format(ResUI.SvoRayMilliseconds, delay);
+            var brush = SvoRayPalette.ForDelay(delay);
+            txtCheckPing.Foreground = brush;
+            icoCheckPing.Foreground = brush;
+        }
+        finally
+        {
+            btnCheckPing.IsEnabled = _lastConnectionState is ESvoRayConnectionState.Off or ESvoRayConnectionState.On;
+        }
+    }
+
+    /// <summary>
+    /// The line under the selector while its "Auto" row is selected: which server is in use and
+    /// its last delay, that a round is measuring, or that none answered.
+    /// </summary>
+    private async void UpdateAutoServerLine()
+    {
+        try
+        {
+            if (cmbSimpleServers.SelectedItem is not SimpleServerItem { IsAuto: true } row)
+            {
+                txtAutoServer.Visibility = Visibility.Collapsed;
+                return;
+            }
+            if (_autoRoundRunning)
+            {
+                ShowAutoServerLine(ResUI.SvoRayAutoMeasuring, SvoRayPalette.TextSecondary);
+                return;
+            }
+            var server = await ConfigHandler.GetDefaultServer(_config);
+            if (server is null || server.Subid != row.SubId || !ReferenceEquals(cmbSimpleServers.SelectedItem, row))
+            {
+                txtAutoServer.Visibility = Visibility.Collapsed;
+                return;
+            }
+            var name = DisplayNameOf(server);
+            if (_autoNoneAnswered)
+            {
+                ShowAutoServerLine(string.Format(ResUI.SvoRayAutoNoneAnswers, name), SvoRayPalette.Warning);
+                return;
+            }
+            var delay = _autoDelays.GetValueOrDefault(server.IndexId);
+            if (delay <= 0)
+            {
+                delay = ProfileExManager.Instance.GetDelay(server.IndexId);
+            }
+            ShowAutoServerLine(delay > 0
+                ? string.Format(ResUI.SvoRayAutoNow, name, delay)
+                : string.Format(ResUI.SvoRayAutoNowNoDelay, name), SvoRayPalette.TextMuted);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay auto server line", ex);
+        }
+    }
+
+    private void ShowAutoServerLine(string text, System.Windows.Media.Brush brush)
+    {
+        txtAutoServer.Text = text;
+        txtAutoServer.Foreground = brush;
+        txtAutoServer.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>The server's name as the open list shows it: without its flag, never its address.</summary>
+    private static string DisplayNameOf(ProfileItem? server)
+    {
+        if (server is null)
+        {
+            return string.Empty;
+        }
+        var name = server.Remarks.IsNullOrEmpty() ? $"[{server.ConfigType}]" : server.Remarks;
+        return SvoRayFlag.Split(name).Text;
+    }
+
+    /// <summary>
+    /// The server a row of the selector stands for: an "Auto" row is the server its choice is
+    /// using, the one in the config.
+    /// </summary>
+    private string? ProfileIdOf(ComboItem? row)
+    {
+        return row is SimpleServerItem { IsAuto: true } ? _config.IndexId : row?.ID;
+    }
+}

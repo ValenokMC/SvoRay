@@ -18,6 +18,12 @@ public partial class StatusBarViewModel : MyReactiveObject
     public static StatusBarViewModel Instance => _instance.Value;
 
     public EventChannel<string> SetDefaultServerRequested { get; } = new();
+
+    /// <summary>
+    /// A subscription's "automatically the fastest" row was selected; carries the subscription's
+    /// ID. The window turns the automatic choice on (<see cref="SvoRayAutoServer"/>).
+    /// </summary>
+    public EventChannel<string> AutoServerRequested { get; } = new();
     public EventChannel<RxVoid> ReloadRequested { get; } = new();
     public EventChannel<RxVoid> AddServerViaScanRequested { get; } = new();
     public EventChannel<RxVoid> AddServerViaClipboardRequested { get; } = new();
@@ -399,7 +405,7 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     private async Task RefreshServersMenu()
     {
-        var (models, grouped) = await BuildServerItemsAsync();
+        var (models, grouped, subs) = await BuildServerItemsAsync();
 
         // The simple-mode selector always lists every profile; only the tray submenu is capped.
         SimpleServers.ReplaceRange(models);
@@ -410,28 +416,50 @@ public partial class StatusBarViewModel : MyReactiveObject
 
         // Assign the selection after both collections are populated so the
         // bound ComboBoxes do not momentarily fall back to a null selection.
-        var selected = models.FirstOrDefault(t => t.ID == _config.IndexId);
+        // A subscription with the automatic choice on shows its "Auto" row, not the server it picked.
+        var autoOn = subs.Where(sub => sub.AutoFastest).Select(sub => sub.Id).ToHashSet();
+        var selected = SvoRayAutoServer.SelectedRow(models, _config.IndexId, autoOn.Contains);
         if (selected is not null)
         {
-            SelectedServer = selected;
+            // Showing what is in use is not the user picking it: a server row selected here
+            // would otherwise count as a manual choice and turn the automatic one off.
+            _showingSelection = true;
+            try
+            {
+                SelectedServer = selected;
+            }
+            finally
+            {
+                _showingSelection = false;
+            }
         }
     }
 
-    private static async Task<(List<SimpleServerItem> Servers, List<SimpleServerItem> Grouped)> BuildServerItemsAsync()
+    private static async Task<(List<SimpleServerItem> Servers, List<SimpleServerItem> Grouped, List<SubItem> Subs)> BuildServerItemsAsync()
     {
         var profiles = await AppManager.Instance.ProfileModels("", "") ?? [];
         var subs = await AppManager.Instance.SubItems() ?? [];
-        return SvoRayServerList.Build(profiles, subs, ResUI.SvoRayStandaloneServers, ResUI.SvoRayAddSourceItem);
+        var (servers, grouped) = SvoRayServerList.Build(profiles, subs, ResUI.SvoRayStandaloneServers,
+            ResUI.SvoRayAddSourceItem, ResUI.SvoRayAutoFastest);
+        return (servers, grouped, subs);
     }
+
+    /// <summary>Set while the list shows the server in use rather than the user picking one.</summary>
+    private bool _showingSelection;
 
     private void ServerSelectedChanged()
     {
-        if (SelectedServer == null)
+        if (SelectedServer == null || _showingSelection)
         {
             return;
         }
         if (SelectedServer.ID.IsNullOrEmpty())
         {
+            return;
+        }
+        if (SvoRayAutoServer.TryParseRowId(SelectedServer.ID, out var subId))
+        {
+            AutoServerRequested.Publish(subId);
             return;
         }
         SetDefaultServerRequested.Publish(SelectedServer.ID);

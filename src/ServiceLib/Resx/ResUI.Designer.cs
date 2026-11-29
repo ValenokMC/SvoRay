@@ -9269,5 +9269,95 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayEditorExpertTlsTip", resourceCulture);
             }
         }
+
+        public static string SvoRayAutoFastest {
+            get {
+                return ResourceManager.GetString("SvoRayAutoFastest", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoFastestTip {
+            get {
+                return ResourceManager.GetString("SvoRayAutoFastestTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsAutoFastest {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAutoFastest", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsAutoFastestTip {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAutoFastestTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubsAutoFastestName {
+            get {
+                return ResourceManager.GetString("SvoRaySubsAutoFastestName", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoNow {
+            get {
+                return ResourceManager.GetString("SvoRayAutoNow", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoNowNoDelay {
+            get {
+                return ResourceManager.GetString("SvoRayAutoNowNoDelay", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoMeasuring {
+            get {
+                return ResourceManager.GetString("SvoRayAutoMeasuring", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoNoneAnswers {
+            get {
+                return ResourceManager.GetString("SvoRayAutoNoneAnswers", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoSwitched {
+            get {
+                return ResourceManager.GetString("SvoRayAutoSwitched", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoSwitchedFromDead {
+            get {
+                return ResourceManager.GetString("SvoRayAutoSwitchedFromDead", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoOn {
+            get {
+                return ResourceManager.GetString("SvoRayAutoOn", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoOff {
+            get {
+                return ResourceManager.GetString("SvoRayAutoOff", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoTurnedOffManual {
+            get {
+                return ResourceManager.GetString("SvoRayAutoTurnedOffManual", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoFailed {
+            get {
+                return ResourceManager.GetString("SvoRayAutoFailed", resourceCulture);
+            }
+        }
     }
 }

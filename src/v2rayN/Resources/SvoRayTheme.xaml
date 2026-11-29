@@ -1011,7 +1011,8 @@
         The tile of a server without a country flag (SvoRayServerTile), in the flags' column: a
         4:3 tile like the flag pictures (64×48), a 2 px corner, full colour, a white filled symbol.
         Filled symbols, because an outline at 10 px is a smudge. A shield for WireGuard and WARP, a
-        handset for FreeTurn, a server for the rest. No company logos, only the generic symbols.
+        handset for FreeTurn, a bolt for a subscription's automatic choice of its fastest server, a
+        server for the rest. No company logos, only the generic symbols.
     -->
     <Style TargetType="{x:Type common:SvoRayServerTile}">
         <Setter Property="Width" Value="19" />
@@ -1042,6 +1043,11 @@
                         <Trigger Property="Icon" Value="FreeTurn">
                             <Setter TargetName="Glyph" Property="Kind" Value="Phone" />
                             <Setter Property="Background" Value="{DynamicResource SvoRay.Brush.ServerTileFreeTurn}" />
+                        </Trigger>
+                        <!--  A subscription's automatic choice of its fastest server: a bolt on the accent  -->
+                        <Trigger Property="Icon" Value="Auto">
+                            <Setter TargetName="Glyph" Property="Kind" Value="LightningBolt" />
+                            <Setter Property="Background" Value="{x:Static common:SvoRayPalette.Accent}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
