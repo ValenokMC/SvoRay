@@ -1,4 +1,4 @@
-<svoray:SvoRayPage
+﻿<svoray:SvoRayPage
     x:Class="v2rayN.Views.SvoRay.NetworkPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -149,7 +149,7 @@
                 Style="{StaticResource SvoRay.PageHeader}" />
 
             <!--  Anchors to the groups below, filled in by the page  -->
-            <WrapPanel x:Name="anchors" Margin="-10,-10,0,12" />
+            <WrapPanel x:Name="anchors" Margin="0,-4,0,12" />
 
             <!--  ===== Proxy mode =====  -->
             <StackPanel x:Name="secProxy">
