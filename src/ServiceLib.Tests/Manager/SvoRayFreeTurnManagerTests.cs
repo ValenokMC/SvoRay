@@ -254,6 +254,35 @@ public class SvoRayFreeTurnManagerTests
     }
 
     [Test]
+    public void TryResolveEndpoint_ClientThatGaveUp_ShouldStartAfreshOnTheNextConnect()
+    {
+        var profile = Profile();
+        Resolve(profile);
+        _started[0].Become(ESvoRayFreeTurnState.Failed);
+
+        var again = Resolve(profile);
+
+        _started.Should().HaveCount(2);
+        _started[0].Disposed.Should().BeTrue();
+        again.Should().Be(("127.0.0.1", _started[1].ListenPort));
+        SvoRayFreeTurnManager.Instance.Count.Should().Be(1);
+    }
+
+    [Test]
+    public void CarryCallLinks_ChangedLink_ShouldStillFindTheSameServerByAddressAndName()
+    {
+        var before = Profile("ft-old");
+        var payload = SvoRayFreeTurnFmtTests.Payload();
+        payload["n"] = 2; // the owner changed a setting, so the link differs
+        var after = SvoRayFreeTurnFmt.Resolve(SvoRayFreeTurnFmtTests.Encode(payload), out _)!;
+        after.IndexId = "ft-new";
+        after.GetProtocolExtra().FreeTurnLink.Should().NotBe(before.GetProtocolExtra().FreeTurnLink);
+
+        SvoRayFreeTurnSettings.CarryCallLinks([before], [after]).Should().Equal(after);
+        after.GetProtocolExtra().FreeTurnCallLink.Should().Be(CallLink);
+    }
+
+    [Test]
     public void CopyBinFolder_ShouldLeaveTheFreeTurnClientInTheProgramFolder()
     {
         var root = Path.Combine(AppContext.BaseDirectory, "freeturn-tests", Guid.NewGuid().ToString("N"));
@@ -264,6 +293,9 @@ public class SvoRayFreeTurnManagerTests
         File.WriteAllText(Path.Combine(from, "geosite.dat"), "x");
         File.WriteAllText(Path.Combine(from, "xray", "xray.exe"), "x");
         File.WriteAllText(Path.Combine(from, SvoRayFreeTurnManager.ClientFolder, SvoRayFreeTurnManager.ClientExeName), "x");
+        // A copy an earlier build left in the data folder.
+        Directory.CreateDirectory(Path.Combine(to, SvoRayFreeTurnManager.ClientFolder));
+        File.WriteAllText(Path.Combine(to, SvoRayFreeTurnManager.ClientFolder, SvoRayFreeTurnManager.ClientExeName), "old");
         try
         {
             CoreManager.CopyBinFolder(from, to);

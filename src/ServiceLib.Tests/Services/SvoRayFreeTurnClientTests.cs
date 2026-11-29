@@ -30,7 +30,7 @@ public class SvoRayFreeTurnClientTests
             "2026/11/28 12:00:00 [WARN] [Captcha] if the browser did not open, go to http://localhost:8765");
 
         status.State.Should().Be(ESvoRayFreeTurnState.WaitingForCaptcha);
-        status.CaptchaUrl.Should().Be("http://localhost:8765");
+        status.CaptchaUrl.Should().Be("http://localhost:8765/", "rebuilt from the port alone");
 
         status = SvoRayFreeTurnClient.ReadLogLine(status, "2026/11/28 12:00:05 [INFO] [Captcha] received success token from browser (120 bytes)");
         status.State.Should().Be(ESvoRayFreeTurnState.Starting);
@@ -38,22 +38,37 @@ public class SvoRayFreeTurnClientTests
     }
 
     [Test]
-    public void ReadLogLine_BrowserPow_ShouldOfferItsLocalPage()
+    public void ReadLogLine_BrowserPow_ShouldWaitButOfferNoPage()
     {
         var status = SvoRayFreeTurnClient.ReadLogLine(Starting,
             "2026/11/28 12:00:00 [INFO] [Captcha PoW capture] waiting for browser PoW computation at http://localhost:8765/pow");
 
         status.State.Should().Be(ESvoRayFreeTurnState.WaitingForCaptcha);
-        status.CaptchaUrl.Should().Be("http://localhost:8765/pow");
+        status.CaptchaUrl.Should().BeNull("only the bare local page is ever opened");
     }
 
     [Test]
-    public void ReadLogLine_RemoteAddressInACaptchaLine_ShouldNotBecomeTheCaptchaPage()
+    [Arguments("https://example.com/captcha")]
+    [Arguments("http://localhost:8765,/e,C:\\Windows")]
+    [Arguments("http://localhost:8765/?x=1")]
+    [Arguments("http://[::1]:8765")]
+    [Arguments("http://localhost:99999")]
+    public void ReadLogLine_AnythingButTheBareLocalPage_ShouldOfferNoPage(string url)
     {
         var status = SvoRayFreeTurnClient.ReadLogLine(Starting,
-            "2026/11/28 12:00:00 [WARN] [Captcha] if the browser did not open, go to https://example.com/captcha");
+            $"2026/11/28 12:00:00 [WARN] [Captcha] if the browser did not open, go to {url}");
 
+        status.State.Should().Be(ESvoRayFreeTurnState.WaitingForCaptcha);
         status.CaptchaUrl.Should().BeNull();
+    }
+
+    [Test]
+    [Arguments("http://localhost:8765", 8765)]
+    [Arguments("http://127.0.0.1:8765/", 8765)]
+    public void CaptchaPort_BareLocalPage_ShouldGiveItsPort(string url, int port)
+    {
+        SvoRayFreeTurnClient.CaptchaPort(url).Should().Be(port);
+        SvoRayFreeTurnClient.CaptchaPage(port).Should().Be($"http://localhost:{port}/");
     }
 
     [Test]
@@ -126,17 +141,43 @@ public class SvoRayFreeTurnClientTests
         var environment = SvoRayFreeTurnClient.BuildEnvironment(Environment.GetEnvironmentVariables(), system);
 #pragma warning disable CA1416 // guarded by Skip.Unless above
         using var limited = SvoRayLimitedProcess.Start(whoami, ["/groups", "/fo", "csv", "/nh"], system, environment);
+        // Read from the token itself while the child is still suspended: flags and SIDs, no
+        // localised text.
+        var integrity = SvoRayLimitedProcess.ReadProcessIntegrity(limited.Handle);
+        var groups = SvoRayLimitedProcess.ReadProcessGroups(limited.Handle);
         limited.Resume();
         var output = await limited.Output.ReadToEndAsync();
 #pragma warning restore CA1416
         await limited.Process.WaitForExitAsync();
 
-        output.Should().Contain(SvoRayLimitedProcess.MediumIntegritySid);
-        output.Should().NotContain("S-1-16-12288", "the high integrity level is SvoRay's, not the client's");
-        // whoami lists a deny-only group with its own attribute text; an enabled one would carry "Enabled".
-        var administrators = output.Split('\n').Where(line => line.Contains("\"S-1-5-32-544\"", StringComparison.Ordinal)).ToList();
-        administrators.Should().OnlyContain(line => !line.Contains("Enabled group", StringComparison.OrdinalIgnoreCase),
-            "the Administrators group may only deny");
+        integrity.Should().BeLessThanOrEqualTo(0x2000u, "the high integrity level is SvoRay's, not the client's");
+        foreach (var privileged in new[] { "S-1-5-32-544", "S-1-5-32-551", "S-1-5-32-556", "S-1-5-32-547" })
+        {
+            groups.Where(g => g.Sid == privileged).Should().OnlyContain(
+                g => (g.Attributes & SvoRayLimitedProcess.SeGroupEnabled) == 0
+                     && (g.Attributes & SvoRayLimitedProcess.SeGroupUseForDenyOnly) != 0,
+                $"{privileged} may only deny");
+        }
+        output.Should().Contain("S-1-5-32-545", "the child's output arrives through the pipes");
+    }
+
+    [Test]
+    public void LimitedProcess_ShouldEndReadingWhenItsPipesAreClosed()
+    {
+        Skip.Unless(OperatingSystem.IsWindows(), "Named pipes and tokens are the Windows path.");
+
+        var system = Environment.GetFolderPath(Environment.SpecialFolder.System);
+        var environment = SvoRayFreeTurnClient.BuildEnvironment(Environment.GetEnvironmentVariables(), system);
+#pragma warning disable CA1416 // guarded by Skip.Unless above
+        var limited = SvoRayLimitedProcess.Start(Path.Combine(system, "whoami.exe"), [], system, environment);
+        Task read = limited.Output.ReadLineAsync();
+        // Never resumed: nothing is written, and closing must end the read rather than hang it.
+        limited.Terminate();
+        limited.Dispose();
+#pragma warning restore CA1416
+
+        var finished = Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(5))).GetAwaiter().GetResult();
+        finished.Should().BeSameAs(read);
     }
 
     [Test]

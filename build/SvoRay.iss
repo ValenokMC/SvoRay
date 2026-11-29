@@ -69,6 +69,13 @@ Filename: "{app}\{#AppExe}"; Description: "Запустить {#AppName}"; Flags
 ; An update started from SvoRay itself runs /SILENT and passes /LAUNCH=1: bring the new version back.
 Filename: "{app}\{#AppExe}"; Flags: nowait skipifnotsilent runascurrentuser; Check: LaunchAfterSilentUpdate
 
+[InstallDelete]
+; State an earlier build's FreeTurn client could write next to itself while running elevated;
+; a client started without administrator rights would keep reading it back.
+Type: files; Name: "{app}\bin\freeturn\client_config.json"
+Type: files; Name: "{app}\bin\freeturn\vk_persona.json"
+Type: files; Name: "{app}\bin\freeturn\*.tmp"
+
 [UninstallDelete]
 ; Anything the app generated inside its own program folder.
 Type: filesandordirs; Name: "{app}\bin"

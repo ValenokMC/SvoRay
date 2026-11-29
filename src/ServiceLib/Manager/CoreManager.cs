@@ -230,14 +230,10 @@ public class CoreManager
     }
 
     /// <summary>
-    /// Moves the running core to the new server: sing-box by pointing its server selector at it,
-    /// Xray by replacing its proxy outbound. False when that did not work; the caller then
-    /// restarts the core as usual, which also repairs a half-done Xray swap.
-    /// </summary>
-    /// <summary>
     /// Copies the program's bin folder to the data folder the cores run from, except the FreeTurn
     /// client: it runs from the program folder, and a copy any program of the user can replace
-    /// would only collect the kill switch's trust for every exe in the data folder's bin.
+    /// would only collect the kill switch's trust for every exe in the data folder's bin. A copy
+    /// left by an earlier build is removed for the same reason.
     /// </summary>
     public static void CopyBinFolder(string fromPath, string toPath)
     {
@@ -250,8 +246,27 @@ public class CoreManager
             }
             FileUtils.CopyDirectory(folder.FullName, Path.Combine(toPath, folder.Name), true, false);
         }
+
+        var leftover = new DirectoryInfo(Path.Combine(toPath, SvoRayFreeTurnManager.ClientFolder));
+        try
+        {
+            if (leftover.Exists)
+            {
+                // A link (planted or not) is removed itself; its target is never walked into.
+                leftover.Delete(leftover.LinkTarget is null && !leftover.Attributes.HasFlag(FileAttributes.ReparsePoint));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logging.SaveLog($"{_tag}: could not remove {leftover.FullName}: {ex.Message}");
+        }
     }
 
+    /// <summary>
+    /// Moves the running core to the new server: sing-box by pointing its server selector at it,
+    /// Xray by replacing its proxy outbound. False when that did not work; the caller then
+    /// restarts the core as usual, which also repairs a half-done Xray swap.
+    /// </summary>
     private async Task<bool> TryHotSwitchAsync(CoreConfigShape newShape)
     {
         var running = _runningState!;

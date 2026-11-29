@@ -137,39 +137,50 @@ public sealed class SvoRayFreeTurnManager
 
         var key = KeyOf(node);
         int port;
+        ISvoRayFreeTurnClient? gaveUp = null;
         lock (_lock)
         {
             if (_clients.TryGetValue(key, out var entry))
             {
-                entry.InUse = true;
-                entry.IndexId = node.IndexId;
-                return (IPAddress.Loopback.ToString(), entry.Client.ListenPort);
+                if (entry.Client.Status.State != ESvoRayFreeTurnState.Failed)
+                {
+                    entry.InUse = true;
+                    entry.IndexId = node.IndexId;
+                    return (IPAddress.Loopback.ToString(), entry.Client.ListenPort);
+                }
+                // A client that gave up stays down until the next connect, which is this one.
+                _clients.Remove(key);
+                gaveUp = entry.Client;
             }
 
             var exe = FindClientExe();
             if (!File.Exists(exe))
             {
                 Logging.SaveLog($"{_tag}: the FreeTurn client is missing: {exe}");
-                return DeadEnd;
+                port = -1;
             }
-            try
+            else
             {
-                var client = CreateClient(new SvoRayFreeTurnClientSettings(key, node.Remarks, exe,
-                    listenPort => link.BuildArguments(listenPort, callLink)));
-                var added = new Entry(client, node.IndexId);
-                client.StatusChanged += () => OnStatusChanged(added);
-                _clients[key] = added;
-                scope.Started.Add(key);
-                port = client.ListenPort;
-            }
-            catch (Exception ex)
-            {
-                Logging.SaveLog(_tag, ex);
-                return DeadEnd;
+                try
+                {
+                    var client = CreateClient(new SvoRayFreeTurnClientSettings(key, node.Remarks, exe,
+                        listenPort => link.BuildArguments(listenPort, callLink)));
+                    var added = new Entry(client, node.IndexId);
+                    client.StatusChanged += () => OnStatusChanged(added);
+                    _clients[key] = added;
+                    scope.Started.Add(key);
+                    port = client.ListenPort;
+                }
+                catch (Exception ex)
+                {
+                    Logging.SaveLog(_tag, ex);
+                    port = -1;
+                }
             }
         }
+        gaveUp?.Dispose();
         RaiseChanged();
-        return (IPAddress.Loopback.ToString(), port);
+        return port > 0 ? (IPAddress.Loopback.ToString(), port) : DeadEnd;
     }
 
     /// <summary>What every running client does now.</summary>

@@ -83,7 +83,7 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
     private static readonly TimeSpan _healthyRun = TimeSpan.FromMinutes(1);
     private static readonly Lock _jobLock = new();
     private static WindowsJobService? _job;
-    private static readonly Regex _localUrl = new(@"https?://(?:localhost|127\.0\.0\.1|\[::1\]):\d{1,5}\S*", RegexOptions.CultureInvariant);
+    private static readonly Regex _captchaPage = new(@"^http://(?:localhost|127\.0\.0\.1):(\d{1,5})/?$", RegexOptions.CultureInvariant);
 
     private readonly SvoRayFreeTurnClientSettings _settings;
     private readonly CancellationTokenSource _cts = new();
@@ -133,14 +133,15 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         {
             return status with { State = ESvoRayFreeTurnState.WaitingForCaptcha };
         }
-        // The manual captcha names its local page; the browser PoW of -advanced-captcha (which
-        // SvoRay does not pass) names its page the same way.
+        // The manual captcha names its local page as the last word of the line. The browser PoW of
+        // -advanced-captcha (which SvoRay does not pass) also waits, but its page has a path.
         if (line.Contains("if the browser did not open", StringComparison.OrdinalIgnoreCase)
             || line.Contains("waiting for browser PoW computation", StringComparison.OrdinalIgnoreCase))
         {
-            var url = _localUrl.Match(line);
-            return url.Success
-                ? status with { State = ESvoRayFreeTurnState.WaitingForCaptcha, CaptchaUrl = url.Value }
+            var trimmed = line.TrimEnd();
+            var port = CaptchaPort(trimmed[(trimmed.LastIndexOf(' ') + 1)..]);
+            return port is { } number
+                ? status with { State = ESvoRayFreeTurnState.WaitingForCaptcha, CaptchaUrl = CaptchaPage(number) }
                 : status with { State = ESvoRayFreeTurnState.WaitingForCaptcha };
         }
         if (line.Contains("received success token", StringComparison.OrdinalIgnoreCase)
@@ -156,6 +157,26 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             return status with { LastError = text.Length > 300 ? text[..300] : text };
         }
         return status;
+    }
+
+    /// <summary>
+    /// The port of the client's own captcha page, from text that is exactly
+    /// <c>http://localhost:port</c> (or 127.0.0.1); null for anything else. The page is opened
+    /// from this number only, never from text out of the log.
+    /// </summary>
+    public static int? CaptchaPort(string? url)
+    {
+        var match = _captchaPage.Match(url ?? string.Empty);
+        return match.Success && int.TryParse(match.Groups[1].Value, System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out var port) && port is > 0 and <= 65535
+            ? port
+            : null;
+    }
+
+    /// <summary>The captcha page for <paramref name="port"/>, built from the number alone.</summary>
+    public static string CaptchaPage(int port)
+    {
+        return $"http://localhost:{port}/";
     }
 
     /// <summary>
@@ -196,6 +217,14 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             {
                 break;
             }
+            catch (LimitedStartException ex)
+            {
+                // It is never started with SvoRay's own rights instead: its state would land in the
+                // program folder and be read back by every later run.
+                Logging.SaveLog($"{_tag}: could not start the FreeTurn client without administrator rights: {ex.Message}");
+                Update(s => s with { State = ESvoRayFreeTurnState.Failed, CaptchaUrl = null, LastError = ex.Message });
+                return;
+            }
             catch (Exception ex)
             {
                 Logging.SaveLog(_tag, ex);
@@ -233,36 +262,57 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         var environment = BuildEnvironment(Environment.GetEnvironmentVariables(), folder);
 
         Update(s => s with { State = ESvoRayFreeTurnState.Starting, CaptchaUrl = null });
-        Process process;
-        SvoRayLimitedProcess? limited = null;
+        if (OperatingSystem.IsWindows())
+        {
+            await RunLimitedAsync(arguments, folder, environment, token);
+        }
+        else
+        {
+            await RunPlainAsync(arguments, folder, environment, token);
+        }
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private async Task RunLimitedAsync(IReadOnlyList<string> arguments, string folder, Dictionary<string, string> environment,
+        CancellationToken token)
+    {
+        SvoRayLimitedProcess limited;
         Task readers;
         lock (_lock)
         {
             token.ThrowIfCancellationRequested();
-            if (OperatingSystem.IsWindows() && TryStartLimited(arguments, folder, environment, out limited))
+            try
             {
-                process = limited!.Process;
-                AddToJob(limited.Handle);
+                limited = SvoRayLimitedProcess.Start(_settings.ExePath, arguments, folder, environment);
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException or IOException)
+            {
+                throw new LimitedStartException(ex.Message, ex);
+            }
+            try
+            {
+                // Into the job before it runs a single instruction, so it never outlives SvoRay.
+                if (!AddToJob(limited.Handle))
+                {
+                    throw new LimitedStartException("the client could not be tied to SvoRay's job", null);
+                }
                 limited.Resume();
                 readers = Task.WhenAll(ReadLinesAsync(limited.Output), ReadLinesAsync(limited.Error));
+                _process = limited.Process;
             }
-            else
+            catch
             {
-                process = StartElevated(arguments, folder, environment);
-                AddToJob(process.Handle);
-                readers = Task.WhenAll(ReadLinesAsync(process.StandardOutput), ReadLinesAsync(process.StandardError));
+                limited.Terminate();
+                limited.Dispose();
+                throw;
             }
-            _process = process;
         }
 
         try
         {
-            await process.WaitForExitAsync(token);
-            await readers.WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false);
-            Logging.SaveLog($"{_tag}: the FreeTurn client for {_settings.Remarks} exited with code {process.ExitCode}");
-        }
-        catch (TimeoutException)
-        {
+            await limited.Process.WaitForExitAsync(token);
+            await WaitForReadersAsync(readers);
+            Logging.SaveLog($"{_tag}: the FreeTurn client for {_settings.Remarks} exited with code {limited.Process.ExitCode}");
         }
         finally
         {
@@ -270,40 +320,14 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             {
                 _process = null;
             }
-            Kill(process);
-            if (limited is not null && OperatingSystem.IsWindows())
-            {
-                limited.Dispose();
-            }
-            else
-            {
-                process.Dispose();
-            }
+            limited.Terminate();
+            // Closing the pipes ends their reads even if another process still holds a writing end.
+            limited.Dispose();
         }
     }
 
-    private bool TryStartLimited(IReadOnlyList<string> arguments, string folder, Dictionary<string, string> environment,
-        out SvoRayLimitedProcess? limited)
-    {
-        limited = null;
-        if (!OperatingSystem.IsWindows())
-        {
-            return false;
-        }
-        try
-        {
-            limited = SvoRayLimitedProcess.Start(_settings.ExePath, arguments, folder, environment);
-            return true;
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException)
-        {
-            // Still better than no relay at all; the browser stays shut either way.
-            Logging.SaveLog($"{_tag}: could not start the FreeTurn client without administrator rights, starting it as SvoRay: {ex.Message}");
-            return false;
-        }
-    }
-
-    private Process StartElevated(IReadOnlyList<string> arguments, string folder, Dictionary<string, string> environment)
+    private async Task RunPlainAsync(IReadOnlyList<string> arguments, string folder, Dictionary<string, string> environment,
+        CancellationToken token)
     {
         var startInfo = new ProcessStartInfo
         {
@@ -326,10 +350,44 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         {
             startInfo.Environment[name] = value;
         }
-        var process = new Process { StartInfo = startInfo };
-        process.Start();
-        return process;
+
+        using var process = new Process { StartInfo = startInfo };
+        Task readers;
+        lock (_lock)
+        {
+            token.ThrowIfCancellationRequested();
+            process.Start();
+            readers = Task.WhenAll(ReadLinesAsync(process.StandardOutput), ReadLinesAsync(process.StandardError));
+            _process = process;
+        }
+        try
+        {
+            await process.WaitForExitAsync(token);
+            await WaitForReadersAsync(readers);
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                _process = null;
+            }
+            Kill(process);
+        }
     }
+
+    private static async Task WaitForReadersAsync(Task readers)
+    {
+        try
+        {
+            await readers.WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+        }
+    }
+
+    /// <summary>The client could not be started with the restricted token; it is not started at all then.</summary>
+    private sealed class LimitedStartException(string message, Exception? inner) : Exception(message, inner);
 
     private async Task ReadLinesAsync(StreamReader reader)
     {
@@ -360,23 +418,24 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         }
     }
 
-    private static void AddToJob(nint processHandle)
+    private static bool AddToJob(nint processHandle)
     {
         if (!OperatingSystem.IsWindows())
         {
-            return;
+            return false;
         }
         try
         {
             lock (_jobLock)
             {
                 _job ??= new WindowsJobService();
-                _job.AddProcess(processHandle);
+                return _job.AddProcess(processHandle);
             }
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+            return false;
         }
     }
 
