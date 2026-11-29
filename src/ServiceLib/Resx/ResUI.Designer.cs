@@ -9501,18 +9501,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayFreeTurnGuideNeedTitle {
-            get {
-                return ResourceManager.GetString("SvoRayFreeTurnGuideNeedTitle", resourceCulture);
-            }
-        }
-
-        public static string SvoRayFreeTurnGuideNeed {
-            get {
-                return ResourceManager.GetString("SvoRayFreeTurnGuideNeed", resourceCulture);
-            }
-        }
-
         public static string SvoRayFreeTurnGuideStepsTitle {
             get {
                 return ResourceManager.GetString("SvoRayFreeTurnGuideStepsTitle", resourceCulture);
@@ -9522,30 +9510,6 @@ namespace ServiceLib.Resx {
         public static string SvoRayFreeTurnGuideSteps {
             get {
                 return ResourceManager.GetString("SvoRayFreeTurnGuideSteps", resourceCulture);
-            }
-        }
-
-        public static string SvoRayFreeTurnGuideClientIdTitle {
-            get {
-                return ResourceManager.GetString("SvoRayFreeTurnGuideClientIdTitle", resourceCulture);
-            }
-        }
-
-        public static string SvoRayFreeTurnGuideClientId {
-            get {
-                return ResourceManager.GetString("SvoRayFreeTurnGuideClientId", resourceCulture);
-            }
-        }
-
-        public static string SvoRayFreeTurnGuideProblemsTitle {
-            get {
-                return ResourceManager.GetString("SvoRayFreeTurnGuideProblemsTitle", resourceCulture);
-            }
-        }
-
-        public static string SvoRayFreeTurnGuideProblems {
-            get {
-                return ResourceManager.GetString("SvoRayFreeTurnGuideProblems", resourceCulture);
             }
         }
 
@@ -9606,6 +9570,18 @@ namespace ServiceLib.Resx {
         public static string SvoRayFreeTurnOptionsInvalid {
             get {
                 return ResourceManager.GetString("SvoRayFreeTurnOptionsInvalid", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideDocs {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideDocs", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideOwnServer {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideOwnServer", resourceCulture);
             }
         }
     }

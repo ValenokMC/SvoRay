@@ -3947,13 +3947,6 @@
   <data name="SvoRayFreeTurnGuideWhat" xml:space="preserve">
     <value>FreeTurn проводит VPN-подключение внутри звонка ВКонтакте. Он помогает, когда мобильный оператор включает белые списки: открываются только разрешённые сайты, а звонки ВК работают. Включайте его, когда обычные серверы не подключаются: он медленнее их.</value>
   </data>
-  <data name="SvoRayFreeTurnGuideNeedTitle" xml:space="preserve">
-    <value>Что нужно</value>
-  </data>
-  <data name="SvoRayFreeTurnGuideNeed" xml:space="preserve">
-    <value>• Ссылка FreeTurn (freeturn://…). Её даёт владелец сервера FreeTurn — ваш собственный или того, кому вы доверяете.
-• Ссылка на звонок ВК. Её вы создаёте сами во ВКонтакте — в приложении или на сайте.</value>
-  </data>
   <data name="SvoRayFreeTurnGuideStepsTitle" xml:space="preserve">
     <value>По шагам</value>
   </data>
@@ -3963,21 +3956,6 @@
 3. Скопируйте ссылку на звонок, вставьте её в поле «Ссылка на звонок ВК» и нажмите «Сохранить».
 4. На Главной выберите сервер «FreeTurn · …» и подключитесь.
 5. Если ВК попросит капчу, Главная скажет об этом: нажмите «Открыть капчу» и пройдите её.</value>
-  </data>
-  <data name="SvoRayFreeTurnGuideClientIdTitle" xml:space="preserve">
-    <value>Client ID</value>
-  </data>
-  <data name="SvoRayFreeTurnGuideClientId" xml:space="preserve">
-    <value>Сервер FreeTurn различает пользователей по Client ID. Если он есть в ссылке, то после добавления подключения показан в окошке состояния ниже. Владелец сервера добавляет его в список разрешённых — иначе сервер вас не пустит.</value>
-  </data>
-  <data name="SvoRayFreeTurnGuideProblemsTitle" xml:space="preserve">
-    <value>Если что-то не так</value>
-  </data>
-  <data name="SvoRayFreeTurnGuideProblems" xml:space="preserve">
-    <value>• Звонок завершился — подключение пропадёт. Создайте новый звонок, вставьте его ссылку и нажмите «Сохранить».
-• Капча — ВК иногда проверяет, что вы не робот. Пройдите её на странице, которую откроет SvoRay; дальше подключение пойдёт само.
-• Медленно — трафик идёт через звонок, поэтому быстрее обычного сервера не будет. С включёнными настройками для экспертов попробуйте больше потоков в разделе «Дополнительно: FreeTurn».
-• Не подключается совсем — проверьте, что звонок идёт и что владелец сервера разрешил ваш Client ID.</value>
   </data>
   <data name="SvoRayBypassMoreFreeTurn" xml:space="preserve">
     <value>Дополнительно: FreeTurn</value>
@@ -4008,5 +3986,11 @@
   </data>
   <data name="SvoRayFreeTurnOptionsInvalid" xml:space="preserve">
     <value>Потоки FreeTurn — от 0 до 64.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideDocs" xml:space="preserve">
+    <value>Подробная инструкция</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideOwnServer" xml:space="preserve">
+    <value>Свой сервер FreeTurn — проект free-turn-proxy</value>
   </data>
 </root>

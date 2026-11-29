@@ -24,6 +24,9 @@ public sealed class SvoRayFreeTurnManager
     public const string ClientExeName = "freeturn-client.exe";
     public const string ClientFolder = "freeturn";
 
+    /// <summary>The GitHub repository the client comes from (build/cores.json downloads its releases).</summary>
+    public const string ClientRepository = "hackdiaz-dev/free-turn-proxy";
+
     /// <summary>
     /// Where a FreeTurn profile goes while its client cannot run: the discard port on loopback,
     /// so WireGuard sends nothing anywhere, and least of all straight to the server.

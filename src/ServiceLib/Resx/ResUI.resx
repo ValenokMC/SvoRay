@@ -3947,13 +3947,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayFreeTurnGuideWhat" xml:space="preserve">
     <value>FreeTurn carries your VPN connection inside a VK call. It helps when the mobile operator switches on whitelists: only allowed sites open, but VK calls still work. Use it when ordinary servers do not connect: it is slower than they are.</value>
   </data>
-  <data name="SvoRayFreeTurnGuideNeedTitle" xml:space="preserve">
-    <value>What you need</value>
-  </data>
-  <data name="SvoRayFreeTurnGuideNeed" xml:space="preserve">
-    <value>• A FreeTurn link (freeturn://…). It comes from the owner of a FreeTurn server: your own, or of someone you trust.
-• A VK call link. You make it yourself in VK, in the app or on the site.</value>
-  </data>
   <data name="SvoRayFreeTurnGuideStepsTitle" xml:space="preserve">
     <value>Step by step</value>
   </data>
@@ -3963,21 +3956,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
 3. Copy the call’s link, paste it into “VK call link” and press “Save”.
 4. On the Home screen pick the server “FreeTurn · …” and connect.
 5. If VK asks for a captcha, the Home screen says so: press “Open captcha” and solve it.</value>
-  </data>
-  <data name="SvoRayFreeTurnGuideClientIdTitle" xml:space="preserve">
-    <value>Client ID</value>
-  </data>
-  <data name="SvoRayFreeTurnGuideClientId" xml:space="preserve">
-    <value>A FreeTurn server tells its users apart by a Client ID. When the link carries one, it shows in the status box below once the connection is added. The server owner adds it to the allowed list, or the server does not let you in.</value>
-  </data>
-  <data name="SvoRayFreeTurnGuideProblemsTitle" xml:space="preserve">
-    <value>If something goes wrong</value>
-  </data>
-  <data name="SvoRayFreeTurnGuideProblems" xml:space="preserve">
-    <value>• The call ended: the connection drops. Start a new call, paste its link and press “Save”.
-• A captcha: VK sometimes checks that you are not a robot. Solve it on the page SvoRay opens; then it connects by itself.
-• It is slow: the traffic goes through a call, so it cannot be as fast as an ordinary server. With settings for experts on, try more streams under “More: FreeTurn”.
-• It does not connect at all: check that the call is still on and that the server owner has allowed your Client ID.</value>
   </data>
   <data name="SvoRayBypassMoreFreeTurn" xml:space="preserve">
     <value>More: FreeTurn</value>
@@ -4008,5 +3986,11 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayFreeTurnOptionsInvalid" xml:space="preserve">
     <value>FreeTurn streams must be from 0 to 64.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideDocs" xml:space="preserve">
+    <value>Detailed guide</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideOwnServer" xml:space="preserve">
+    <value>Your own FreeTurn server: the free-turn-proxy project</value>
   </data>
 </root>

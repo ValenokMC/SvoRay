@@ -25,6 +25,11 @@ public partial class SvoRayFreeTurnPanel : UserControl
         btnCaptcha.Click += (_, _) => OpenCaptcha();
         btnCopyCaptcha.Click += (_, _) => CopyCaptchaAddress();
         cmbProfiles.SelectionChanged += (_, _) => ShowSelected();
+        // Fixed addresses only, as on the Support page; the guide in the language of the UI.
+        btnGuideDocs.Click += (_, _) =>
+            ProcUtils.ProcessStart(SvoRaySupportLinks.FreeTurnGuide(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName));
+        btnGuideOwnServer.Tag = SvoRaySupportLinks.FreeTurnProject.Replace("https://", string.Empty);
+        btnGuideOwnServer.Click += (_, _) => ProcUtils.ProcessStart(SvoRaySupportLinks.FreeTurnProject);
         Loaded += async (_, _) =>
         {
             SvoRayFreeTurnManager.Instance.Changed += OnClientsChanged;

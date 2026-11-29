@@ -37,14 +37,19 @@
                 </StackPanel.Resources>
                 <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideWhatTitle}" />
                 <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideWhat}" />
-                <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideNeedTitle}" />
-                <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideNeed}" />
                 <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideStepsTitle}" />
                 <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideSteps}" />
-                <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideClientIdTitle}" />
-                <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideClientId}" />
-                <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideProblemsTitle}" />
-                <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideProblems}" />
+                <!--  The rest (Client ID, problems) is in the docs; both open fixed addresses (SvoRaySupportLinks)  -->
+                <Button
+                    x:Name="btnGuideDocs"
+                    Margin="-10,10,-10,0"
+                    Content="{x:Static resx:ResUI.SvoRayFreeTurnGuideDocs}"
+                    Style="{StaticResource SvoRay.SettingLink}" />
+                <Button
+                    x:Name="btnGuideOwnServer"
+                    Margin="-10,0,-10,0"
+                    Content="{x:Static resx:ResUI.SvoRayFreeTurnGuideOwnServer}"
+                    Style="{StaticResource SvoRay.SettingLink}" />
             </StackPanel>
         </Expander>
 
