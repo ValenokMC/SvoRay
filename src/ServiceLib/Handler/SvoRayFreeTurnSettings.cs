@@ -6,6 +6,9 @@ namespace ServiceLib.Handler;
 /// </summary>
 public static class SvoRayFreeTurnSettings
 {
+    /// <summary>Raised after a FreeTurn profile was added, so the server lists load it.</summary>
+    public static readonly EventChannel<RxVoid> ServersChanged = new();
+
     /// <summary>The FreeTurn profiles, by name.</summary>
     public static async Task<List<ProfileItem>> LoadProfilesAsync()
     {
@@ -30,6 +33,7 @@ public static class SvoRayFreeTurnSettings
         {
             return (null, ResUI.SvoRayFreeTurnNoWireGuard);
         }
+        ServersChanged.Publish();
         return (item, string.Format(ResUI.SvoRayFreeTurnAdded, item.Remarks));
     }
 

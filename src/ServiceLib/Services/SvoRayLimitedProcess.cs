@@ -393,8 +393,10 @@ public sealed class SvoRayLimitedProcess : IDisposable
     private static (NamedPipeServerStream Server, SafeFileHandle Client) CreateOutputPipe()
     {
         var name = $"svoray-freeturn-{Guid.NewGuid():N}";
+        // With a buffer the child's writes return at once, as with an anonymous pipe; without one a
+        // stream nobody happens to be reading at that moment would stop the child on its next line.
         var server = new NamedPipeServerStream(name, PipeDirection.In, 1, PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, inBufferSize: 64 * 1024, outBufferSize: 0);
         try
         {
             var client = CreateFile($@"\\.\pipe\{name}", GenericWrite, 0, 0, OpenExisting, 0, 0);

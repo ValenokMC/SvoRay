@@ -181,6 +181,61 @@ public class SvoRayFreeTurnClientTests
     }
 
     [Test]
+    public async Task LimitedProcess_ShouldNotWriteWhereOnlyAdministratorsMay()
+    {
+        // The FreeTurn client keeps its state next to its exe when it may write there, else in
+        // %APPDATA%\free-turn-proxy. Installed under Program Files only administrators may write
+        // to its folder; the limited child must not, so its state lands in the user's profile.
+        Skip.Unless(OperatingSystem.IsWindows(), "Tokens and ACLs are the Windows path.");
+
+        var folder = new DirectoryInfo(Path.Combine(AppContext.BaseDirectory, "freeturn-tests", $"admins-only-{Guid.NewGuid():N}"));
+        folder.Create();
+        var probe = Path.Combine(folder.FullName, "probe.txt");
+        var adminsOnly = new System.Security.AccessControl.DirectorySecurity();
+        adminsOnly.SetAccessRuleProtection(true, false);
+        foreach (var (sid, rights) in new[]
+                 {
+                     (System.Security.Principal.WellKnownSidType.LocalSystemSid, System.Security.AccessControl.FileSystemRights.FullControl),
+                     (System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, System.Security.AccessControl.FileSystemRights.FullControl),
+                     (System.Security.Principal.WellKnownSidType.BuiltinUsersSid, System.Security.AccessControl.FileSystemRights.ReadAndExecute),
+                 })
+        {
+            adminsOnly.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(
+                new System.Security.Principal.SecurityIdentifier(sid, null), rights,
+                System.Security.AccessControl.InheritanceFlags.ContainerInherit | System.Security.AccessControl.InheritanceFlags.ObjectInherit,
+                System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Allow));
+        }
+        folder.SetAccessControl(adminsOnly);
+        try
+        {
+            var system = Environment.GetFolderPath(Environment.SpecialFolder.System);
+            var environment = SvoRayFreeTurnClient.BuildEnvironment(Environment.GetEnvironmentVariables(), system);
+            using var limited = SvoRayLimitedProcess.Start(Path.Combine(system, "cmd.exe"), ["/c", "echo", "x>probe.txt"], folder.FullName, environment);
+            limited.Resume();
+            await limited.Process.WaitForExitAsync();
+
+            File.Exists(probe).Should().BeFalse("the client must not be able to write into the program folder");
+            if (Utils.IsAdministrator())
+            {
+                // Elevated (as on the CI runner) SvoRay itself may write there, so the check above means something.
+                await File.WriteAllTextAsync(probe, "x");
+                File.Exists(probe).Should().BeTrue();
+            }
+        }
+        finally
+        {
+            // The owner may always rewrite the ACL, so the folder can be removed again.
+            var open = new System.Security.AccessControl.DirectorySecurity();
+            open.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(
+                System.Security.Principal.WindowsIdentity.GetCurrent().User!, System.Security.AccessControl.FileSystemRights.FullControl,
+                System.Security.AccessControl.InheritanceFlags.ContainerInherit | System.Security.AccessControl.InheritanceFlags.ObjectInherit,
+                System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Allow));
+            folder.SetAccessControl(open);
+            folder.Delete(true);
+        }
+    }
+
+    [Test]
     public void DescribeState_ShouldSayWhatIsMissingOrWhatTheClientDoes()
     {
         var profile = SvoRayFreeTurnFmt.Resolve(SvoRayFreeTurnFmtTests.Encode(SvoRayFreeTurnFmtTests.Payload()), out _)!;
