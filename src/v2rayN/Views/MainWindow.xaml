@@ -1326,7 +1326,55 @@
                         </StackPanel>
                     </ScrollViewer>
 
-
+                    <!--
+                        A quiet footer, as the home screen had before the one-window redesign: the
+                        version and SvoRay's own update in one line of plain text. A click checks
+                        GitHub and, when a newer release is out, offers the install window; the App
+                        page's update row and the rail's update button say the same (_appUpdateState).
+                    -->
+                    <StackPanel
+                        Grid.Row="2"
+                        Margin="2,8,0,0"
+                        HorizontalAlignment="Left"
+                        Orientation="Horizontal">
+                        <TextBlock
+                            x:Name="txtHomeVersion"
+                            VerticalAlignment="Center"
+                            FontSize="{common:SvoRayFontSize 12}"
+                            Foreground="{x:Static common:SvoRayPalette.TextMuted}" />
+                        <Button
+                            x:Name="btnHomeUpdate"
+                            Margin="6,0,0,0"
+                            Padding="2,1"
+                            VerticalAlignment="Center"
+                            Cursor="Hand"
+                            FocusVisualStyle="{x:Null}"
+                            ToolTip="{x:Static resx:ResUI.SvoRayCheckForUpdatesTip}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="{x:Type Button}">
+                                    <Border Padding="{TemplateBinding Padding}" Background="Transparent">
+                                        <TextBlock
+                                            x:Name="Label"
+                                            FontSize="{common:SvoRayFontSize 12}"
+                                            Foreground="{x:Static common:SvoRayPalette.TextMuted}"
+                                            Text="{Binding Text}" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsNewer}" Value="True">
+                                            <Setter TargetName="Label" Property="Foreground" Value="{x:Static common:SvoRayPalette.Accent}" />
+                                        </DataTrigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Label" Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
+                                            <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Grid>
 
