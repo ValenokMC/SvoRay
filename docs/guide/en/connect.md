@@ -1,6 +1,6 @@
 # Connecting: Proxy or TUN
 
-[← Contents](README.md) · [Русский](../ru/03-connect.md)
+[← Contents](README.md) · [Русский](../ru/connect.md)
 
 - [The power button](#the-power-button)
 - [Proxy or TUN](#proxy-or-tun)
@@ -23,7 +23,7 @@ The big round button on Home turns the VPN on and off.
 
 The line under the title says what goes through the VPN: "All computer traffic is routed through
 the VPN" in TUN, "Applications that use the system proxy are routed through the VPN" in Proxy.
-"· games connect directly" means [game mode](06-game-mode.md) is on.
+"· games connect directly" means [game mode](game-mode.md) is on.
 
 <br clear="right">
 
@@ -75,4 +75,4 @@ The cross in the title bar **hides the window in the tray**; the VPN keeps worki
 right-click the tray icon and choose **"Exit"**. On exit SvoRay turns the VPN off and removes the
 system proxy and the Kill Switch filters, so the internet works as it would without SvoRay.
 
-Next: [Servers and ping →](04-servers.md)
+Next: [Servers and ping →](servers.md)

@@ -1,6 +1,6 @@
 # App settings
 
-[← Contents](README.md) · [Русский](../ru/11-settings.md)
+[← Contents](README.md) · [Русский](../ru/settings.md)
 
 The **App** section in the menu.
 
@@ -39,11 +39,11 @@ Russian or English: the **RU / EN** switch. The language changes after SvoRay re
 ## Updates
 
 - **SvoRay update → "Check for updates"** — check for a new version now. SvoRay checks by itself
-  every 6 hours anyway. How an update goes is in the [install chapter](01-install.md#updating).
+  every 6 hours anyway. How an update goes is in the [install chapter](install.md#updating).
 - **Update geo files every, hours** — 0 means "never". The data SvoRay needs comes with each of
   its releases, so this can usually stay as it is.
 - How often subscriptions update is set per subscription in
-  [Subscriptions](05-subscriptions.md#editing-and-removing).
+  [Subscriptions](subscriptions.md#editing-and-removing).
 
 ## Backup
 
@@ -79,4 +79,4 @@ At the bottom of the menu is **"Classic v2rayN"**: the full v2rayN interface Svo
 with everything SvoRay's sections do not have yet. To come back: **"Back to SvoRay"** or any
 section in the menu.
 
-Next: [Log and support →](12-log-support.md)
+Next: [Log and support →](log-support.md)

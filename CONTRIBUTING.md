@@ -56,7 +56,9 @@ assistant workspaces.
 ## Branches and releases
 
 Development happens on `main`; every pull request targets `main`. Releases are cut from the
-`release` branch by the release workflow, never from `main` directly.
+`release` branch by the release workflow, never from `main` directly. The release page text comes
+from `docs/RELEASE_NOTES_<version>_RU.md` when it exists, otherwise from that version's CHANGELOG
+section; the structure to follow is in [docs/release-notes-template.md](docs/release-notes-template.md).
 
 ## Pull requests
 

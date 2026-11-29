@@ -1,6 +1,6 @@
 # Kill Switch
 
-[← Contents](README.md) · [Русский](../ru/07-kill-switch.md)
+[← Contents](README.md) · [Русский](../ru/kill-switch.md)
 
 - [What it does](#what-it-does)
 - [What stays reachable](#what-stays-reachable)
@@ -23,8 +23,8 @@ connects": the protection is working, and the VPN is not up yet.
 
 - **The local network**: the router, a printer, a NAS, other computers at home.
 - The VPN itself: the Xray and sing-box cores, SvoRay and its updates.
-- The "skip the VPN" routes you picked: [game mode](06-game-mode.md), your
-  [domain list](08-routing.md), the server's rules.
+- The "skip the VPN" routes you picked: [game mode](game-mode.md), your
+  [domain list](routing.md), the server's rules.
 
 DNS queries to the router are blocked: the router would forward them to your provider, which
 would then see every site you open.
@@ -41,7 +41,7 @@ back at once:
 The Kill Switch filters live exactly as long as SvoRay runs: when it closes, crashes or updates,
 Windows removes them itself. You cannot be left without internet "for good" because of the Kill
 Switch. If there is no internet with SvoRay closed, the cause is something else; see the
-[FAQ](13-faq.md#no-internet-after-disconnecting-or-closing-svoray).
+[FAQ](faq.md#no-internet-after-disconnecting-or-closing-svoray).
 
 ## Kill Switch and Proxy mode
 
@@ -49,4 +49,4 @@ The Kill Switch works in both modes. But in **Proxy** mode only programs that us
 proxy go through the VPN, and the rest (many games, Discord, some messengers) are left **without
 internet** while the Kill Switch is on. If they need the internet, choose TUN.
 
-Next: [Routing →](08-routing.md)
+Next: [Routing →](routing.md)

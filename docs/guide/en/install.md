@@ -1,6 +1,6 @@
 # Install, update and uninstall
 
-[← Contents](README.md) · [Русский](../ru/01-install.md)
+[← Contents](README.md) · [Русский](../ru/install.md)
 
 - [Requirements](#requirements)
 - [Installing](#installing)
@@ -29,7 +29,7 @@
 
 > **Portable ZIP.** Releases also carry an archive, but SvoRay refuses to run its cores from a
 > folder any program can change (such as Downloads); see
-> ["Core not started"](13-faq.md#core-not-started-the-folder-can-be-changed-without-administrator-rights).
+> ["Core not started"](faq.md#core-not-started-the-folder-can-be-changed-without-administrator-rights).
 > Use the installer.
 
 ## The SmartScreen warning
@@ -47,7 +47,7 @@ release:
 Get-FileHash .\SvoRay-setup.exe -Algorithm SHA256
 ```
 
-If your antivirus complains about SvoRay, see the [FAQ](13-faq.md#antivirus-removes-or-blocks-svoray).
+If your antivirus complains about SvoRay, see the [FAQ](faq.md#antivirus-removes-or-blocks-svoray).
 
 ## Why administrator rights
 
@@ -58,7 +58,7 @@ hand. The rights are needed for:
 - **Kill Switch** — it puts filters into the Windows firewall;
 - switching between Proxy and TUN without a restart.
 
-With [Start with Windows](11-settings.md#start-with-windows) there is no prompt: SvoRay starts
+With [Start with Windows](settings.md#start-with-windows) there is no prompt: SvoRay starts
 through a scheduled task.
 
 ## Updating
@@ -89,7 +89,7 @@ To open it: **App → Show settings for experts → Data, statistics and lists �
 folder**.
 
 > **Never send this folder to anyone.** It holds your subscription links and server keys in
-> clear text. To move to another computer use a [backup](11-settings.md#backup).
+> clear text. To move to another computer use a [backup](settings.md#backup).
 
 ## Uninstalling
 
@@ -99,4 +99,4 @@ folder**.
 
 Usually nothing needs fixing: when SvoRay quits it clears the system proxy itself, and Windows
 removes the Kill Switch filters even after a crash. If sites do not open after uninstalling, see
-["No internet after disconnecting"](13-faq.md#no-internet-after-disconnecting-or-closing-svoray).
+["No internet after disconnecting"](faq.md#no-internet-after-disconnecting-or-closing-svoray).

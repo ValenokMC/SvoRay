@@ -1,6 +1,6 @@
 # Журнал и поддержка
 
-[← Оглавление](README.md) · [English](../en/12-log-support.md)
+[← Оглавление](README.md) · [English](../en/log-support.md)
 
 - [Журнал](#журнал)
 - [Поддержка](#поддержка)
@@ -56,4 +56,4 @@
 Нет аккаунта GitHub или неудобно писать публично — [Telegram: @SupporBiBot](https://t.me/SupporBiBot?start=svoray).
 Уязвимости — только [приватно](https://github.com/ValenokMC/SvoRay/security/advisories/new).
 
-Дальше: [Неполадки и частые вопросы →](13-faq.md)
+Дальше: [Неполадки и частые вопросы →](faq.md)

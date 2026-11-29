@@ -1,6 +1,6 @@
 # Log and support
 
-[← Contents](README.md) · [Русский](../ru/12-log-support.md)
+[← Contents](README.md) · [Русский](../ru/log-support.md)
 
 - [Log](#log)
 - [Support](#support)
@@ -56,4 +56,4 @@ provider. SvoRay sells no subscriptions and cannot see your servers.
 No GitHub account, or would rather not post publicly: [Telegram: @SupporBiBot](https://t.me/SupporBiBot?start=svoray).
 Vulnerabilities: only [privately](https://github.com/ValenokMC/SvoRay/security/advisories/new).
 
-Next: [Troubleshooting and FAQ →](13-faq.md)
+Next: [Troubleshooting and FAQ →](faq.md)

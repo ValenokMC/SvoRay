@@ -10,7 +10,8 @@ cores — one simple window in Russian and English instead of dozens of settings
 
 [![Release](https://img.shields.io/github/v/release/ValenokMC/SvoRay?style=flat-square&logo=github&color=1f6feb)](https://github.com/ValenokMC/SvoRay/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ValenokMC/SvoRay/total?style=flat-square&logo=github&color=2ea043)](https://github.com/ValenokMC/SvoRay/releases)
-[![CI](https://github.com/ValenokMC/SvoRay/actions/workflows/ci.yml/badge.svg)](https://github.com/ValenokMC/SvoRay/actions/workflows/ci.yml)
+[![CI](https://github.com/ValenokMC/SvoRay/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ValenokMC/SvoRay/actions/workflows/ci.yml)
+[![Last commit](https://img.shields.io/github/last-commit/ValenokMC/SvoRay?style=flat-square&label=last commit&color=6e7681)](https://github.com/ValenokMC/SvoRay/commits/main)
 [![License](https://img.shields.io/badge/license-GPL--3.0-fd7e14?style=flat-square)](LICENSE)
 [![Windows](https://img.shields.io/badge/Windows_10%2F11-x64-0078D4?style=flat-square)](#install)
 
@@ -61,7 +62,7 @@ cores — one simple window in Russian and English instead of dozens of settings
    need it.
 
 SvoRay updates itself and asks when a new version is out. Details:
-[Install, update and uninstall](docs/guide/en/01-install.md).
+[Install, update and uninstall](docs/guide/en/install.md).
 
 ## Quick start
 
@@ -78,13 +79,13 @@ Step by step, with pictures: **[docs/guide/en](docs/guide/en/README.md)**
 
 | | |
 | --- | --- |
-| [Install and update](docs/guide/en/01-install.md) | [Game mode](docs/guide/en/06-game-mode.md) |
-| [First connection](docs/guide/en/02-first-connection.md) | [Kill Switch](docs/guide/en/07-kill-switch.md) |
-| [Proxy or TUN](docs/guide/en/03-connect.md) | [Routing](docs/guide/en/08-routing.md) |
-| [Servers and ping](docs/guide/en/04-servers.md) | [Network and Bypassing blocks](docs/guide/en/09-network-bypass.md) |
-| [Subscriptions](docs/guide/en/05-subscriptions.md) | [FreeTurn](docs/guide/en/10-freeturn.md) |
-| [App settings](docs/guide/en/11-settings.md) | [Log and support](docs/guide/en/12-log-support.md) |
-| **[Troubleshooting and FAQ](docs/guide/en/13-faq.md)** | |
+| [Install and update](docs/guide/en/install.md) | [Game mode](docs/guide/en/game-mode.md) |
+| [First connection](docs/guide/en/first-connection.md) | [Kill Switch](docs/guide/en/kill-switch.md) |
+| [Proxy or TUN](docs/guide/en/connect.md) | [Routing](docs/guide/en/routing.md) |
+| [Servers and ping](docs/guide/en/servers.md) | [Network and Bypassing blocks](docs/guide/en/network-bypass.md) |
+| [Subscriptions](docs/guide/en/subscriptions.md) | [FreeTurn](docs/guide/en/freeturn.md) |
+| [App settings](docs/guide/en/settings.md) | [Log and support](docs/guide/en/log-support.md) |
+| **[Troubleshooting and FAQ](docs/guide/en/faq.md)** | |
 
 <p align="center">
   <img src="docs/images/en/servers-dark.png" alt="The Servers section" width="270">

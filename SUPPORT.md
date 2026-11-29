@@ -2,7 +2,7 @@
 
 ## Прежде чем писать
 
-Загляните в [руководство](docs/guide/ru/README.md) и [частые вопросы](docs/guide/ru/13-faq.md):
+Загляните в [руководство](docs/guide/ru/README.md) и [частые вопросы](docs/guide/ru/faq.md):
 там разобраны «нет интернета после отключения», SmartScreen, антивирус, капча FreeTurn и другое.
 Проверьте [CHANGELOG.md](CHANGELOG.md) — возможно, проблема уже исправлена в более новой версии.
 
@@ -60,7 +60,7 @@ SvoRay не даёт серверов и не продаёт подписки. �
 
 ## In English
 
-Check the [guide](docs/guide/en/README.md), the [FAQ](docs/guide/en/13-faq.md) and
+Check the [guide](docs/guide/en/README.md), the [FAQ](docs/guide/en/faq.md) and
 [CHANGELOG.md](CHANGELOG.md) first — the problem may already be covered or fixed in a newer version.
 
 - **Something is broken** → [open a bug report](https://github.com/ValenokMC/SvoRay/issues/new?template=bug_report.yml)

@@ -1,6 +1,6 @@
 # Servers and ping
 
-[← Contents](README.md) · [Русский](../ru/04-servers.md)
+[← Contents](README.md) · [Русский](../ru/servers.md)
 
 - [Picking a server on Home](#picking-a-server-on-home)
 - [The Servers section](#the-servers-section)
@@ -19,7 +19,7 @@ their own". The last row, "Add a subscription or file…", opens the add form.
 A flag in a server's name is drawn as a picture. Servers without a flag get a coloured tile:
 
 - orange with a shield — WireGuard and Cloudflare WARP;
-- blue with a handset — [FreeTurn](10-freeturn.md);
+- blue with a handset — [FreeTurn](freeturn.md);
 - grey-teal with a server — everything else.
 
 You can pick another server while the VPN is on; SvoRay switches by itself.
@@ -38,7 +38,7 @@ The full list of every server: flag, name, protocol and transport, subscription,
 - The delay is coloured: green is fast, yellow is fair, red "no answer" means the server did not
   respond.
 
-The **"Add"** button is here too: [from the clipboard, a QR code or by hand](02-first-connection.md#from-the-clipboard-or-a-qr-code).
+The **"Add"** button is here too: [from the clipboard, a QR code or by hand](first-connection.md#from-the-clipboard-or-a-qr-code).
 
 <br clear="right">
 
@@ -77,10 +77,10 @@ SvoRay measures the ping of that subscription's servers from time to time and mo
 is clearly faster. The line under the server shows which one is in use: "In use: Germany · 48 ms".
 
 - The same switch, **"Automatically the fastest server"**, is on the subscription's card in
-  [Subscriptions](05-subscriptions.md).
+  [Subscriptions](subscriptions.md).
 - If the server stops answering, SvoRay switches to another one at once.
-- While a game from [game mode](06-game-mode.md) is running, SvoRay does not switch servers for
+- While a game from [game mode](game-mode.md) is running, SvoRay does not switch servers for
   speed, so a match is not cut off.
 - Picking a particular server by hand turns auto off for that subscription.
 
-Next: [Subscriptions →](05-subscriptions.md)
+Next: [Subscriptions →](subscriptions.md)

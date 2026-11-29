@@ -1,6 +1,6 @@
 # Subscriptions
 
-[← Contents](README.md) · [Русский](../ru/05-subscriptions.md)
+[← Contents](README.md) · [Русский](../ru/subscriptions.md)
 
 - [The subscription card](#the-subscription-card)
 - [Updating](#updating)
@@ -60,10 +60,10 @@ same subscription on your phone.
 ## Editing and removing
 
 **Edit** opens a side panel: name, link, automatic update and how often. With
-[settings for experts](11-settings.md#settings-for-experts) on, it also has extra links, a
+[settings for experts](settings.md#settings-for-experts) on, it also has extra links, a
 filter, User-Agent, headers, order, a proxy before and after the subscription's server, and a
 note.
 
 **The bin** removes the subscription together with all of its servers; SvoRay asks first.
 
-Next: [Game mode →](06-game-mode.md)
+Next: [Game mode →](game-mode.md)

@@ -1,6 +1,6 @@
 # Network and Bypassing blocks
 
-[← Contents](README.md) · [Русский](../ru/09-network-bypass.md)
+[← Contents](README.md) · [Русский](../ru/network-bypass.md)
 
 These sections are for people who know why they need a proxy port or TLS fragmentation. An
 ordinary connection does not need them: SvoRay sets everything it needs to work by itself.
@@ -22,7 +22,7 @@ TUN, Inbound and Core).
 - **Access from the local network.** "Allow connections from the LAN" lets other devices at home
   use this computer's proxy. "Separate port with a login" gives the network its own port (the
   main one + 2); fill in both the user and the password, or the port stays open without a login.
-- **Kill Switch** — the same switch as on Home. See the [Kill Switch chapter](07-kill-switch.md).
+- **Kill Switch** — the same switch as on Home. See the [Kill Switch chapter](kill-switch.md).
 - **DNS** — your own hosts entries, DNS for direct connections; for experts, strategies, FakeIP
   and your own DNS in the Xray or sing-box format.
 - **TUN mode** (for experts) — SvoRay sets up the adapter itself on every connect; what it sets is
@@ -42,7 +42,7 @@ If your provider gets in the way of connecting to the server:
 - **Disguise → "Default TLS fingerprint".** Which browser the TLS handshake looks like, for servers
   that do not set one. "Default" is v2rayN's default.
 - **FreeTurn** — connecting through VK calls when the operator lets only whitelisted sites
-  through. See the [FreeTurn chapter](10-freeturn.md).
+  through. See the [FreeTurn chapter](freeturn.md).
 - For experts: **Transport** — Mux and the line speed for Hysteria; User-Agent.
 
 <br clear="right">
@@ -55,4 +55,4 @@ so they cannot be changed here.
 
 Only the fields you changed are saved, with **"Save"** in the bar at the bottom of the window.
 
-Next: [FreeTurn →](10-freeturn.md)
+Next: [FreeTurn →](freeturn.md)

@@ -12,25 +12,25 @@ later).
 
 ## Getting started
 
-1. [Install, update and uninstall](01-install.md)
-2. [First connection](02-first-connection.md) — add a subscription or a server
-3. [Connecting: Proxy or TUN](03-connect.md)
+1. [Install, update and uninstall](install.md)
+2. [First connection](first-connection.md) — add a subscription or a server
+3. [Connecting: Proxy or TUN](connect.md)
 
 ## Every day
 
-4. [Servers and ping](04-servers.md) — pick a server, check the delay, "Auto (fastest)"
-5. [Subscriptions](05-subscriptions.md) — update, share, remove
-6. [Game mode](06-game-mode.md) — games without the VPN, the games found
-7. [Kill Switch](07-kill-switch.md) — what it blocks and how to get the normal internet back
-8. [Routing](08-routing.md) — which sites skip the VPN, the Russia preset
+4. [Servers and ping](servers.md) — pick a server, check the delay, "Auto (fastest)"
+5. [Subscriptions](subscriptions.md) — update, share, remove
+6. [Game mode](game-mode.md) — games without the VPN, the games found
+7. [Kill Switch](kill-switch.md) — what it blocks and how to get the normal internet back
+8. [Routing](routing.md) — which sites skip the VPN, the Russia preset
 
 ## When you need more
 
-9. [Network and Bypassing blocks](09-network-bypass.md) — for experts
-10. [FreeTurn](10-freeturn.md) — connecting through VK calls under whitelists *(next version)*
-11. [App settings](11-settings.md) — theme, language, autostart, backup
-12. [Log and support](12-log-support.md)
-13. [Troubleshooting and FAQ](13-faq.md)
+9. [Network and Bypassing blocks](network-bypass.md) — for experts
+10. [FreeTurn](freeturn.md) — connecting through VK calls under whitelists *(next version)*
+11. [App settings](settings.md) — theme, language, autostart, backup
+12. [Log and support](log-support.md)
+13. [Troubleshooting and FAQ](faq.md)
 
 ## The sections of the window
 

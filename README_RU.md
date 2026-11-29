@@ -10,7 +10,8 @@
 
 [![Релиз](https://img.shields.io/github/v/release/ValenokMC/SvoRay?style=flat-square&logo=github&label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7&color=1f6feb)](https://github.com/ValenokMC/SvoRay/releases/latest)
 [![Загрузки](https://img.shields.io/github/downloads/ValenokMC/SvoRay/total?style=flat-square&logo=github&label=%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8&color=2ea043)](https://github.com/ValenokMC/SvoRay/releases)
-[![CI](https://github.com/ValenokMC/SvoRay/actions/workflows/ci.yml/badge.svg)](https://github.com/ValenokMC/SvoRay/actions/workflows/ci.yml)
+[![CI](https://github.com/ValenokMC/SvoRay/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ValenokMC/SvoRay/actions/workflows/ci.yml)
+[![Последнее изменение](https://img.shields.io/github/last-commit/ValenokMC/SvoRay?style=flat-square&label=%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D1%91%D0%BD&color=6e7681)](https://github.com/ValenokMC/SvoRay/commits/main)
 [![Лицензия](https://img.shields.io/badge/лицензия-GPL--3.0-fd7e14?style=flat-square)](LICENSE)
 [![Windows](https://img.shields.io/badge/Windows_10%2F11-x64-0078D4?style=flat-square)](#установка)
 
@@ -61,7 +62,7 @@
    TUN и Kill Switch.
 
 Обновляется SvoRay сам — спросит, когда выйдет новая версия. Подробно — в главе
-[Установка, обновление и удаление](docs/guide/ru/01-install.md).
+[Установка, обновление и удаление](docs/guide/ru/install.md).
 
 ## Быстрый старт
 
@@ -78,13 +79,13 @@
 
 | | |
 | --- | --- |
-| [Установка и обновление](docs/guide/ru/01-install.md) | [Игровой режим](docs/guide/ru/06-game-mode.md) |
-| [Первое подключение](docs/guide/ru/02-first-connection.md) | [Kill Switch](docs/guide/ru/07-kill-switch.md) |
-| [Прокси или TUN](docs/guide/ru/03-connect.md) | [Маршрутизация](docs/guide/ru/08-routing.md) |
-| [Серверы и пинг](docs/guide/ru/04-servers.md) | [Сеть и Обход блокировок](docs/guide/ru/09-network-bypass.md) |
-| [Подписки](docs/guide/ru/05-subscriptions.md) | [FreeTurn](docs/guide/ru/10-freeturn.md) |
-| [Настройки приложения](docs/guide/ru/11-settings.md) | [Журнал и поддержка](docs/guide/ru/12-log-support.md) |
-| **[Неполадки и частые вопросы](docs/guide/ru/13-faq.md)** | |
+| [Установка и обновление](docs/guide/ru/install.md) | [Игровой режим](docs/guide/ru/game-mode.md) |
+| [Первое подключение](docs/guide/ru/first-connection.md) | [Kill Switch](docs/guide/ru/kill-switch.md) |
+| [Прокси или TUN](docs/guide/ru/connect.md) | [Маршрутизация](docs/guide/ru/routing.md) |
+| [Серверы и пинг](docs/guide/ru/servers.md) | [Сеть и Обход блокировок](docs/guide/ru/network-bypass.md) |
+| [Подписки](docs/guide/ru/subscriptions.md) | [FreeTurn](docs/guide/ru/freeturn.md) |
+| [Настройки приложения](docs/guide/ru/settings.md) | [Журнал и поддержка](docs/guide/ru/log-support.md) |
+| **[Неполадки и частые вопросы](docs/guide/ru/faq.md)** | |
 
 <p align="center">
   <img src="docs/images/ru/servers-dark.png" alt="Раздел «Серверы»" width="270">

@@ -1,6 +1,6 @@
 # Routing
 
-[← Contents](README.md) · [Русский](../ru/08-routing.md)
+[← Contents](README.md) · [Русский](../ru/routing.md)
 
 - [Rules from the server](#rules-from-the-server)
 - [Your own domain list](#your-own-domain-list)
@@ -71,4 +71,4 @@ a rule editor.
 SvoRay builds the **"SvoRay"** set itself from the settings above and turns it on again at every
 connect, routing save and game mode switch. You can view and copy it; edit a copy.
 
-Next: [Network and Bypassing blocks →](09-network-bypass.md)
+Next: [Network and Bypassing blocks →](network-bypass.md)

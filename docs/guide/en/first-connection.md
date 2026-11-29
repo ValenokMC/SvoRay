@@ -1,6 +1,6 @@
 # First connection
 
-[← Contents](README.md) · [Русский](../ru/02-first-connection.md)
+[← Contents](README.md) · [Русский](../ru/first-connection.md)
 
 - [Five steps](#five-steps)
 - [What you can paste](#what-you-can-paste)
@@ -18,7 +18,7 @@
 3. **Paste it** into "Subscription link or profile" on Home and press **"Import"**. SvoRay
    downloads the servers and picks the first one.
 4. **Pick the mode** above the form: **TUN** (all of the computer's traffic, the default) or
-   **Proxy** (mostly browsers). The difference is in the [next chapter](03-connect.md).
+   **Proxy** (mostly browsers). The difference is in the [next chapter](connect.md).
 5. **Press the big power button.** When it lights up and says "VPN is on", you are connected.
    Press it again to turn the VPN off.
 
@@ -40,7 +40,7 @@ replaced on the way. Ask your provider for `https://`.
 
 If a link brings no servers, SvoRay does not keep it and says so. Check the link and your
 connection. Some providers need a particular User-Agent or headers; you can set them when adding
-the subscription under [Subscriptions](05-subscriptions.md#adding-a-subscription).
+the subscription under [Subscriptions](subscriptions.md#adding-a-subscription).
 
 ## A WireGuard or WARP file
 
@@ -80,4 +80,4 @@ In **Servers**, the **"Add"** button opens a menu:
 - **QR code from an image** — a picture with a QR code.
 - **Manually** — fill in a server of any protocol field by field.
 
-Next: [Connecting: Proxy or TUN →](03-connect.md)
+Next: [Connecting: Proxy or TUN →](connect.md)

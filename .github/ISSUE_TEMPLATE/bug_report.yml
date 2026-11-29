@@ -10,7 +10,7 @@ body:
         папку `%LOCALAPPDATA%\SvoRay` — в ней ваши учётные данные в открытом виде. Из строк журнала
         уберите адреса серверов (IP и домены).
 
-        Сначала загляните в [частые вопросы](https://github.com/ValenokMC/SvoRay/blob/main/docs/guide/ru/13-faq.md)
+        Сначала загляните в [частые вопросы](https://github.com/ValenokMC/SvoRay/blob/main/docs/guide/ru/faq.md)
         и [список изменений](https://github.com/ValenokMC/SvoRay/blob/main/CHANGELOG.md).
 
         *Remove server addresses and links. Never paste a subscription or server link, a UUID, a

@@ -1,6 +1,6 @@
 # Game mode
 
-[← Contents](README.md) · [Русский](../ru/06-game-mode.md)
+[← Contents](README.md) · [Русский](../ru/game-mode.md)
 
 - [What it does](#what-it-does)
 - [Turning it on](#turning-it-on)
@@ -54,4 +54,4 @@ SvoRay refuses a folder that is too broad — a drive root, Windows, Program Fil
 profile — since then every program would skip the VPN. SvoRay's own folder cannot be added
 either.
 
-Next: [Kill Switch →](07-kill-switch.md)
+Next: [Kill Switch →](kill-switch.md)
