@@ -59,6 +59,13 @@ public partial class MainWindow : ISvoRayShell
     private void InitShell(string displayVersion)
     {
         txtNavVersion.Text = string.Format(ResUI.SvoRayNavVersion, displayVersion);
+        TitleBar.SizeChanged += (_, _) =>
+        {
+            if (Toast.Visibility == Visibility.Visible)
+            {
+                PlaceToast();
+            }
+        };
         // Text in the shell without a size of its own follows the font size setting like the rest.
         SvoRayTextScale.Apply(ShellRoot, SystemFonts.MessageFontSize);
         // The classic screens keep v2rayN's own sizing (StdFontSize) and the window's default text.
@@ -610,6 +617,7 @@ public partial class MainWindow : ISvoRayShell
         // while the window's title makes room for it.
         var shown = Toast.Visibility == Visibility.Visible;
         Toast.Visibility = Visibility.Visible;
+        PlaceToast();
         Slide(Toast, OpacityProperty, shown ? Toast.Opacity : 0, 1);
         Slide(ToastShift, TranslateTransform.YProperty, shown ? ToastShift.Y : -6, 0);
         Slide(TitleText, OpacityProperty, TitleText.Opacity, 0);
@@ -625,6 +633,23 @@ public partial class MainWindow : ISvoRayShell
         {
             peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         }
+    }
+
+    /// <summary>The toast's margin on each side when centred: the three caption buttons and a gap.</summary>
+    private const double ToastSideMargin = 148;
+
+    /// <summary>
+    /// Centres the toast on the window when its whole text fits between equal margins; otherwise
+    /// lets it take the free space on the left as well, next to the caption buttons, and trims
+    /// only what still does not fit (SvoRayNotice.PillFitsCentred). Again when the window resizes.
+    /// </summary>
+    private void PlaceToast()
+    {
+        Toast.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var pill = Toast.DesiredSize.Width - Toast.Margin.Left - Toast.Margin.Right;
+        var centred = SvoRayNotice.PillFitsCentred(TitleBar.ActualWidth, pill, ToastSideMargin);
+        Toast.HorizontalAlignment = centred ? HorizontalAlignment.Center : HorizontalAlignment.Right;
+        Toast.Margin = centred ? new Thickness(ToastSideMargin, 0, ToastSideMargin, 0) : new Thickness(10, 0, ToastSideMargin, 0);
     }
 
     private void ToastTimer_Tick(object? sender, EventArgs e) => HideToast();

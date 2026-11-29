@@ -161,6 +161,12 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   unpacked into Downloads can, and says so. v2rayN's core
   updater, which could replace the tested cores with an unchecked latest build, and its daily
   "new Xray version" notice are gone; geo files still update.
+- **Notices sit in the middle of the title bar.** The notice pill was centred on the part of the
+  bar left of the minimise, maximise and close buttons, so it sat noticeably left of the
+  window's centre. It is now centred on the whole window and keeps the same distance from the
+  buttons on both sides. A notice too long for the middle may also use the free space on the
+  left, next to the buttons, so in a narrow window an error is not cut in half; only what still
+  does not fit ends with "…".
 - **The window no longer comes back tiny.** When SvoRay was quit while its window was
   minimised (or after starting minimised at logon), it saved the size of the minimised window,
   and the next start opened a cramped screen where everything scrolled. Only the size of the

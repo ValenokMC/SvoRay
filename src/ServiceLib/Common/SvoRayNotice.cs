@@ -70,4 +70,16 @@ public static class SvoRayNotice
         var extra = Math.Max(0, (message?.Length ?? 0) - 60) / 60.0;
         return TimeSpan.FromSeconds(Math.Min(seconds + extra, 8.0));
     }
+
+    /// <summary>
+    /// Whether the title bar's notice pill stays centred on the window. It is, with the same
+    /// margin on both sides as the caption buttons take on the right, unless it would not fit
+    /// there; then it may use the free space on the left too (the window's title fades out while
+    /// a notice shows), so a long error is not cut in half in a narrow window.
+    /// </summary>
+    /// <param name="barWidth">The title bar's width.</param>
+    /// <param name="pillWidth">The pill's width with its whole text.</param>
+    /// <param name="sideMargin">The margin on each side when centred: the caption buttons and a gap.</param>
+    public static bool PillFitsCentred(double barWidth, double pillWidth, double sideMargin)
+        => pillWidth <= barWidth - (2 * sideMargin);
 }
