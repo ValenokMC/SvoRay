@@ -24,6 +24,16 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Changed
 
+- **Notices drop in at the top.** The short messages after an action (Kill Switch on or off,
+  saved, copied, a failed download) used to appear at the bottom of the window as one more line
+  of the interface. They are now a card at the top of the window, over the page and the editor
+  panel, with an icon for what happened: a check for done, an "i" while something is under way,
+  a warning sign and a red mark for errors. The card fades in, and goes by itself after a few
+  seconds; errors and warnings stay a little longer. Home and every section use the same card.
+- **Servers without a flag get an icon.** On Home, in the open server list, on the Servers page
+  and in the tray, a server whose name has no country flag now shows an icon instead: a shield for
+  WireGuard and Cloudflare WARP, a phone for FreeTurn and a server for any other. They no longer
+  blend in with the subscription's servers. The tray list shows flags as pictures too, like Home.
 - **One window instead of two modes.** There is no longer a simple and an advanced mode with a
   window that changes shape between them. SvoRay is one window (560×780 by default, never resized
   by the app itself) with a navigation on the left: Home, Servers, Subscriptions, Routing,
@@ -96,6 +106,12 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   every connect (the DNS servers, the TUN stack, MTU and routes) is shown read-only, marked
   "set by SvoRay". A save writes only the fields you changed. The Chinese DNS presets and the
   China-only hints of v2rayN's windows are gone.
+- **Matching buttons above the server on Home.** "Update", "Add" and "Replace" now each show an
+  icon and a short word, instead of a lone ↻ icon next to two plain words. The tooltips are
+  unchanged.
+- **Thin rounded scroll bars.** Pages, the editor panel, open lists, menus, the log and SvoRay's
+  dialogs scroll with a thin rounded bar with no arrows on a clear track, which grows a little
+  and lightens under the pointer. "Classic v2rayN" keeps its own scroll bars.
 
 ### Fixed
 
@@ -108,6 +124,21 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   gives no servers on its first download (no network, a blocked host, a wrong link), it is
   removed again. Left in place, the automatic refresh from 0.6.6 later filled it in, and the
   same servers showed up twice next to the subscription added after it.
+- **The Log keeps what the core wrote while it was closed.** The Log section received the core's
+  lines only while it was on screen, so opening it showed what had arrived during the previous
+  visit and nothing since. SvoRay now keeps the last 1000 lines all the time; the section shows
+  them as soon as it opens and then adds new ones. Clear empties that history too.
+- **The Log fits the window.** Long core lines no longer run off to the side with a horizontal
+  scroll bar: they wrap, and the continuation is indented under the text, so the time shows where
+  the next line starts. The time is short ("10:40:43"); the date is shown only for a line of
+  another day. Warnings and errors are coloured, FreeTurn's lines are in a muted accent, and the
+  same line repeated in a row shows once with "×N". The font is a point smaller. Copy still takes
+  the lines exactly as the core wrote them.
+- **"Default" instead of empty choices.** Theme, accent colour and font size (App) and the default
+  TLS fingerprint (Bypassing blocks) looked empty when they were at v2rayN's default, which read
+  like a fault. They now show "Default", and each list starts with it; picking it puts the
+  setting back to the default. Settings nobody touched stay as they are. The font list for
+  experts shows its empty entry as "Default" as well.
 
 ## 0.6.6 — 27 November 2026
 

@@ -12,7 +12,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
     public BulkObservableCollection<Swatch> Swatches { get; } = [];
 
     [Reactive]
-    public partial Swatch SelectedSwatch { get; set; }
+    public partial Swatch? SelectedSwatch { get; set; }
 
     [Reactive] public partial string CurrentTheme { get; set; }
 
@@ -20,9 +20,13 @@ public partial class ThemeSettingViewModel : MyReactiveObject
 
     [Reactive] public partial string CurrentLanguage { get; set; }
 
+    /// <summary>The font size App.xaml sets, which a size of 0 ("default") goes back to.</summary>
+    private readonly double _defaultFontSize;
+
     public ThemeSettingViewModel()
     {
         _config = AppManager.Instance.Config;
+        _defaultFontSize = Application.Current?.Resources["StdFontSize"] is double size ? size : 12;
 
         RegisterSystemColorSet(_config, ModifyTheme);
 
@@ -61,13 +65,15 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         CurrentFontSize = _config.UiItem.CurrentFontSize;
         CurrentLanguage = _config.UiItem.CurrentLanguage;
 
+        // "" is v2rayN's default, which follows the system: SvoRay's App page offers it as
+        // "Default", so picking it is written like any other choice. Null is no choice (a combo
+        // box whose list lacks the stored theme) and writes nothing: SvoRayThemeValue.ToSave.
         this.WhenAnyValue(x => x.CurrentTheme)
-            .Where(y => y != null && !y.IsNullOrEmpty())
             .SubscribeAsync(async _ =>
              {
-                 if (_config.UiItem.CurrentTheme != CurrentTheme)
+                 if (SvoRayThemeValue.ToSave(CurrentTheme, _config.UiItem.CurrentTheme) is { } theme)
                  {
-                     _config.UiItem.CurrentTheme = CurrentTheme;
+                     _config.UiItem.CurrentTheme = theme;
                      ModifyTheme();
                      await ConfigHandler.SaveConfig(_config);
                  }
@@ -92,8 +98,9 @@ public partial class ThemeSettingViewModel : MyReactiveObject
                  }
              });
 
+        // 0 is v2rayN's default size, which the App page offers as "Default".
         this.WhenAnyValue(x => x.CurrentFontSize)
-              .Where(y => y > 0)
+              .Where(y => y >= 0)
               .SubscribeAsync(async _ =>
               {
                   if (_config.UiItem.CurrentFontSize != CurrentFontSize)
@@ -137,12 +144,28 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         WindowsUtils.SetDarkBorder(Application.Current.MainWindow, CurrentTheme);
     }
 
+    /// <summary>
+    /// Takes no colour of v2rayN's list: the accent goes back to SvoRay's own, as on a fresh
+    /// config, and the empty name is saved.
+    /// </summary>
+    public async Task UseDefaultAccentAsync()
+    {
+        SelectedSwatch = null;
+        if (!_config.UiItem.ColorPrimaryName.IsNullOrEmpty())
+        {
+            _config.UiItem.ColorPrimaryName = string.Empty;
+            ChangePrimaryColor(SvoRayPalette.AccentColor);
+            await ConfigHandler.SaveConfig(_config);
+        }
+    }
+
     private void ModifyFontSize()
     {
         double size = CurrentFontSize;
         if (size < Global.MinFontSize)
         {
-            return;
+            // Unset (0, the default): App.xaml's size. At start-up nothing has changed it yet.
+            size = _defaultFontSize;
         }
 
         Application.Current.Resources["StdFontSize"] = size;
@@ -166,7 +189,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         SystemEvents.UserPreferenceChanged += (s, e) =>
         {
             if ((e.Category == UserPreferenceCategory.Color || e.Category == UserPreferenceCategory.General)
-                && config.UiItem.CurrentTheme == nameof(ETheme.FollowSystem))
+                && SvoRayThemeValue.FollowsSystem(config.UiItem.CurrentTheme))
             {
                 updateFunc?.Invoke();
             }

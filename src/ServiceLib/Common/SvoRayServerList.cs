@@ -37,6 +37,7 @@ public static class SvoRayServerList
                     Text = text,
                     ShortText = SvoRayFlag.Split(text).Text,
                     FlagCode = flag,
+                    Icon = SvoRayServerIcon.For(t.profile.ConfigType, t.profile.ProtoExtra, flag),
                     ListText = plainName,
                     SubId = subId,
                     SourceLabel = name,

@@ -66,8 +66,15 @@ public interface ISvoRayShell
     /// <summary>Closes the editor panel, if one is open, without asking its canClose.</summary>
     void CloseEditor();
 
-    /// <summary>A short notice at the bottom of the window, the same one the home screen uses.</summary>
+    /// <summary>
+    /// A short notice: a card at the top of the window that fades out by itself, the same for
+    /// every section and the home screen. Not an error: a success, or "under way" when the
+    /// message ends in an ellipsis (<see cref="SvoRayNotice.KindOf"/>).
+    /// </summary>
     void ShowStatus(string message, bool isError);
+
+    /// <summary>The same notice, of a kind the caller names; for a warning, say.</summary>
+    void ShowNotice(string message, ESvoRayNoticeKind kind);
 
     /// <summary>
     /// What v2rayN's settings windows do after a save: refresh the ports the status shows and, when

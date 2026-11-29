@@ -54,7 +54,6 @@ public partial class MainWindow
     /// <summary>Holds the kill switch up across a mode switch, which disconnects and reconnects.</summary>
     private bool _killSwitchHeld;
 
-    private DispatcherTimer? _simpleStatusTimer;
 
     /// <summary>Profile the running check belongs to; null when no check is in flight.</summary>
     private string? _pingIndexId;
@@ -367,7 +366,7 @@ public partial class MainWindow
             {
                 await ViewModel.Reload();
             }
-            ShowSimpleStatus(enable ? ResUI.SvoRayGameModeOn : ResUI.SvoRayGameModeOff, false);
+            ShowStatus(enable ? ResUI.SvoRayGameModeOn : ResUI.SvoRayGameModeOff, false);
             // A reload that ends in the same state raises no state change, so the tray icon
             // and the subtitle would keep showing the previous mode.
             ApplyTrayState(_trayState);
@@ -377,7 +376,7 @@ public partial class MainWindow
         {
             Logging.SaveLog("SvoRay game mode", ex);
             _config.SvoRayItem.GameMode = !enable;
-            ShowSimpleStatus(ResUI.SvoRayGameModeFailed, true);
+            ShowStatus(ResUI.SvoRayGameModeFailed, true);
         }
         finally
         {
@@ -446,37 +445,6 @@ public partial class MainWindow
     {
         txtImportStatus.Text = message;
         txtImportStatus.Visibility = Visibility.Visible;
-    }
-
-    /// <summary>
-    /// Shows a short-lived status under the profile block. Simple mode deliberately does not
-    /// use the shared snackbar, whose notices include the running server address.
-    /// </summary>
-    private void ShowSimpleStatus(string message, bool isError)
-    {
-        // The home screen's actions also run from other pages (removing a subscription on the
-        // Subscriptions page): there the shell's notice says it, as home's line is not on screen.
-        if (_currentPage != SvoRay.SvoRayPageKey.Home)
-        {
-            ShowStatus(message, isError);
-            return;
-        }
-
-        txtSimpleStatus.Text = message;
-        txtSimpleStatus.Foreground = isError ? SvoRayPalette.Danger : SvoRayPalette.TextSecondary;
-        bdSimpleStatus.Visibility = Visibility.Visible;
-
-        _simpleStatusTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        _simpleStatusTimer.Tick -= HideSimpleStatus;
-        _simpleStatusTimer.Tick += HideSimpleStatus;
-        _simpleStatusTimer.Stop();
-        _simpleStatusTimer.Start();
-    }
-
-    private void HideSimpleStatus(object? sender, EventArgs e)
-    {
-        _simpleStatusTimer?.Stop();
-        bdSimpleStatus.Visibility = Visibility.Collapsed;
     }
 
     private void BtnShowImport_Click(object sender, RoutedEventArgs e)
@@ -636,12 +604,12 @@ public partial class MainWindow
             var updated = await ViewModel.UpdateSubscriptionProcess(string.Empty, false);
             await ViewModel.RefreshSimpleUiAsync(keepCoreIfUnchanged: true);
             await RefreshServerRoutingFlagAsync();
-            ShowSimpleStatus(updated ? ResUI.SvoRayServerListUpdated : ResUI.SvoRaySubscriptionDownloadFailed, !updated);
+            ShowStatus(updated ? ResUI.SvoRayServerListUpdated : ResUI.SvoRaySubscriptionDownloadFailed, !updated);
         }
         catch (Exception ex)
         {
             Logging.SaveLog($"SvoRay subscription update failed: {ex.GetType().Name}");
-            ShowSimpleStatus(ResUI.SvoRaySubscriptionUpdateFailed, true);
+            ShowStatus(ResUI.SvoRaySubscriptionUpdateFailed, true);
         }
         finally
         {
@@ -750,12 +718,12 @@ public partial class MainWindow
                 await ToggleConnectionAsync(false);
             }
             await RefreshServerRoutingFlagAsync();
-            ShowSimpleStatus(ResUI.SvoRayRemoved, false);
+            ShowStatus(ResUI.SvoRayRemoved, false);
         }
         catch (Exception ex)
         {
             Logging.SaveLog("SvoRay remove source", ex);
-            ShowSimpleStatus(ResUI.SvoRayRemoveFailed, true);
+            ShowStatus(ResUI.SvoRayRemoveFailed, true);
         }
     }
 
@@ -886,7 +854,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             Logging.SaveLog("SvoRay mode", ex);
-            ShowSimpleStatus(ResUI.SvoRayModeSwitchFailed, true);
+            ShowStatus(ResUI.SvoRayModeSwitchFailed, true);
         }
         finally
         {
@@ -1070,7 +1038,7 @@ public partial class MainWindow
         {
             if (!wasEngaged)
             {
-                ShowSimpleStatus(ResUI.SvoRayKillSwitchFailed, true);
+                ShowStatus(ResUI.SvoRayKillSwitchFailed, true);
             }
             return;
         }
@@ -1100,7 +1068,7 @@ public partial class MainWindow
         UpdateKillSwitch();
         if (!enable || !connected || SvoRayKillSwitch.IsEngaged)
         {
-            ShowSimpleStatus(enable ? ResUI.SvoRayKillSwitchOn : ResUI.SvoRayKillSwitchOff, false);
+            ShowStatus(enable ? ResUI.SvoRayKillSwitchOn : ResUI.SvoRayKillSwitchOff, false);
         }
         UpdateSimpleConnectionState(_lastConnectionState);
 
@@ -1504,14 +1472,14 @@ public partial class MainWindow
         var indexId = ViewModel?.StatusBarViewModel.SelectedServer?.ID;
         if (indexId.IsNullOrEmpty())
         {
-            ShowSimpleStatus(ResUI.SvoRaySelectProfileFirst, true);
+            ShowStatus(ResUI.SvoRaySelectProfileFirst, true);
             return;
         }
 
         var profile = await AppManager.Instance.GetProfileItem(indexId);
         if (profile is null)
         {
-            ShowSimpleStatus(ResUI.SvoRayProfileNotFound, true);
+            ShowStatus(ResUI.SvoRayProfileNotFound, true);
             return;
         }
 
@@ -1552,7 +1520,7 @@ public partial class MainWindow
             if (delay <= 0)
             {
                 ShowPingFailure(ResUI.SvoRayNoResponse);
-                ShowSimpleStatus(ResUI.SvoRayTrafficCheckFailed, true);
+                ShowStatus(ResUI.SvoRayTrafficCheckFailed, true);
                 return;
             }
 
@@ -1566,7 +1534,7 @@ public partial class MainWindow
             txtCheckPing.Text = delayText;
             txtCheckPing.Foreground = SvoRayPalette.Accent;
             icoCheckPing.Foreground = SvoRayPalette.Accent;
-            ShowSimpleStatus(country.IsNullOrEmpty() || country == "unknown"
+            ShowStatus(country.IsNullOrEmpty() || country == "unknown"
                 ? string.Format(ResUI.SvoRayVpnWorks, delayText)
                 : string.Format(ResUI.SvoRayVpnWorksCountry, country, delayText), false);
         }
@@ -1649,7 +1617,7 @@ public partial class MainWindow
         icoCheckPing.Foreground = SvoRayPalette.Danger;
         txtCheckPing.Text = text;
         txtCheckPing.Foreground = SvoRayPalette.Danger;
-        ShowSimpleStatus(ResUI.SvoRayProfileNoResponse, true);
+        ShowStatus(ResUI.SvoRayProfileNoResponse, true);
     }
 
     /// <summary>

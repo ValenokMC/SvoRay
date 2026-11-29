@@ -9116,5 +9116,11 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayFreeTurnCaptchaNotifyText", resourceCulture);
             }
         }
+
+        public static string SvoRayValueDefault {
+            get {
+                return ResourceManager.GetString("SvoRayValueDefault", resourceCulture);
+            }
+        }
     }
 }

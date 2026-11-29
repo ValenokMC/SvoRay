@@ -3755,4 +3755,7 @@
   <data name="SvoRayFreeTurnCaptchaNotifyText" xml:space="preserve">
     <value>Нажмите, чтобы открыть её. FreeTurn подключится, когда капча будет пройдена.</value>
   </data>
+  <data name="SvoRayValueDefault" xml:space="preserve">
+    <value>По умолчанию</value>
+  </data>
 </root>
