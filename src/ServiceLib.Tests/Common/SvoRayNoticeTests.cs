@@ -61,4 +61,20 @@ public class SvoRayNoticeTests
         SvoRayNotice.DurationOf(ESvoRayNoticeKind.Success, new string('a', 120)).Should().Be(TimeSpan.FromSeconds(4));
         SvoRayNotice.DurationOf(ESvoRayNoticeKind.Error, new string('a', 1000)).Should().Be(TimeSpan.FromSeconds(8));
     }
+
+    [Test]
+    public void PillFitsCentred_ShouldKeepTheNoticeInTheMiddleWhileItFits()
+    {
+        // 460 px window, 148 px for the caption buttons and a gap on each side: 164 px in the middle.
+        SvoRayNotice.PillFitsCentred(460, 150, 148).Should().BeTrue();
+        SvoRayNotice.PillFitsCentred(460, 164, 148).Should().BeTrue();
+        SvoRayNotice.PillFitsCentred(1400, 600, 148).Should().BeTrue();
+    }
+
+    [Test]
+    public void PillFitsCentred_ShouldLetALongNoticeUseTheLeftSide()
+    {
+        SvoRayNotice.PillFitsCentred(460, 165, 148).Should().BeFalse();
+        SvoRayNotice.PillFitsCentred(560, 400, 148).Should().BeFalse();
+    }
 }
