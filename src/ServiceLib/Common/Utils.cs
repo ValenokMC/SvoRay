@@ -1258,6 +1258,32 @@ public class Utils
         }
     }
 
+    /// <summary>
+    /// Where the core programs (xray, sing-box, EnableLoopback and the like) are started from:
+    /// the "bin" folder next to SvoRay's own EXE, never the copy in the data folder.
+    /// </summary>
+    /// <remarks>
+    /// SvoRay runs elevated. %LOCALAPPDATA%\SvoRay\bin is writable by any program of the user, so
+    /// a core started from there would let one swap xray.exe and be run as admin at the next
+    /// connect. It also kept whatever cores the first install copied in, so the versions SvoRay
+    /// pins and tests never reached anyone who updated. The installer puts SvoRay in Program
+    /// Files and locks the folder to administrators. On Windows the ZIP build also keeps its data
+    /// in %LOCALAPPDATA%\SvoRay, so it too runs the cores from the bin next to its EXE; unpacked
+    /// into a folder like Downloads that one is writable as well, and
+    /// <see cref="SvoRayCoreGuard"/> refuses to start a core from it. Read-only: no folder is
+    /// created. The data the cores read (geo files, rule sets) stays in <see cref="GetBinPath"/>.
+    /// </remarks>
+    public static string GetCoreBinPath(string filename, string? coreType = null)
+    {
+        var path = GetBaseDirectory("bin");
+        if (coreType != null)
+        {
+            path = Path.Combine(path, coreType.ToLower());
+        }
+
+        return filename.IsNullOrEmpty() ? path : Path.Combine(path, filename);
+    }
+
     public static string GetLogPath(string filename = "")
     {
         var tempPath = Path.Combine(StartupPath(), "guiLogs");
