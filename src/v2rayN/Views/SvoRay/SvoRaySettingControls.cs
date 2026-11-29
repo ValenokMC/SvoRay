@@ -54,6 +54,21 @@ public sealed class SvoRayDefaultTextConverter : IValueConverter
 }
 
 /// <summary>
+/// A selector bound to a text setting where null and "" both mean the default: null shows as the
+/// "" choice, and a selector without a selection (null) writes nothing back.
+/// </summary>
+public sealed class SvoRayNullAsEmptyConverter : IValueConverter
+{
+    public static readonly SvoRayNullAsEmptyConverter Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value ?? string.Empty;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is string text ? text : Binding.DoNothing;
+}
+
+/// <summary>
 /// A list of strings (fragment lengths, intervals) as one line separated by commas, the way
 /// v2rayN's settings window shows and reads it.
 /// </summary>

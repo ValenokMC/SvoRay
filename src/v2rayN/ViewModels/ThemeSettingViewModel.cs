@@ -65,13 +65,13 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         CurrentFontSize = _config.UiItem.CurrentFontSize;
         CurrentLanguage = _config.UiItem.CurrentLanguage;
 
-        // Empty (or null, the same) is v2rayN's default, which follows the system: SvoRay's App page
-        // offers it as "Default", so it is written like any other choice.
+        // "" is v2rayN's default, which follows the system: SvoRay's App page offers it as
+        // "Default", so picking it is written like any other choice. Null is no choice (a combo
+        // box whose list lacks the stored theme) and writes nothing: SvoRayThemeValue.ToSave.
         this.WhenAnyValue(x => x.CurrentTheme)
             .SubscribeAsync(async _ =>
              {
-                 var theme = CurrentTheme ?? string.Empty;
-                 if ((_config.UiItem.CurrentTheme ?? string.Empty) != theme)
+                 if (SvoRayThemeValue.ToSave(CurrentTheme, _config.UiItem.CurrentTheme) is { } theme)
                  {
                      _config.UiItem.CurrentTheme = theme;
                      ModifyTheme();
@@ -189,7 +189,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         SystemEvents.UserPreferenceChanged += (s, e) =>
         {
             if ((e.Category == UserPreferenceCategory.Color || e.Category == UserPreferenceCategory.General)
-                && config.UiItem.CurrentTheme == nameof(ETheme.FollowSystem))
+                && SvoRayThemeValue.FollowsSystem(config.UiItem.CurrentTheme))
             {
                 updateFunc?.Invoke();
             }

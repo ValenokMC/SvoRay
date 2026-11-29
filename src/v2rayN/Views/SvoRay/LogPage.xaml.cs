@@ -174,15 +174,13 @@ public partial class LogPage
         {
             return;
         }
-        if (!read.Reset && _logLines + read.Count > history.Capacity * 2)
-        {
-            read = history.ReadAll();
-        }
 
         _logNext = read.Next;
         if (read.Reset)
         {
-            // A new collection rather than a thousand Add notifications.
+            // Lines were missed (the page was hidden, or more came in a second than the History
+            // holds): what the list had does not go on into what comes now, so it starts over,
+            // with a new collection rather than a thousand Add notifications.
             var rows = new List<SvoRayLogRow>();
             AddLines(rows, read.Lines);
             _rows = new ObservableCollection<SvoRayLogRow>(rows);
@@ -193,11 +191,85 @@ public partial class LogPage
         {
             AddLines(_rows, read.Lines);
             _logLines += read.Count;
+            TrimRows(history.Capacity);
         }
         if (togScrollToEnd.IsChecked != false)
         {
             ScrollToEnd();
         }
+    }
+
+    /// <summary>
+    /// Drops the oldest rows past the History's size, from the list itself: the selection and the
+    /// place being read stay. When the end is not followed, the first row in view keeps its place.
+    /// </summary>
+    private void TrimRows(int capacity)
+    {
+        if (_logLines <= capacity)
+        {
+            return;
+        }
+
+        var anchorTop = 0.0;
+        var anchor = togScrollToEnd.IsChecked != false ? null : FirstRowInView(out anchorTop);
+        var count = 0;
+        var lines = 0;
+        while (count < _rows.Count - 1 && _logLines - lines > capacity)
+        {
+            lines += _rows[count].Count;
+            count++;
+        }
+        for (var i = 0; i < count; i++)
+        {
+            _rows.RemoveAt(0);
+        }
+        _logLines -= lines;
+
+        if (anchor is not null && LogScroll() is { } scroll && _rows.Contains(anchor))
+        {
+            lstMsg.UpdateLayout();
+            if (lstMsg.ItemContainerGenerator.ContainerFromItem(anchor) is not FrameworkElement row)
+            {
+                lstMsg.ScrollIntoView(anchor);
+                lstMsg.UpdateLayout();
+                row = (FrameworkElement)lstMsg.ItemContainerGenerator.ContainerFromItem(anchor);
+            }
+            if (row is not null)
+            {
+                var top = row.TranslatePoint(new Point(0, 0), scroll).Y;
+                scroll.ScrollToVerticalOffset(scroll.VerticalOffset + top - anchorTop);
+            }
+        }
+    }
+
+    /// <summary>The topmost row the list shows, and where its top is in the view.</summary>
+    private SvoRayLogRow? FirstRowInView(out double top)
+    {
+        top = 0;
+        if (LogScroll() is not { } scroll)
+        {
+            return null;
+        }
+        SvoRayLogRow? first = null;
+        foreach (var item in _rows)
+        {
+            if (lstMsg.ItemContainerGenerator.ContainerFromItem(item) is not FrameworkElement row || !row.IsVisible)
+            {
+                if (first is not null)
+                {
+                    break;
+                }
+                continue;
+            }
+            var y = row.TranslatePoint(new Point(0, 0), scroll).Y;
+            if (y + row.ActualHeight > 0)
+            {
+                top = y;
+                return item;
+            }
+            first = item;
+        }
+        return null;
     }
 
     /// <summary>A line that says the same as the row before it adds to that row's count instead.</summary>
@@ -260,9 +332,7 @@ public partial class LogPage
     {
         if (_main is { } main)
         {
-            var history = main.MsgViewModel.History;
-            history.Clear();
-            _logNext = history.End;
+            _logNext = main.MsgViewModel.History.Clear();
         }
         _rows.Clear();
         _rows.Add(new SvoRayLogRow(SvoRayLogLine.Parse("----- Message cleared -----", DateTime.Now)));

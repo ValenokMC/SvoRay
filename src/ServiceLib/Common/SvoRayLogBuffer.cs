@@ -78,13 +78,18 @@ public sealed class SvoRayLogBuffer
         }
     }
 
-    /// <summary>Forgets every line held; sequence numbers go on from where they were.</summary>
-    public void Clear()
+    /// <summary>
+    /// Forgets every line held; sequence numbers go on from where they were. Returns the number
+    /// to read from next, taken under the same lock: a line that comes right after the clear is
+    /// read, not skipped.
+    /// </summary>
+    public long Clear()
     {
         lock (_gate)
         {
             Array.Clear(_lines);
             _start = _end;
+            return _end;
         }
     }
 

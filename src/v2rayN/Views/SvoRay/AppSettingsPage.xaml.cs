@@ -286,15 +286,29 @@ public partial class AppSettingsPage
         {
             // Each list starts with "Default": what v2rayN keeps as an empty value or 0, which
             // would otherwise read as an empty field. Picking it writes that value back.
-            cmbTheme.ItemsSource = new[]
+            var themes = new List<ThemeChoice>
             {
-                new ThemeChoice(string.Empty, ResUI.SvoRayValueDefault),
-                new ThemeChoice(nameof(ETheme.FollowSystem), ResUI.SvoRayAppThemeSystem),
-                new ThemeChoice(nameof(ETheme.Dark), ResUI.SvoRayAppThemeDark),
-                new ThemeChoice(nameof(ETheme.Light), ResUI.SvoRayAppThemeLight),
+                new(string.Empty, ResUI.SvoRayValueDefault),
+                new(nameof(ETheme.FollowSystem), ResUI.SvoRayAppThemeSystem),
+                new(nameof(ETheme.Dark), ResUI.SvoRayAppThemeDark),
+                new(nameof(ETheme.Light), ResUI.SvoRayAppThemeLight),
             };
+            // A theme stored by another build (Avalonia's "Aquatic") is shown by its name rather
+            // than as an empty field.
+            if (theme.CurrentTheme is { Length: > 0 } stored && themes.All(t => t.Value != stored))
+            {
+                themes.Add(new ThemeChoice(stored, stored));
+            }
+            cmbTheme.ItemsSource = themes;
+            // Null shows as "Default" (""); nothing goes back as null, so only picking "Default"
+            // writes "" (SvoRayThemeValue.ToSave).
             cmbTheme.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedValueProperty,
-                new Binding(nameof(theme.CurrentTheme)) { Source = theme, Mode = BindingMode.TwoWay, TargetNullValue = string.Empty });
+                new Binding(nameof(theme.CurrentTheme))
+                {
+                    Source = theme,
+                    Mode = BindingMode.TwoWay,
+                    Converter = SvoRayNullAsEmptyConverter.Instance
+                });
             WireAccent(theme);
             cmbFontSize.ItemsSource = new[] { new FontSizeChoice(0, ResUI.SvoRayValueDefault) }
                 .Concat(Enumerable.Range(Global.MinFontSize, Global.MinFontSizeCount)

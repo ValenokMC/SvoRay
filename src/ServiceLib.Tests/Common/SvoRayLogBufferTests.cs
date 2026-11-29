@@ -84,7 +84,7 @@ public class SvoRayLogBufferTests
     {
         var buffer = new SvoRayLogBuffer(10);
         buffer.Append("old\n");
-        buffer.Clear();
+        buffer.Clear().Should().Be(1);
 
         buffer.Count.Should().Be(0);
         buffer.End.Should().Be(1);
