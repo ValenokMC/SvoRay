@@ -97,8 +97,10 @@
                 notices, which carry the running server address; only these.
                 Centred on the whole window, not on the space left of the caption buttons: it spans
                 both columns, with the same margin on each side - the three 46 px buttons and a
-                10 px gap - so it never reaches the buttons and stays in the middle. A long notice
-                is trimmed (at the 460 px minimum width about 160 px are left for it).
+                10 px gap - so it never reaches the buttons and stays in the middle. A notice too
+                long for that moves left, next to the buttons, and may use the free space on the
+                left as well (the title has faded out); only what still does not fit is trimmed
+                (MainWindow.SvoRayShell.cs, PlaceToast).
             -->
             <Border
                 x:Name="Toast"
