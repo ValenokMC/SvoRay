@@ -13,6 +13,9 @@ public partial class ProfileItemModel : ReactiveObject
     public string StreamSecurity { get; set; }
     public string Subid { get; set; }
     public string SubRemarks { get; set; }
+
+    /// <summary>The profile's protocol extras (JSON), read for the icon of a server without a flag (SvoRayServerIcon).</summary>
+    public string ProtoExtra { get; set; }
     public int Sort { get; set; }
 
     [Reactive]

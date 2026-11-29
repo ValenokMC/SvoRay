@@ -31,6 +31,7 @@
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
             <common:SvoRayFlagConverter x:Key="FlagConverter" />
+            <common:SvoRayServerIconConverter x:Key="ServerIconConverter" />
 
         </ResourceDictionary>
     </Window.Resources>
@@ -882,6 +883,16 @@
                                                             RenderOptions.BitmapScalingMode="HighQuality"
                                                             Source="{Binding FlagCode, Converter={StaticResource FlagConverter}}"
                                                             Stretch="Uniform" />
+                                                        <!--  In place of the flag for a server whose name has none: WireGuard, FreeTurn or any other  -->
+                                                        <materialDesign:PackIcon
+                                                            x:Name="ServerIcon"
+                                                            Width="16"
+                                                            Height="16"
+                                                            Margin="12,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
+                                                            Kind="{Binding Icon, Converter={StaticResource ServerIconConverter}}"
+                                                            Visibility="Collapsed" />
                                                         <TextBlock
                                                             x:Name="ServerText"
                                                             Grid.Column="1"
@@ -975,11 +986,11 @@
                                                     <DataTrigger Binding="{Binding CanRemove}" Value="True">
                                                         <Setter TargetName="RemoveServer" Property="Visibility" Value="Visible" />
                                                     </DataTrigger>
-                                                    <!--  No flag in the name: the heading keeps its icon, the server text its usual indent  -->
+                                                    <!--  No flag in the name: the heading keeps its icon, a server shows the icon of its kind  -->
                                                     <DataTrigger Binding="{Binding FlagCode}" Value="{x:Null}">
                                                         <Setter TargetName="HeaderIcon" Property="Visibility" Value="Visible" />
                                                         <Setter TargetName="ServerFlag" Property="Visibility" Value="Collapsed" />
-                                                        <Setter TargetName="ServerText" Property="Margin" Value="12,0,0,0" />
+                                                        <Setter TargetName="ServerIcon" Property="Visibility" Value="Visible" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Kind}" Value="Subscription">
                                                         <Setter TargetName="ServerRow" Property="Visibility" Value="Collapsed" />
@@ -1000,15 +1011,9 @@
                                                         <Setter TargetName="ServerText" Property="Text" Value="{Binding ShortText}" />
                                                         <Setter TargetName="ServerText" Property="Margin" Value="8,0,0,0" />
                                                         <Setter TargetName="ServerFlag" Property="Margin" Value="0" />
+                                                        <Setter TargetName="ServerIcon" Property="Margin" Value="0" />
                                                         <Setter TargetName="RemoveServer" Property="Visibility" Value="Collapsed" />
                                                     </DataTrigger>
-                                                    <MultiDataTrigger>
-                                                        <MultiDataTrigger.Conditions>
-                                                            <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type ComboBoxItem}}, FallbackValue={x:Null}}" Value="{x:Null}" />
-                                                            <Condition Binding="{Binding FlagCode}" Value="{x:Null}" />
-                                                        </MultiDataTrigger.Conditions>
-                                                        <Setter TargetName="ServerText" Property="Margin" Value="0" />
-                                                    </MultiDataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
@@ -1120,34 +1125,6 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <!--
-                        Transient status (simple mode never shows the shared v2rayN notices), as a
-                        toast over the footer. It used to be a line in the flow: the content outgrew
-                        the window, a scrollbar came and went, and the whole screen jumped twice
-                        within five seconds. It spans the star row, so it never sizes the footer's
-                        Auto row; clicks pass through it.
-                    -->
-                    <Border
-                        x:Name="bdSimpleStatus"
-                        Grid.Row="1"
-                        Grid.RowSpan="2"
-                        Margin="12,0,12,-2"
-                        Panel.ZIndex="1"
-                        Padding="14,9"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Bottom"
-                        Background="{x:Static common:SvoRayPalette.SurfacePressed}"
-                        BorderBrush="{x:Static common:SvoRayPalette.BorderStrong}"
-                        BorderThickness="1"
-                        CornerRadius="10"
-                        IsHitTestVisible="False"
-                        Visibility="Collapsed">
-                        <TextBlock
-                            x:Name="txtSimpleStatus"
-                            Style="{StaticResource SvoRay.Caption}"
-                            TextAlignment="Center"
-                            TextWrapping="Wrap" />
-                    </Border>
 
                 </Grid>
             </Grid>
@@ -1159,26 +1136,75 @@
                             Visibility="Collapsed" />
                     </Grid>
 
-                    <!--  Short notices of the sections other than home, which keeps its own toast  -->
-                    <Border
-                        x:Name="bdShellStatus"
-                        Margin="12,0,12,14"
-                        Panel.ZIndex="1"
-                        Padding="14,9"
+                    <!--
+                        Short notices of every section, home included (ISvoRayShell.ShowStatus): a card
+                        that drops in at the top, over the page and the editor panel, and fades out by
+                        itself. The icon in its round badge says what kind of notice it is. The shadow
+                        is three wider translucent layers under the card, not an Effect (see the header
+                        of SvoRayTheme.xaml). Clicks pass through it. Simple mode never shows v2rayN's
+                        shared notices, which carry the running server address; only these.
+                    -->
+                    <Grid
+                        x:Name="Toast"
+                        Grid.RowSpan="2"
+                        MaxWidth="440"
+                        Margin="16,12,16,0"
+                        Panel.ZIndex="3"
                         HorizontalAlignment="Center"
-                        VerticalAlignment="Bottom"
-                        Background="{x:Static common:SvoRayPalette.SurfacePressed}"
-                        BorderBrush="{x:Static common:SvoRayPalette.BorderStrong}"
-                        BorderThickness="1"
-                        CornerRadius="10"
+                        VerticalAlignment="Top"
                         IsHitTestVisible="False"
+                        Opacity="0"
                         TextElement.FontFamily="{StaticResource SvoRay.Font}"
                         Visibility="Collapsed">
-                        <TextBlock
-                            x:Name="txtShellStatus"
-                            Style="{StaticResource SvoRay.Caption}"
-                            TextAlignment="Center" />
-                    </Border>
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="ToastShift" Y="-10" />
+                        </Grid.RenderTransform>
+                        <Border
+                            Margin="-7,-3,-7,-11"
+                            Background="#12000000"
+                            CornerRadius="21" />
+                        <Border
+                            Margin="-4,-1,-4,-7"
+                            Background="#1F000000"
+                            CornerRadius="18" />
+                        <Border
+                            Margin="-1,0,-1,-3"
+                            Background="#33000000"
+                            CornerRadius="15" />
+                        <Border
+                            Padding="10,9,16,9"
+                            Background="{x:Static common:SvoRayPalette.SurfacePressed}"
+                            BorderBrush="{x:Static common:SvoRayPalette.BorderStrong}"
+                            BorderThickness="1"
+                            CornerRadius="14">
+                            <DockPanel>
+                                <Border
+                                    x:Name="ToastBadge"
+                                    Width="26"
+                                    Height="26"
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
+                                    Background="{x:Static common:SvoRayPalette.AccentSurface}"
+                                    CornerRadius="13">
+                                    <materialDesign:PackIcon
+                                        x:Name="ToastIcon"
+                                        Width="16"
+                                        Height="16"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Foreground="{x:Static common:SvoRayPalette.Accent}"
+                                        Kind="Check" />
+                                </Border>
+                                <TextBlock
+                                    x:Name="txtToast"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    FontSize="13"
+                                    Foreground="{x:Static common:SvoRayPalette.Text}"
+                                    TextWrapping="Wrap" />
+                            </DockPanel>
+                        </Border>
+                    </Grid>
 
                     <!--  The sticky bar of a page with unsaved edits (SvoRayPage.HasChanges)  -->
                     <Border
@@ -1467,7 +1493,7 @@
             <!--
                 Stays scoped to advanced mode on purpose: the shared notice stream carries
                 v2rayN diagnostics, including the running server address, which has no place
-                in the simple screen. Simple mode uses txtSimpleStatus instead.
+                in the simple screen. Simple mode uses the shell's Toast instead.
             -->
             <materialDesign:Snackbar
                 x:Name="MainSnackbar"
@@ -1521,9 +1547,38 @@
                                     Height="40"
                                     AutomationProperties.Name="{x:Static resx:ResUI.SvoRayConnectionProfile}"
                                     Style="{StaticResource SvoRay.ComboBox}">
+                                    <!--  As on home: the flag as a picture, or the icon of a server without one, then the name  -->
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                                            <DockPanel>
+                                                <Image
+                                                    x:Name="TrayFlag"
+                                                    Height="12"
+                                                    Margin="0,0,8,0"
+                                                    VerticalAlignment="Center"
+                                                    RenderOptions.BitmapScalingMode="HighQuality"
+                                                    Source="{Binding FlagCode, Converter={StaticResource FlagConverter}}"
+                                                    Stretch="Uniform" />
+                                                <materialDesign:PackIcon
+                                                    x:Name="TrayIcon"
+                                                    Width="15"
+                                                    Height="15"
+                                                    Margin="0,0,8,0"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
+                                                    Kind="{Binding Icon, Converter={StaticResource ServerIconConverter}}"
+                                                    Visibility="Collapsed" />
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    Text="{Binding ShortText}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding FlagCode}" Value="{x:Null}">
+                                                    <Setter TargetName="TrayFlag" Property="Visibility" Value="Collapsed" />
+                                                    <Setter TargetName="TrayIcon" Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>

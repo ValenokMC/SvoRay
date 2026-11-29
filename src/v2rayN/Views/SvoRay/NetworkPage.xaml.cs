@@ -26,12 +26,6 @@ public partial class NetworkPage
     private readonly Dictionary<string, ToggleButton> _sniffingSwitches = [];
     private bool _syncing;
 
-    /// <summary>How long after a click the home screen's kill switch messages are shown here.</summary>
-    private static readonly TimeSpan KillSwitchReportTime = TimeSpan.FromSeconds(10);
-
-    private TextBlock? _homeStatus;
-    private DateTime _forwardKillSwitchUntil = DateTime.MinValue;
-
     public NetworkPage()
     {
         Settings = BindSettings(
@@ -253,8 +247,8 @@ public partial class NetworkPage
 
     /// <summary>
     /// The page's switch is the home screen's: it flips that one and runs its handler, which saves
-    /// the setting, puts the filters up or down and reloads a running connection. What that
-    /// handler reports about the kill switch on the home screen is shown here too.
+    /// the setting, puts the filters up or down, reloads a running connection and says how it went
+    /// in the shell's notice, which every section shows.
     /// </summary>
     private void TogKillSwitch_Click(object sender, RoutedEventArgs e)
     {
@@ -264,35 +258,7 @@ public partial class NetworkPage
             return;
         }
 
-        WatchHomeStatus(main.txtSimpleStatus);
-        _forwardKillSwitchUntil = DateTime.UtcNow + KillSwitchReportTime;
-        // Cleared, so the same message as last time still counts as a new one.
-        main.txtSimpleStatus.Text = string.Empty;
-
         main.togKillSwitch.IsChecked = togKillSwitch.IsChecked;
         main.togKillSwitch.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, main.togKillSwitch));
-    }
-
-    /// <summary>
-    /// Listens to the home screen's status line, once for the page's lifetime, and passes on only
-    /// the kill switch's own messages, and only for a short while after this page's switch was used.
-    /// </summary>
-    private void WatchHomeStatus(TextBlock status)
-    {
-        if (_homeStatus is not null)
-        {
-            return;
-        }
-        _homeStatus = status;
-        DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock)).AddValueChanged(status, (_, _) =>
-        {
-            var text = status.Text;
-            if (DateTime.UtcNow > _forwardKillSwitchUntil
-                || (text != ResUI.SvoRayKillSwitchOn && text != ResUI.SvoRayKillSwitchOff && text != ResUI.SvoRayKillSwitchFailed))
-            {
-                return;
-            }
-            Shell?.ShowStatus(text, isError: text == ResUI.SvoRayKillSwitchFailed);
-        });
     }
 }

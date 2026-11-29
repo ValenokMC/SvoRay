@@ -874,7 +874,7 @@ public partial class ServersPage
     {
         if (InStandaloneChip)
         {
-            Shell?.ShowStatus(ResUI.SvoRayServersListWideOnly, false);
+            Shell?.ShowNotice(ResUI.SvoRayServersListWideOnly, ESvoRayNoticeKind.Warning);
             return Task.CompletedTask;
         }
         return RunSelectedAsync(() => _vm!.MoveServer(move));

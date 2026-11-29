@@ -564,7 +564,7 @@ public partial class RoutingPage
                 session.Done = true;
                 if (session.Editor?.HasChanges == true && !session.Discarded)
                 {
-                    ShowStatus(ResUI.SvoRayRoutingSetNotSaved, false);
+                    Shell?.ShowNotice(ResUI.SvoRayRoutingSetNotSaved, ESvoRayNoticeKind.Warning);
                 }
             });
         }, () => CanClosePanel(session.Editor!, session.Editor!.HasChanges, () => session.Discarded = true));
