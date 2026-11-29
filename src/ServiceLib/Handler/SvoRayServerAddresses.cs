@@ -40,40 +40,14 @@ public static class SvoRayServerAddresses
         Func<string, Task<IPAddress[]>> lookup,
         bool preferKnown)
     {
-        return SetCurrent(await LookupAsync(host, lookup, preferKnown));
-    }
-
-    /// <summary>
-    /// Finds the addresses of every one of <paramref name="hosts"/> - the servers the automatic
-    /// choice may move between (<see cref="SvoRayAutoServer.HostsToKeep"/>) - and makes all of
-    /// them <see cref="Current"/>, the first host's first.
-    /// </summary>
-    public static async Task<IReadOnlyList<IPAddress>> ResolveAllAsync(
-        IEnumerable<string?> hosts,
-        Func<string, Task<IPAddress[]>> lookup,
-        bool preferKnown)
-    {
-        var found = await Task.WhenAll(hosts
-            .Select(host => host?.Trim())
-            .Where(host => host.IsNotEmpty())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(host => LookupAsync(host, lookup, preferKnown)));
-        return SetCurrent(found.SelectMany(addresses => addresses).Distinct().ToList());
-    }
-
-    private static async Task<IReadOnlyList<IPAddress>> LookupAsync(
-        string? host,
-        Func<string, Task<IPAddress[]>> lookup,
-        bool preferKnown)
-    {
         host = host?.Trim();
         if (host.IsNullOrEmpty())
         {
-            return [];
+            return SetCurrent([]);
         }
         if (IPAddress.TryParse(host, out var literal))
         {
-            return [literal];
+            return SetCurrent([literal]);
         }
 
         IReadOnlyList<IPAddress>? known;
@@ -83,7 +57,7 @@ public static class SvoRayServerAddresses
         }
         if (preferKnown && known is { Count: > 0 })
         {
-            return known;
+            return SetCurrent(known);
         }
 
         try
@@ -98,7 +72,7 @@ public static class SvoRayServerAddresses
                 {
                     _known[host!] = found;
                 }
-                return found;
+                return SetCurrent(found);
             }
         }
         catch (Exception ex)
@@ -106,7 +80,7 @@ public static class SvoRayServerAddresses
             Logging.SaveLog($"SvoRay server address: lookup failed, {ex.GetType().Name}");
         }
 
-        return known ?? [];
+        return SetCurrent(known ?? []);
     }
 
     /// <summary>Forgets everything; for tests.</summary>

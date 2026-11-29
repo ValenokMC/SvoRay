@@ -98,9 +98,7 @@ internal static class SvoRayService
 
         // The server's addresses: TUN keeps them past the tunnel, and the kill switch lets any
         // program reach them. While the switch holds, Windows' DNS is cut off and the last answer
-        // stands in (see SvoRayServerAddresses). With the subscription's automatic choice of the
-        // fastest server on, every server it may move to is kept the same way, so a move changes
-        // neither the routes nor the core's config and the core switches server in place.
+        // stands in (see SvoRayServerAddresses).
         IReadOnlyList<IPAddress> serverAddresses = [];
         if (config.SvoRayItem.Mode == ESvoRayMode.Tun || config.SvoRayItem.KillSwitch)
         {
@@ -141,17 +139,15 @@ internal static class SvoRayService
     }
 
     /// <summary>
-    /// The addresses of the server in use - and, with its subscription's automatic choice on, of
-    /// every server that choice may move to (<see cref="SvoRayAutoServer.HostsToKeep"/>) - made
-    /// current for the kill switch (<see cref="SvoRayServerAddresses"/>).
+    /// The addresses of the server in use, made current for the kill switch
+    /// (<see cref="SvoRayServerAddresses"/>). Called on connect, and again after the automatic
+    /// choice of the fastest server moved to another one, so the allowance follows the server.
     /// </summary>
     public static async Task<IReadOnlyList<IPAddress>> ResolveServerAddressesAsync(Config config)
     {
         var server = await ConfigHandler.GetDefaultServer(config);
-        var sub = server?.Subid.IsNotEmpty() == true ? await AppManager.Instance.GetSubItem(server.Subid) : null;
-        var siblings = sub is { AutoFastest: true } ? await AppManager.Instance.ProfileItems(sub.Id) ?? [] : [];
-        return await SvoRayServerAddresses.ResolveAllAsync(
-            SvoRayAutoServer.HostsToKeep(server, sub, siblings),
+        return await SvoRayServerAddresses.ResolveAsync(
+            server?.Address,
             host => Dns.GetHostAddressesAsync(host).WaitAsync(TimeSpan.FromSeconds(5)),
             preferKnown: SvoRayKillSwitch.IsEngaged);
     }

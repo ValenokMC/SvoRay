@@ -77,6 +77,14 @@ public static class SvoRayAutoServerProbe
                 return;
             }
             await Task.Delay(1000, ct);
+            if (process.HasExited)
+            {
+                // It could not take its ports (the Servers page's own test holds them, say).
+                // Measuring now would go through whatever answers there - another test core,
+                // another server - so the batch counts as unanswered.
+                Logging.SaveLog("SvoRay auto server probe: the test core exited before measuring");
+                return;
+            }
 
             await Parallel.ForEachAsync(batch, new ParallelOptions { MaxDegreeOfParallelism = batch.Count, CancellationToken = ct },
                 async (item, innerCt) =>

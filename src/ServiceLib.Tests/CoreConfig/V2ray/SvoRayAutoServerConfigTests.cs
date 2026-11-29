@@ -11,9 +11,8 @@ using AwesomeAssertions;
 /// <summary>
 /// "Automatically the fastest server" adds no config of its own: a move is the ordinary server
 /// switch. These check that for a subscription that mixes VLESS (xhttp, Reality) and Hysteria2,
-/// all run by Xray, with every server's address kept past the tunnel as PrepareAsync writes it
-/// when the choice is on, a move between any two servers is a switch inside the running core -
-/// the config differs only in the proxy outbound - and not a restart.
+/// all run by Xray, a move between any two servers is a switch inside the running core - the
+/// config, TUN's routes included, differs only in the proxy outbound - and not a restart.
 /// </summary>
 [NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class SvoRayAutoServerConfigTests
@@ -27,7 +26,7 @@ public class SvoRayAutoServerConfigTests
     {
         var (config, servers) = Setup(tun);
 
-        var candidates = SvoRayAutoServer.Candidates(SubId, servers);
+        var candidates = SvoRayAutoServer.Candidates(SubId, servers, servers[0], _ => ECoreType.Xray);
         candidates.Should().HaveCount(3);
         ServerSwitchCandidates.Select(servers[0], servers, _ => ECoreType.Xray).Should().HaveCount(3,
             "Xray runs VLESS xhttp, Reality and Hysteria2 alike, so all of them can be switched to in place");
@@ -45,32 +44,6 @@ public class SvoRayAutoServerConfigTests
         shapes.Select(s => s.Selection).Distinct().Should().HaveCount(3);
     }
 
-    [Test]
-    public async Task Tun_KeepsEveryServerOfTheSubscriptionOutOfTheTunnel()
-    {
-        var (config, servers) = Setup(tun: true);
-
-        var json = Generate(await BuildContext(config, servers, servers[2]));
-
-        // Xray's TUN routes the whole internet minus the excluded hosts: none of the three
-        // addresses may be inside what it routes, so none of the servers is sent into itself.
-        var cfg = JsonUtils.Deserialize<V2rayConfig>(json)!;
-        var tunJson = JsonUtils.Serialize(cfg.inbounds.First(i => i.protocol == "tun"));
-        RoutedNetworks(tunJson).Should().NotBeEmpty("with exclusions TUN lists the networks it routes");
-        foreach (var route in config.TunModeItem.RouteExcludeAddress)
-        {
-            var host = IPAddress.Parse(route.Split('/')[0]);
-            RoutedNetworks(tunJson).Should().NotContain(net => net.Contains(host), $"{host} must stay out of the tunnel");
-        }
-    }
-
-    private static List<IPNetwork> RoutedNetworks(string tunJson)
-    {
-        return Regex.Matches(tunJson, @"\d+\.\d+\.\d+\.\d+/\d+")
-            .Select(m => IPNetwork.Parse(m.Value))
-            .ToList();
-    }
-
     private static (Config Config, ProfileItem[] Servers) Setup(bool tun)
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
@@ -81,12 +54,9 @@ public class SvoRayAutoServerConfigTests
             Vless("reality", "198.51.100.12", nameof(ETransport.raw), Global.StreamSecurityReality),
             Hysteria2("hy2", "198.51.100.13"),
         };
-        // What PrepareAsync writes with the choice on: every server the choice may move to.
-        config.TunModeItem.RouteExcludeAddress = servers
-            .SelectMany(s => SvoRayAutoServer.HostsToKeep(s, new SubItem { Id = SubId, AutoFastest = true }, servers))
-            .Distinct()
-            .Select(host => $"{host}/32")
-            .ToList();
+        // What PrepareAsync wrote at connect: the server in use then, and only that one. A
+        // move does not touch it, so the TUN config stays the same whichever server is in use.
+        config.TunModeItem.RouteExcludeAddress = [$"{servers[0].Address}/32"];
         CoreConfigTestFactory.BindAppManagerConfig(config);
         return (config, servers);
     }

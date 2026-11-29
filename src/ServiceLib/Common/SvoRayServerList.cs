@@ -55,8 +55,10 @@ public static class SvoRayServerList
         {
             foreach (var sub in subs)
             {
+                // The list carries no full server, so this is SvoRayAutoServer.IsCandidate's cheap part.
                 var eligible = profiles.Count(p => p.Subid == sub.Id
-                    && !p.ConfigType.IsComplexType() && p.ConfigType != EConfigType.WireGuard);
+                    && !p.ConfigType.IsComplexType() && p.ConfigType != EConfigType.WireGuard
+                    && p.Port > 0 && p.Address.IsNotEmpty());
                 if (eligible < 2)
                 {
                     continue;

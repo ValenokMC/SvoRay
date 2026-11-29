@@ -22,8 +22,11 @@ public enum ESvoRayAutoReason
     /// <summary>Switch: the server in use did not answer.</summary>
     CurrentDead,
 
-    /// <summary>Switch: the subscription no longer lists the server in use.</summary>
-    CurrentGone,
+    /// <summary>
+    /// Keep: the server in use does not take part (another core, WireGuard, past the limit):
+    /// the automatic choice does not move away from what it cannot measure against.
+    /// </summary>
+    NotTakingPart,
 
     /// <summary>Keep: the server in use is the fastest.</summary>
     AlreadyFastest,
@@ -61,9 +64,14 @@ public sealed record SvoRayAutoChoice(ESvoRayAutoDecision Decision, string? Serv
 /// server that is clearly faster (<see cref="IsClearlyFaster"/>), or away from one that does not
 /// answer, and while a game is running (<see cref="SvoRayRunningGames"/>) only in the second case:
 /// a switch closes the open connections, and a match should not end for 30 ms. Game mode being on
-/// alone holds nothing - it is usually left on for good. The move itself is the ordinary server switch, which
-/// changes the server inside the running core when it can (<see cref="ServerSwitchCandidates"/>),
-/// so the tunnel and the kill switch stay up through it.
+/// alone holds nothing - it is usually left on for good. Only servers the running core can switch
+/// to in place take part (<see cref="Candidates"/>), and the move itself is the ordinary server
+/// switch, which changes the server inside the running core (<see cref="ServerSwitchCandidates"/>),
+/// so the tunnel and the kill switch stay up through it - unless the config cannot be switched in
+/// place at all (a subscription's proxy chain, a pre-socks core), when it restarts as a manual
+/// switch does. Nothing is let past the tunnel or the kill switch for the other servers: the
+/// cores reach them directly as programs, and the kill switch's allowance for "the server" follows
+/// the server in use.
 /// </remarks>
 public static class SvoRayAutoServer
 {
@@ -135,20 +143,46 @@ public static class SvoRayAutoServer
 
     /// <summary>
     /// The servers of subscription <paramref name="subId"/> that take part, in the order given
-    /// (the subscription's own). Servers of other subscriptions and servers added on their own -
-    /// WARP, FreeTurn - never do.
+    /// (the subscription's own), at most <see cref="MaxCandidates"/>. Servers of other
+    /// subscriptions and servers added on their own - WARP, FreeTurn - never do.
     /// </summary>
-    public static List<ProfileItem> Candidates(string? subId, IEnumerable<ProfileItem> profiles)
+    /// <param name="current">
+    /// The server in use, with <paramref name="coreTypeOf"/>: only the servers the running core
+    /// can switch to in place take part (<see cref="ServerSwitchCandidates.Select"/>: the same
+    /// core, a protocol and transport it runs), so a move never restarts the core, and the
+    /// server in use is always among them when it takes part itself. Without them - for a count,
+    /// or a subscription not in use yet - every plain server takes part.
+    /// </param>
+    public static List<ProfileItem> Candidates(string? subId, IEnumerable<ProfileItem> profiles,
+        ProfileItem? current = null, Func<ProfileItem, ECoreType>? coreTypeOf = null)
     {
         if (subId.IsNullOrEmpty())
         {
             return [];
         }
-        return profiles
+        var plain = profiles
             .Where(profile => profile.Subid == subId && IsCandidate(profile))
             .DistinctBy(profile => profile.IndexId)
-            .Take(MaxCandidates)
             .ToList();
+        if (current is null || coreTypeOf is null)
+        {
+            return plain.Take(MaxCandidates).ToList();
+        }
+        if (current.Subid != subId || !plain.Any(profile => profile.IndexId == current.IndexId))
+        {
+            return [];
+        }
+
+        var switchable = ServerSwitchCandidates.Select(current, plain, coreTypeOf)
+            .Select(profile => profile.IndexId)
+            .ToHashSet();
+        var others = plain
+            .Where(profile => profile.IndexId != current.IndexId && switchable.Contains(profile.IndexId))
+            .Take(MaxCandidates - 1)
+            .Select(profile => profile.IndexId)
+            .ToHashSet();
+        // The subscription's order, with the server in use wherever it stands in it.
+        return plain.Where(profile => profile.IndexId == current.IndexId || others.Contains(profile.IndexId)).ToList();
     }
 
     /// <summary>
@@ -173,6 +207,10 @@ public static class SvoRayAutoServer
             .ThenBy(t => t.Order)
             .FirstOrDefault();
 
+        if (!currentKnown)
+        {
+            return new(ESvoRayAutoDecision.Keep, currentId, currentDelay, currentDelay, ESvoRayAutoReason.NotTakingPart);
+        }
         if (best.Id is null)
         {
             return new(ESvoRayAutoDecision.NoneAnswers, currentId, currentDelay, currentDelay, ESvoRayAutoReason.NoneAnswers);
@@ -182,11 +220,7 @@ public static class SvoRayAutoServer
             return new(ESvoRayAutoDecision.Keep, currentId, currentDelay, currentDelay, ESvoRayAutoReason.AlreadyFastest);
         }
 
-        // Gone from the subscription, or not answering: any server that answers is better.
-        if (!currentKnown)
-        {
-            return new(ESvoRayAutoDecision.Switch, best.Id, best.Delay, currentDelay, ESvoRayAutoReason.CurrentGone);
-        }
+        // Not answering: any server that answers is better.
         if (currentDelay <= 0)
         {
             return new(ESvoRayAutoDecision.Switch, best.Id, best.Delay, currentDelay, ESvoRayAutoReason.CurrentDead);
@@ -278,32 +312,5 @@ public static class SvoRayAutoServer
             return null;
         }
         return SvoRaySubscriptionLabel.For(sub);
-    }
-
-    /// <summary>
-    /// The server names (or addresses) TUN keeps past the tunnel and the kill switch lets through
-    /// for <paramref name="server"/>: with the automatic choice on for its subscription, every
-    /// server it may move to, so a move needs neither a new route nor a new firewall rule;
-    /// otherwise the server alone.
-    /// </summary>
-    public static List<string> HostsToKeep(ProfileItem? server, SubItem? sub, IEnumerable<ProfileItem> subscriptionProfiles)
-    {
-        if (server is null)
-        {
-            return [];
-        }
-        var hosts = new List<string>();
-        if (server.Address.IsNotEmpty())
-        {
-            hosts.Add(server.Address.Trim());
-        }
-        if (sub is { AutoFastest: true } && server.Subid == sub.Id)
-        {
-            hosts.AddRange(Candidates(sub.Id, subscriptionProfiles)
-                .Select(profile => profile.Address?.Trim())
-                .Where(address => address.IsNotEmpty())
-                .Select(address => address!));
-        }
-        return hosts.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 }

@@ -152,7 +152,8 @@ public partial class MainWindow
         {
             return null;
         }
-        var candidates = SvoRayAutoServer.Candidates(sub.Id, await AppManager.Instance.ProfileItems(sub.Id) ?? []);
+        var candidates = SvoRayAutoServer.Candidates(sub.Id, await AppManager.Instance.ProfileItems(sub.Id) ?? [],
+            server, profile => AppManager.Instance.GetCoreType(profile, profile.ConfigType));
         return new AutoServerContext(server, sub, candidates);
     }
 
@@ -167,49 +168,55 @@ public partial class MainWindow
     /// </summary>
     private async Task<int> RunAutoRoundAsync(AutoTrigger trigger, int attempt = 0)
     {
+        // Taken before the first await: two rounds started together must not both run.
         if (_autoRoundRunning)
         {
-            LogAuto($"round ({trigger}) skipped: another round is running");
+            Postpone("another round is running");
             return 0;
         }
-        if (await GetAutoServerContextAsync() is not { } context)
-        {
-            return 0;
-        }
-        var connected = _lastConnectionState == ESvoRayConnectionState.On;
-        var blocker = connected ? AutoSwitchBlocker()
-            : trigger != AutoTrigger.Check ? "not connected"
-            : _lastConnectionState != ESvoRayConnectionState.Off ? "connecting"
-            : null;
-        if (blocker is not null)
-        {
-            // Connected but busy - the reload that turning the choice on or connecting has just
-            // started, say: a round the user is waiting for is tried again shortly, not at the
-            // next 15-minute tick.
-            if (connected && trigger is AutoTrigger.Connect or AutoTrigger.Enabled or AutoTrigger.Dead
-                && attempt < AutoRoundRetries)
-            {
-                LogAuto($"round ({trigger}) postponed: {blocker}");
-                _ = RunAutoRoundLaterAsync(AutoRoundRetryDelay, trigger, attempt + 1);
-                return 0;
-            }
-            LogAuto($"round ({trigger}) skipped: {blocker}");
-            return 0;
-        }
-        if (context.Candidates.Count < 2)
-        {
-            _autoFirstRoundDone = true;
-            LogAuto($"round ({trigger}) skipped: fewer than two servers can take turns");
-            return _autoDelays.GetValueOrDefault(context.Server.IndexId);
-        }
-
         _autoRoundRunning = true;
-        UpdateAutoServerLine();
-        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-        _autoRoundCts = cts;
+        CancellationTokenSource? cts = null;
         try
         {
-            var delays = await Task.Run(() => SvoRayAutoServerProbe.MeasureAsync(_config, context.Candidates, cts.Token));
+            if (await GetAutoServerContextAsync() is not { } context)
+            {
+                return 0;
+            }
+            var connected = _lastConnectionState == ESvoRayConnectionState.On;
+            var blocker = connected ? AutoSwitchBlocker()
+                : trigger != AutoTrigger.Check ? "not connected"
+                : _lastConnectionState != ESvoRayConnectionState.Off ? "connecting"
+                : null;
+            if (blocker is not null)
+            {
+                if (connected)
+                {
+                    Postpone(blocker);
+                }
+                else
+                {
+                    LogAuto($"round ({trigger}) skipped: {blocker}");
+                }
+                return 0;
+            }
+            var currentId = context.Server.IndexId;
+            if (context.Candidates.All(p => p.IndexId != currentId))
+            {
+                LogAuto($"round ({trigger}) skipped: the server in use does not take part (another core, WireGuard or not valid)");
+                return 0;
+            }
+            if (context.Candidates.Count < 2)
+            {
+                _autoFirstRoundDone = true;
+                LogAuto($"round ({trigger}) skipped: no other server the running core can switch to");
+                return _autoDelays.GetValueOrDefault(currentId);
+            }
+
+            UpdateAutoServerLine();
+            cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+            _autoRoundCts = cts;
+            var token = cts.Token;
+            var delays = await Task.Run(() => SvoRayAutoServerProbe.MeasureAsync(_config, context.Candidates, token));
             if (delays is null)
             {
                 LogAuto($"round ({trigger}) skipped: a measurement is already running");
@@ -220,20 +227,10 @@ public partial class MainWindow
                 _autoDelays[id] = delay;
             }
 
-            // Measuring takes seconds: the user may have picked another server or disconnected meanwhile.
-            var now = await GetAutoServerContextAsync();
-            var stillConnected = _lastConnectionState == ESvoRayConnectionState.On;
-            if (now?.Server.IndexId != context.Server.IndexId || stillConnected != connected)
-            {
-                LogAuto($"round ({trigger}) dropped: the server or the connection changed while measuring");
-                return 0;
-            }
-
             // A test core that could not start (its port taken by the Servers page's own test,
             // say) reports every server of its batch as silent. The server in use is not dead
             // while the running connection still answers through it, and a switch would cut
             // every open connection for nothing.
-            var currentId = context.Server.IndexId;
             if (connected && delays.GetValueOrDefault(currentId, -1) <= 0
                 && await MeasureLiveAsync() is > 0 and var live)
             {
@@ -266,7 +263,14 @@ public partial class MainWindow
             if (choice is { Decision: ESvoRayAutoDecision.Switch, ServerId: { } target })
             {
                 var name = DisplayNameOf(context.Candidates.FirstOrDefault(p => p.IndexId == target));
-                var notNow = connected ? AutoSwitchBlocker()
+                // Measuring and the checks after it took seconds: the user may have picked a
+                // server, a subscription refresh may have replaced the servers, or the
+                // connection may have changed. All of it is checked again right before the move.
+                var now = await GetAutoServerContextAsync();
+                var notNow = now?.Server.IndexId != currentId ? "the server in use changed while measuring"
+                    : now.Candidates.All(p => p.IndexId != target) ? "the server is no longer in the subscription"
+                    : connected != (_lastConnectionState == ESvoRayConnectionState.On) ? "the connection changed while measuring"
+                    : connected ? AutoSwitchBlocker()
                     : _lastConnectionState != ESvoRayConnectionState.Off ? "connecting"
                     : null;
                 if (notNow is not null)
@@ -274,13 +278,14 @@ public partial class MainWindow
                     LogAuto(summary + $"not switched to {name} ({choice.Delay} ms): not allowed now: {notNow}");
                     return choice.CurrentDelay;
                 }
-                LogAuto(summary + $"switched to {name} ({choice.Delay} ms): " + choice.Reason switch
-                {
-                    ESvoRayAutoReason.CurrentDead => "the server in use did not answer",
-                    ESvoRayAutoReason.CurrentGone => "the server in use is no longer in the subscription",
-                    _ => "clearly faster",
-                });
+                LogAuto(summary + $"switched to {name} ({choice.Delay} ms): "
+                    + (choice.Reason == ESvoRayAutoReason.CurrentDead ? "the server in use did not answer" : "clearly faster"));
                 await ViewModel!.ProfilesViewModel.SetDefaultServer(target, automatic: true);
+                if (connected && _config.SvoRayItem.KillSwitch)
+                {
+                    // The kill switch's allowance for "the VPN server" follows the server in use.
+                    _ = SvoRayService.ResolveServerAddressesAsync(_config);
+                }
                 ShowStatus(choice.Reason == ESvoRayAutoReason.CurrentDead && connected
                     ? string.Format(ResUI.SvoRayAutoSwitchedFromDead, name, choice.Delay)
                     : string.Format(ResUI.SvoRayAutoSwitched, name, choice.Delay), false);
@@ -294,6 +299,7 @@ public partial class MainWindow
                 ESvoRayAutoReason.AlreadyFastest => "kept: already the fastest",
                 ESvoRayAutoReason.GameRunning => "kept: a game is running",
                 ESvoRayAutoReason.NoneAnswers => "kept: no server answered",
+                ESvoRayAutoReason.NotTakingPart => "kept: the server in use does not take part",
                 _ => $"kept: margin not reached (needs {gainShare * 100:0}% and {gainMs} ms faster)",
             });
             if (_autoNoneAnswered && trigger == AutoTrigger.Check)
@@ -314,10 +320,32 @@ public partial class MainWindow
         }
         finally
         {
-            _autoRoundCts = null;
+            if (cts is not null)
+            {
+                if (ReferenceEquals(_autoRoundCts, cts))
+                {
+                    _autoRoundCts = null;
+                }
+                cts.Dispose();
+                _autoLiveFailures = 0;
+            }
             _autoRoundRunning = false;
-            _autoLiveFailures = 0;
             UpdateAutoServerLine();
+        }
+
+        // A round the user is waiting for (on connect, on turning the choice on, after the
+        // connection stopped answering) that meets a reload, a mode change or another round is
+        // tried again shortly - the reload that turning the choice on started, say - rather than
+        // at the next 15-minute tick. Timer rounds simply wait for the next tick.
+        void Postpone(string reason)
+        {
+            if (trigger is AutoTrigger.Connect or AutoTrigger.Enabled or AutoTrigger.Dead && attempt < AutoRoundRetries)
+            {
+                LogAuto($"round ({trigger}) postponed: {reason}");
+                _ = RunAutoRoundLaterAsync(AutoRoundRetryDelay, trigger, attempt + 1);
+                return;
+            }
+            LogAuto($"round ({trigger}) skipped: {reason}");
         }
     }
 
@@ -410,6 +438,11 @@ public partial class MainWindow
                 {
                     await viewModel.ProfilesViewModel.SetDefaultServer(initial, automatic: true);
                     inUse = true;
+                    if (_lastConnectionState == ESvoRayConnectionState.On && _config.SvoRayItem.KillSwitch)
+                    {
+                        // The kill switch's allowance for "the VPN server" follows the server in use.
+                        _ = SvoRayService.ResolveServerAddressesAsync(_config);
+                    }
                 }
             }
             else
@@ -420,12 +453,6 @@ public partial class MainWindow
 
             if (inUse && _lastConnectionState == ESvoRayConnectionState.On)
             {
-                // The kill switch lets every server the choice may move to through from now on;
-                // TUN's routes past the tunnel take them all at the next connect.
-                if (_config.SvoRayItem.KillSwitch)
-                {
-                    _ = SvoRayService.ResolveServerAddressesAsync(_config);
-                }
                 // At once, not at the next timer tick: the user wants the fastest now, with the
                 // first round's smaller margins.
                 _autoFirstRoundDone = false;

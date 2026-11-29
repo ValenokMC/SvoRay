@@ -81,6 +81,42 @@ public class SvoRayAutoServerTests
     }
 
     [Test]
+    public void Candidates_WithTheServerInUseShouldKeepOnlyWhatTheRunningCoreCanSwitchTo()
+    {
+        var tuic = Vless("tuic");
+        tuic.ConfigType = EConfigType.TUIC;
+        var singbox = Vless("sb");
+        var profiles = new List<ProfileItem> { Vless("a"), tuic, singbox, Hysteria2("hy2"), Vless("current") };
+        ECoreType CoreOf(ProfileItem p) => p.IndexId == "sb" ? ECoreType.sing_box : ECoreType.Xray;
+
+        SvoRayAutoServer.Candidates(Sub, profiles, profiles[^1], CoreOf).Select(p => p.IndexId)
+            .Should().Equal(["a", "hy2", "current"], "TUIC is sing-box only, and a server on the other core needs a restart");
+    }
+
+    [Test]
+    public void Candidates_ShouldAlwaysKeepTheServerInUse()
+    {
+        var profiles = Enumerable.Range(0, SvoRayAutoServer.MaxCandidates + 5).Select(i => Vless($"s{i:D3}")).ToList();
+        var current = profiles[^1];
+
+        var candidates = SvoRayAutoServer.Candidates(Sub, profiles, current, _ => ECoreType.Xray);
+
+        candidates.Should().HaveCount(SvoRayAutoServer.MaxCandidates);
+        candidates.Should().Contain(current, "the server in use is measured even past the limit");
+        candidates[^1].Should().BeSameAs(current, "the subscription's order is kept");
+    }
+
+    [Test]
+    public void Candidates_ShouldBeEmptyWhenTheServerInUseDoesNotTakePart()
+    {
+        var wireGuard = new ProfileItem { IndexId = "wg", ConfigType = EConfigType.WireGuard, Address = "198.51.100.3", Port = 51820, Subid = Sub };
+        var profiles = new List<ProfileItem> { Vless("a"), Vless("b"), wireGuard };
+
+        SvoRayAutoServer.Candidates(Sub, profiles, wireGuard, _ => ECoreType.Xray).Should().BeEmpty();
+        SvoRayAutoServer.Candidates(Sub, profiles, Vless("x", "sub-b"), _ => ECoreType.Xray).Should().BeEmpty();
+    }
+
+    [Test]
     public void Candidates_ShouldBeEmptyWithoutASubscription()
     {
         SvoRayAutoServer.Candidates("", [Vless("standalone", "")]).Should().BeEmpty();
@@ -142,10 +178,11 @@ public class SvoRayAutoServerTests
     }
 
     [Test]
-    public void Decide_ShouldLeaveAServerTheSubscriptionNoLongerLists()
+    public void Decide_ShouldNotMoveAwayFromAServerThatDoesNotTakePart()
     {
-        Decide("gone", new() { ["a"] = 300, ["b"] = 250 })
-            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 250, -1, ESvoRayAutoReason.CurrentGone));
+        // Another core, WireGuard, past the limit: nothing to weigh it against, so no hysteresis-free move.
+        Decide("other", new() { ["a"] = 300, ["b"] = 250 })
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Keep, "other", -1, -1, ESvoRayAutoReason.NotTakingPart));
     }
 
     [Test]
@@ -222,37 +259,6 @@ public class SvoRayAutoServerTests
     }
 
     #endregion Initial choice and the selector
-
-    #region Addresses kept reachable
-
-    [Test]
-    public void HostsToKeep_WithAutoOnShouldListEveryServerItMayMoveTo()
-    {
-        var current = Vless("a", address: "a.example.test");
-        var profiles = new List<ProfileItem>
-        {
-            current,
-            Vless("b", address: "b.example.test"),
-            Vless("c", address: "A.EXAMPLE.TEST"),
-            Vless("other", "sub-b", "other.example.test"),
-        };
-        var sub = new SubItem { Id = Sub, AutoFastest = true };
-
-        SvoRayAutoServer.HostsToKeep(current, sub, profiles).Should().Equal("a.example.test", "b.example.test");
-    }
-
-    [Test]
-    public void HostsToKeep_WithAutoOffShouldListTheServerAlone()
-    {
-        var current = Vless("a", address: "a.example.test");
-        var profiles = new List<ProfileItem> { current, Vless("b", address: "b.example.test") };
-
-        SvoRayAutoServer.HostsToKeep(current, new SubItem { Id = Sub }, profiles).Should().Equal("a.example.test");
-        SvoRayAutoServer.HostsToKeep(current, null, profiles).Should().Equal("a.example.test");
-        SvoRayAutoServer.HostsToKeep(null, new SubItem { Id = Sub, AutoFastest = true }, profiles).Should().BeEmpty();
-    }
-
-    #endregion Addresses kept reachable
 
     #region Probe batches
 
