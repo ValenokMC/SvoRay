@@ -163,8 +163,9 @@ public partial class SvoRayFreeTurnPanel : UserControl
         {
             // Through the running Explorer, so the browser opens with the user's rights, not
             // with SvoRay's administrator rights, and outside SvoRay's job.
-            var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-            Process.Start(new ProcessStartInfo(explorer) { UseShellExecute = false, ArgumentList = { SvoRayFreeTurnClient.CaptchaPageUrl } });
+            // A fixed path, like pnputil's in WindowsUtils: nothing an environment can redirect.
+            const string Explorer = @"C:\Windows\explorer.exe";
+            Process.Start(new ProcessStartInfo(Explorer) { UseShellExecute = false, ArgumentList = { SvoRayFreeTurnClient.CaptchaPageUrl } });
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
