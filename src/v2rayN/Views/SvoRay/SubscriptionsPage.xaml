@@ -136,7 +136,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock
-                                        FontSize="14"
+                                        FontSize="{common:SvoRayFontSize 14}"
                                         FontWeight="SemiBold"
                                         Foreground="{x:Static common:SvoRayPalette.Text}"
                                         Text="{Binding Title}"
@@ -150,14 +150,14 @@
                                 </Grid>
                                 <TextBlock
                                     Margin="0,6,0,0"
-                                    FontSize="12.5"
+                                    FontSize="{common:SvoRayFontSize 12.5}"
                                     Foreground="{Binding UsageBrush}"
                                     Text="{Binding UsageText}"
                                     TextWrapping="Wrap"
                                     Visibility="{Binding UsageVisibility}" />
                                 <TextBlock
                                     Margin="0,2,0,0"
-                                    FontSize="12.5"
+                                    FontSize="{common:SvoRayFontSize 12.5}"
                                     Foreground="{Binding ExpiryBrush}"
                                     Text="{Binding ExpiryText}"
                                     TextWrapping="Wrap"

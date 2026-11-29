@@ -116,7 +116,8 @@ public partial class MainWindow
         menuTrayToggle.Click += MenuTrayToggle_Click;
         menuShowWindow.Click += (_, _) => ShowHideWindow(true);
         menuTrayExit.Click += MenuTrayExit_Click;
-        SourceInitialized += (_, _) => SvoRayService.ApplyWindowChrome(this);
+        SvoRayService.FollowWindowChrome(this, frameCaption: true);
+        InitTitleBar();
 
         pbTheme.Content ??= new ThemeSettingView();
 
@@ -1899,10 +1900,7 @@ public partial class MainWindow
 
     private void StorageUI()
     {
-        if (NormalSize() is { } size)
-        {
-            ConfigHandler.SaveWindowSizeItem(_config, GetType().Name, size.Width, size.Height);
-        }
+        RememberWindowSize();
 
         if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Horizontal)
         {

@@ -146,7 +146,7 @@
                         x:Name="txtRulesCaption"
                         Margin="2,0,0,0"
                         VerticalAlignment="Center"
-                        FontSize="12"
+                        FontSize="{common:SvoRayFontSize 12}"
                         Foreground="{x:Static common:SvoRayPalette.TextSecondary}" />
                 </DockPanel>
                 <Border
@@ -186,13 +186,13 @@
                                             ToolTip="{x:Static resx:ResUI.SvoRayRoutingRuleEnabled}" />
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock
-                                                FontSize="13"
+                                                FontSize="{common:SvoRayFontSize 13}"
                                                 Text="{Binding Title}"
                                                 TextTrimming="CharacterEllipsis"
                                                 ToolTip="{Binding Title}" />
                                             <TextBlock
                                                 Margin="0,2,0,0"
-                                                FontSize="11.5"
+                                                FontSize="{common:SvoRayFontSize 11.5}"
                                                 Foreground="{x:Static common:SvoRayPalette.TextMuted}"
                                                 Text="{Binding Detail}"
                                                 TextTrimming="CharacterEllipsis"
@@ -221,7 +221,7 @@
                 <TextBlock
                     x:Name="txtRulesTip"
                     Margin="2,8,0,0"
-                    FontSize="11.5"
+                    FontSize="{common:SvoRayFontSize 11.5}"
                     Foreground="{x:Static common:SvoRayPalette.TextMuted}"
                     Text="{x:Static resx:ResUI.SvoRayRoutingRulesKeysTip}"
                     TextWrapping="Wrap" />

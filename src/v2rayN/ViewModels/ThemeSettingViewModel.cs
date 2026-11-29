@@ -40,17 +40,18 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         ModifyFontSize();
         if (!_config.UiItem.ColorPrimaryName.IsNullOrEmpty())
         {
-            var swatch = new SwatchesProvider().Swatches.FirstOrDefault(t => t.Name == _config.UiItem.ColorPrimaryName);
+            var swatch = new SwatchesProvider().Swatches.FirstOrDefault(t => SvoRayAccentName.Same(t.Name, _config.UiItem.ColorPrimaryName));
             if (swatch?.ExemplarHue?.Color is not null)
             {
                 ChangePrimaryColor(swatch.ExemplarHue.Color);
+                SvoRayAdaptivePalette.Current.SetAccent(swatch.ExemplarHue.Color);
             }
         }
         else
         {
             // Until the user picks a colour, advanced mode takes SvoRay's accent, so the two
             // modes read as one app rather than SvoRay on top and stock v2rayN underneath.
-            ChangePrimaryColor(SvoRayPalette.AccentColor);
+            ChangePrimaryColor(DefaultAccent);
         }
     }
 
@@ -59,7 +60,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         Swatches.AddRange(new SwatchesProvider().Swatches);
         if (!_config.UiItem.ColorPrimaryName.IsNullOrEmpty())
         {
-            SelectedSwatch = Swatches.FirstOrDefault(t => t.Name == _config.UiItem.ColorPrimaryName);
+            SelectedSwatch = Swatches.FirstOrDefault(t => SvoRayAccentName.Same(t.Name, _config.UiItem.ColorPrimaryName));
         }
         CurrentTheme = _config.UiItem.CurrentTheme;
         CurrentFontSize = _config.UiItem.CurrentFontSize;
@@ -90,10 +91,12 @@ public partial class ThemeSettingViewModel : MyReactiveObject
                  {
                      return;
                  }
-                 if (_config.UiItem.ColorPrimaryName != SelectedSwatch?.Name)
+                 if (!SvoRayAccentName.Same(_config.UiItem.ColorPrimaryName, SelectedSwatch?.Name))
                  {
                      _config.UiItem.ColorPrimaryName = SelectedSwatch?.Name;
                      ChangePrimaryColor(SelectedSwatch.ExemplarHue.Color);
+                     // SvoRay's window takes the colour as its accent too, adjusted to the theme.
+                     SvoRayAdaptivePalette.Current.SetAccent(SelectedSwatch.ExemplarHue.Color);
                      await ConfigHandler.SaveConfig(_config);
                  }
              });
@@ -137,12 +140,22 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         var theme = _paletteHelper.GetTheme();
         theme.SetBaseTheme(baseTheme);
         _paletteHelper.SetTheme(theme);
-        // The restyled advanced screens take SvoRay's colours for the theme just resolved
-        // (System resolves to light or dark above).
+        // SvoRay's window and the restyled advanced screens take SvoRay's colours for the theme
+        // just resolved ("Default" and System resolve to Windows' light or dark above).
+        var wasDark = SvoRayAdaptivePalette.Current.IsDark;
         SvoRayAdaptivePalette.Current.SetDark(theme.GetBaseTheme() == BaseTheme.Dark);
+        if (wasDark != SvoRayAdaptivePalette.Current.IsDark && _config.UiItem.ColorPrimaryName.IsNullOrEmpty())
+        {
+            // SvoRay's own accent has a deeper shade on light surfaces; the classic screens take
+            // it too. Only on a real switch: Windows sends many preference changes.
+            ChangePrimaryColor(DefaultAccent);
+        }
 
         WindowsUtils.SetDarkBorder(Application.Current.MainWindow, CurrentTheme);
     }
+
+    /// <summary>SvoRay's own accent in the theme in use: the mint, a shade deeper when light.</summary>
+    private static System.Windows.Media.Color DefaultAccent => SvoRayAdaptivePalette.Current.DefaultAccent;
 
     /// <summary>
     /// Takes no colour of v2rayN's list: the accent goes back to SvoRay's own, as on a fresh
@@ -154,7 +167,8 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         if (!_config.UiItem.ColorPrimaryName.IsNullOrEmpty())
         {
             _config.UiItem.ColorPrimaryName = string.Empty;
-            ChangePrimaryColor(SvoRayPalette.AccentColor);
+            ChangePrimaryColor(DefaultAccent);
+            SvoRayAdaptivePalette.Current.SetAccent(null);
             await ConfigHandler.SaveConfig(_config);
         }
     }
@@ -171,6 +185,8 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         Application.Current.Resources["StdFontSize"] = size;
         Application.Current.Resources["StdFontSize1"] = size + 1;
         Application.Current.Resources["StdFontSize-1"] = size - 1;
+        // SvoRay's window scales its own sizes (titles, rows, captions) by the same setting.
+        SvoRayTextScale.Current.Scale = SvoRayFontScale.For(CurrentFontSize);
     }
 
     public void ChangePrimaryColor(System.Windows.Media.Color color)

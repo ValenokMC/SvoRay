@@ -1,4 +1,4 @@
-using System.Windows.Automation;
+﻿using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -26,6 +26,9 @@ public partial class MainWindow : ISvoRayShell
 {
     private const double NavRailWidth = 56;
     private const double NavPanelWidth = 220;
+
+    /// <summary>The rounded top-left corner of the page sheet; PageFrame's CornerRadius in MainWindow.xaml.</summary>
+    private const double PageCornerRadius = 10;
     private const double EditorWidth = 400;
     private const double ScrimOpacity = 0.32;
     private static readonly Duration SlideDuration = new(TimeSpan.FromMilliseconds(150));
@@ -56,6 +59,10 @@ public partial class MainWindow : ISvoRayShell
     private void InitShell(string displayVersion)
     {
         txtNavVersion.Text = string.Format(ResUI.SvoRayNavVersion, displayVersion);
+        // Text in the shell without a size of its own follows the font size setting like the rest.
+        SvoRayTextScale.Apply(ShellRoot, SystemFonts.MessageFontSize);
+        // The classic screens keep v2rayN's own sizing (StdFontSize) and the window's default text.
+        AdvancedPanel.SetValue(System.Windows.Documents.TextElement.FontSizeProperty, SystemFonts.MessageFontSize);
 
         _pages = SvoRayPages.Create();
         foreach (var page in _pages)
@@ -67,6 +74,7 @@ public partial class MainWindow : ISvoRayShell
         }
 
         btnNavMenu.Click += (_, _) => OpenNav();
+        btnClassicBack.Click += (_, _) => Navigate(SvoRayPageKey.Home);
         btnNavClose.Click += (_, _) => CloseNav();
         togNavPin.Click += TogNavPin_Click;
         NavScrim.MouseLeftButtonDown += (_, _) => CloseNav();
@@ -75,7 +83,11 @@ public partial class MainWindow : ISvoRayShell
         btnSaveChanges.Click += BtnSaveChanges_Click;
         btnDiscardChanges.Click += BtnDiscardChanges_Click;
         SizeChanged += (_, _) => UpdateNavMode();
-        PageArea.SizeChanged += (_, _) => FitEditorWidth();
+        PageArea.SizeChanged += (_, _) =>
+        {
+            FitEditorWidth();
+            ClipPageArea();
+        };
         // Bubbling, not Preview: an open selector or a text field gets Esc first.
         KeyDown += Shell_KeyDown;
 
@@ -94,7 +106,7 @@ public partial class MainWindow : ISvoRayShell
     private void ApplyWindowBounds()
     {
         var work = SystemParameters.WorkArea;
-        var saved = ConfigHandler.GetWindowSizeItem(_config, GetType().Name);
+        var saved = ConfigHandler.GetWindowSizeItem(_config, SvoRayWindowLayout.SizeKey);
         var bounds = SvoRayWindowLayout.For(saved?.Width, saved?.Height,
             work.Left, work.Top, work.Width, work.Height);
 
@@ -104,6 +116,42 @@ public partial class MainWindow : ISvoRayShell
         Height = bounds.Height;
         Left = bounds.Left;
         Top = bounds.Top;
+    }
+
+    /// <summary>Remembers the window's normal size for the section shown: SvoRay's or the classic one.</summary>
+    private void RememberWindowSize()
+    {
+        if (NormalSize() is { } size)
+        {
+            var key = _currentPage == SvoRayPageKey.Classic ? SvoRayWindowLayout.ClassicSizeKey : SvoRayWindowLayout.SizeKey;
+            ConfigHandler.SaveWindowSizeItem(_config, key, size.Width, size.Height);
+        }
+    }
+
+    /// <summary>
+    /// Entering the classic section widens the window to the classic size, leaving it brings back
+    /// SvoRay's, each as the user last left it. A maximised window stays as it is.
+    /// </summary>
+    private void ResizeForSection(SvoRayPageKey from, SvoRayPageKey to)
+    {
+        var classic = to == SvoRayPageKey.Classic;
+        if (classic == (from == SvoRayPageKey.Classic) || WindowState != WindowState.Normal || !IsLoaded)
+        {
+            return;
+        }
+
+        RememberWindowSize();
+        var work = SystemParameters.WorkArea;
+        var saved = ConfigHandler.GetWindowSizeItem(_config, classic ? SvoRayWindowLayout.ClassicSizeKey : SvoRayWindowLayout.SizeKey);
+        var bounds = SvoRayWindowLayout.For(saved?.Width, saved?.Height, work.Left, work.Top, work.Width, work.Height,
+            classic ? SvoRayWindowLayout.ClassicDefaultWidth : SvoRayWindowLayout.DefaultWidth,
+            classic ? SvoRayWindowLayout.ClassicDefaultHeight : SvoRayWindowLayout.DefaultHeight);
+        var (left, top) = SvoRayWindowLayout.KeepOnScreen(Left, Top, bounds.Width, bounds.Height,
+            work.Left, work.Top, work.Width, work.Height);
+        Width = bounds.Width;
+        Height = bounds.Height;
+        Left = left;
+        Top = top;
     }
 
     #endregion Window
@@ -193,6 +241,7 @@ public partial class MainWindow : ISvoRayShell
             }
         }
 
+        ResizeForSection(_currentPage, key);
         SimplePanel.Visibility = key == SvoRayPageKey.Home ? Visibility.Visible : Visibility.Collapsed;
         AdvancedPanel.Visibility = key == SvoRayPageKey.Classic ? Visibility.Visible : Visibility.Collapsed;
         SvoRayPageHost.Content = page;
@@ -254,6 +303,8 @@ public partial class MainWindow : ISvoRayShell
             NavRail.Visibility = Visibility.Collapsed;
             NavDrawer.Visibility = Visibility.Visible;
             btnNavClose.Visibility = Visibility.Collapsed;
+            // Docked, the panel is part of the frame and the page sheet draws the edge between them.
+            NavDrawer.BorderThickness = new Thickness(0);
         }
         else
         {
@@ -261,6 +312,7 @@ public partial class MainWindow : ISvoRayShell
             NavRail.Visibility = Visibility.Visible;
             NavDrawer.Visibility = Visibility.Collapsed;
             btnNavClose.Visibility = Visibility.Visible;
+            NavDrawer.BorderThickness = new Thickness(0, 0, 1, 0);
         }
 
         if (focusInNav)
@@ -554,11 +606,13 @@ public partial class MainWindow : ISvoRayShell
         txtToast.Text = message;
 
         _toastVersion++;
-        // A notice that replaces one on screen only swaps its text; a new one drops in from above.
+        // A notice that replaces one on screen only swaps its text; a new one drops in from above
+        // while the window's title makes room for it.
         var shown = Toast.Visibility == Visibility.Visible;
         Toast.Visibility = Visibility.Visible;
         Slide(Toast, OpacityProperty, shown ? Toast.Opacity : 0, 1);
-        Slide(ToastShift, TranslateTransform.YProperty, shown ? ToastShift.Y : -10, 0);
+        Slide(ToastShift, TranslateTransform.YProperty, shown ? ToastShift.Y : -6, 0);
+        Slide(TitleText, OpacityProperty, TitleText.Opacity, 0);
 
         _toastTimer ??= new DispatcherTimer();
         _toastTimer.Tick -= ToastTimer_Tick;
@@ -579,7 +633,8 @@ public partial class MainWindow : ISvoRayShell
     {
         _toastTimer?.Stop();
         var version = _toastVersion;
-        Slide(ToastShift, TranslateTransform.YProperty, ToastShift.Y, -6);
+        Slide(ToastShift, TranslateTransform.YProperty, ToastShift.Y, -4);
+        Slide(TitleText, OpacityProperty, TitleText.Opacity, 1);
         Slide(Toast, OpacityProperty, Toast.Opacity, 0, () =>
         {
             if (version == _toastVersion)
@@ -590,6 +645,37 @@ public partial class MainWindow : ISvoRayShell
     }
 
     #endregion Status
+
+    #region Frame
+
+    /// <summary>
+    /// Clips the page sheet to its rounded top-left corner, the same shape PageFrame draws, so
+    /// nothing a page paints there squares the corner off.
+    /// </summary>
+    private void ClipPageArea()
+    {
+        var width = PageArea.ActualWidth;
+        var height = PageArea.ActualHeight;
+        if (width <= PageCornerRadius || height <= PageCornerRadius)
+        {
+            PageArea.Clip = null;
+            return;
+        }
+
+        var shape = new StreamGeometry();
+        using (var context = shape.Open())
+        {
+            context.BeginFigure(new Point(0, PageCornerRadius), true, true);
+            context.ArcTo(new Point(PageCornerRadius, 0), new Size(PageCornerRadius, PageCornerRadius), 0, false, SweepDirection.Clockwise, true, false);
+            context.LineTo(new Point(width, 0), true, false);
+            context.LineTo(new Point(width, height), true, false);
+            context.LineTo(new Point(0, height), true, false);
+        }
+        shape.Freeze();
+        PageArea.Clip = shape;
+    }
+
+    #endregion Frame
 
     #region Animation
 

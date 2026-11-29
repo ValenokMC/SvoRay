@@ -86,7 +86,7 @@
                     </StackPanel>
                 </HeaderedContentControl>
 
-                <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+                <Expander Header="{x:Static resx:ResUI.SvoRaySubsMoreEditor}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRaySubsMoreEditorTip}">
                     <StackPanel>
                         <ToggleButton
                             x:Name="togEnabled"

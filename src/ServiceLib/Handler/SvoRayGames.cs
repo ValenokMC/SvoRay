@@ -22,6 +22,87 @@ public enum ESvoRayFolderCheck
     SvoRay,
 }
 
+/// <summary>What a folder of the game mode rule is, so the Routing page can name it.</summary>
+public enum ESvoRayGameFolderKind
+{
+    /// <summary>One game's own folder, named after the folder.</summary>
+    Game,
+
+    /// <summary>A launcher's library: every game installed into it.</summary>
+    Library,
+
+    /// <summary>The launcher program itself, with the default library it may hold.</summary>
+    Launcher,
+
+    /// <summary>An anti-cheat service that runs from outside the game folder.</summary>
+    AntiCheat,
+
+    /// <summary>A folder the user added by hand.</summary>
+    Custom,
+}
+
+/// <summary>A folder one source reported, before it is checked against the disk.</summary>
+/// <param name="Path">As the source wrote it.</param>
+/// <param name="Source">The launcher or vendor that reported it ("Steam", "Epic Games"); empty for the user's own folders.</param>
+/// <param name="Name">A name to show instead of the one the kind gives.</param>
+public readonly record struct SvoRayGameCandidate(
+    string Path,
+    string Source,
+    ESvoRayGameFolderKind Kind = ESvoRayGameFolderKind.Game,
+    string? Name = null);
+
+/// <summary>
+/// One folder of the game mode rule: the entry the routing gets and what the Routing page shows
+/// for it. Both come from the same <see cref="SvoRayGames.FindGameFolderDetails"/> result, so
+/// the page cannot list a folder the rule does not have.
+/// </summary>
+/// <param name="Entry">The rule entry: forward slashes and a trailing slash, as Xray matches it.</param>
+/// <param name="Path">The final path on disk, with backslashes, for the tooltip.</param>
+/// <param name="FixedName">A name the source gave; otherwise <see cref="Name"/> follows the kind.</param>
+public sealed record SvoRayGameFolder(
+    string Entry,
+    string Path,
+    string Source,
+    ESvoRayGameFolderKind Kind,
+    string? FixedName = null)
+{
+    public bool IsCustom => Kind == ESvoRayGameFolderKind.Custom;
+
+    /// <summary>The game, the library or the launcher; the folder's own name when nothing better is known.</summary>
+    public string Name => FixedName ?? Kind switch
+    {
+        ESvoRayGameFolderKind.Library => string.Format(ResUI.SvoRayGameLibraryName, Source),
+        ESvoRayGameFolderKind.Launcher or ESvoRayGameFolderKind.AntiCheat when Source.IsNotEmpty() => Source,
+        _ => FolderName,
+    };
+
+    /// <summary>The line under the name: which launcher found a game, or what kind of folder it is.</summary>
+    public string Detail
+    {
+        get
+        {
+            var detail = Kind switch
+            {
+                ESvoRayGameFolderKind.Game => Source,
+                ESvoRayGameFolderKind.Library => ResUI.SvoRayGameKindLibrary,
+                ESvoRayGameFolderKind.Launcher => ResUI.SvoRayGameKindLauncher,
+                ESvoRayGameFolderKind.AntiCheat => ResUI.SvoRayGameKindAntiCheat,
+                _ => "",
+            };
+            return string.Equals(detail, Name, StringComparison.OrdinalIgnoreCase) ? "" : detail;
+        }
+    }
+
+    private string FolderName
+    {
+        get
+        {
+            var name = System.IO.Path.GetFileName(Path.TrimEnd('\\', '/'));
+            return name.IsNullOrEmpty() ? Path : name;
+        }
+    }
+}
+
 /// <summary>
 /// The system folders the game sources read from. A record so tests can point every source at
 /// a scratch folder instead of the real machine.
@@ -124,29 +205,56 @@ public static class SvoRayGames
     /// </summary>
     public static List<string> FindGameFolders(IEnumerable<string>? customFolders = null)
     {
+        return FindGameFolderDetails(customFolders).Select(folder => folder.Entry).ToList();
+    }
+
+    /// <summary>
+    /// The folders of the game mode rule with where each came from: what
+    /// <see cref="FindGameFolders"/> gives the routing, entry for entry, so the Routing page can
+    /// show exactly what leaves the VPN. Reads the registry and launcher files: call it off the
+    /// UI thread.
+    /// </summary>
+    public static List<SvoRayGameFolder> FindGameFolderDetails(IEnumerable<string>? customFolders = null)
+    {
         if (!OperatingSystem.IsWindows())
         {
             return [];
         }
 
         var locations = SvoRayGameLocations.Current();
-        var candidates = FindFileSystemFolders(locations);
+        var candidates = FindFileSystemCandidates(locations);
         Collect("steam", candidates, FindSteamFolders);
+        // Method groups, not lambdas: the platform analyzer sees the Windows check only then.
         Collect("gog", candidates, FindGogFolders);
         Collect("ubisoft", candidates, FindUbisoftFolders);
         Collect("hoyoplay", candidates, FindHoYoPlayFolders);
         Collect("uninstall", candidates, FindUninstallFolders);
 
-        // Folders the user added by hand, for games no launcher reports.
+        // Folders the user added by hand, for games no launcher reports. Last, so a folder a
+        // launcher reported too keeps the launcher's name.
         foreach (var folder in customFolders ?? [])
         {
             if (CheckCustomFolder(folder) == ESvoRayFolderCheck.Ok)
             {
-                candidates.Add(folder);
+                candidates.Add(new SvoRayGameCandidate(folder, "", ESvoRayGameFolderKind.Custom));
             }
         }
 
-        return BuildFolderEntries(candidates);
+        return BuildFolders(candidates);
+    }
+
+    /// <summary>
+    /// The folders of a <see cref="FindGameFolderDetails"/> result that SvoRay found on its own,
+    /// for the Routing page: without the user's own folders (listed apart, with their remove
+    /// buttons) and sorted by name.
+    /// </summary>
+    public static List<SvoRayGameFolder> FoundAutomatically(IEnumerable<SvoRayGameFolder> folders)
+    {
+        return folders
+            .Where(folder => !folder.IsCustom)
+            .OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(folder => folder.Path, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     /// <summary>
@@ -154,13 +262,13 @@ public static class SvoRayGames
     /// roots of the launchers, their own records of where games went, Xbox game roots on every
     /// drive, Roblox, and the anti-cheat services that run outside game folders.
     /// </summary>
-    public static List<string> FindFileSystemFolders(SvoRayGameLocations at)
+    public static List<SvoRayGameCandidate> FindFileSystemCandidates(SvoRayGameLocations at)
     {
-        var candidates = new List<string>();
+        var candidates = new List<SvoRayGameCandidate>();
         Collect("known roots", candidates, () => KnownRoots(at));
-        Collect("epic", candidates, () => FindEpicFolders(at));
-        Collect("riot", candidates, () => FindRiotFolders(at));
-        Collect("battle.net", candidates, () => FindBattleNetFolders(at));
+        Collect("epic", candidates, () => Games(FindEpicFolders(at), "Epic Games"));
+        Collect("riot", candidates, () => Games(FindRiotFolders(at), "Riot Games"));
+        Collect("battle.net", candidates, () => Games(FindBattleNetFolders(at), "Battle.net"));
         Collect("lesta", candidates, () => FindLestaFolders(at));
         Collect("xbox", candidates, () => FindXboxFolders(at));
         return candidates;
@@ -171,28 +279,37 @@ public static class SvoRayGames
     /// was checked against the vendor's own documentation or open-source launcher code (Playnite,
     /// GameFinder); see docs/RELEASE_NOTES_0.5.0_RU.md.
     /// </summary>
-    private static IEnumerable<string> KnownRoots(SvoRayGameLocations at)
+    private static IEnumerable<SvoRayGameCandidate> KnownRoots(SvoRayGameLocations at)
     {
+        const ESvoRayGameFolderKind library = ESvoRayGameFolderKind.Library;
+        const ESvoRayGameFolderKind launcher = ESvoRayGameFolderKind.Launcher;
+        const ESvoRayGameFolderKind antiCheat = ESvoRayGameFolderKind.AntiCheat;
         return
         [
-            Path.Combine(at.ProgramFiles, "Epic Games"),
-            Path.Combine(at.ProgramFilesX86, "Epic Games"),
-            Path.Combine(at.ProgramFiles, "EA Games"),
-            Path.Combine(at.ProgramFiles, "Electronic Arts"),
-            Path.Combine(at.ProgramFilesX86, "Origin Games"),
-            Path.Combine(at.ProgramFilesX86, "Battle.net"),
-            Path.Combine(at.ProgramFilesX86, "Ubisoft", "Ubisoft Game Launcher"),
-            Path.Combine(at.ProgramFilesX86, "GOG Galaxy", "Games"),
-            Path.Combine(at.SystemDrive, "Riot Games"),
-            Path.Combine(at.SystemDrive, "XboxGames"),
+            new(Path.Combine(at.ProgramFiles, "Epic Games"), "Epic Games", library),
+            new(Path.Combine(at.ProgramFilesX86, "Epic Games"), "Epic Games", library),
+            new(Path.Combine(at.ProgramFiles, "EA Games"), "EA app", library),
+            new(Path.Combine(at.ProgramFiles, "Electronic Arts"), "EA app", library),
+            new(Path.Combine(at.ProgramFilesX86, "Origin Games"), "Origin", library),
+            new(Path.Combine(at.ProgramFilesX86, "Battle.net"), "Battle.net", launcher),
+            new(Path.Combine(at.ProgramFilesX86, "Ubisoft", "Ubisoft Game Launcher"), "Ubisoft Connect", launcher),
+            new(Path.Combine(at.ProgramFilesX86, "GOG Galaxy", "Games"), "GOG", library),
+            new(Path.Combine(at.SystemDrive, "Riot Games"), "Riot Games", library),
+            new(Path.Combine(at.SystemDrive, "XboxGames"), "Xbox", library),
             // Roblox installs per user, a new "version-..." folder for every update.
-            Path.Combine(at.LocalAppData, "Roblox", "Versions"),
-            Path.Combine(at.ProgramFilesX86, "Roblox", "Versions"),
+            new(Path.Combine(at.LocalAppData, "Roblox", "Versions"), "Roblox", Name: "Roblox"),
+            new(Path.Combine(at.ProgramFilesX86, "Roblox", "Versions"), "Roblox", Name: "Roblox"),
             // Anti-cheat services start outside the game folder and talk to their own servers.
-            Path.Combine(at.ProgramFilesX86, "EasyAntiCheat_EOS"),
-            Path.Combine(at.ProgramFilesX86, "EasyAntiCheat"),
-            Path.Combine(at.CommonFilesX86, "BattlEye"),
+            new(Path.Combine(at.ProgramFilesX86, "EasyAntiCheat_EOS"), "Easy Anti-Cheat", antiCheat),
+            new(Path.Combine(at.ProgramFilesX86, "EasyAntiCheat"), "Easy Anti-Cheat", antiCheat),
+            new(Path.Combine(at.CommonFilesX86, "BattlEye"), "BattlEye", antiCheat),
         ];
+    }
+
+    /// <summary>Game folders one launcher reported.</summary>
+    private static IEnumerable<SvoRayGameCandidate> Games(IEnumerable<string> paths, string source)
+    {
+        return paths.Select(path => new SvoRayGameCandidate(path, source));
     }
 
     #region Formats
@@ -369,12 +486,27 @@ public static class SvoRayGames
     /// </summary>
     public static bool IsGameUninstallEntry(string? publisher, string? uninstallString)
     {
+        return UninstallEntrySource(publisher, uninstallString) is not null;
+    }
+
+    /// <summary>
+    /// The launcher a game's uninstall entry belongs to (see <see cref="IsGameUninstallEntry"/>),
+    /// or null for an entry that is not one of those games.
+    /// </summary>
+    public static string? UninstallEntrySource(string? publisher, string? uninstallString)
+    {
         publisher = publisher?.Trim();
-        return string.Equals(publisher, "Blizzard Entertainment", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(publisher, "Rockstar Games", StringComparison.OrdinalIgnoreCase)
-            || publisher?.Contains("Electronic Arts", StringComparison.OrdinalIgnoreCase) == true
+        if (string.Equals(publisher, "Blizzard Entertainment", StringComparison.OrdinalIgnoreCase)
             || (uninstallString?.Contains("Battle.net", StringComparison.OrdinalIgnoreCase) == true
-                && uninstallString.Contains("--uid=", StringComparison.OrdinalIgnoreCase));
+                && uninstallString.Contains("--uid=", StringComparison.OrdinalIgnoreCase)))
+        {
+            return "Battle.net";
+        }
+        if (string.Equals(publisher, "Rockstar Games", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Rockstar Games";
+        }
+        return publisher?.Contains("Electronic Arts", StringComparison.OrdinalIgnoreCase) == true ? "EA app" : null;
     }
 
     /// <summary>The length-delimited values of one field number in a protobuf message.</summary>
@@ -443,11 +575,12 @@ public static class SvoRayGames
 
     #region Sources
 
-    private static void Collect(string source, List<string> into, Func<IEnumerable<string>> read)
+    private static void Collect(string source, List<SvoRayGameCandidate> into, Func<IEnumerable<SvoRayGameCandidate>> read)
     {
         try
         {
-            into.AddRange(read().Where(path => path.IsNotEmpty()));
+            // Materialized here: the sources are lazy, and a failure must happen inside the try.
+            into.AddRange(read().Where(candidate => candidate.Path.IsNotEmpty()).ToList());
         }
         catch (Exception ex)
         {
@@ -456,7 +589,7 @@ public static class SvoRayGames
     }
 
     [SupportedOSPlatform("windows")]
-    private static IEnumerable<string> FindSteamFolders()
+    private static IEnumerable<SvoRayGameCandidate> FindSteamFolders()
     {
         var steam = new[]
         {
@@ -470,11 +603,12 @@ public static class SvoRayGames
         }
 
         // Steam itself: the client, its web helper and the default library under it.
-        var result = new List<string> { steam };
+        var result = new List<SvoRayGameCandidate> { new(steam, "Steam", ESvoRayGameFolderKind.Launcher) };
         var vdf = Path.Combine(steam, "steamapps", "libraryfolders.vdf");
         if (SvoRayPaths.IsLocalPath(vdf) && File.Exists(vdf))
         {
-            result.AddRange(ParseLibraryFolders(File.ReadAllText(vdf)).Select(lib => Path.Combine(lib, "steamapps", "common")));
+            result.AddRange(ParseLibraryFolders(File.ReadAllText(vdf))
+                .Select(lib => new SvoRayGameCandidate(Path.Combine(lib, "steamapps", "common"), "Steam", ESvoRayGameFolderKind.Library)));
         }
         return result;
     }
@@ -509,14 +643,14 @@ public static class SvoRayGames
         return SvoRayPaths.IsLocalPath(db) && File.Exists(db) ? ParseBattleNetProductDb(File.ReadAllBytes(db)) : [];
     }
 
-    private static IEnumerable<string> FindLestaFolders(SvoRayGameLocations at)
+    private static IEnumerable<SvoRayGameCandidate> FindLestaFolders(SvoRayGameLocations at)
     {
         return new[]
             {
-                Path.Combine(at.ProgramData, "Lesta", "GameCenter", "preferences.xml"),
-                Path.Combine(at.ProgramData, "Wargaming.net", "GameCenter", "preferences.xml"),
+                (File: Path.Combine(at.ProgramData, "Lesta", "GameCenter", "preferences.xml"), Source: "Lesta Game Center"),
+                (File: Path.Combine(at.ProgramData, "Wargaming.net", "GameCenter", "preferences.xml"), Source: "Wargaming Game Center"),
             }
-            .SelectMany(f => ParseLestaPreferences(SafeReadText(f)))
+            .SelectMany(center => Games(ParseLestaPreferences(SafeReadText(center.File)), center.Source))
             .ToList();
     }
 
@@ -524,41 +658,42 @@ public static class SvoRayGames
     /// Folders the Xbox app installs PC games into: one per drive, listed in that drive's
     /// <c>.GamingRoot</c>. Never <c>WindowsApps</c> - every Store app lives there, not just games.
     /// </summary>
-    private static IEnumerable<string> FindXboxFolders(SvoRayGameLocations at)
+    private static IEnumerable<SvoRayGameCandidate> FindXboxFolders(SvoRayGameLocations at)
     {
-        var result = new List<string>();
+        var result = new List<SvoRayGameCandidate>();
         foreach (var drive in at.FixedDrives)
         {
             var file = Path.Combine(drive, ".GamingRoot");
             if (SvoRayPaths.IsLocalPath(file) && File.Exists(file))
             {
-                result.AddRange(ParseGamingRoot(File.ReadAllBytes(file)).Select(relative => Path.Combine(drive, relative.TrimStart('\\', '/'))));
+                result.AddRange(ParseGamingRoot(File.ReadAllBytes(file)).Select(relative =>
+                    new SvoRayGameCandidate(Path.Combine(drive, relative.TrimStart('\\', '/')), "Xbox", ESvoRayGameFolderKind.Library)));
             }
         }
         return result;
     }
 
     [SupportedOSPlatform("windows")]
-    private static IEnumerable<string> FindGogFolders()
+    private static IEnumerable<SvoRayGameCandidate> FindGogFolders()
     {
-        return SubkeyValues(RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\GOG.com\Games", "path");
+        return Games(SubkeyValues(RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\GOG.com\Games", "path"), "GOG");
     }
 
     [SupportedOSPlatform("windows")]
-    private static IEnumerable<string> FindUbisoftFolders()
+    private static IEnumerable<SvoRayGameCandidate> FindUbisoftFolders()
     {
         // Ubisoft writes forward slashes, often with one at the end.
         return SubkeyValues(RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\Ubisoft\Launcher\Installs", "InstallDir")
             .Concat(SubkeyValues(RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\Ubisoft\Launcher\Installs", "InstallDir"))
-            .Select(path => path.Replace('/', '\\').TrimEnd('\\'))
+            .Select(path => new SvoRayGameCandidate(path.Replace('/', '\\').TrimEnd('\\'), "Ubisoft Connect"))
             .ToList();
     }
 
     [SupportedOSPlatform("windows")]
-    private static IEnumerable<string> FindHoYoPlayFolders()
+    private static IEnumerable<SvoRayGameCandidate> FindHoYoPlayFolders()
     {
-        return SubkeyValues(RegistryHive.CurrentUser, RegistryView.Default, @"SOFTWARE\Cognosphere\HYP\1_0", "GameInstallPath")
-            .Concat(SubkeyValues(RegistryHive.CurrentUser, RegistryView.Default, @"SOFTWARE\miHoYo\HYP\1_1", "GameInstallPath"))
+        return Games(SubkeyValues(RegistryHive.CurrentUser, RegistryView.Default, @"SOFTWARE\Cognosphere\HYP\1_0", "GameInstallPath")
+            .Concat(SubkeyValues(RegistryHive.CurrentUser, RegistryView.Default, @"SOFTWARE\miHoYo\HYP\1_1", "GameInstallPath")), "HoYoPlay")
             .ToList();
     }
 
@@ -567,9 +702,9 @@ public static class SvoRayGames
     /// registry views, both hives - some games register only under one of them).
     /// </summary>
     [SupportedOSPlatform("windows")]
-    private static IEnumerable<string> FindUninstallFolders()
+    private static IEnumerable<SvoRayGameCandidate> FindUninstallFolders()
     {
-        var result = new List<string>();
+        var result = new List<SvoRayGameCandidate>();
         foreach (var hive in new[] { RegistryHive.LocalMachine, RegistryHive.CurrentUser })
         {
             foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
@@ -584,9 +719,9 @@ public static class SvoRayGames
                     using var entry = root.OpenSubKey(name);
                     var location = (entry?.GetValue("InstallLocation") as string)?.Trim().Trim('"');
                     if (location.IsNotEmpty()
-                        && IsGameUninstallEntry(entry!.GetValue("Publisher") as string, entry.GetValue("UninstallString") as string))
+                        && UninstallEntrySource(entry!.GetValue("Publisher") as string, entry.GetValue("UninstallString") as string) is { } source)
                     {
-                        result.Add(location!);
+                        result.Add(new SvoRayGameCandidate(location!, source));
                     }
                 }
             }
@@ -637,20 +772,35 @@ public static class SvoRayGames
     /// </summary>
     public static List<string> BuildFolderEntries(IEnumerable<string> candidates)
     {
-        var entries = candidates
-            .Select(ExactCase)
-            .Where(path => path is not null && !IsTooBroad(path))
-            .Select(path => path!.Replace('\\', '/').TrimEnd('/') + "/")
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(path => path.Length)
+        return BuildFolders(candidates.Select(path => new SvoRayGameCandidate(path, ""))).Select(folder => folder.Entry).ToList();
+    }
+
+    /// <summary>
+    /// <see cref="BuildFolderEntries(IEnumerable{string})"/> that keeps where each folder came
+    /// from. Of two candidates for one folder the first is kept, and a folder inside another is
+    /// dropped: the rule has only the outer one.
+    /// </summary>
+    public static List<SvoRayGameFolder> BuildFolders(IEnumerable<SvoRayGameCandidate> candidates)
+    {
+        var folders = candidates
+            .Select(candidate => (Candidate: candidate, Final: ExactCase(candidate.Path)))
+            .Where(item => item.Final is not null && !IsTooBroad(item.Final))
+            .Select(item => new SvoRayGameFolder(
+                item.Final!.Replace('\\', '/').TrimEnd('/') + "/",
+                item.Final!.TrimEnd('\\', '/'),
+                item.Candidate.Source,
+                item.Candidate.Kind,
+                item.Candidate.Name))
+            .DistinctBy(folder => folder.Entry, StringComparer.Ordinal)
+            .OrderBy(folder => folder.Entry.Length)
             .ToList();
 
-        var result = new List<string>();
-        foreach (var entry in entries)
+        var result = new List<SvoRayGameFolder>();
+        foreach (var folder in folders)
         {
-            if (!result.Any(parent => entry.StartsWith(parent, StringComparison.Ordinal)))
+            if (!result.Any(parent => folder.Entry.StartsWith(parent.Entry, StringComparison.Ordinal)))
             {
-                result.Add(entry);
+                result.Add(folder);
             }
         }
         return result;

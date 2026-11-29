@@ -40,7 +40,7 @@
                     Style="{StaticResource Routing.ModeCard}">
                     <StackPanel>
                         <TextBlock
-                            FontSize="13.5"
+                            FontSize="{common:SvoRayFontSize 13.5}"
                             FontWeight="SemiBold"
                             Text="{x:Static resx:ResUI.SvoRayRoutingBypassListed}" />
                         <TextBlock
@@ -56,7 +56,7 @@
                     Style="{StaticResource Routing.ModeCard}">
                     <StackPanel>
                         <TextBlock
-                            FontSize="13.5"
+                            FontSize="{common:SvoRayFontSize 13.5}"
                             FontWeight="SemiBold"
                             Text="{x:Static resx:ResUI.SvoRayRoutingProxyListed}" />
                         <TextBlock
@@ -152,7 +152,7 @@
                                         </Button>
                                         <TextBlock
                                             VerticalAlignment="Center"
-                                            FontSize="13"
+                                            FontSize="{common:SvoRayFontSize 13}"
                                             Text="{Binding}"
                                             TextTrimming="CharacterEllipsis"
                                             ToolTip="{Binding}" />
@@ -204,7 +204,7 @@
                                             Kind="FolderOutline" />
                                         <TextBlock
                                             VerticalAlignment="Center"
-                                            FontSize="12.5"
+                                            FontSize="{common:SvoRayFontSize 12.5}"
                                             Text="{Binding}"
                                             TextTrimming="CharacterEllipsis"
                                             ToolTip="{Binding}" />
@@ -217,6 +217,65 @@
                         x:Name="btnAddGameFolder"
                         Content="{x:Static resx:ResUI.SvoRayAddGameFolder}"
                         Style="{StaticResource SvoRay.SettingLink}" />
+
+                    <!--
+                        What SvoRay found by itself, from the same detection the routing runs on
+                        connect (SvoRayGames.FindGameFolderDetails). Read-only: nothing can be
+                        taken out of it, only folders added to the list above.
+                    -->
+                    <Grid>
+                        <Border Style="{StaticResource SvoRay.RowSeparator}" />
+                        <TextBlock
+                            Margin="10,12,10,4"
+                            Style="{StaticResource SvoRay.Label}"
+                            Text="{x:Static resx:ResUI.SvoRayFoundGamesCaption}" />
+                    </Grid>
+                    <TextBlock
+                        Margin="10,0,10,6"
+                        Style="{StaticResource SvoRay.Caption}"
+                        Text="{x:Static resx:ResUI.SvoRayFoundGamesTip}" />
+                    <TextBlock
+                        x:Name="txtFoundGamesState"
+                        Margin="10,6,10,12"
+                        Foreground="{x:Static common:SvoRayPalette.TextMuted}"
+                        Style="{StaticResource SvoRay.Caption}"
+                        Text="{x:Static resx:ResUI.SvoRayFoundGamesSearching}" />
+                    <ItemsControl
+                        x:Name="lstFoundGames"
+                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFoundGamesCaption}"
+                        Focusable="False"
+                        Visibility="Collapsed">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type svoray:FoundGameRow}">
+                                <Grid Background="Transparent" ToolTip="{Binding Path}">
+                                    <Border Style="{StaticResource SvoRay.RowSeparator}" />
+                                    <DockPanel Margin="10,7,10,7" LastChildFill="True">
+                                        <materialDesign:PackIcon
+                                            Width="16"
+                                            Height="16"
+                                            Margin="0,0,10,0"
+                                            VerticalAlignment="Center"
+                                            DockPanel.Dock="Left"
+                                            Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
+                                            Kind="{Binding Icon}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock
+                                                FontSize="{common:SvoRayFontSize 12.5}"
+                                                Text="{Binding Name}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <TextBlock
+                                                Margin="0,1,0,0"
+                                                FontSize="{common:SvoRayFontSize 11.5}"
+                                                Foreground="{x:Static common:SvoRayPalette.TextMuted}"
+                                                Text="{Binding Detail}"
+                                                TextTrimming="CharacterEllipsis"
+                                                Visibility="{Binding DetailVisibility}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </HeaderedContentControl>
 
@@ -227,7 +286,8 @@
             <Expander
                 x:Name="expExpert"
                 Header="{x:Static resx:ResUI.SvoRayRoutingExpertGroup}"
-                Style="{StaticResource SvoRay.ExpertGroup}">
+                Style="{StaticResource SvoRay.ExpertGroup}"
+                Tag="{x:Static resx:ResUI.SvoRayRoutingExpertGroupTip}">
                 <StackPanel>
                     <TextBlock
                         Margin="10,10,10,8"
@@ -284,7 +344,7 @@
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock
-                                                FontSize="13"
+                                                FontSize="{common:SvoRayFontSize 13}"
                                                 Text="{Binding Title}"
                                                 TextTrimming="CharacterEllipsis"
                                                 ToolTip="{Binding Title}" />
@@ -293,14 +353,14 @@
                                                 ToolTip="{Binding ActiveTip}"
                                                 Visibility="{Binding ActiveVisibility}">
                                                 <TextBlock
-                                                    FontSize="11"
+                                                    FontSize="{common:SvoRayFontSize 11}"
                                                     Foreground="{x:Static common:SvoRayPalette.Accent}"
                                                     Text="{Binding ActiveText}" />
                                             </Border>
                                         </StackPanel>
                                         <TextBlock
                                             Margin="0,2,0,0"
-                                            FontSize="11.5"
+                                            FontSize="{common:SvoRayFontSize 11.5}"
                                             Foreground="{x:Static common:SvoRayPalette.TextMuted}"
                                             Text="{Binding Detail}"
                                             TextWrapping="Wrap" />

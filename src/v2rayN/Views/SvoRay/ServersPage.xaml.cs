@@ -1139,14 +1139,15 @@ public partial class ServersPage
         }
 
         var column = new StackPanel { Margin = new Thickness(18, 4, 18, 18) };
-        column.Children.Add(new TextBlock
+        var title = new TextBlock
         {
             Text = SvoRayServerRows.NameOf(row).Name,
-            FontSize = 14,
             FontWeight = FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 12),
-        });
+        };
+        SvoRayTextScale.Apply(title, 14);
+        column.Children.Add(title);
         column.Children.Add(new HeaderedContentControl
         {
             Style = (Style)FindResource("SvoRay.SettingGroup"),

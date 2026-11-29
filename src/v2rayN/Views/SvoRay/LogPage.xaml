@@ -78,7 +78,7 @@
         <SolidColorBrush
             x:Key="Log.FreeTurn"
             Opacity="0.7"
-            Color="{x:Static common:SvoRayPalette.AccentColor}" />
+            Color="{Binding Accent, Source={x:Static common:SvoRayAdaptivePalette.Current}}" />
         <Style x:Key="Log.Line" TargetType="{x:Type ListBoxItem}">
             <Setter Property="Padding" Value="8,2" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -274,7 +274,7 @@
                 Grid.Row="2"
                 AutomationProperties.Name="{x:Static resx:ResUI.SvoRayLogTabLog}"
                 FontFamily="Consolas, Cascadia Mono, Courier New"
-                FontSize="11"
+                FontSize="{common:SvoRayFontSize 11}"
                 Grid.IsSharedSizeScope="True"
                 SelectionMode="Extended"
                 Style="{StaticResource Log.Lines}">
@@ -582,7 +582,7 @@
                                 Grid.Column="2"
                                 Margin="8,0,0,0"
                                 VerticalAlignment="Center"
-                                FontSize="12"
+                                FontSize="{common:SvoRayFontSize 12}"
                                 Foreground="{Binding Delay, Converter={StaticResource Log.DelayColor}}"
                                 Text="{Binding DelayName}" />
                         </Grid>

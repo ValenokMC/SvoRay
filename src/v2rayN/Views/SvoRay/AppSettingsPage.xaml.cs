@@ -284,36 +284,59 @@ public partial class AppSettingsPage
     {
         if (actions.ThemeSettings is { } theme)
         {
-            // Each list starts with "Default": what v2rayN keeps as an empty value or 0, which
-            // would otherwise read as an empty field. Picking it writes that value back.
+            // The theme's default ("" in the config) follows Windows, as FollowSystem does: one
+            // choice, "As in Windows", stands for both (SvoRayThemeValue.Shown) and writes "".
+            // The other lists start with "Default": v2rayN's empty value or 0, which would
+            // otherwise read as an empty field.
             var themes = new List<ThemeChoice>
             {
-                new(string.Empty, ResUI.SvoRayValueDefault),
-                new(nameof(ETheme.FollowSystem), ResUI.SvoRayAppThemeSystem),
+                new(string.Empty, ResUI.SvoRayAppThemeSystem),
                 new(nameof(ETheme.Dark), ResUI.SvoRayAppThemeDark),
                 new(nameof(ETheme.Light), ResUI.SvoRayAppThemeLight),
             };
             // A theme stored by another build (Avalonia's "Aquatic") is shown by its name rather
             // than as an empty field.
-            if (theme.CurrentTheme is { Length: > 0 } stored && themes.All(t => t.Value != stored))
+            var shown = SvoRayThemeValue.Shown(theme.CurrentTheme);
+            if (themes.All(t => t.Value != shown))
             {
-                themes.Add(new ThemeChoice(stored, stored));
+                themes.Add(new ThemeChoice(shown, shown));
             }
             cmbTheme.ItemsSource = themes;
-            // Null shows as "Default" (""); nothing goes back as null, so only picking "Default"
-            // writes "" (SvoRayThemeValue.ToSave).
+            // Nothing goes back as null, so only picking "As in Windows" writes ""
+            // (SvoRayThemeValue.ToSave), and a stored FollowSystem is left as it is until then.
             cmbTheme.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedValueProperty,
                 new Binding(nameof(theme.CurrentTheme))
                 {
                     Source = theme,
                     Mode = BindingMode.TwoWay,
-                    Converter = SvoRayNullAsEmptyConverter.Instance
+                    Converter = SvoRayThemeChoiceConverter.Instance
                 });
             WireAccent(theme);
-            cmbFontSize.ItemsSource = new[] { new FontSizeChoice(0, ResUI.SvoRayValueDefault) }
-                .Concat(Enumerable.Range(Global.MinFontSize, Global.MinFontSizeCount)
+            // Only the sizes SvoRay's window lays out well (SvoRayFontScale); a size set in
+            // v2rayN's window beyond them is listed by its number, like an unknown theme.
+            var sizes = new[] { new FontSizeChoice(0, ResUI.SvoRayValueDefault) }
+                .Concat(SvoRayFontScale.Sizes
                     .Select(size => new FontSizeChoice(size, size.ToString(CultureInfo.CurrentCulture))))
                 .ToList();
+            void ListStoredSize()
+            {
+                if (theme.CurrentFontSize >= Global.MinFontSize && sizes.All(s => s.Value != theme.CurrentFontSize))
+                {
+                    sizes.Add(new FontSizeChoice(theme.CurrentFontSize, theme.CurrentFontSize.ToString(CultureInfo.CurrentCulture)));
+                    cmbFontSize.Items.Refresh();
+                    // The binding gave the size before it was in the list: select it now.
+                    cmbFontSize.GetBindingExpression(System.Windows.Controls.Primitives.Selector.SelectedValueProperty)?.UpdateTarget();
+                }
+            }
+            ListStoredSize();
+            cmbFontSize.ItemsSource = sizes;
+            theme.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(theme.CurrentFontSize))
+                {
+                    Dispatcher.BeginInvoke(ListStoredSize);
+                }
+            };
             cmbFontSize.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedValueProperty,
                 new Binding(nameof(theme.CurrentFontSize)) { Source = theme, Mode = BindingMode.TwoWay });
         }
@@ -777,10 +800,11 @@ public partial class AppSettingsPage
     /// </summary>
     private void WireAccent(v2rayN.ViewModels.ThemeSettingViewModel theme)
     {
-        var choices = new[] { new AccentChoice(null, ResUI.SvoRayValueDefault, SvoRayPalette.AccentColor) }
+        // "Default" shows SvoRay's own accent as the theme in use draws it (a deeper mint in light).
+        var choices = new[] { new AccentChoice(null, ResUI.SvoRayValueDefault, SvoRayAdaptivePalette.Current.DefaultAccent) }
             .Concat(theme.Swatches
                 .Where(swatch => swatch.ExemplarHue is not null)
-                .Select(swatch => new AccentChoice(swatch, swatch.Name, swatch.ExemplarHue!.Color)))
+                .Select(swatch => new AccentChoice(swatch, SvoRayAccentName.Label(swatch.Name), swatch.ExemplarHue!.Color)))
             .ToList();
         cmbAccent.ItemsSource = choices;
 
@@ -821,6 +845,16 @@ public partial class AppSettingsPage
                 Dispatcher.BeginInvoke(ShowSwatch);
             }
         };
+        SvoRayAdaptivePalette.Current.Changed += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            var shade = SvoRayAdaptivePalette.Current.DefaultAccent;
+            if (choices[0].Color != shade)
+            {
+                choices[0] = choices[0] with { Color = shade };
+                cmbAccent.Items.Refresh();
+                ShowSwatch();
+            }
+        });
         ShowSwatch();
     }
 

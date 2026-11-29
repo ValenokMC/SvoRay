@@ -1,4 +1,4 @@
-using System.Windows.Automation;
+﻿using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -54,15 +54,15 @@ public sealed class SvoRayDefaultTextConverter : IValueConverter
 }
 
 /// <summary>
-/// A selector bound to a text setting where null and "" both mean the default: null shows as the
-/// "" choice, and a selector without a selection (null) writes nothing back.
+/// The theme selector: null, "" and FollowSystem all show as the one "As in Windows" choice
+/// (SvoRayThemeValue.Shown), and a selector without a selection (null) writes nothing back.
 /// </summary>
-public sealed class SvoRayNullAsEmptyConverter : IValueConverter
+public sealed class SvoRayThemeChoiceConverter : IValueConverter
 {
-    public static readonly SvoRayNullAsEmptyConverter Instance = new();
+    public static readonly SvoRayThemeChoiceConverter Instance = new();
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value ?? string.Empty;
+        => SvoRayThemeValue.Shown(value as string);
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => value is string text ? text : Binding.DoNothing;
@@ -243,24 +243,67 @@ public static class SvoRayPageAnchors
     }
 
     /// <summary>
-    /// Fills the anchor row: one button per section, in page order. A section hidden at the moment
-    /// (an expert one, with the switch off) hides its anchor too.
+    /// Fills the anchor row: one chip per section, in page order. A section hidden at the moment
+    /// (an expert one, with the switch off) hides its chip too. The chip of the section the page
+    /// is scrolled to is marked current, so the row also says where on the page the user is.
     /// </summary>
     public static void Build(Panel host, ScrollViewer scroll, params (string Title, FrameworkElement Section)[] sections)
     {
+        var chips = new List<(Button Chip, FrameworkElement Section)>();
         foreach (var (title, section) in sections)
         {
-            var anchor = new Button
-            {
-                Content = title,
-                Margin = new Thickness(0, 0, 4, 4),
-                Foreground = SvoRayPalette.Accent
-            };
-            anchor.SetResourceReference(FrameworkElement.StyleProperty, "SvoRay.GhostButton");
+            var anchor = new Button { Content = title };
+            anchor.SetResourceReference(FrameworkElement.StyleProperty, "SvoRay.AnchorChip");
             anchor.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(UIElement.Visibility)) { Source = section });
             anchor.Click += (_, _) => ScrollTo(scroll, section);
             host.Children.Add(anchor);
+            chips.Add((anchor, section));
         }
+
+        void MarkCurrent()
+        {
+            var current = CurrentSection(scroll, chips.Select(chip => chip.Section));
+            foreach (var (chip, section) in chips)
+            {
+                chip.Tag = ReferenceEquals(section, current) ? "current" : null;
+            }
+        }
+        scroll.ScrollChanged += (_, _) => MarkCurrent();
+        scroll.Loaded += (_, _) => MarkCurrent();
+    }
+
+    /// <summary>
+    /// The section the page is scrolled to: the last visible one whose top has reached the upper
+    /// part of the view. At the very bottom it is the last visible section, which may be too short
+    /// to ever reach the top.
+    /// </summary>
+    private static FrameworkElement? CurrentSection(ScrollViewer scroll, IEnumerable<FrameworkElement> sections)
+    {
+        if (scroll.Content is not Visual content)
+        {
+            return null;
+        }
+        var visible = sections.Where(section => section.IsVisible).ToList();
+        if (visible.Count == 0)
+        {
+            return null;
+        }
+        if (scroll.ScrollableHeight > 0 && scroll.VerticalOffset >= scroll.ScrollableHeight - 1)
+        {
+            return visible[^1];
+        }
+
+        var line = scroll.VerticalOffset + Math.Min(120, scroll.ViewportHeight / 3);
+        FrameworkElement? current = null;
+        foreach (var section in visible)
+        {
+            var top = section.TransformToAncestor(content).Transform(new Point(0, 0)).Y;
+            if (top <= line)
+            {
+                current = section;
+            }
+        }
+        return current ?? visible[0];
     }
 }
 

@@ -12,6 +12,14 @@ public static class SvoRayThemeValue
         => theme.IsNullOrEmpty() || theme == nameof(ETheme.FollowSystem);
 
     /// <summary>
+    /// The selector's choice for a stored theme. Default ("" or null) and FollowSystem mean the
+    /// same, so they are one choice, "As in Windows", whose value is "": a selector offering both
+    /// would show two names for one thing.
+    /// </summary>
+    public static string Shown(string? stored)
+        => FollowsSystem(stored) ? string.Empty : stored!;
+
+    /// <summary>
     /// What a selector's value means for the stored theme: the value to write, or null to write
     /// nothing. Null from a selector is no choice at all (a combo box gives it when the stored
     /// theme is not in its list, Avalonia's "Aquatic" say), so it never overwrites the theme; ""

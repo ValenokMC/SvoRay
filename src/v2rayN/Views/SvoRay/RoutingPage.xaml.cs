@@ -32,6 +32,9 @@ public partial class RoutingPage
     /// <summary>The answer the rule-set view model's own yes/no question gets: the page asked already.</summary>
     private bool _confirmed;
 
+    /// <summary>Counts the scans for games, so only the latest one fills the list.</summary>
+    private int _gamesScan;
+
     public RoutingPage()
     {
         // v2rayN's domain strategies are config fields: they go through the binder and the save
@@ -115,6 +118,7 @@ public partial class RoutingPage
             LoadSets();
         }
         ReopenParked();
+        ScanGames();
     }
 
     protected internal override void OnHidden()
@@ -156,6 +160,8 @@ public partial class RoutingPage
 
             // SvoRay's own set was just rebuilt: its rule count in the experts' list moves too.
             await RefreshSetsAsync();
+            // A folder of the user's can cover found ones, or stop doing so.
+            ScanGames();
         }
         return await base.SaveChangesAsync();
     }
@@ -304,6 +310,45 @@ public partial class RoutingPage
         {
             _draft.RemoveGameFolder(folder);
         }
+    }
+
+    /// <summary>
+    /// Fills the "found automatically" list off the UI thread: the scan reads the registry and the
+    /// launchers' files, and checks every folder on disk. It is the call the routing makes on
+    /// connect, with the saved folders of the user, so the list shows what the rule gets. The
+    /// previous list stays up while a new scan runs; only the first one says it is looking.
+    /// </summary>
+    private async void ScanGames()
+    {
+        var scan = ++_gamesScan;
+        if (lstFoundGames.ItemsSource is null)
+        {
+            txtFoundGamesState.Text = ResUI.SvoRayFoundGamesSearching;
+            txtFoundGamesState.Visibility = Visibility.Visible;
+        }
+
+        var custom = _config.SvoRayItem.CustomGameFolders?.ToList() ?? [];
+        List<SvoRayGameFolder> found;
+        try
+        {
+            found = await Task.Run(() => SvoRayGames.FindGameFolderDetails(custom));
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay found games", ex);
+            found = [];
+        }
+        if (scan != _gamesScan)
+        {
+            return;
+        }
+
+        // Named and sorted here, in the language of the window.
+        var rows = SvoRayGames.FoundAutomatically(found).Select(folder => new FoundGameRow(folder)).ToList();
+        lstFoundGames.ItemsSource = rows;
+        lstFoundGames.Visibility = rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        txtFoundGamesState.Text = ResUI.SvoRayFoundGamesEmpty;
+        txtFoundGamesState.Visibility = rows.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     #endregion Basic: the user's routing choices
@@ -746,6 +791,27 @@ public partial class RoutingPage
     }
 
     #endregion For experts: v2rayN's rule sets
+}
+
+/// <summary>A folder SvoRay found by itself, as the game mode group shows it.</summary>
+public sealed class FoundGameRow(SvoRayGameFolder folder)
+{
+    public string Name { get; } = folder.Name;
+
+    public string Detail { get; } = folder.Detail;
+
+    public Visibility DetailVisibility => Detail.IsNullOrEmpty() ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>The full path, for the tooltip.</summary>
+    public string Path { get; } = folder.Path;
+
+    public PackIconKind Icon { get; } = folder.Kind switch
+    {
+        ESvoRayGameFolderKind.Library => PackIconKind.FolderMultipleOutline,
+        ESvoRayGameFolderKind.Launcher => PackIconKind.RocketLaunchOutline,
+        ESvoRayGameFolderKind.AntiCheat => PackIconKind.ShieldCheckOutline,
+        _ => PackIconKind.GamepadVariantOutline,
+    };
 }
 
 /// <summary>A rule set as the experts' list shows it.</summary>

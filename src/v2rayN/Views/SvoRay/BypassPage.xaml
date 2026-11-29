@@ -1,4 +1,4 @@
-<svoray:SvoRayPage
+﻿<svoray:SvoRayPage
     x:Class="v2rayN.Views.SvoRay.BypassPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -67,7 +67,7 @@
 
         <Style x:Key="Bypass.About" TargetType="{x:Type TextBlock}">
             <Setter Property="Margin" Value="10,10,10,8" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{common:SvoRayFontSize 12}" />
             <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
@@ -81,7 +81,7 @@
                 Style="{StaticResource SvoRay.PageHeader}" />
 
             <!--  Anchors to the groups below, filled in by the page  -->
-            <WrapPanel x:Name="anchors" Margin="-10,-10,0,12" />
+            <WrapPanel x:Name="anchors" Margin="0,-4,0,12" />
 
             <!--  ===== Fragmentation =====  -->
             <StackPanel x:Name="secFragment">
@@ -94,7 +94,7 @@
                             Tag="{x:Static resx:ResUI.SvoRayBypassFragmentTip}" />
                     </StackPanel>
                 </HeaderedContentControl>
-                <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+                <Expander Header="{x:Static resx:ResUI.SvoRayBypassMoreFragment}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayBypassMoreFragmentTip}">
                     <StackPanel IsEnabled="{Binding Settings[CoreBasicItem.EnableFragment]}">
                         <HeaderedContentControl Header="{x:Static resx:ResUI.TbSettingsFragmentPackets}" Style="{StaticResource Bypass.Value}">
                             <ComboBox
@@ -156,7 +156,7 @@
                         </HeaderedContentControl>
                     </StackPanel>
                 </HeaderedContentControl>
-                <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+                <Expander Header="{x:Static resx:ResUI.SvoRayBypassMoreTls}" Style="{StaticResource SvoRay.ExpertGroup}">
                     <StackPanel>
                         <HeaderedContentControl
                             Header="{x:Static resx:ResUI.TbSettingsDefUserAgent}"

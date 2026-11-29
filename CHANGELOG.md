@@ -24,6 +24,35 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Changed
 
+- **The light theme, the accent and the font size now change SvoRay's window.** They used to
+  change only the classic v2rayN screens. Light, Dark and «As in Windows» now recolour the whole
+  window at once, without a restart: Home, every page, the editor panel, notices, the tray menu,
+  SvoRay's dialogs and the title bar. **«As in Windows» is the default, so on a computer where
+  Windows uses its light mode the whole SvoRay window turns light after this update;** pick «Dark»
+  on the App page to keep the dark look. The light theme is soft (grey page, off-white cards, no
+  pure white), and the dark look is unchanged. The theme list no longer has both «Default» and
+  «As in Windows», which meant the same. A picked accent colour replaces the mint everywhere, a shade lighter or
+  deeper where it would otherwise be hard to see. The font size scales every text of the window;
+  the list offers 10 to 16, the sizes it lays out well.
+- **Accent colours have Russian names.** The list showed MaterialDesign's English names (Yellow,
+  Amber, Purple); it now names them in the interface language. The stored value is unchanged.
+- **«More» sections say what they hold.** The collapsible «For experts» groups under the settings
+  looked nested in each other and did not say what was inside. Each is now a card of its own
+  under the group it extends, titled by its contents («More: DNS», «Server tests», «v2rayN rule
+  sets») with a one-line list of what opening it shows. The switch that shows them is still
+  «Show settings for experts» on the App page.
+- **Routing shows the games found automatically.** The game mode group on the Routing page listed
+  only the folders added by hand, so there was no way to tell which games actually bypass the VPN.
+  Under them is now a read-only list «Found automatically»: each game, library, launcher and
+  anti-cheat SvoRay found on its own, with the launcher that reported it and the full path in a
+  tooltip. It comes from the same detection the routing runs on connect, scanned in the
+  background while the page says it is looking.
+- **Colour tiles for servers without a flag.** The icons of WARP, FreeTurn and other servers with
+  no country flag were grey outlines next to colourful flags, and the eye did not tell them apart.
+  They are now tiles of the flags' size and shape with a white symbol: orange with a shield for
+  WireGuard and WARP, blue with a handset for FreeTurn, grey-teal with a server for the rest. On
+  Home (the open list and the chosen server), on the Servers page and in the tray menu. The
+  colours have a dark-theme and a light-theme shade.
 - **Notices drop in at the top.** The short messages after an action (Kill Switch on or off,
   saved, copied, a failed download) used to appear at the bottom of the window as one more line
   of the interface. They are now a card at the top of the window, over the page and the editor
