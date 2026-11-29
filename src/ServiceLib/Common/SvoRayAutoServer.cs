@@ -13,12 +13,39 @@ public enum ESvoRayAutoDecision
     NoneAnswers,
 }
 
+/// <summary>Why a round decided as it did; written to the log.</summary>
+public enum ESvoRayAutoReason
+{
+    /// <summary>Switch: the other server is clearly faster.</summary>
+    Faster,
+
+    /// <summary>Switch: the server in use did not answer.</summary>
+    CurrentDead,
+
+    /// <summary>Switch: the subscription no longer lists the server in use.</summary>
+    CurrentGone,
+
+    /// <summary>Keep: the server in use is the fastest.</summary>
+    AlreadyFastest,
+
+    /// <summary>Keep: another is faster, but not by the margin.</summary>
+    MarginNotReached,
+
+    /// <summary>Keep: another is clearly faster, but a game is running.</summary>
+    GameRunning,
+
+    /// <summary>No server answered.</summary>
+    NoneAnswers,
+}
+
 /// <param name="Decision">What to do.</param>
 /// <param name="ServerId">The server to use after the round: the target of a switch, otherwise
 /// the one in use.</param>
 /// <param name="Delay">That server's measured delay in ms; 0 or less when it did not answer.</param>
 /// <param name="CurrentDelay">The delay of the server in use; 0 or less when it did not answer.</param>
-public sealed record SvoRayAutoChoice(ESvoRayAutoDecision Decision, string? ServerId, int Delay, int CurrentDelay);
+/// <param name="Reason">Why.</param>
+public sealed record SvoRayAutoChoice(ESvoRayAutoDecision Decision, string? ServerId, int Delay, int CurrentDelay,
+    ESvoRayAutoReason Reason);
 
 /// <summary>
 /// "Automatically the fastest server" of a subscription (<see cref="SubItem.AutoFastest"/>).
@@ -32,8 +59,9 @@ public sealed record SvoRayAutoChoice(ESvoRayAutoDecision Decision, string? Serv
 /// core, not through the tunnel - when the connection comes up and every
 /// <see cref="RoundInterval"/>, and sooner when the connection stops answering. It moves only to a
 /// server that is clearly faster (<see cref="IsClearlyFaster"/>), or away from one that does not
-/// answer, and with game mode on only in the second case: a switch closes the open connections,
-/// and a match should not end for 30 ms. The move itself is the ordinary server switch, which
+/// answer, and while a game is running (<see cref="SvoRayRunningGames"/>) only in the second case:
+/// a switch closes the open connections, and a match should not end for 30 ms. Game mode being on
+/// alone holds nothing - it is usually left on for good. The move itself is the ordinary server switch, which
 /// changes the server inside the running core when it can (<see cref="ServerSwitchCandidates"/>),
 /// so the tunnel and the kill switch stay up through it.
 /// </remarks>
@@ -129,10 +157,10 @@ public static class SvoRayAutoServer
     /// <param name="currentId">The server in use.</param>
     /// <param name="candidateIds">The servers measured, in the subscription's order (ties go to the earlier one).</param>
     /// <param name="delays">Measured delays in ms; missing, 0 or less is "did not answer".</param>
-    /// <param name="gameMode">Game mode is on: move only away from a server that does not answer.</param>
+    /// <param name="gameRunning">A game is running: move only away from a server that does not answer.</param>
     /// <param name="firstRound">The first round after connecting, with the smaller margins.</param>
     public static SvoRayAutoChoice Decide(string? currentId, IReadOnlyList<string> candidateIds,
-        IReadOnlyDictionary<string, int> delays, bool gameMode, bool firstRound)
+        IReadOnlyDictionary<string, int> delays, bool gameRunning, bool firstRound)
     {
         int DelayOf(string id) => delays.TryGetValue(id, out var delay) ? delay : -1;
 
@@ -147,23 +175,29 @@ public static class SvoRayAutoServer
 
         if (best.Id is null)
         {
-            return new(ESvoRayAutoDecision.NoneAnswers, currentId, currentDelay, currentDelay);
+            return new(ESvoRayAutoDecision.NoneAnswers, currentId, currentDelay, currentDelay, ESvoRayAutoReason.NoneAnswers);
         }
         if (best.Id == currentId)
         {
-            return new(ESvoRayAutoDecision.Keep, currentId, currentDelay, currentDelay);
+            return new(ESvoRayAutoDecision.Keep, currentId, currentDelay, currentDelay, ESvoRayAutoReason.AlreadyFastest);
         }
 
         // Gone from the subscription, or not answering: any server that answers is better.
-        if (!currentKnown || currentDelay <= 0)
+        if (!currentKnown)
         {
-            return new(ESvoRayAutoDecision.Switch, best.Id, best.Delay, currentDelay);
+            return new(ESvoRayAutoDecision.Switch, best.Id, best.Delay, currentDelay, ESvoRayAutoReason.CurrentGone);
         }
-        if (!gameMode && IsClearlyFaster(best.Delay, currentDelay, firstRound))
+        if (currentDelay <= 0)
         {
-            return new(ESvoRayAutoDecision.Switch, best.Id, best.Delay, currentDelay);
+            return new(ESvoRayAutoDecision.Switch, best.Id, best.Delay, currentDelay, ESvoRayAutoReason.CurrentDead);
         }
-        return new(ESvoRayAutoDecision.Keep, currentId, currentDelay, currentDelay);
+        if (!IsClearlyFaster(best.Delay, currentDelay, firstRound))
+        {
+            return new(ESvoRayAutoDecision.Keep, currentId, currentDelay, currentDelay, ESvoRayAutoReason.MarginNotReached);
+        }
+        return gameRunning
+            ? new(ESvoRayAutoDecision.Keep, currentId, currentDelay, currentDelay, ESvoRayAutoReason.GameRunning)
+            : new(ESvoRayAutoDecision.Switch, best.Id, best.Delay, currentDelay, ESvoRayAutoReason.Faster);
     }
 
     /// <summary>

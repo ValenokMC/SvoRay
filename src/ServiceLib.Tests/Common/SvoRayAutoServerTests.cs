@@ -38,8 +38,8 @@ public class SvoRayAutoServerTests
     private static readonly string[] Ids = ["a", "b", "c"];
 
     private static SvoRayAutoChoice Decide(string? current, Dictionary<string, int> delays,
-        bool gameMode = false, bool firstRound = false)
-        => SvoRayAutoServer.Decide(current, Ids, delays, gameMode, firstRound);
+        bool gameRunning = false, bool firstRound = false)
+        => SvoRayAutoServer.Decide(current, Ids, delays, gameRunning, firstRound);
 
     #region Row ids
 
@@ -104,16 +104,17 @@ public class SvoRayAutoServerTests
     {
         var choice = Decide("a", new() { ["a"] = 180, ["b"] = 90, ["c"] = 120 });
 
-        choice.Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 90, 180));
+        choice.Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 90, 180, ESvoRayAutoReason.Faster));
     }
 
     [Test]
     public void Decide_ShouldKeepTheServerWhenTheGainIsWithinTheMargin()
     {
         // 15 % faster: under the 25 % share.
-        Decide("a", new() { ["a"] = 200, ["b"] = 170 }).Decision.Should().Be(ESvoRayAutoDecision.Keep);
+        Decide("a", new() { ["a"] = 200, ["b"] = 170 })
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Keep, "a", 200, 200, ESvoRayAutoReason.MarginNotReached));
         // 50 % faster, but only 20 ms: noise at these delays.
-        Decide("a", new() { ["a"] = 40, ["b"] = 20 }).Decision.Should().Be(ESvoRayAutoDecision.Keep);
+        Decide("a", new() { ["a"] = 40, ["b"] = 20 }).Reason.Should().Be(ESvoRayAutoReason.MarginNotReached);
     }
 
     [Test]
@@ -121,7 +122,7 @@ public class SvoRayAutoServerTests
     {
         var delays = new Dictionary<string, int> { ["a"] = 200, ["b"] = 170 };
 
-        Decide("a", delays, firstRound: true).Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 170, 200));
+        Decide("a", delays, firstRound: true).Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 170, 200, ESvoRayAutoReason.Faster));
         Decide("a", new() { ["a"] = 100, ["b"] = 95 }, firstRound: true).Decision.Should().Be(ESvoRayAutoDecision.Keep);
     }
 
@@ -129,14 +130,14 @@ public class SvoRayAutoServerTests
     public void Decide_ShouldKeepTheFastestServer()
     {
         Decide("b", new() { ["a"] = 180, ["b"] = 90, ["c"] = 120 })
-            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Keep, "b", 90, 90));
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Keep, "b", 90, 90, ESvoRayAutoReason.AlreadyFastest));
     }
 
     [Test]
     public void Decide_ShouldLeaveAServerThatDoesNotAnswerForAnyThatDoes()
     {
         Decide("a", new() { ["a"] = -1, ["b"] = 400, ["c"] = 300 })
-            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "c", 300, -1));
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "c", 300, -1, ESvoRayAutoReason.CurrentDead));
         Decide("a", new() { ["b"] = 400 }).ServerId.Should().Be("b", "a server not measured at all did not answer either");
     }
 
@@ -144,23 +145,26 @@ public class SvoRayAutoServerTests
     public void Decide_ShouldLeaveAServerTheSubscriptionNoLongerLists()
     {
         Decide("gone", new() { ["a"] = 300, ["b"] = 250 })
-            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 250, -1));
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 250, -1, ESvoRayAutoReason.CurrentGone));
     }
 
     [Test]
-    public void Decide_InGameModeShouldMoveOnlyAwayFromADeadServer()
+    public void Decide_WhileAGameRunsShouldMoveOnlyAwayFromADeadServer()
     {
-        Decide("a", new() { ["a"] = 180, ["b"] = 60 }, gameMode: true).Decision
-            .Should().Be(ESvoRayAutoDecision.Keep, "a switch closes the game's connection");
-        Decide("a", new() { ["a"] = 0, ["b"] = 60 }, gameMode: true)
-            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 60, 0));
+        Decide("a", new() { ["a"] = 180, ["b"] = 60 }, gameRunning: true)
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Keep, "a", 180, 180, ESvoRayAutoReason.GameRunning),
+                "a switch closes the game's connection");
+        Decide("a", new() { ["a"] = 0, ["b"] = 60 }, gameRunning: true)
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 60, 0, ESvoRayAutoReason.CurrentDead));
+        Decide("a", new() { ["a"] = 200, ["b"] = 180 }, gameRunning: true).Reason
+            .Should().Be(ESvoRayAutoReason.MarginNotReached, "the margin is what kept it; the game did not matter");
     }
 
     [Test]
     public void Decide_ShouldReportWhenNothingAnswers()
     {
         Decide("a", new() { ["a"] = -1, ["b"] = 0 })
-            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.NoneAnswers, "a", -1, -1));
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.NoneAnswers, "a", -1, -1, ESvoRayAutoReason.NoneAnswers));
         Decide("a", []).Decision.Should().Be(ESvoRayAutoDecision.NoneAnswers);
     }
 
