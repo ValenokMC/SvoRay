@@ -2478,6 +2478,18 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayNavClassic" xml:space="preserve">
     <value>Classic v2rayN</value>
   </data>
+  <data name="SvoRayWindowMinimize" xml:space="preserve">
+    <value>Minimize</value>
+  </data>
+  <data name="SvoRayWindowMaximize" xml:space="preserve">
+    <value>Maximize</value>
+  </data>
+  <data name="SvoRayWindowRestore" xml:space="preserve">
+    <value>Restore down</value>
+  </data>
+  <data name="SvoRayWindowClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="SvoRayClassicBack" xml:space="preserve">
     <value>Back to SvoRay</value>
   </data>

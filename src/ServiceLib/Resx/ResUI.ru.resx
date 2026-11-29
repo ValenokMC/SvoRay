@@ -2478,6 +2478,18 @@
   <data name="SvoRayNavClassic" xml:space="preserve">
     <value>Классический v2rayN</value>
   </data>
+  <data name="SvoRayWindowMinimize" xml:space="preserve">
+    <value>Свернуть</value>
+  </data>
+  <data name="SvoRayWindowMaximize" xml:space="preserve">
+    <value>Развернуть</value>
+  </data>
+  <data name="SvoRayWindowRestore" xml:space="preserve">
+    <value>Свернуть в окно</value>
+  </data>
+  <data name="SvoRayWindowClose" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
   <data name="SvoRayClassicBack" xml:space="preserve">
     <value>Вернуться в SvoRay</value>
   </data>
