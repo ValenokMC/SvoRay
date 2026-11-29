@@ -42,6 +42,18 @@ public partial class RoutingRuleEditor : UserControl
         AddChips(pnlProtocols, _protocols, Global.RuleProtocols, rule.Protocol);
         AddChips(pnlInboundTags, _inboundTags, Global.InboundTags, rule.InboundTag);
 
+        // Wired after the values are in, so loading them is not an edit.
+        foreach (var box in new[] { txtRemarks, txtOutbound, txtPort, txtDomain, txtIP, txtProcess })
+        {
+            box.TextChanged += (_, _) => HasChanges = true;
+        }
+        cmbRuleType.SelectionChanged += (_, _) => HasChanges = true;
+        cmbNetwork.SelectionChanged += (_, _) => HasChanges = true;
+        foreach (var toggle in _protocols.Concat(_inboundTags).Append(togEnabled).Append(togAutoSort))
+        {
+            toggle.Click += (_, _) => HasChanges = true;
+        }
+
         togPicker.Click += async (_, _) => await TogglePickerAsync();
         txtPickerSearch.TextChanged += (_, _) => ShowChoices();
         txtPickerSearch.PreviewKeyDown += (_, e) =>
@@ -85,6 +97,9 @@ public partial class RoutingRuleEditor : UserControl
 
     /// <summary>The view model took the rule.</summary>
     public event EventHandler? Done;
+
+    /// <summary>Edits the view model has not taken yet.</summary>
+    public bool HasChanges { get; private set; }
 
     public event EventHandler? Cancelled;
 

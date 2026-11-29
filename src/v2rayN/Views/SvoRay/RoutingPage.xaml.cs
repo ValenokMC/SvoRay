@@ -562,12 +562,12 @@ public partial class RoutingPage
             {
                 // Closed with Esc, the close button or a click beside the panel.
                 session.Done = true;
-                if (session.Editor?.HasChanges == true)
+                if (session.Editor?.HasChanges == true && !session.Discarded)
                 {
                     ShowStatus(ResUI.SvoRayRoutingSetNotSaved, false);
                 }
             });
-        });
+        }, () => CanClosePanel(session.Editor!, session.Editor!.HasChanges, () => session.Discarded = true));
     }
 
     /// <summary>
@@ -596,7 +596,53 @@ public partial class RoutingPage
                 return;
             }
             AfterPanelClosed(session, () => RuleBack(session, edit, taken: false));
-        });
+        }, () => CanClosePanel(edit.Editor, edit.Editor.HasChanges, discarded: null));
+    }
+
+    /// <summary>
+    /// The shell's "can close" (asked before Esc, the close button, a click beside the panel or
+    /// another section closes it). Another section loses nothing here, since the page keeps the
+    /// panel with its edits and opens it again on return (AfterPanelClosed), so only a close that
+    /// dismisses the panel asks before edits go. Closing a rule goes back to its set; the set's
+    /// own edits stay either way.
+    /// </summary>
+    private bool CanClosePanel(FrameworkElement editor, bool hasChanges, Action? discarded)
+    {
+        if (!hasChanges || !IsDismissGesture(editor))
+        {
+            return true;
+        }
+        if (!SvoRayConfirmWindow.Ask(Window.GetWindow(this)!, ResUI.SvoRayEditorDiscardQuestion, ResUI.SvoRayEditorDiscard))
+        {
+            return false;
+        }
+        discarded?.Invoke();
+        return true;
+    }
+
+    /// <summary>
+    /// Esc, or a click on the panel's close button or beside it (all inside the shell's editor
+    /// layer); not a pick in the navigation. When unsure, it is taken for a section switch, which
+    /// keeps the edits rather than dropping them.
+    /// </summary>
+    private static bool IsDismissGesture(FrameworkElement editor)
+    {
+        if (Keyboard.IsKeyDown(Key.Escape))
+        {
+            return true;
+        }
+        if (Mouse.DirectlyOver is not Visual over)
+        {
+            return false;
+        }
+        for (DependencyObject? element = editor; element is not null; element = VisualTreeHelper.GetParent(element))
+        {
+            if (element is FrameworkElement { Name: "EditorLayer" } layer)
+            {
+                return ReferenceEquals(layer, over) || layer.IsAncestorOf(over);
+            }
+        }
+        return false;
     }
 
     /// <summary>The rule is taken or given up; the set comes back.</summary>
@@ -681,6 +727,9 @@ public partial class RoutingPage
 
         /// <summary>Saved, cancelled or closed: nothing comes back to it.</summary>
         public bool Done { get; set; }
+
+        /// <summary>The user agreed to drop its edits; no "not saved" notice after.</summary>
+        public bool Discarded { get; set; }
     }
 
     /// <summary>One rule in the panel over its set, until the user takes it or gives it up.</summary>
