@@ -65,6 +65,17 @@ public partial class CoreConfigSingboxService
                     });
                 }
 
+                // The FreeTurn client carries this very connection, so nothing of its own may wait
+                // on it: its DNS goes to the router as it asked, not hijacked into sing-box's DNS,
+                // whose remote server is reached through the proxy - the client itself.
+                if (SvoRayFreeTurnManager.Instance.InstalledClientExe() is { } freeTurnExe)
+                {
+                    _coreConfig.route.rules.Add(new()
+                    {
+                        outbound = Global.DirectTag,
+                        process_path = [freeTurnExe],
+                    });
+                }
                 var lstDirectExe = BuildRoutingDirectExe();
                 if (lstDirectExe.Count > 0)
                 {
@@ -327,12 +338,6 @@ public partial class CoreConfigSingboxService
                     directExeSet.Add(exePath);
                 }
             }
-        }
-
-        // The FreeTurn client reaches VK itself; through the tunnel it would wait on its own relay.
-        if (SvoRayFreeTurnManager.Instance.InstalledClientExe() is { } freeTurnExe)
-        {
-            directExeSet.Add(freeTurnExe);
         }
 
         return directExeSet.ToList();

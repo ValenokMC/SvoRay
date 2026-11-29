@@ -30,6 +30,17 @@ public partial class CoreConfigV2rayService
                         outboundTag = Global.BlockTag,
                     });
                 }
+                // The FreeTurn client carries this very connection, so nothing of its own may wait
+                // on it: its DNS goes to the router as it asked, not to the core's DNS, whose remote
+                // server is reached through the proxy - the client itself.
+                if (SvoRayFreeTurnManager.Instance.InstalledClientExe() is { } freeTurnExe)
+                {
+                    _coreConfig.routing.rules.Add(new()
+                    {
+                        process = [freeTurnExe],
+                        outboundTag = Global.DirectTag,
+                    });
+                }
                 var lstDirectExe = BuildRoutingDirectExe();
                 if (lstDirectExe.Count > 0)
                 {
@@ -290,11 +301,6 @@ public partial class CoreConfigV2rayService
         }
         //directExeSet.Add("xray/");
         directExeSet.Add("self/");
-        // The FreeTurn client reaches VK itself; through the tunnel it would wait on its own relay.
-        if (SvoRayFreeTurnManager.Instance.InstalledClientExe() is { } freeTurnExe)
-        {
-            directExeSet.Add(freeTurnExe);
-        }
 
         return directExeSet.ToList();
     }
