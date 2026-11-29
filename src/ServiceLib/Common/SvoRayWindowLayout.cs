@@ -1,4 +1,4 @@
-namespace ServiceLib.Common;
+﻿namespace ServiceLib.Common;
 
 /// <summary>Where the main window goes and which minimum it takes.</summary>
 public readonly record struct SvoRayWindowBounds(
@@ -18,6 +18,24 @@ public static class SvoRayWindowLayout
     public const double MinHeight = 600;
 
     /// <summary>
+    /// The classic v2rayN section is a wide table with a log under it: it gets a size of its own,
+    /// remembered apart from SvoRay's, so widening the window for it never leaves SvoRay's
+    /// sections stretched (MainWindow.SvoRayShell.cs, ResizeForSection).
+    /// </summary>
+    public const double ClassicDefaultWidth = 1100;
+    public const double ClassicDefaultHeight = 720;
+
+    /// <summary>Where SvoRay's own sections remember the window size.</summary>
+    /// <remarks>
+    /// Not "MainWindow", the key v2rayN and SvoRay up to 0.7.1 kept one size under: that size may
+    /// be the classic section's, and SvoRay would open stretched with it.
+    /// </remarks>
+    public const string SizeKey = "MainWindow.SvoRay";
+
+    /// <summary>Where the classic v2rayN section remembers the window size.</summary>
+    public const string ClassicSizeKey = "MainWindow.Classic";
+
+    /// <summary>
     /// From this window width on, the navigation can be pinned beside the page. A narrower window
     /// has no room for both, and a pinned navigation falls back to sliding out over the page.
     /// </summary>
@@ -30,6 +48,14 @@ public static class SvoRayWindowLayout
     /// </summary>
     public static SvoRayWindowBounds For(double? savedWidth, double? savedHeight,
         double workLeft, double workTop, double workWidth, double workHeight)
+        => For(savedWidth, savedHeight, workLeft, workTop, workWidth, workHeight, DefaultWidth, DefaultHeight);
+
+    /// <summary>
+    /// As the overload above, with the default size given: the classic section has a wider one.
+    /// </summary>
+    public static SvoRayWindowBounds For(double? savedWidth, double? savedHeight,
+        double workLeft, double workTop, double workWidth, double workHeight,
+        double defaultWidth, double defaultHeight)
     {
         var minWidth = Math.Min(MinWidth, workWidth);
         var minHeight = Math.Min(MinHeight, workHeight);
@@ -39,8 +65,8 @@ public static class SvoRayWindowLayout
             savedHeight = null;
         }
 
-        var width = Math.Min(Math.Max(savedWidth ?? DefaultWidth, minWidth), workWidth);
-        var height = Math.Min(Math.Max(savedHeight ?? DefaultHeight, minHeight), workHeight);
+        var width = Math.Min(Math.Max(savedWidth ?? defaultWidth, minWidth), workWidth);
+        var height = Math.Min(Math.Max(savedHeight ?? defaultHeight, minHeight), workHeight);
 
         var left = workLeft + ((workWidth - width) / 2);
         var top = workTop + ((workHeight - height) / 2);
@@ -58,6 +84,19 @@ public static class SvoRayWindowLayout
     /// <see cref="MinHeight"/> (a 1366x768 laptop at 125 %, about 576 high) the window can be no
     /// taller than the work area, and the size the user left it at must still count.
     /// </remarks>
+    /// <summary>
+    /// Where the window's top-left corner goes when it changes size in place (entering or leaving
+    /// the classic section): it keeps its corner unless the new size would hang over the work
+    /// area, then it moves back in just enough.
+    /// </summary>
+    public static (double Left, double Top) KeepOnScreen(double left, double top, double width, double height,
+        double workLeft, double workTop, double workWidth, double workHeight)
+    {
+        left = Math.Max(workLeft, Math.Min(left, workLeft + workWidth - width));
+        top = Math.Max(workTop, Math.Min(top, workTop + workHeight - height));
+        return (left, top);
+    }
+
     public static bool IsUsableSavedSize(double? savedWidth, double? savedHeight,
         double minWidth = MinWidth, double minHeight = MinHeight)
     {

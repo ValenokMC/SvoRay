@@ -1,4 +1,4 @@
-namespace ServiceLib.Tests.Common;
+﻿namespace ServiceLib.Tests.Common;
 
 // Inside the namespace: this scope is searched first, so Should() binds to AwesomeAssertions, not to TUnit's global Should().
 using AwesomeAssertions;
@@ -14,6 +14,37 @@ public class SvoRayWindowLayoutTests
         var bounds = SvoRayWindowLayout.For(null, null, WorkLeft, WorkTop, WorkWidth, WorkHeight);
 
         bounds.Should().Be(new SvoRayWindowBounds(680, 126, 560, 780, 460, 600));
+    }
+
+    [Test]
+    public void For_ShouldTakeTheGivenDefaultForTheClassicSection()
+    {
+        var bounds = SvoRayWindowLayout.For(null, null, WorkLeft, WorkTop, WorkWidth, WorkHeight,
+            SvoRayWindowLayout.ClassicDefaultWidth, SvoRayWindowLayout.ClassicDefaultHeight);
+
+        bounds.Width.Should().Be(1100);
+        bounds.Height.Should().Be(720);
+    }
+
+    [Test]
+    public void KeepOnScreen_ShouldKeepTheCornerWhenTheWindowFits()
+    {
+        SvoRayWindowLayout.KeepOnScreen(100, 50, 1100, 720, WorkLeft, WorkTop, WorkWidth, WorkHeight)
+            .Should().Be((100d, 50d));
+    }
+
+    [Test]
+    public void KeepOnScreen_ShouldMoveBackInJustEnough()
+    {
+        SvoRayWindowLayout.KeepOnScreen(1500, 600, 1100, 720, WorkLeft, WorkTop, WorkWidth, WorkHeight)
+            .Should().Be((820d, 312d));
+    }
+
+    [Test]
+    public void SizeKeys_ShouldNotBeTheOldSharedKey()
+    {
+        SvoRayWindowLayout.SizeKey.Should().NotBe("MainWindow");
+        SvoRayWindowLayout.ClassicSizeKey.Should().NotBe(SvoRayWindowLayout.SizeKey);
     }
 
     [Test]

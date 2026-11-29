@@ -103,7 +103,7 @@ public partial class MainWindow : ISvoRayShell
     private void ApplyWindowBounds()
     {
         var work = SystemParameters.WorkArea;
-        var saved = ConfigHandler.GetWindowSizeItem(_config, GetType().Name);
+        var saved = ConfigHandler.GetWindowSizeItem(_config, SvoRayWindowLayout.SizeKey);
         var bounds = SvoRayWindowLayout.For(saved?.Width, saved?.Height,
             work.Left, work.Top, work.Width, work.Height);
 
@@ -113,6 +113,42 @@ public partial class MainWindow : ISvoRayShell
         Height = bounds.Height;
         Left = bounds.Left;
         Top = bounds.Top;
+    }
+
+    /// <summary>Remembers the window's normal size for the section shown: SvoRay's or the classic one.</summary>
+    private void RememberWindowSize()
+    {
+        if (NormalSize() is { } size)
+        {
+            var key = _currentPage == SvoRayPageKey.Classic ? SvoRayWindowLayout.ClassicSizeKey : SvoRayWindowLayout.SizeKey;
+            ConfigHandler.SaveWindowSizeItem(_config, key, size.Width, size.Height);
+        }
+    }
+
+    /// <summary>
+    /// Entering the classic section widens the window to the classic size, leaving it brings back
+    /// SvoRay's, each as the user last left it. A maximised window stays as it is.
+    /// </summary>
+    private void ResizeForSection(SvoRayPageKey from, SvoRayPageKey to)
+    {
+        var classic = to == SvoRayPageKey.Classic;
+        if (classic == (from == SvoRayPageKey.Classic) || WindowState != WindowState.Normal || !IsLoaded)
+        {
+            return;
+        }
+
+        RememberWindowSize();
+        var work = SystemParameters.WorkArea;
+        var saved = ConfigHandler.GetWindowSizeItem(_config, classic ? SvoRayWindowLayout.ClassicSizeKey : SvoRayWindowLayout.SizeKey);
+        var bounds = SvoRayWindowLayout.For(saved?.Width, saved?.Height, work.Left, work.Top, work.Width, work.Height,
+            classic ? SvoRayWindowLayout.ClassicDefaultWidth : SvoRayWindowLayout.DefaultWidth,
+            classic ? SvoRayWindowLayout.ClassicDefaultHeight : SvoRayWindowLayout.DefaultHeight);
+        var (left, top) = SvoRayWindowLayout.KeepOnScreen(Left, Top, bounds.Width, bounds.Height,
+            work.Left, work.Top, work.Width, work.Height);
+        Width = bounds.Width;
+        Height = bounds.Height;
+        Left = left;
+        Top = top;
     }
 
     #endregion Window
@@ -202,6 +238,7 @@ public partial class MainWindow : ISvoRayShell
             }
         }
 
+        ResizeForSection(_currentPage, key);
         SimplePanel.Visibility = key == SvoRayPageKey.Home ? Visibility.Visible : Visibility.Collapsed;
         AdvancedPanel.Visibility = key == SvoRayPageKey.Classic ? Visibility.Visible : Visibility.Collapsed;
         SvoRayPageHost.Content = page;
