@@ -3458,6 +3458,9 @@
   <data name="SvoRayAppRootCertTip" xml:space="preserve">
     <value>Только для загрузок самого приложения; ядро проверяет сертификаты само.</value>
   </data>
+  <data name="SvoRayCoreFolderUnprotected" xml:space="preserve">
+    <value>SvoRay не запустил {0}: «{1}» можно изменить без прав администратора, значит программу могли подменить, а SvoRay запустил бы её от имени администратора. Установите SvoRay установщиком (в Program Files) или перенесите папку SvoRay туда, где менять файлы могут только администраторы.</value>
+  </data>
   <data name="SvoRayAppCoreUpdates" xml:space="preserve">
     <value>Обновление geo-файлов</value>
   </data>

@@ -1771,7 +1771,7 @@ public partial class MainWindow
 
     private void MenuSettingsSetUWP_Click(object sender, RoutedEventArgs e)
     {
-        ProcUtils.ProcessStart(Utils.GetCoreBinPath("EnableLoopback.exe"));
+        SvoRayCoreGuard.StartProgram(Utils.GetCoreBinPath("EnableLoopback.exe"));
     }
 
     public async Task AddServerViaClipboardAsync()

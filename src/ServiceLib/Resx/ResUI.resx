@@ -3458,6 +3458,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayAppRootCertTip" xml:space="preserve">
     <value>Only for what the app itself downloads; the core checks certificates on its own.</value>
   </data>
+  <data name="SvoRayCoreFolderUnprotected" xml:space="preserve">
+    <value>SvoRay did not start {0}: {1} can be changed without administrator rights, so the program could have been replaced, and SvoRay would run it as administrator. Install SvoRay with its installer (into Program Files), or move SvoRay's folder somewhere only administrators can change.</value>
+  </data>
   <data name="SvoRayAppCoreUpdates" xml:space="preserve">
     <value>Geo file updates</value>
   </data>

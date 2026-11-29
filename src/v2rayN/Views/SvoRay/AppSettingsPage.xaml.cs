@@ -89,7 +89,7 @@ public partial class AppSettingsPage
         rdoLanguageRu.Checked += async (_, _) => await ApplyLanguageAsync("ru");
         rdoLanguageEn.Checked += async (_, _) => await ApplyLanguageAsync("en");
         btnSubscriptionUpdates.Click += (_, _) => Shell?.Navigate(SvoRayPageKey.Subscriptions);
-        btnUwpLoopback.Click += (_, _) => ProcUtils.ProcessStart(Utils.GetCoreBinPath("EnableLoopback.exe"));
+        btnUwpLoopback.Click += (_, _) => SvoRayCoreGuard.StartProgram(Utils.GetCoreBinPath("EnableLoopback.exe"));
         btnClearHotkeys.Click += (_, _) =>
         {
             _hotkeys.Clear();

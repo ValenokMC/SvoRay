@@ -116,7 +116,11 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   tested cores of every later update never ran. That folder is writable by any program of the
   user, while SvoRay runs as administrator: a swapped xray.exe would have run as administrator
   at the next connect. The cores now always run from the program folder; the data folder keeps
-  only the geo files and rule sets. The old copies there are no longer used. v2rayN's core
+  only the geo files and rule sets. The old copies there are no longer used. The installer no
+  longer offers a folder choice (Program Files), locks the program folder to administrators and
+  clears its bin before each update. SvoRay refuses to start a core, and the kill switch to
+  trust it, when its folder can still be changed without administrator rights, as a ZIP
+  unpacked into Downloads can, and says so. v2rayN's core
   updater, which could replace the tested cores with an unchecked latest build, and its daily
   "new Xray version" notice are gone; geo files still update.
 - **The window no longer comes back tiny.** When SvoRay was quit while its window was

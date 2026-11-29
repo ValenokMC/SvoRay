@@ -323,9 +323,11 @@ public static class SvoRayKillSwitch
     /// SvoRay itself (its AmneziaWG relay talks to the server, and it updates subscriptions) and
     /// every program in the bin folder next to its EXE, which is where the cores are started from
     /// (<see cref="Utils.GetCoreBinPath"/>). Not the bin folder in the data folder: any program of
-    /// the user can put an EXE there, and the kill switch would let it past.
+    /// the user can put an EXE there, and the kill switch would let it past. A program
+    /// <see cref="SvoRayCoreGuard"/> refuses (its folder can be changed without admin rights) is
+    /// left out too: SvoRay does not start it, and anything put in its place must not get through.
     /// </summary>
-    private static IReadOnlyList<string> DefaultTrustedApps()
+    internal static IReadOnlyList<string> DefaultTrustedApps()
     {
         var apps = new List<string>();
         var exe = Utils.GetExePath();
@@ -339,7 +341,15 @@ public static class SvoRayKillSwitch
             var bin = Utils.GetCoreBinPath("");
             if (Directory.Exists(bin))
             {
-                apps.AddRange(Directory.EnumerateFiles(bin, "*.exe", SearchOption.AllDirectories).Take(64));
+                foreach (var core in Directory.EnumerateFiles(bin, "*.exe", SearchOption.AllDirectories).Take(64))
+                {
+                    if (SvoRayCoreGuard.FindProblem(core) is { } problem)
+                    {
+                        Logging.SaveLog($"{_tag}: not trusting {Path.GetFileName(core)}: {problem} can be changed without admin rights");
+                        continue;
+                    }
+                    apps.Add(core);
+                }
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

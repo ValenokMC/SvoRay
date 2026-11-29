@@ -31,7 +31,10 @@ AppPublisher={#AppPublisher}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
-DisableDirPage=auto
+; No folder choice: the cores run elevated from {app}\bin, so {app} must be a folder only an
+; administrator can change. A folder like C:\SvoRay would inherit write access for every user
+; from C:\. An update keeps the folder of the earlier install; SetProgramFolderAcl below locks it.
+DisableDirPage=yes
 PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 ArchitecturesAllowed=x64compatible
@@ -51,6 +54,11 @@ SetupLogging=yes
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[InstallDelete]
+; Only the cores of this build may stay in bin: SvoRay starts the first core name it finds there
+; and the kill switch lets every program in it past, so an old or extra EXE must not survive.
+Type: filesandordirs; Name: "{app}\bin"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -119,6 +127,36 @@ begin
   Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
     '-NoProfile -NonInteractive -Command "Get-ScheduledTask -TaskName ''SvoRayAutoRun_*'' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false"',
     '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
+procedure RunIcacls(const Params: string);
+var
+  ResultCode: Integer;
+begin
+  if not Exec(ExpandConstant('{sys}\icacls.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
+     or (ResultCode <> 0) then
+    Log('icacls ' + Params + ' failed: ' + IntToStr(ResultCode));
+end;
+
+procedure SetProgramFolderAcl();
+var
+  App: string;
+begin
+  // SvoRay runs elevated and starts the cores from {app}\bin, so nobody but an administrator may
+  // change anything under {app}: Administrators and SYSTEM full control, Users read and run,
+  // nothing inherited from the parent (which may grant users write access), Administrators as
+  // owner (an owner can always rewrite the DACL). SvoRay itself refuses to start a core from a
+  // folder that is still writable (SvoRayCoreGuard).
+  App := ExpandConstant('{app}');
+  RunIcacls('"' + App + '" /setowner *S-1-5-32-544 /T /C /Q');
+  RunIcacls('"' + App + '" /inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX /C /Q');
+  RunIcacls('"' + App + '\*" /reset /T /C /Q');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    SetProgramFolderAcl();
 end;
 
 function LaunchAfterSilentUpdate(): Boolean;

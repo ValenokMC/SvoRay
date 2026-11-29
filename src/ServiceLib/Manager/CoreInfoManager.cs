@@ -30,7 +30,16 @@ public sealed class CoreInfoManager
     }
 
     public string GetCoreExecFile(CoreInfo? coreInfo, out string msg)
+        => GetCoreExecFile(coreInfo, out msg, out _);
+
+    /// <summary>
+    /// The core's program in the program folder's bin, or empty with <paramref name="msg"/> saying
+    /// why: not there, or (<paramref name="refused"/>) in a folder a non-administrator could have
+    /// changed, which SvoRay will not run as administrator (<see cref="SvoRayCoreGuard"/>).
+    /// </summary>
+    public string GetCoreExecFile(CoreInfo? coreInfo, out string msg, out bool refused)
     {
+        refused = false;
         var fileName = string.Empty;
         msg = string.Empty;
         foreach (var name in coreInfo?.CoreExes)
@@ -46,6 +55,13 @@ public sealed class CoreInfoManager
         {
             msg = string.Format(ResUI.NotFoundCore, Utils.GetCoreBinPath("", coreInfo?.CoreType.ToString()), coreInfo?.CoreExes?.LastOrDefault(), coreInfo?.Url);
             Logging.SaveLog(msg);
+        }
+        else if (SvoRayCoreGuard.FindProblem(fileName) is { } problem)
+        {
+            msg = SvoRayCoreGuard.RefusedMessage(fileName, problem);
+            Logging.SaveLog(msg);
+            refused = true;
+            return string.Empty;
         }
         return fileName;
     }
