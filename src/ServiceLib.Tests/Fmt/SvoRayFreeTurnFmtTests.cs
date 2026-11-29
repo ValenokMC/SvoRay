@@ -208,7 +208,24 @@ public class SvoRayFreeTurnFmtTests
             "-obf-profile=rtpopus",
             $"-obf-key={ObfKey}",
             "-client-id=laptop-01",
-            "-dns-mode=doh");
+            "-dns-mode=doh",
+            "-manual-captcha");
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public void BuildArguments_VkProvider_ShouldAlwaysLeaveTheCaptchaToThePerson(bool linkAsksForManual)
+    {
+        // The client's own solver fakes browser telemetry and reads the slider off the image;
+        // SvoRay never lets it run, whatever the link says.
+        var payload = Payload();
+        payload["mcap"] = linkAsksForManual;
+        SvoRayFreeTurnLink.TryParse(Encode(payload), out var link, out _).Should().BeTrue();
+
+        link!.BuildArguments(41234, "https://vk.com/call/join/test-call")
+            .Should().ContainSingle(a => a == "-manual-captcha");
+        link.BuildArguments(41234, null).Should().Contain("-manual-captcha");
     }
 
     [Test]
