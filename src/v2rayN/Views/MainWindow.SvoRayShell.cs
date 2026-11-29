@@ -45,6 +45,7 @@ public partial class MainWindow : ISvoRayShell
 
     private bool _editorOpen;
     private Action? _editorClosed;
+    private Func<bool>? _editorCanClose;
     private bool _savingPage;
     private DispatcherTimer? _shellStatusTimer;
 
@@ -65,8 +66,8 @@ public partial class MainWindow : ISvoRayShell
         btnNavClose.Click += (_, _) => CloseNav();
         togNavPin.Click += TogNavPin_Click;
         NavScrim.MouseLeftButtonDown += (_, _) => CloseNav();
-        EditorScrim.MouseLeftButtonDown += (_, _) => CloseEditor();
-        btnCloseEditor.Click += (_, _) => CloseEditor();
+        EditorScrim.MouseLeftButtonDown += (_, _) => TryCloseEditor();
+        btnCloseEditor.Click += (_, _) => TryCloseEditor();
         btnSaveChanges.Click += BtnSaveChanges_Click;
         btnDiscardChanges.Click += BtnDiscardChanges_Click;
         SizeChanged += (_, _) => UpdateNavMode();
@@ -151,6 +152,13 @@ public partial class MainWindow : ISvoRayShell
     {
         if (key != _currentPage)
         {
+            // An editor with edits may ask to stay; then so does the section.
+            if (!TryCloseEditor())
+            {
+                SelectNavItems(_currentPage);
+                CloseNav();
+                return;
+            }
             ShowSection(key);
         }
         SelectNavItems(key);
@@ -350,7 +358,7 @@ public partial class MainWindow : ISvoRayShell
         }
         else if (_editorOpen)
         {
-            CloseEditor();
+            TryCloseEditor();
             e.Handled = true;
         }
     }
@@ -360,7 +368,7 @@ public partial class MainWindow : ISvoRayShell
     #region Editor panel
 
     /// <inheritdoc />
-    public void ShowEditor(string title, FrameworkElement content, Action? closed = null)
+    public void ShowEditor(string title, FrameworkElement content, Action? closed = null, Func<bool>? canClose = null)
     {
         if (_editorOpen)
         {
@@ -373,6 +381,7 @@ public partial class MainWindow : ISvoRayShell
         txtEditorTitle.Text = title;
         EditorContent.Content = content;
         _editorClosed = closed;
+        _editorCanClose = canClose;
         FitEditorWidth();
 
         var from = EditorLayer.Visibility == Visibility.Visible ? EditorSlide.X : EditorPanel.Width;
@@ -399,6 +408,7 @@ public partial class MainWindow : ISvoRayShell
         }
 
         _editorOpen = false;
+        _editorCanClose = null;
         EditorScrim.IsHitTestVisible = false;
         Slide(EditorSlide, TranslateTransform.XProperty, EditorSlide.X, EditorPanel.Width, () =>
         {
@@ -413,6 +423,24 @@ public partial class MainWindow : ISvoRayShell
         var closed = _editorClosed;
         _editorClosed = null;
         closed?.Invoke();
+    }
+
+    /// <summary>
+    /// Closes the panel the way the user does (Esc, the close button, a click beside it, another
+    /// section): first asks the panel's canClose, if it gave one. Returns whether it is closed.
+    /// </summary>
+    private bool TryCloseEditor()
+    {
+        if (!_editorOpen)
+        {
+            return true;
+        }
+        if (_editorCanClose is { } canClose && !canClose())
+        {
+            return false;
+        }
+        CloseEditor();
+        return true;
     }
 
     /// <summary>The panel takes 400 px, or the whole page where the page is narrower.</summary>

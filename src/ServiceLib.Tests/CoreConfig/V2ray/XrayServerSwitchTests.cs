@@ -8,7 +8,7 @@ namespace ServiceLib.Tests.CoreConfig.V2ray;
 // Inside the namespace: this scope is searched first, so Should() binds to AwesomeAssertions, not to TUnit's global Should().
 using AwesomeAssertions;
 
-[NotInParallel(nameof(XrayServerSwitchTests))]
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class XrayServerSwitchTests
 {
     private const string SubId = "sub-1";

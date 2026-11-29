@@ -1,5 +1,6 @@
 namespace ServiceLib.Tests.CoreConfig.Context;
 
+[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
 public class CoreConfigContextBuilderTests
 {
     [Test]
