@@ -23,7 +23,7 @@
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="Margin" Value="0,0,6,6" />
         <Setter Property="Padding" Value="12,0" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 12.5}" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -108,7 +108,7 @@
     <Style x:Key="Servers.MenuItem" TargetType="{x:Type MenuItem}">
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
         <Setter Property="FontFamily" Value="{StaticResource SvoRay.Font}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 13}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
@@ -142,7 +142,7 @@
                                     Margin="16,0,0,0"
                                     VerticalAlignment="Center"
                                     DockPanel.Dock="Right"
-                                    FontSize="11.5"
+                                    FontSize="{common:SvoRayFontSize 11.5}"
                                     Foreground="{x:Static common:SvoRayPalette.TextMuted}"
                                     Text="{TemplateBinding InputGestureText}" />
                                 <ContentPresenter
@@ -209,7 +209,7 @@
         BasedOn="{StaticResource Servers.MenuItem}"
         TargetType="{x:Type MenuItem}">
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextMuted}" />
-        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 11.5}" />
         <Setter Property="IsHitTestVisible" Value="False" />
         <Setter Property="Focusable" Value="False" />
     </Style>
@@ -232,7 +232,7 @@
     <Style x:Key="Editor.Field" TargetType="{x:Type HeaderedContentControl}">
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 13}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type HeaderedContentControl}">
@@ -242,7 +242,7 @@
                             <ContentPresenter Margin="0,0,0,6" ContentSource="Header">
                                 <ContentPresenter.Resources>
                                     <Style TargetType="{x:Type TextBlock}">
-                                        <Setter Property="FontSize" Value="12" />
+                                        <Setter Property="FontSize" Value="{common:SvoRayFontSize 12}" />
                                         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
                                         <Setter Property="TextWrapping" Value="Wrap" />
                                     </Style>
@@ -293,7 +293,7 @@
         <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
         <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
         <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 12}" />
     </Style>
 
     <Style

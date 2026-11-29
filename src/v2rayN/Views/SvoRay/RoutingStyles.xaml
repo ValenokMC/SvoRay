@@ -79,7 +79,7 @@
                     <StackPanel>
                         <TextBlock
                             Margin="2,0,0,6"
-                            FontSize="12"
+                            FontSize="{common:SvoRayFontSize 12}"
                             Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
                             Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}"
                             TextWrapping="Wrap" />
@@ -87,7 +87,7 @@
                         <TextBlock
                             x:Name="Hint"
                             Margin="2,6,0,0"
-                            FontSize="11.5"
+                            FontSize="{common:SvoRayFontSize 11.5}"
                             Foreground="{x:Static common:SvoRayPalette.TextMuted}"
                             Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                             TextWrapping="Wrap" />
@@ -182,7 +182,7 @@
         <Setter Property="Margin" Value="0,0,6,6" />
         <Setter Property="Padding" Value="12,0" />
         <Setter Property="Height" Value="30" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 12.5}" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -240,7 +240,7 @@
                             Height="12"
                             Margin="2,0,0,0"
                             HorizontalAlignment="Left"
-                            Fill="{x:Static common:SvoRayPalette.Text}" />
+                            Fill="{x:Static common:SvoRayPalette.Knob}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">

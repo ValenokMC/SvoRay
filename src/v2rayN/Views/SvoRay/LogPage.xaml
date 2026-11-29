@@ -274,7 +274,7 @@
                 Grid.Row="2"
                 AutomationProperties.Name="{x:Static resx:ResUI.SvoRayLogTabLog}"
                 FontFamily="Consolas, Cascadia Mono, Courier New"
-                FontSize="11"
+                FontSize="{common:SvoRayFontSize 11}"
                 Grid.IsSharedSizeScope="True"
                 SelectionMode="Extended"
                 Style="{StaticResource Log.Lines}">
@@ -582,7 +582,7 @@
                                 Grid.Column="2"
                                 Margin="8,0,0,0"
                                 VerticalAlignment="Center"
-                                FontSize="12"
+                                FontSize="{common:SvoRayFontSize 12}"
                                 Foreground="{Binding Delay, Converter={StaticResource Log.DelayColor}}"
                                 Text="{Binding DelayName}" />
                         </Grid>

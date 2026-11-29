@@ -17,7 +17,7 @@
             <Setter Property="Padding" Value="10,10" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{common:SvoRayFontSize 13}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type HeaderedContentControl}">
@@ -188,7 +188,7 @@
                 x:Name="txtLanguageNotice"
                 Style="{StaticResource App.Note}"
                 Text="{x:Static resx:ResUI.SvoRayAppLookAtOnce}" />
-            <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppMoreLook}" Style="{StaticResource SvoRay.ExpertGroup}">
                 <StackPanel>
                     <HeaderedContentControl
                         Header="{x:Static resx:ResUI.SvoRayAppFont}"
@@ -226,7 +226,7 @@
                         Tag="{x:Static resx:ResUI.SvoRayAppStartHiddenTip}" />
                 </StackPanel>
             </HeaderedContentControl>
-            <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppMoreStartup}" Style="{StaticResource SvoRay.ExpertGroup}">
                 <StackPanel>
                     <ToggleButton
                         AutomationProperties.HelpText="{x:Static resx:ResUI.SvoRayAppNeedsRestart}"
@@ -277,7 +277,7 @@
                         Tag="{x:Static resx:ResUI.SvoRayAppSubscriptionUpdatesTag}" />
                 </StackPanel>
             </HeaderedContentControl>
-            <Expander Style="{StaticResource SvoRay.ExpertGroup}">
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppMoreUpdates}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayAppMoreUpdatesTip}">
                 <StackPanel>
                     <HeaderedContentControl
                         Header="{x:Static resx:ResUI.SvoRayAppGeoSource}"
@@ -365,7 +365,7 @@
                 x:Name="txtBackupResult"
                 Style="{StaticResource App.Note}"
                 Text="{x:Static resx:ResUI.SvoRayAppBackupTip}" />
-            <Expander Header="{x:Static resx:ResUI.SvoRayAppWebDav}" Style="{StaticResource SvoRay.ExpertGroup}">
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppWebDavGroup}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayAppWebDavGroupTip}">
                 <StackPanel>
                     <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppWebDavUrl}" Style="{StaticResource App.WideValue}">
                         <TextBox
@@ -398,7 +398,7 @@
                                 Background="Transparent"
                                 BorderThickness="0"
                                 CaretBrush="{x:Static common:SvoRayPalette.Accent}"
-                                FontSize="13"
+                                FontSize="{common:SvoRayFontSize 13}"
                                 Foreground="{x:Static common:SvoRayPalette.Text}"
                                 SelectionBrush="{x:Static common:SvoRayPalette.AccentBorder}"
                                 Style="{x:Null}" />
@@ -430,7 +430,7 @@
             </Expander>
 
             <!--  ===== Hotkeys (for experts) =====  -->
-            <Expander Header="{x:Static resx:ResUI.SvoRayAppHotkeys}" Style="{StaticResource SvoRay.ExpertGroup}">
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppHotkeys}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayAppHotkeysGroupTip}">
                 <StackPanel>
                     <TextBlock
                         Margin="10,10,10,6"
@@ -447,7 +447,7 @@
             </Expander>
 
             <!--  ===== Tests (for experts) =====  -->
-            <Expander Header="{x:Static resx:ResUI.SvoRayAppTests}" Style="{StaticResource SvoRay.ExpertGroup}">
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppTestsGroup}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayAppTestsGroupTip}">
                 <StackPanel>
                     <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppDelayTestUrl}" Style="{StaticResource App.WideValue}">
                         <svoray:SvoRayPresetField x:Name="fldDelayUrl" Text="{Binding Settings[SpeedTestItem.SpeedPingTestUrl]}" />
@@ -477,7 +477,7 @@
             </Expander>
 
             <!--  ===== Data (for experts) =====  -->
-            <Expander Header="{x:Static resx:ResUI.SvoRayAppData}" Style="{StaticResource SvoRay.ExpertGroup}">
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppDataGroup}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayAppDataGroupTip}">
                 <StackPanel>
                     <Button
                         x:Name="btnOpenDataFolder"
@@ -525,7 +525,7 @@
             </Expander>
 
             <!--  ===== Cores (for experts) =====  -->
-            <Expander Header="{x:Static resx:ResUI.SvoRayAppCores}" Style="{StaticResource SvoRay.ExpertGroup}">
+            <Expander Header="{x:Static resx:ResUI.SvoRayAppCoresGroup}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayAppCoresGroupTip}">
                 <StackPanel>
                     <TextBlock
                         Margin="10,10,10,6"

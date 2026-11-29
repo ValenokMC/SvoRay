@@ -204,7 +204,7 @@
                 <TextBlock
                     x:Name="txtSelection"
                     VerticalAlignment="Center"
-                    FontSize="12.5"
+                    FontSize="{common:SvoRayFontSize 12.5}"
                     Foreground="{x:Static common:SvoRayPalette.TextSecondary}" />
             </DockPanel>
         </Border>
@@ -288,13 +288,13 @@
                                         Visibility="Collapsed" />
                                     <TextBlock
                                         x:Name="RowName"
-                                        FontSize="13"
+                                        FontSize="{common:SvoRayFontSize 13}"
                                         Text="{Binding Converter={StaticResource Servers.RowText}, ConverterParameter=name}"
                                         TextTrimming="CharacterEllipsis" />
                                 </DockPanel>
                                 <TextBlock
                                     Margin="0,2,0,0"
-                                    FontSize="11.5"
+                                    FontSize="{common:SvoRayFontSize 11.5}"
                                     Foreground="{x:Static common:SvoRayPalette.TextMuted}"
                                     Text="{Binding Converter={StaticResource Servers.RowText}, ConverterParameter=subtitle}"
                                     TextTrimming="CharacterEllipsis" />
@@ -306,7 +306,7 @@
                                 VerticalAlignment="Center">
                                 <TextBlock
                                     HorizontalAlignment="Right"
-                                    FontSize="12.5"
+                                    FontSize="{common:SvoRayFontSize 12.5}"
                                     FontWeight="SemiBold"
                                     TextTrimming="CharacterEllipsis">
                                     <TextBlock.Text>
@@ -327,7 +327,7 @@
                                     MaxWidth="110"
                                     Margin="0,1,0,0"
                                     HorizontalAlignment="Right"
-                                    FontSize="11.5"
+                                    FontSize="{common:SvoRayFontSize 11.5}"
                                     Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
                                     Text="{Binding SpeedVal, Converter={StaticResource Servers.Speed}}"
                                     TextTrimming="CharacterEllipsis" />

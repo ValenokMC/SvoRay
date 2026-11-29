@@ -44,6 +44,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
             if (swatch?.ExemplarHue?.Color is not null)
             {
                 ChangePrimaryColor(swatch.ExemplarHue.Color);
+                SvoRayAdaptivePalette.Current.SetAccent(swatch.ExemplarHue.Color);
             }
         }
         else
@@ -94,6 +95,8 @@ public partial class ThemeSettingViewModel : MyReactiveObject
                  {
                      _config.UiItem.ColorPrimaryName = SelectedSwatch?.Name;
                      ChangePrimaryColor(SelectedSwatch.ExemplarHue.Color);
+                     // SvoRay's window takes the colour as its accent too, adjusted to the theme.
+                     SvoRayAdaptivePalette.Current.SetAccent(SelectedSwatch.ExemplarHue.Color);
                      await ConfigHandler.SaveConfig(_config);
                  }
              });
@@ -137,8 +140,8 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         var theme = _paletteHelper.GetTheme();
         theme.SetBaseTheme(baseTheme);
         _paletteHelper.SetTheme(theme);
-        // The restyled advanced screens take SvoRay's colours for the theme just resolved
-        // (System resolves to light or dark above).
+        // SvoRay's window and the restyled advanced screens take SvoRay's colours for the theme
+        // just resolved ("Default" and System resolve to Windows' light or dark above).
         SvoRayAdaptivePalette.Current.SetDark(theme.GetBaseTheme() == BaseTheme.Dark);
 
         WindowsUtils.SetDarkBorder(Application.Current.MainWindow, CurrentTheme);
@@ -155,6 +158,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         {
             _config.UiItem.ColorPrimaryName = string.Empty;
             ChangePrimaryColor(SvoRayPalette.AccentColor);
+            SvoRayAdaptivePalette.Current.SetAccent(null);
             await ConfigHandler.SaveConfig(_config);
         }
     }
@@ -171,6 +175,8 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         Application.Current.Resources["StdFontSize"] = size;
         Application.Current.Resources["StdFontSize1"] = size + 1;
         Application.Current.Resources["StdFontSize-1"] = size - 1;
+        // SvoRay's window scales its own sizes (titles, rows, captions) by the same setting.
+        SvoRayTextScale.Current.Scale = SvoRayFontScale.For(CurrentFontSize);
     }
 
     public void ChangePrimaryColor(System.Windows.Media.Color color)

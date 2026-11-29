@@ -22,25 +22,25 @@
     <!--  Text  -->
     <Style x:Key="SvoRay.Title" TargetType="{x:Type TextBlock}">
         <Setter Property="FontFamily" Value="{StaticResource SvoRay.DisplayFont}" />
-        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 22}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style x:Key="SvoRay.Body" TargetType="{x:Type TextBlock}">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 13}" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style x:Key="SvoRay.Caption" TargetType="{x:Type TextBlock}">
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 12}" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style x:Key="SvoRay.Label" TargetType="{x:Type TextBlock}">
-        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 11.5}" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextMuted}" />
         <Setter Property="Margin" Value="4,0,0,6" />
     </Style>
@@ -137,7 +137,7 @@
                                     Height="14"
                                     Margin="3,0,0,0"
                                     HorizontalAlignment="Left"
-                                    Fill="{x:Static common:SvoRayPalette.Text}">
+                                    Fill="{x:Static common:SvoRayPalette.Knob}">
                                     <Ellipse.RenderTransform>
                                         <TranslateTransform X="0" />
                                     </Ellipse.RenderTransform>
@@ -200,7 +200,7 @@
     </Style>
     <Style x:Key="SvoRaySegmentButton" TargetType="{x:Type RadioButton}">
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 13}" />
         <Setter Property="Padding" Value="12,0" />
         <Setter Property="Height" Value="34" />
         <Setter Property="Cursor" Value="Hand" />
@@ -240,7 +240,7 @@
         <Setter Property="OverridesDefaultStyle" Value="True" />
         <Setter Property="HasDropShadow" Value="False" />
         <Setter Property="FontFamily" Value="{StaticResource SvoRay.Font}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 12}" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
         <Setter Property="Background" Value="{x:Static common:SvoRayPalette.Surface}" />
         <Setter Property="BorderBrush" Value="{x:Static common:SvoRayPalette.BorderStrong}" />
@@ -321,7 +321,7 @@
     <Style x:Key="SvoRay.MenuItem" TargetType="{x:Type MenuItem}">
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
         <Setter Property="FontFamily" Value="{StaticResource SvoRay.Font}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 13}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
@@ -366,7 +366,7 @@
         BasedOn="{StaticResource SvoRay.MenuItem}"
         TargetType="{x:Type MenuItem}">
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 12}" />
         <Setter Property="IsHitTestVisible" Value="False" />
         <Setter Property="Focusable" Value="False" />
     </Style>
@@ -409,7 +409,7 @@
     <!--  Buttons  -->
     <Style x:Key="SvoRay.PrimaryButton" TargetType="{x:Type Button}">
         <Setter Property="Height" Value="46" />
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 14}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.OnAccent}" />
         <Setter Property="Cursor" Value="Hand" />
@@ -446,7 +446,7 @@
     <Style x:Key="SvoRay.GhostButton" TargetType="{x:Type ButtonBase}">
         <Setter Property="Height" Value="32" />
         <Setter Property="Padding" Value="10,0" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 12.5}" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -492,7 +492,7 @@
     <Style x:Key="SvoRay.TextField" TargetType="{x:Type TextBox}">
         <Setter Property="Height" Value="46" />
         <Setter Property="Padding" Value="13,0" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 13}" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
         <Setter Property="CaretBrush" Value="{x:Static common:SvoRayPalette.Accent}" />
         <Setter Property="SelectionBrush" Value="{x:Static common:SvoRayPalette.AccentBorder}" />
@@ -589,7 +589,7 @@
         <Setter Property="Height" Value="50" />
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 13}" />
         <Setter Property="MaxDropDownHeight" Value="280" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />

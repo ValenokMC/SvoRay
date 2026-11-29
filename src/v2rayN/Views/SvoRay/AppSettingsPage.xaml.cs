@@ -310,10 +310,17 @@ public partial class AppSettingsPage
                     Converter = SvoRayNullAsEmptyConverter.Instance
                 });
             WireAccent(theme);
-            cmbFontSize.ItemsSource = new[] { new FontSizeChoice(0, ResUI.SvoRayValueDefault) }
-                .Concat(Enumerable.Range(Global.MinFontSize, Global.MinFontSizeCount)
+            // Only the sizes SvoRay's window lays out well (SvoRayFontScale); a size stored by
+            // v2rayN's window beyond them is listed by its number, like an unknown theme.
+            var sizes = new[] { new FontSizeChoice(0, ResUI.SvoRayValueDefault) }
+                .Concat(SvoRayFontScale.Sizes
                     .Select(size => new FontSizeChoice(size, size.ToString(CultureInfo.CurrentCulture))))
                 .ToList();
+            if (theme.CurrentFontSize >= Global.MinFontSize && sizes.All(s => s.Value != theme.CurrentFontSize))
+            {
+                sizes.Add(new FontSizeChoice(theme.CurrentFontSize, theme.CurrentFontSize.ToString(CultureInfo.CurrentCulture)));
+            }
+            cmbFontSize.ItemsSource = sizes;
             cmbFontSize.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedValueProperty,
                 new Binding(nameof(theme.CurrentFontSize)) { Source = theme, Mode = BindingMode.TwoWay });
         }
@@ -780,7 +787,7 @@ public partial class AppSettingsPage
         var choices = new[] { new AccentChoice(null, ResUI.SvoRayValueDefault, SvoRayPalette.AccentColor) }
             .Concat(theme.Swatches
                 .Where(swatch => swatch.ExemplarHue is not null)
-                .Select(swatch => new AccentChoice(swatch, swatch.Name, swatch.ExemplarHue!.Color)))
+                .Select(swatch => new AccentChoice(swatch, SvoRayAccentName.Label(swatch.Name), swatch.ExemplarHue!.Color)))
             .ToList();
         cmbAccent.ItemsSource = choices;
 
