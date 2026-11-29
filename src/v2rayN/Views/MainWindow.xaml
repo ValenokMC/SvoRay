@@ -19,7 +19,7 @@
     MinHeight="600"
     x:TypeArguments="vms:MainWindowViewModel"
     Icon="/Resources/SvoRay.ico"
-    ResizeMode="CanResizeWithGrip"
+    ResizeMode="CanResize"
     ShowInTaskbar="True"
     Background="{x:Static common:SvoRayPalette.Background}"
     WindowStartupLocation="CenterScreen"
@@ -41,10 +41,13 @@
         in the bar, where they cover nothing and move nothing. The maximise button answers the
         system's hit test as one (MainWindow.SvoRayTitleBar.cs), so Windows 11 still shows its
         snap layouts over it. The bottom 1 px of glass keeps the system's shadow and border.
+        The system counts the resize border into the caption, so CaptionHeight is the bar's 34
+        less the border's 6: the caption then ends where the bar does. No resize grip: the
+        chrome takes the hit test the grip relied on, so the window's edges resize it instead.
     -->
     <WindowChrome.WindowChrome>
         <WindowChrome
-            CaptionHeight="34"
+            CaptionHeight="28"
             CornerRadius="0"
             GlassFrameThickness="0,0,0,1"
             ResizeBorderThickness="6"
