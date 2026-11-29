@@ -1,4 +1,5 @@
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -47,7 +48,10 @@ public partial class MainWindow : ISvoRayShell
     private Action? _editorClosed;
     private Func<bool>? _editorCanClose;
     private bool _savingPage;
-    private DispatcherTimer? _shellStatusTimer;
+    private DispatcherTimer? _toastTimer;
+
+    /// <summary>Counts the notices shown, so a fade-out that ends after a newer notice leaves it be.</summary>
+    private int _toastVersion;
 
     private void InitShell(string displayVersion)
     {
@@ -171,7 +175,6 @@ public partial class MainWindow : ISvoRayShell
     {
         var info = _pages.First(page => page.Key == key);
         CloseEditor();
-        HideShellStatus();
 
         if (_shownPage is { } previous)
         {
@@ -528,30 +531,62 @@ public partial class MainWindow : ISvoRayShell
     #region Status
 
     /// <inheritdoc />
-    public void ShowStatus(string message, bool isError)
+    public void ShowStatus(string message, bool isError) => ShowNotice(message, SvoRayNotice.KindOf(message, isError));
+
+    /// <inheritdoc />
+    public void ShowNotice(string message, ESvoRayNoticeKind kind)
     {
-        if (_currentPage == SvoRayPageKey.Home)
+        if (message.IsNullOrEmpty())
         {
-            ShowSimpleStatus(message, isError);
             return;
         }
 
-        txtShellStatus.Text = message;
-        txtShellStatus.Foreground = isError ? SvoRayPalette.Danger : SvoRayPalette.TextSecondary;
-        bdShellStatus.Visibility = Visibility.Visible;
-        _shellStatusTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        _shellStatusTimer.Tick -= ShellStatusTimer_Tick;
-        _shellStatusTimer.Tick += ShellStatusTimer_Tick;
-        _shellStatusTimer.Stop();
-        _shellStatusTimer.Start();
+        var (surface, color, icon) = kind switch
+        {
+            ESvoRayNoticeKind.Error => (SvoRayPalette.DangerSurface, SvoRayPalette.Danger, PackIconKind.AlertCircleOutline),
+            ESvoRayNoticeKind.Warning => (SvoRayPalette.WarningSurface, SvoRayPalette.Warning, PackIconKind.AlertOutline),
+            ESvoRayNoticeKind.Info => (SvoRayPalette.SurfaceHover, SvoRayPalette.TextSecondary, PackIconKind.InformationOutline),
+            _ => (SvoRayPalette.AccentSurface, SvoRayPalette.Accent, PackIconKind.Check),
+        };
+        ToastBadge.Background = surface;
+        ToastIcon.Foreground = color;
+        ToastIcon.Kind = icon;
+        txtToast.Text = message;
+
+        _toastVersion++;
+        // A notice that replaces one on screen only swaps its text; a new one drops in from above.
+        var shown = Toast.Visibility == Visibility.Visible;
+        Toast.Visibility = Visibility.Visible;
+        Slide(Toast, OpacityProperty, shown ? Toast.Opacity : 0, 1);
+        Slide(ToastShift, TranslateTransform.YProperty, shown ? ToastShift.Y : -10, 0);
+
+        _toastTimer ??= new DispatcherTimer();
+        _toastTimer.Tick -= ToastTimer_Tick;
+        _toastTimer.Tick += ToastTimer_Tick;
+        _toastTimer.Stop();
+        _toastTimer.Interval = SvoRayNotice.DurationOf(kind, message);
+        _toastTimer.Start();
+
+        if (UIElementAutomationPeer.FromElement(txtToast) is { } peer)
+        {
+            peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
     }
 
-    private void ShellStatusTimer_Tick(object? sender, EventArgs e) => HideShellStatus();
+    private void ToastTimer_Tick(object? sender, EventArgs e) => HideToast();
 
-    private void HideShellStatus()
+    private void HideToast()
     {
-        _shellStatusTimer?.Stop();
-        bdShellStatus.Visibility = Visibility.Collapsed;
+        _toastTimer?.Stop();
+        var version = _toastVersion;
+        Slide(ToastShift, TranslateTransform.YProperty, ToastShift.Y, -6);
+        Slide(Toast, OpacityProperty, Toast.Opacity, 0, () =>
+        {
+            if (version == _toastVersion)
+            {
+                Toast.Visibility = Visibility.Collapsed;
+            }
+        });
     }
 
     #endregion Status

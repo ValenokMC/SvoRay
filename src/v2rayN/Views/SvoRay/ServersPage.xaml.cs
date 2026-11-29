@@ -187,11 +187,12 @@ public partial class ServersPage
             interaction.SetOutput(RxVoid.Default);
         }).DisposeWith(disposables);
 
-        // v2rayN's notices go to the classic interface's snackbar, which is hidden here.
+        // v2rayN's notices go to the classic interface's snackbar, which is hidden here. Their
+        // outcome is not known here, so only the known confirmations get a check mark.
         AppEvents.SendSnackMsgRequested
             .AsObservable()
             .ObserveOn(RxSchedulers.MainThreadScheduler)
-            .Subscribe(message => Shell?.ShowStatus(message, SvoRayServerRows.IsFailureNotice(message)))
+            .Subscribe(message => Shell?.ShowNotice(message, SvoRayNotice.KindOfV2rayN(message)))
             .DisposeWith(disposables);
     }
 
@@ -874,7 +875,7 @@ public partial class ServersPage
     {
         if (InStandaloneChip)
         {
-            Shell?.ShowStatus(ResUI.SvoRayServersListWideOnly, false);
+            Shell?.ShowNotice(ResUI.SvoRayServersListWideOnly, ESvoRayNoticeKind.Warning);
             return Task.CompletedTask;
         }
         return RunSelectedAsync(() => _vm!.MoveServer(move));

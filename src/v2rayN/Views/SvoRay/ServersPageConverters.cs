@@ -2,8 +2,8 @@ namespace v2rayN.Views.SvoRay;
 
 /// <summary>
 /// What a row of the Servers page shows of a <see cref="ProfileItemModel"/>; the wording is
-/// SvoRayServerRows' (ServiceLib, tested). Parameter "flag" is the flag picture, "name" the
-/// name without it, "subtitle" the line under it.
+/// SvoRayServerRows' (ServiceLib, tested). Parameter "flag" is the flag picture, "icon" the
+/// icon shown when there is no flag, "name" the name without it, "subtitle" the line under it.
 /// </summary>
 public sealed class ServerRowTextConverter : IValueConverter
 {
@@ -25,6 +25,9 @@ public sealed class ServerRowTextConverter : IValueConverter
         {
             case "flag":
                 return _flags.Convert(SvoRayServerRows.NameOf(profile).FlagCode, targetType, null, culture);
+
+            case "icon":
+                return SvoRayServerIconConverter.KindOf(SvoRayServerIcon.For(profile));
 
             case "subtitle":
                 var source = ShowSource ? SourceLabelOf(profile) : null;

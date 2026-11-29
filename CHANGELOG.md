@@ -7,6 +7,16 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Changed
 
+- **Notices drop in at the top.** The short messages after an action (Kill Switch on or off,
+  saved, copied, a failed download) used to appear at the bottom of the window as one more line
+  of the interface. They are now a card at the top of the window, over the page and the editor
+  panel, with an icon for what happened: a check for done, an "i" while something is under way,
+  a warning sign and a red mark for errors. The card fades in, and goes by itself after a few
+  seconds; errors and warnings stay a little longer. Home and every section use the same card.
+- **Servers without a flag get an icon.** On Home, in the open server list, on the Servers page
+  and in the tray, a server whose name has no country flag now shows an icon instead: a shield for
+  WireGuard and Cloudflare WARP, a phone for FreeTurn and a server for any other. They no longer
+  blend in with the subscription's servers. The tray list shows flags as pictures too, like Home.
 - **One window instead of two modes.** There is no longer a simple and an advanced mode with a
   window that changes shape between them. SvoRay is one window (560×780 by default, never resized
   by the app itself) with a navigation on the left: Home, Servers, Subscriptions, Routing,

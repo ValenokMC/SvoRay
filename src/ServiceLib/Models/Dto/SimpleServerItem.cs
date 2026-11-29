@@ -18,6 +18,9 @@ public class SimpleServerItem : ComboItem
     /// <summary>Lower-case country code of the flag shown before the name; null when there is none.</summary>
     public string? FlagCode { get; init; }
 
+    /// <summary>What a server row draws instead of a flag when <see cref="FlagCode"/> is null.</summary>
+    public ESvoRayServerIcon Icon { get; init; }
+
     /// <summary>The subscription a heading stands for.</summary>
     public string? SubId { get; init; }
 
