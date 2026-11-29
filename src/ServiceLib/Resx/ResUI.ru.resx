@@ -2313,6 +2313,15 @@
   <data name="SvoRayCheckForUpdates" xml:space="preserve">
     <value>Проверить обновления</value>
   </data>
+  <data name="SvoRayCheckForUpdatesTip" xml:space="preserve">
+    <value>Проверить на GitHub, нет ли новой версии SvoRay</value>
+  </data>
+  <data name="SvoRayHomeVersion" xml:space="preserve">
+    <value>SvoRay {0} ·</value>
+  </data>
+  <data name="SvoRayUpToDateNotice" xml:space="preserve">
+    <value>У вас последняя версия SvoRay {0}</value>
+  </data>
   <data name="SvoRayCheckingUpdates" xml:space="preserve">
     <value>Проверка…</value>
   </data>
