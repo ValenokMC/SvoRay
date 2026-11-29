@@ -127,6 +127,10 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Fixed
 
+- **Notices sit in the middle of the title bar.** The notice pill was centred on the part of the
+  bar left of the minimise, maximise and close buttons, so it sat noticeably left of the
+  window's centre. It is now centred on the whole window, keeps the same distance from the
+  buttons on both sides, and a long notice is cut short with "…" in a narrow window.
 - **The window no longer comes back tiny.** When SvoRay was quit while its window was
   minimised (or after starting minimised at logon), it saved the size of the minimised window,
   and the next start opened a cramped screen where everything scrolled. Only the size of the

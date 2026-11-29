@@ -95,11 +95,16 @@
                 itself. The icon says what kind of notice it is. Clicks pass through it to the bar,
                 so the window can still be dragged by it. Simple mode never shows v2rayN's shared
                 notices, which carry the running server address; only these.
+                Centred on the whole window, not on the space left of the caption buttons: it spans
+                both columns, with the same margin on each side - the three 46 px buttons and a
+                10 px gap - so it never reaches the buttons and stays in the middle. A long notice
+                is trimmed (at the 460 px minimum width about 160 px are left for it).
             -->
             <Border
                 x:Name="Toast"
+                Grid.ColumnSpan="2"
                 Height="26"
-                Margin="10,0"
+                Margin="148,0"
                 Padding="4,0,12,0"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
