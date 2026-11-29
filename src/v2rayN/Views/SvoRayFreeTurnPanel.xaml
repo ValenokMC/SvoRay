@@ -114,7 +114,7 @@
                 <StackPanel>
                     <TextBlock
                         x:Name="txtStatus"
-                        FontSize="13"
+                        FontSize="{common:SvoRayFontSize 13}"
                         Style="{StaticResource SvoRay.Body}"
                         TextWrapping="Wrap" />
                     <TextBlock

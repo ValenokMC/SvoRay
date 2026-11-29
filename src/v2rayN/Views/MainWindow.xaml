@@ -1242,7 +1242,7 @@
 
                                 <!--
                                     FreeTurn waits for a captcha: said here, under the server it is for, and
-                                    away from the shell's notice card, which drops in over the top of the window.
+                                    apart from the notices, which show in the title bar.
                                 -->
                                 <view:SvoRayFreeTurnCaptchaBanner Margin="0,10,0,0" />
 
