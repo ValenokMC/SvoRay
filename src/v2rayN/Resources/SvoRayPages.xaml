@@ -139,7 +139,10 @@
 
     <!--  ===== Page layout =====  -->
 
-    <Style x:Key="SvoRay.PageScroll" TargetType="{x:Type ScrollViewer}">
+    <Style
+        x:Key="SvoRay.PageScroll"
+        BasedOn="{StaticResource SvoRay.ScrollViewer}"
+        TargetType="{x:Type ScrollViewer}">
         <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
         <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
         <Setter Property="Focusable" Value="False" />

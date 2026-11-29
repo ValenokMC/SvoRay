@@ -777,39 +777,51 @@
                                         Margin="0,-7,-6,0"
                                         VerticalAlignment="Top"
                                         Orientation="Horizontal">
+                                        <!--  All three read the same way: an icon, then one short word (the tooltip says the rest)  -->
+                                        <StackPanel.Resources>
+                                            <Style BasedOn="{StaticResource SvoRay.GhostButton}" TargetType="{x:Type Button}">
+                                                <Setter Property="Height" Value="26" />
+                                                <Setter Property="Padding" Value="7,0,8,0" />
+                                                <Setter Property="FontSize" Value="12" />
+                                            </Style>
+                                            <Style TargetType="{x:Type materialDesign:PackIcon}">
+                                                <Setter Property="Width" Value="15" />
+                                                <Setter Property="Height" Value="15" />
+                                                <Setter Property="Margin" Value="0,0,5,0" />
+                                                <Setter Property="VerticalAlignment" Value="Center" />
+                                            </Style>
+                                        </StackPanel.Resources>
                                         <Button
                                             x:Name="btnUpdateSubscriptions"
-                                            Width="28"
-                                            Height="26"
                                             AutomationProperties.Name="{x:Static resx:ResUI.SvoRayUpdateSubscriptions}"
-                                            Style="{StaticResource SvoRay.IconButton}"
                                             ToolTip="{x:Static resx:ResUI.SvoRayUpdateSubscriptions}">
-                                            <materialDesign:PackIcon
-                                                Width="15"
-                                                Height="15"
-                                                Kind="Refresh"
-                                                RenderTransformOrigin="0.5,0.5">
-                                                <materialDesign:PackIcon.RenderTransform>
-                                                    <RotateTransform x:Name="rotUpdateSubscriptions" />
-                                                </materialDesign:PackIcon.RenderTransform>
-                                            </materialDesign:PackIcon>
+                                            <StackPanel Orientation="Horizontal">
+                                                <materialDesign:PackIcon Kind="Refresh" RenderTransformOrigin="0.5,0.5">
+                                                    <materialDesign:PackIcon.RenderTransform>
+                                                        <RotateTransform x:Name="rotUpdateSubscriptions" />
+                                                    </materialDesign:PackIcon.RenderTransform>
+                                                </materialDesign:PackIcon>
+                                                <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRayUpdate}" />
+                                            </StackPanel>
                                         </Button>
                                         <Button
                                             x:Name="btnAddSource"
-                                            Height="26"
-                                            Padding="8,0"
-                                            Content="{x:Static resx:ResUI.SvoRayAdd}"
-                                            FontSize="12"
-                                            Style="{StaticResource SvoRay.GhostButton}"
-                                            ToolTip="{x:Static resx:ResUI.SvoRayAddTip}" />
+                                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAdd}"
+                                            ToolTip="{x:Static resx:ResUI.SvoRayAddTip}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <materialDesign:PackIcon Kind="Plus" />
+                                                <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRayAdd}" />
+                                            </StackPanel>
+                                        </Button>
                                         <Button
                                             x:Name="btnShowImport"
-                                            Height="26"
-                                            Padding="8,0"
-                                            Content="{x:Static resx:ResUI.SvoRayReplace}"
-                                            FontSize="12"
-                                            Style="{StaticResource SvoRay.GhostButton}"
-                                            ToolTip="{x:Static resx:ResUI.SvoRayReplaceTip}" />
+                                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayReplace}"
+                                            ToolTip="{x:Static resx:ResUI.SvoRayReplaceTip}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <materialDesign:PackIcon Kind="SwapHorizontal" />
+                                                <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRayReplace}" />
+                                            </StackPanel>
+                                        </Button>
                                     </StackPanel>
                                 </Grid>
                                 <!--
