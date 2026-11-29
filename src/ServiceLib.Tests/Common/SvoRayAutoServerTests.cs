@@ -54,6 +54,35 @@ public class SvoRayAutoServerTests
         SvoRayAutoServer.TryParseRowId(null, out _).Should().BeFalse();
     }
 
+    [Test]
+    public void IntentOf_ShouldTellAManualPickFromTheAutoRowAndFromShowingWhatIsInUse()
+    {
+        SvoRayAutoServer.IntentOf("5f2a9c", showingSelection: false).Should().Be((ESvoRaySelectionIntent.Server, "5f2a9c"));
+        SvoRayAutoServer.IntentOf(SvoRayAutoServer.RowId("sub-1"), showingSelection: false)
+            .Should().Be((ESvoRaySelectionIntent.Auto, "sub-1"));
+
+        SvoRayAutoServer.IntentOf("5f2a9c", showingSelection: true).Intent
+            .Should().Be(ESvoRaySelectionIntent.None, "the list showing the server in use is not the user picking it");
+        SvoRayAutoServer.IntentOf(SvoRayAutoServer.RowId("sub-1"), showingSelection: true).Intent
+            .Should().Be(ESvoRaySelectionIntent.None, "showing the Auto row must not turn the choice on again");
+        SvoRayAutoServer.IntentOf(null, showingSelection: false).Intent.Should().Be(ESvoRaySelectionIntent.None, "a heading has no ID");
+    }
+
+    [Test]
+    public void ManualChoiceTurnsOff_ShouldTurnOffOnlyItsOwnSubscriptionsChoice()
+    {
+        var picked = Vless("a");
+        var on = new SubItem { Id = Sub, AutoFastest = true };
+
+        SvoRayAutoServer.ManualChoiceTurnsOff(picked, on, automatic: false).Should().BeTrue();
+        SvoRayAutoServer.ManualChoiceTurnsOff(picked, on, automatic: true).Should().BeFalse("the choice's own move keeps it on");
+        SvoRayAutoServer.ManualChoiceTurnsOff(picked, new SubItem { Id = Sub }, automatic: false).Should().BeFalse("already off");
+        SvoRayAutoServer.ManualChoiceTurnsOff(picked, new SubItem { Id = "sub-b", AutoFastest = true }, automatic: false)
+            .Should().BeFalse("another subscription's choice is not touched");
+        SvoRayAutoServer.ManualChoiceTurnsOff(Vless("warp", ""), on, automatic: false).Should().BeFalse("a server of no subscription");
+        SvoRayAutoServer.ManualChoiceTurnsOff(null, on, automatic: false).Should().BeFalse();
+    }
+
     #endregion Row ids
 
     #region Candidates

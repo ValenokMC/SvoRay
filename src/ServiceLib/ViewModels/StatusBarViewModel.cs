@@ -449,20 +449,17 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     private void ServerSelectedChanged()
     {
-        if (SelectedServer == null || _showingSelection)
+        var (intent, id) = SvoRayAutoServer.IntentOf(SelectedServer?.ID, _showingSelection);
+        switch (intent)
         {
-            return;
+            case ESvoRaySelectionIntent.Auto:
+                AutoServerRequested.Publish(id);
+                break;
+
+            case ESvoRaySelectionIntent.Server:
+                SetDefaultServerRequested.Publish(id);
+                break;
         }
-        if (SelectedServer.ID.IsNullOrEmpty())
-        {
-            return;
-        }
-        if (SvoRayAutoServer.TryParseRowId(SelectedServer.ID, out var subId))
-        {
-            AutoServerRequested.Publish(subId);
-            return;
-        }
-        SetDefaultServerRequested.Publish(SelectedServer.ID);
     }
 
     public async Task<AvailabilityCheckResult?> TestServerAvailability()

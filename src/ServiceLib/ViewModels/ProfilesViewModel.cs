@@ -581,6 +581,13 @@ public partial class ProfilesViewModel : MyReactiveObject
         if (!automatic && await SvoRayAutoServer.TurnOffForManualChoiceAsync(indexId) is { } label)
         {
             AppEvents.SvoRayAutoServerTurnedOff.Publish(label);
+            if (indexId == _config.IndexId)
+            {
+                // The server stays, so nothing below refreshes the lists: the home screen's
+                // selector would keep showing the "Auto" row (picked on the Servers page, say).
+                await RefreshServers();
+                return;
+            }
         }
         if (indexId == _config.IndexId)
         {

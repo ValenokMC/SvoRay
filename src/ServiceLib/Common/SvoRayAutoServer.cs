@@ -13,6 +13,19 @@ public enum ESvoRayAutoDecision
     NoneAnswers,
 }
 
+/// <summary>What a change of the selected row in a server selector asks for.</summary>
+public enum ESvoRaySelectionIntent
+{
+    /// <summary>Nothing: the list only shows what is in use, or the row is no choice.</summary>
+    None,
+
+    /// <summary>A server picked by hand.</summary>
+    Server,
+
+    /// <summary>A subscription's "Auto" row: its automatic choice of the fastest server.</summary>
+    Auto,
+}
+
 /// <summary>Why a round decided as it did; written to the log.</summary>
 public enum ESvoRayAutoReason
 {
@@ -295,6 +308,37 @@ public static class SvoRayAutoServer
     }
 
     /// <summary>
+    /// What a change of the selected row in a server selector (the home screen's list, the
+    /// tray's) asks for: nothing while the list only shows what is in use
+    /// (<paramref name="showingSelection"/>) or for a row without an ID; the subscription's
+    /// automatic choice for an "Auto" row; that server for any other row - a manual choice.
+    /// </summary>
+    public static (ESvoRaySelectionIntent Intent, string Id) IntentOf(string? rowId, bool showingSelection)
+    {
+        if (showingSelection || rowId.IsNullOrEmpty())
+        {
+            return (ESvoRaySelectionIntent.None, string.Empty);
+        }
+        return TryParseRowId(rowId, out var subId)
+            ? (ESvoRaySelectionIntent.Auto, subId)
+            : (ESvoRaySelectionIntent.Server, rowId!);
+    }
+
+    /// <summary>
+    /// Whether picking <paramref name="picked"/> turns its subscription's automatic choice off: a
+    /// pick that is not the automatic choice's own move, of a server of a subscription with the
+    /// choice on - also the server already in use, which is how the user keeps it.
+    /// </summary>
+    public static bool ManualChoiceTurnsOff(ProfileItem? picked, SubItem? sub, bool automatic)
+    {
+        return !automatic
+            && picked is not null
+            && picked.Subid.IsNotEmpty()
+            && sub is { AutoFastest: true }
+            && sub.Id == picked.Subid;
+    }
+
+    /// <summary>
     /// The user picked server <paramref name="indexId"/> by hand. If its subscription chose its
     /// fastest server by itself, it stops doing so - the user wants this one - and the
     /// subscription's label is returned for the notice; otherwise null.
@@ -302,15 +346,12 @@ public static class SvoRayAutoServer
     public static async Task<string?> TurnOffForManualChoiceAsync(string indexId)
     {
         var profile = await AppManager.Instance.GetProfileItem(indexId);
-        if (profile is null || profile.Subid.IsNullOrEmpty())
+        var sub = profile?.Subid.IsNotEmpty() == true ? await AppManager.Instance.GetSubItem(profile.Subid) : null;
+        if (!ManualChoiceTurnsOff(profile, sub, automatic: false) || !await SetEnabledAsync(sub!.Id, false))
         {
             return null;
         }
-        var sub = await AppManager.Instance.GetSubItem(profile.Subid);
-        if (sub is not { AutoFastest: true } || !await SetEnabledAsync(sub.Id, false))
-        {
-            return null;
-        }
+        Logging.SaveLog("SvoRay auto server: auto turned off: manual choice");
         return SvoRaySubscriptionLabel.For(sub);
     }
 }

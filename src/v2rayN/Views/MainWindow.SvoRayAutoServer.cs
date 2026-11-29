@@ -423,6 +423,8 @@ public partial class MainWindow
             {
                 throw new InvalidOperationException("the subscription was not updated");
             }
+            LogAuto($"auto turned {(enabled ? "on" : "off")}: {(fromHome ? "an Auto row was selected (home screen or tray)" : "the subscription's card")}"
+                + (enabled && !inUse ? ", another subscription's server was in use" : string.Empty));
             if (!enabled)
             {
                 await viewModel.ProfilesViewModel.RefreshServers();
