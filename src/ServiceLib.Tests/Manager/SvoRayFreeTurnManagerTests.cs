@@ -150,11 +150,13 @@ public class SvoRayFreeTurnManagerTests
     [Test]
     public void TryResolveEndpoint_AwgRelayManager_ShouldAnswerWithTheFreeTurnClient()
     {
+        // Port 40000 is the fake FreeTurn client's, so this is the FreeTurn answer, not a relay's.
+        // (The relay count is shared with the AWG relay tests running alongside, so it is not checked.)
         using (SvoRayFreeTurnManager.AllowStart())
         {
             AwgRelayManager.Instance.ResolveEndpoint(Profile(), null).Should().Be(("127.0.0.1", 40000));
         }
-        AwgRelayManager.Instance.Count.Should().Be(0);
+        _started.Should().ContainSingle();
     }
 
     [Test]
