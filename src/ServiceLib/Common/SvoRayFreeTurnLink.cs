@@ -223,11 +223,8 @@ public sealed record SvoRayFreeTurnLink
         {
             args.Add($"-dns-servers={DnsServers}");
         }
-        if (NeedsCallLink)
+        if (NeedsCallLink && ManualCaptcha)
         {
-            // Always, whatever the link says: without it the client first "solves" VK's captcha
-            // itself with made-up browser telemetry and an image solver for the slider, which is
-            // getting around VK's bot protection. With it every captcha goes to the person.
             args.Add("-manual-captcha");
         }
         return args;

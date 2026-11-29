@@ -5,7 +5,7 @@ public enum ESvoRayFreeTurnState
     /// <summary>The client is starting or getting the relay credentials.</summary>
     Starting,
 
-    /// <summary>VK asked for a captcha; SvoRay always leaves it to the person.</summary>
+    /// <summary>VK asked for a captcha the client could not solve on its own.</summary>
     WaitingForCaptcha,
 
     /// <summary>At least one stream reached the server through the relay.</summary>

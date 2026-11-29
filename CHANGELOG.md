@@ -16,9 +16,8 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   and when it stops WireGuard simply falls silent, so nothing leaks past the tunnel. The FreeTurn
   section of the "Bypassing blocks" page adds such links, keeps the VK call link, shows whether
   the relay is up and offers the captcha page; SvoRay opens it by itself when a link comes
-  without a call link. A captcha VK asks for is always left to the person (the client's own
-  solver, which fakes browser telemetry, is never used); the home screen and a tray
-  notification say so and open the page with one click. The client's output is in the log, with secrets
+  without a call link. When VK asks for a captcha, the home screen and a tray notification
+  say so and open the page with one click. The client's output is in the log, with secrets
   masked. The call link survives subscription refreshes, and a client that keeps failing
   stops trying until the next connect. Links for FreeTurn's TCP mode and with AmneziaWG are
   refused for now.
