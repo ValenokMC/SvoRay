@@ -1,12 +1,55 @@
 namespace ServiceLib.Common;
 
 /// <summary>
-/// The kind of a notice that was raised with only "is it an error". Most such notices confirm
-/// something done (saved, copied, switched on); one that ends in an ellipsis says something is
-/// still under way, so it is not shown as done yet. A notice that warns names its kind itself.
+/// The kind of a notice that was raised with only "is it an error". SvoRay's own code passes
+/// "not an error" only for something it knows was done (saved, copied, switched on); one that
+/// ends in an ellipsis says something is still under way, so it is not shown as done yet. A
+/// notice that warns, or whose outcome the caller does not know, names its kind itself.
 /// </summary>
 public static class SvoRayNotice
 {
+    /// <summary>
+    /// v2rayN's own notices (NoticeManager), which pages pass on without knowing what they say:
+    /// the known failures are errors, the known confirmations successes, and anything else - a
+    /// validator's remark, a config generator's message - neutral, never a check mark.
+    /// </summary>
+    public static ESvoRayNoticeKind KindOfV2rayN(string? message)
+    {
+        if (message.IsNullOrEmpty())
+        {
+            return ESvoRayNoticeKind.Info;
+        }
+        if (SvoRayServerRows.IsFailureNotice(message))
+        {
+            return ESvoRayNoticeKind.Error;
+        }
+        string[] successes =
+        [
+            ResUI.OperationSuccess,
+            ResUI.BatchExportURLSuccessfully,
+            ResUI.SuccessfullyImportedCustomServer,
+            ResUI.SuccessfullyImportedServerViaScan,
+        ];
+        return successes.Contains(message) || Matches(ResUI.SuccessfullyImportedServerViaClipboard, message!)
+            ? ESvoRayNoticeKind.Success
+            : ESvoRayNoticeKind.Info;
+    }
+
+    /// <summary>A message made from a format with one "{0}" in it.</summary>
+    private static bool Matches(string format, string message)
+    {
+        var at = format.IndexOf("{0}", StringComparison.Ordinal);
+        if (at < 0)
+        {
+            return format == message;
+        }
+        var head = format[..at];
+        var tail = format[(at + 3)..];
+        return message.Length > head.Length + tail.Length
+            && message.StartsWith(head, StringComparison.Ordinal)
+            && message.EndsWith(tail, StringComparison.Ordinal);
+    }
+
     public static ESvoRayNoticeKind KindOf(string? message, bool isError)
     {
         if (isError)

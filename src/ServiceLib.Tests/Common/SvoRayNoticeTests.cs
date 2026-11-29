@@ -19,6 +19,40 @@ public class SvoRayNoticeTests
     }
 
     [Test]
+    public void KindOfV2rayN_KnownFailuresAreErrors()
+    {
+        SvoRayNotice.KindOfV2rayN(ResUI.OperationFailed).Should().Be(ESvoRayNoticeKind.Error);
+        SvoRayNotice.KindOfV2rayN(ResUI.PleaseSelectServer).Should().Be(ESvoRayNoticeKind.Error);
+    }
+
+    [Test]
+    public void KindOfV2rayN_KnownConfirmationsAreSuccesses()
+    {
+        SvoRayNotice.KindOfV2rayN(ResUI.OperationSuccess).Should().Be(ESvoRayNoticeKind.Success);
+        SvoRayNotice.KindOfV2rayN(ResUI.BatchExportURLSuccessfully).Should().Be(ESvoRayNoticeKind.Success);
+        SvoRayNotice.KindOfV2rayN(string.Format(ResUI.SuccessfullyImportedServerViaClipboard, 3)).Should().Be(ESvoRayNoticeKind.Success);
+    }
+
+    [Test]
+    [Arguments("Invalid address: the port is out of range")]
+    [Arguments("Generate failed: unsupported transport")]
+    [Arguments("Ping 87 ms")]
+    [Arguments("")]
+    [Arguments(null)]
+    public void KindOfV2rayN_AnythingElseIsNeutral(string? message)
+    {
+        // A validator's remark or a config generator's message must not get a check mark.
+        SvoRayNotice.KindOfV2rayN(message).Should().Be(ESvoRayNoticeKind.Info);
+    }
+
+    [Test]
+    public void KindOfV2rayN_FormatNeedsAValueInPlaceOfTheArgument()
+    {
+        var format = ResUI.SuccessfullyImportedServerViaClipboard;
+        SvoRayNotice.KindOfV2rayN(format.Replace("{0}", string.Empty)).Should().Be(ESvoRayNoticeKind.Info);
+    }
+
+    [Test]
     public void DurationOf_KeepsProblemsLongerAndCapsLongMessages()
     {
         SvoRayNotice.DurationOf(ESvoRayNoticeKind.Success, "Saved").Should().Be(TimeSpan.FromSeconds(3));

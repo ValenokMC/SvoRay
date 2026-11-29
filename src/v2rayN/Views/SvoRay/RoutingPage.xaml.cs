@@ -256,7 +256,10 @@ public partial class RoutingPage
         {
             message += ResUI.SvoRayRoutingModeChangedSuffix;
         }
-        ShowStatus(message, false);
+        // A list that did not download is a warning; nothing new to add, a remark; otherwise done.
+        Shell?.ShowNotice(message, maintained.Count == 0
+            ? ESvoRayNoticeKind.Warning
+            : added == 0 ? ESvoRayNoticeKind.Info : ESvoRayNoticeKind.Success);
     }
 
     private void BtnRemoveDomain_Click(object sender, RoutedEventArgs e)

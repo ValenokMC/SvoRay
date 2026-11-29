@@ -935,6 +935,7 @@
                                                             Kind="Rss"
                                                             Visibility="Collapsed" />
                                                         <Image
+                                                            x:Name="HeaderFlag"
                                                             Height="12"
                                                             Margin="0,0,6,0"
                                                             VerticalAlignment="Center"
@@ -986,9 +987,16 @@
                                                     <DataTrigger Binding="{Binding CanRemove}" Value="True">
                                                         <Setter TargetName="RemoveServer" Property="Visibility" Value="Visible" />
                                                     </DataTrigger>
-                                                    <!--  No flag in the name: the heading keeps its icon, a server shows the icon of its kind  -->
-                                                    <DataTrigger Binding="{Binding FlagCode}" Value="{x:Null}">
+                                                    <!--
+                                                        No flag picture (no flag in the name, or none drawn for it): the heading
+                                                        keeps its icon, a server shows the icon of its kind. The same rule as the
+                                                        tray's and the Servers page's.
+                                                    -->
+                                                    <DataTrigger Binding="{Binding Source, ElementName=HeaderFlag}" Value="{x:Null}">
+                                                        <Setter TargetName="HeaderFlag" Property="Visibility" Value="Collapsed" />
                                                         <Setter TargetName="HeaderIcon" Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Source, ElementName=ServerFlag}" Value="{x:Null}">
                                                         <Setter TargetName="ServerFlag" Property="Visibility" Value="Collapsed" />
                                                         <Setter TargetName="ServerIcon" Property="Visibility" Value="Visible" />
                                                     </DataTrigger>
@@ -1574,7 +1582,7 @@
                                                     TextTrimming="CharacterEllipsis" />
                                             </DockPanel>
                                             <DataTemplate.Triggers>
-                                                <DataTrigger Binding="{Binding FlagCode}" Value="{x:Null}">
+                                                <DataTrigger Binding="{Binding Source, ElementName=TrayFlag}" Value="{x:Null}">
                                                     <Setter TargetName="TrayFlag" Property="Visibility" Value="Collapsed" />
                                                     <Setter TargetName="TrayIcon" Property="Visibility" Value="Visible" />
                                                 </DataTrigger>

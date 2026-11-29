@@ -12,6 +12,9 @@ public static class SvoRayServerIcon
     /// rather than through <see cref="ProtocolExtraItem"/> so the lists need nothing but the
     /// stored text.
     /// </summary>
+    // TODO(#53): once FreeTurn is merged (https://github.com/ValenokMC/SvoRay/pull/53), use
+    // nameof(ProtocolExtraItem.FreeTurnLink) here, or its own SvoRayFreeTurnFmt.IsFreeTurn check,
+    // instead of this hand-typed, case-sensitive key.
     public const string FreeTurnLinkKey = "FreeTurnLink";
 
     public static ESvoRayServerIcon For(ProfileItemModel profile) =>
