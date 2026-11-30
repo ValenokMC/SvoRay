@@ -5712,12 +5712,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayPersonalVpn {
-            get {
-                return ResourceManager.GetString("SvoRayPersonalVpn", resourceCulture);
-            }
-        }
-
         public static string SvoRayPasteSubscriptionFirst {
             get {
                 return ResourceManager.GetString("SvoRayPasteSubscriptionFirst", resourceCulture);
@@ -5733,12 +5727,6 @@ namespace ServiceLib.Resx {
         public static string SvoRayPresetAlreadyListed {
             get {
                 return ResourceManager.GetString("SvoRayPresetAlreadyListed", resourceCulture);
-            }
-        }
-
-        public static string SvoRayProfile {
-            get {
-                return ResourceManager.GetString("SvoRayProfile", resourceCulture);
             }
         }
 
@@ -6232,24 +6220,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayMore {
-            get {
-                return ResourceManager.GetString("SvoRayMore", resourceCulture);
-            }
-        }
-
-        public static string SvoRayRemoveSubscription {
-            get {
-                return ResourceManager.GetString("SvoRayRemoveSubscription", resourceCulture);
-            }
-        }
-
-        public static string SvoRayRemoveServer {
-            get {
-                return ResourceManager.GetString("SvoRayRemoveServer", resourceCulture);
-            }
-        }
-
         public static string SvoRayRemoveSubscriptionConfirm {
             get {
                 return ResourceManager.GetString("SvoRayRemoveSubscriptionConfirm", resourceCulture);
@@ -6391,12 +6361,6 @@ namespace ServiceLib.Resx {
         public static string SvoRayLater {
             get {
                 return ResourceManager.GetString("SvoRayLater", resourceCulture);
-            }
-        }
-
-        public static string SvoRayCustomGameFolders {
-            get {
-                return ResourceManager.GetString("SvoRayCustomGameFolders", resourceCulture);
             }
         }
 
@@ -7237,18 +7201,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayPagePlaceholder {
-            get {
-                return ResourceManager.GetString("SvoRayPagePlaceholder", resourceCulture);
-            }
-        }
-
-        public static string SvoRayOpenClassic {
-            get {
-                return ResourceManager.GetString("SvoRayOpenClassic", resourceCulture);
-            }
-        }
-
         public static string SvoRayUnsavedChanges {
             get {
                 return ResourceManager.GetString("SvoRayUnsavedChanges", resourceCulture);
@@ -7685,12 +7637,6 @@ namespace ServiceLib.Resx {
         public static string SvoRayNone {
             get {
                 return ResourceManager.GetString("SvoRayNone", resourceCulture);
-            }
-        }
-
-        public static string SvoRayGroupEditorInWindow {
-            get {
-                return ResourceManager.GetString("SvoRayGroupEditorInWindow", resourceCulture);
             }
         }
 

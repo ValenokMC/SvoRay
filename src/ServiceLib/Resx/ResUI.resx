@@ -1983,17 +1983,11 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayOpenWindow" xml:space="preserve">
     <value>Open window</value>
   </data>
-  <data name="SvoRayPersonalVpn" xml:space="preserve">
-    <value>Personal VPN</value>
-  </data>
   <data name="SvoRayPoweredByV2rayN" xml:space="preserve">
     <value>Based on the open-source v2rayN project</value>
   </data>
   <data name="SvoRayPresetAlreadyListed" xml:space="preserve">
     <value>The preset is already in the list.</value>
-  </data>
-  <data name="SvoRayProfile" xml:space="preserve">
-    <value>Profile</value>
   </data>
   <data name="SvoRayProfileNoResponse" xml:space="preserve">
     <value>The profile did not respond. Try another one or update the subscription.</value>
@@ -2247,15 +2241,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayUpdateSubscriptions" xml:space="preserve">
     <value>Update subscriptions</value>
   </data>
-  <data name="SvoRayMore" xml:space="preserve">
-    <value>Manage subscriptions</value>
-  </data>
-  <data name="SvoRayRemoveSubscription" xml:space="preserve">
-    <value>Remove subscription “{0}”</value>
-  </data>
-  <data name="SvoRayRemoveServer" xml:space="preserve">
-    <value>Remove server “{0}”</value>
-  </data>
   <data name="SvoRayRemoveSubscriptionConfirm" xml:space="preserve">
     <value>Remove subscription “{0}” and all of its servers ({1})?</value>
   </data>
@@ -2327,9 +2312,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayLater" xml:space="preserve">
     <value>Later</value>
-  </data>
-  <data name="SvoRayCustomGameFolders" xml:space="preserve">
-    <value>YOUR GAME FOLDERS</value>
   </data>
   <data name="SvoRayCustomGameFoldersTip" xml:space="preserve">
     <value>With game mode on, applications from these folders connect directly. Add folders of games that were not detected automatically.</value>
@@ -2815,12 +2797,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRaySupportPageDescription" xml:space="preserve">
     <value>Help, the version and the projects SvoRay is built on.</value>
   </data>
-  <data name="SvoRayPagePlaceholder" xml:space="preserve">
-    <value>This section moves here in one of the next updates. Until then its settings are in “Classic v2rayN” at the bottom of the menu.</value>
-  </data>
-  <data name="SvoRayOpenClassic" xml:space="preserve">
-    <value>Open Classic v2rayN</value>
-  </data>
   <data name="SvoRayUnsavedChanges" xml:space="preserve">
     <value>You have unsaved changes</value>
   </data>
@@ -3198,9 +3174,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayNone" xml:space="preserve">
     <value>None</value>
-  </data>
-  <data name="SvoRayGroupEditorInWindow" xml:space="preserve">
-    <value>Policy groups and proxy chains open in their own window for now.</value>
   </data>
   <data name="SvoRayServersSortBy" xml:space="preserve">
     <value>Sort by</value>
