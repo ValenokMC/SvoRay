@@ -98,7 +98,9 @@ via VPN except the list" and press **"Russia preset"**, or add the site's domain
 
 ## FreeTurn asks for a captcha
 
-Press **"Open captcha"** on Home or in the FreeTurn section and solve it in the browser. See the
+SvoRay opens a "VK captcha" window by itself; solve the captcha there and the window closes. If
+SvoRay is in the tray, click the notification or **"Open captcha"** on Home. Without WebView2 the
+captcha opens in your browser. See the
 [FreeTurn chapter](freeturn.md#captcha).
 
 ## The window is gone

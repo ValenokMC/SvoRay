@@ -77,15 +77,19 @@ The status box in the FreeTurn section:
 
 ## Captcha
 
-VK sometimes checks that a robot did not start the call. SvoRay then says so **on Home** ("VK asks
-for a captcha: solve it to connect through FreeTurn"), **in a tray notification** and in the
+VK sometimes checks that a robot did not start the call. If VK asks for a captcha, SvoRay opens a
+small **"VK captcha"** window. Solve it there; the window closes by itself and FreeTurn connects
+("Captcha solved: FreeTurn is connecting").
+
+If SvoRay is in the tray, click the "VK asks for a captcha" notification or **"Open captcha"** on
+Home ("VK asks for a captcha: solve it to connect through FreeTurn"). The same button is in the
 FreeTurn section.
 
-1. Press **"Open captcha"**; a page opens in your browser.
-2. Solve it. The connection then goes on by itself.
+Without the **WebView2** component (built into Windows 11) the captcha opens in your browser. If the browser does not open either, copy the
+address under the button ("Or open this address in your browser") and open it by hand. The
+captcha window shows only the FreeTurn client's page and VK, nothing else.
 
-If the browser did not open, copy the address under the button ("Or open this address in your
-browser") and open it by hand. The more streams (see [below](#settings-for-experts)), the more
+The more streams (see [below](#settings-for-experts)), the more
 often VK asks.
 
 ## Client ID
@@ -116,7 +120,7 @@ reconnects a running FreeTurn connection.
 | What you see | What to do |
 | --- | --- |
 | The connection dropped | The call ended. Start a new one, paste its link, press "Save" |
-| "VK asks for a captcha" | "Open captcha" and solve it |
+| "VK asks for a captcha" | Solve it in the "VK captcha" window (or "Open captcha" on Home) |
 | It is slow | Expected: call speed is limited. Try more streams or UDP |
 | It does not connect at all | Check that the call is going and that the server owner allowed your Client ID |
 | "Enter the VK call link" | Paste the call link and press "Save" |

@@ -126,7 +126,8 @@ SvoRay стоит на плечах открытых проектов:
 
 - [**v2rayN**](https://github.com/2dust/v2rayN) — клиент, на котором построен SvoRay;
 - [**Xray-core**](https://github.com/XTLS/Xray-core) и [**sing-box**](https://github.com/SagerNet/sing-box) — ядра, которые проводят трафик;
-- [**free-turn-proxy**](https://github.com/hackdiaz-dev/free-turn-proxy) — клиент FreeTurn (в следующей версии).
+- [**free-turn-proxy**](https://github.com/hackdiaz-dev/free-turn-proxy) — клиент FreeTurn (в следующей версии);
+- [**Microsoft Edge WebView2**](https://www.nuget.org/packages/Microsoft.Web.WebView2) — окно капчи ВК для FreeTurn (в следующей версии).
 
 Полный список и лицензии — в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
