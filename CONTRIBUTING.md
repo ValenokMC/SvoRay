@@ -32,9 +32,7 @@ To build the installer (the components pinned in `build/cores.json` are download
 
 Before a release, run the gate the release workflow runs: `.\build\Verify-Build.ps1 -Version 0.6.5`.
 To bump a core by hand, change its version, URL and SHA-256 in `build/cores.json`; the core update
-bot does the same on its own. New v2rayN releases come in through the upstream sync bot: one that
-applies to `release` with no conflict ships by itself, anything that conflicts waits for a review
-(README, "Automatic updates").
+bot does the same on its own (see "Branches and releases").
 
 Do not commit anything from `dist`, local configuration, logs, databases, subscriptions, or
 assistant workspaces.
@@ -48,6 +46,35 @@ assistant workspaces.
 - Preserve the complete v2rayN interface unless a change is required for the focused SvoRay flow.
 - Treat subscription data and response headers as untrusted input.
 - Prefer a small, focused pull request with tests over a broad rewrite.
+- When a change is visible to users, update `CHANGELOG.md` (Unreleased) and the matching page of
+  the user guide in `docs/guide/ru` and `docs/guide/en`. Use the words the interface uses
+  (`src/ServiceLib/Resx/ResUI.ru.resx` and `ResUI.resx`).
+- Screenshots in `docs/images` must use made-up demo data: no real server names, addresses,
+  subscription names or links, Client IDs or traffic figures. Keep them as optimised PNG at the
+  default window size (560×780).
+
+## Branches and releases
+
+Development happens on `main`; every pull request targets `main`. Releases are cut from the
+`release` branch by the release workflow, never from `main` directly. The release page text comes
+from `docs/RELEASE_NOTES_<version>_RU.md` when it exists, otherwise from that version's CHANGELOG
+section; the structure to follow is in [docs/release-notes-template.md](docs/release-notes-template.md).
+
+Two bots ship to `release` by themselves. Each puts its change on a bot branch from `release`, runs
+the full gate (`build/Verify-Build.ps1`) and CI there, fast-forwards `release` and releases exactly
+that commit as the next patch version; a red check releases nothing and opens an issue naming the
+step. A release that fails is retried by the next run while `release` carries a version no release
+has shipped. Both share one lock with the release workflow, so one of them runs at a time.
+
+- `core-update.yml` (every 6 hours): a new Xray or sing-box release that has stood for 48 hours.
+- `upstream-sync.yml` (weekly): a new v2rayN release that has stood for 48 hours is replayed onto
+  `src/` of `release` and of `main`. Only one that applies to `release` with no conflict ships by
+  itself, with a CHANGELOG line in English and Russian; `main` then gets the same change as a pull
+  request that the bot merges once CI passes on it (auto-merge is off in this repository, so the
+  bot waits for CI itself, and `main`'s protection still decides). Anything else waits for a
+  person: conflicts go to Claude Code on a branch from `main` with an issue for review (when the
+  repository has `CLAUDE_CODE_OAUTH_TOKEN`), hunks that did not apply go to an issue with the
+  patch. A merge Claude resolved is never released by the bot.
 
 ## Pull requests
 
@@ -66,6 +93,9 @@ project.
 ## Коротко по-русски
 
 Сначала опишите задачу в issue или Discussions. Делайте небольшие изменения, добавляйте тесты,
-сохраняйте парные ресурсы RU/EN и запускайте Release-тесты перед PR. Комментарии в коде и сообщения
-коммитов пишутся по-английски. Не добавляйте в Git пользовательские настройки, логи, базы,
+сохраняйте парные ресурсы RU/EN и запускайте Release-тесты перед PR. Если меняется то, что видит
+пользователь, обновите CHANGELOG и страницу руководства в `docs/guide` (RU и EN); скриншоты —
+только с вымышленными серверами. PR — в `main`, релизы выходят из ветки `release`. Новые ядра
+и чистые обновления v2rayN боты выпускают сами; обновление v2rayN с конфликтами ждёт проверки
+человеком. Комментарии в коде и сообщения коммитов пишутся по-английски. Не добавляйте в Git пользовательские настройки, логи, базы,
 подписки, собранные файлы или локальные рабочие каталоги.

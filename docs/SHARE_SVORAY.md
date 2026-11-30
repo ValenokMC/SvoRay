@@ -15,10 +15,12 @@ then adapt them to the community instead of posting the same message everywhere.
 
 ## Images
 
-- [Social preview, 1280×640](../assets/social-preview.png) — the preferred image for posts.
-- [Real SvoRay 0.4.0 window](../assets/svoray-simple-ru.jpg) — safe screenshot without a server
-  address or subscription link.
+- Social preview, 1280×640 — the preferred image for posts:
+  [English](../assets/social-preview.png) · [Russian](../assets/social-preview-ru.png).
+- Window screenshots for every section, dark and light, in [docs/images](images) — made with
+  made-up demo servers, so they show no real server names, addresses or links.
 - [Project icon](../assets/SvoRay-icon-preview.png).
+- How-to guide to link to: [Russian](guide/ru/README.md) · [English](guide/en/README.md).
 
 Do not publish screenshots of `%LOCALAPPDATA%\SvoRay`, subscription URLs, individual profile links,
 advanced profile tables, logs containing server addresses, or provider credentials.
@@ -27,23 +29,23 @@ advanced profile tables, logs containing server addresses, or provider credentia
 
 > SvoRay is a focused Windows 10/11 client for people who already have a v2rayN-compatible
 > subscription and want a simpler daily interface: paste the subscription, pick a server, press
-> one button. It supports RU/EN, Xray, sing-box, TUN and system proxy, while the full v2rayN
-> interface remains one click away. GPL-3.0, installer and portable ZIP available:
+> one button. It supports RU/EN, Xray, sing-box, TUN and system proxy, game mode and a Kill Switch,
+> while the full v2rayN interface remains one click away. GPL-3.0, free installer:
 > https://github.com/ValenokMC/SvoRay
 
 ## Короткий пост по-русски
 
 > SvoRay — простой клиент для Windows 10/11 для тех, у кого уже есть совместимая с v2rayN
 > подписка. Вставляете ссылку, выбираете сервер и нажимаете одну кнопку. Есть RU/EN, Xray,
-> sing-box, TUN и системный прокси, а полный интерфейс v2rayN остаётся в одном клике. Проект открыт
-> под GPL-3.0, доступны установщик и portable ZIP:
+> sing-box, TUN и системный прокси, игровой режим и Kill Switch, а полный интерфейс v2rayN остаётся
+> в одном клике. Проект открыт под GPL-3.0, установщик бесплатный:
 > https://github.com/ValenokMC/SvoRay
 
 ## Longer technical angle
 
 Useful points for an article, forum post, or video description:
 
-1. SvoRay is a focused interface over v2rayN 7.24.4, not a new protocol or subscription service.
+1. SvoRay is a focused interface over v2rayN, not a new protocol or subscription service.
 2. It solves the daily workflow: import, select, connect, check, and route selected domains.
 3. Advanced v2rayN controls remain available instead of being reimplemented incompletely.
 4. The client ships Xray and sing-box cores, supports TUN and Windows system proxy, and stores user
@@ -71,6 +73,6 @@ reviews, mass-message strangers, or hide the relationship to the project.
 Ask readers for one useful action, not several at once:
 
 - **Users:** download the latest release and report whether first launch was clear.
-- **v2rayN users:** compare the simple screen with their normal daily workflow.
+- **v2rayN users:** compare SvoRay's window with their normal daily workflow.
 - **Developers:** review a focused area such as localization, routing, or subscription parsing.
 - **Translators:** improve Russian/English wording or propose an additional complete locale.

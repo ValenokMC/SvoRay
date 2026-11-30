@@ -54,7 +54,12 @@
             UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
 
-    <Grid x:Name="WindowRoot">
+    <!--
+        The frame colour under everything: at 125% or 150% scaling the 34-point title bar ends
+        inside a pixel, and that half-covered row showed the dark window base as a thin line
+        between the title bar and the navigation.
+    -->
+    <Grid x:Name="WindowRoot" Background="{x:Static common:SvoRayPalette.Frame}">
         <Grid.RowDefinitions>
             <RowDefinition Height="34" />
             <RowDefinition Height="*" />
@@ -1686,6 +1691,34 @@
                         </ScrollViewer>
                     </DockPanel>
                 </Border>
+
+                <!--
+                    The page sheet's rounded corner beside the wide panel. Slid out over the page,
+                    the panel covers PageFrame's corner, and the page would meet it square: this
+                    piece of frame colour outside a 10-point arc, with the hairline along it, rounds
+                    the page at the panel's edge the way PageFrame does beside the icon rail. It lies over
+                    the panel (after it here), so its top hides the panel's edge line above the
+                    arc and the arc meets that line at its foot. It starts on the panel's 1-point edge (219 = NavPanelWidth - 1; 10 = PageCornerRadius), moves with the
+                    panel (its slide transform) and shows only while the panel does. Docked, PageFrame
+                    draws the corner itself and this one is hidden (SvoRayShell, UpdateNavMode).
+                -->
+                <Grid
+                    x:Name="NavDrawerCorner"
+                    Grid.ColumnSpan="2"
+                    Width="10"
+                    Height="10"
+                    Margin="219,0,0,0"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    IsHitTestVisible="False"
+                    RenderTransform="{Binding RenderTransform, ElementName=NavDrawer}"
+                    Visibility="{Binding Visibility, ElementName=NavDrawer}">
+                    <Path Data="M0,0 L10,0 A10,10 0 0 0 0,10 Z" Fill="{x:Static common:SvoRayPalette.Frame}" />
+                    <Path
+                        Data="M10,0.5 A9.5,9.5 0 0 0 0.5,10"
+                        Stroke="{x:Static common:SvoRayPalette.Border}"
+                        StrokeThickness="1" />
+                </Grid>
             </Grid>
 
             <!--

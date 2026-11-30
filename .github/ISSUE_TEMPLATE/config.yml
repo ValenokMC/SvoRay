@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Руководство / User guide
+    url: https://github.com/ValenokMC/SvoRay/blob/main/docs/guide/ru/README.md
+    about: Как пользоваться SvoRay, по шагам, и частые вопросы. English version inside.
   - name: Вопрос «как сделать» / Question
     url: https://github.com/ValenokMC/SvoRay/discussions
     about: Не ошибка, а вопрос по использованию — спросите в обсуждениях.

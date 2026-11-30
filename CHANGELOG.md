@@ -7,6 +7,23 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Added
 
+- **Auto (fastest) for each subscription.** A subscription's card on the Subscriptions page has
+  the switch «Automatically the fastest server», and the server list on Home gets the row «Auto
+  (fastest)» at the top of that subscription. While it is on, SvoRay measures the real delay of
+  every server of the subscription (each through a separate test core, not through the tunnel)
+  3 seconds after connecting, every 15 minutes and at once when two checks a minute apart find
+  the connection not answering, and moves to a server only when it is clearly faster: by 25% and
+  30 ms (10% and 10 ms in the first round after connecting), or away from one that does not
+  answer. While a game is running it only leaves a server that does not answer, so a match is not
+  cut for a few milliseconds. The switch happens inside the running core, so the tunnel and the
+  kill switch stay up. Home shows which server is in use («In use: Germany · 48 ms»), a short notice
+  says when it moves, and picking a server by hand turns automatic choice off for that
+  subscription.
+- **SvoRay's own title bar.** The window draws its title bar in its own colours, joined with the
+  navigation, with the minimise, maximise and close buttons in SvoRay's style. Hovering the
+  maximise button opens Windows 11's snap layouts; dragging, double-clicking and snapping work as
+  in any window, and a maximised window fits its monitor exactly. Notices show in the middle of
+  this bar instead of covering the page or resizing the window.
 - **FreeTurn: a way through mobile whitelists over VK calls.** A `freeturn://` link from the
   owner of a [free-turn-proxy](https://github.com/hackdiaz-dev/free-turn-proxy) server is added
   like any other link and becomes a WireGuard connection. On connect SvoRay starts the bundled
@@ -79,8 +96,9 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   screen. By default the navigation is a narrow strip of icons with their names in tooltips; the
   ☰ button slides out the full list over the page, and a click beside it, Esc or picking a section
   puts it back. In a window wider than about 820 points the list can be pinned beside the page,
-  and SvoRay remembers that. The sections other than Home get their content in the next updates;
-  until then every v2rayN setting is under "Classic v2rayN" at the bottom of the navigation.
+  and SvoRay remembers that. Every section has its own page now; v2rayN's own windows stay one
+  click away under "Classic v2rayN" at the bottom of the navigation, with a "Back to SvoRay" bar
+  on top of them, and the classic window keeps a size of its own.
 - **App, Log and Support sections.** *App* holds the look (theme, accent colour, font size,
   language), startup (autostart and starting hidden in the tray, moved here from the main screen),
   SvoRay's own update (moved from the main screen's footer), the geo file update interval and
@@ -94,7 +112,9 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   were changed are written. *Log* shows the core log with a filter, copy, clear, pause and
   scrolling; for experts it also shows sing-box's connections and proxies while sing-box runs.
   *Support* has the support bot, the version, "Powered by v2rayN" and the cores' websites. The
-  main screen no longer has the language switch, the autostart row and the update footer; while a
+  main screen no longer has the language switch and the autostart row. Its footer is one quiet
+  link with the state of SvoRay's own update ("Up to date", "Check for updates" or "Update to
+  X.Y.Z"); a click checks at once and says so when nothing newer is out. While a
   newer SvoRay is known or downloading, an update button with a dot sits at the bottom of the
   navigation on every section, with the download progress in the wide panel.
 - **Routing is a section of the window.** The "Routing →" row on Home opens the Routing section
@@ -109,7 +129,7 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   and connect.
 - **Servers section.** The server list moves out of the classic v2rayN table into its own page:
   rows with the flag, name, delay (coloured) and speed, the active server marked, chips for «All»,
-  each subscription and the servers added on their own, a search and «Check all». «Add» takes
+  each subscription and the servers added on their own, a search and «Ping all». «Add» takes
   links from the clipboard (Ctrl+V), QR codes from the screen or an image, or a server of any
   protocol by hand. Each server's menu checks it (tcping, real delay, UDP, speed), shares it as a
   QR code, copies its link, edits, clones, moves or deletes it (with a question first); several
