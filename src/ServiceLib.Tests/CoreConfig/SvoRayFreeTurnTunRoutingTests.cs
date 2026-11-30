@@ -76,6 +76,51 @@ public class SvoRayFreeTurnTunRoutingTests
     }
 
     [Test]
+    public void Xray_Tun_ShouldMatchProgramsOnlyForTheTunsOwnTraffic()
+    {
+        // Xray reads this machine's addresses at its first program lookup and keeps them a minute.
+        // A lookup for SvoRay's own check through the proxy port, before the TUN adapter had its
+        // address, made it miss every TUN connection for that minute, the FreeTurn client's too.
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray);
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray);
+        context.RoutingItem.RuleSet = GameRule();
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        result.Success.Should().BeTrue();
+        var rules = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!.routing.rules
+            .Where(r => r.process?.Count > 0)
+            .ToList();
+        rules.Should().Contain(r => r.process!.Contains(_exe));
+        rules.Should().Contain(r => r.process!.Contains("C:/Games/"));
+        rules.Should().OnlyContain(r => r.inboundTag != null && r.inboundTag.SequenceEqual(new[] { "tun" }));
+    }
+
+    [Test]
+    public void Xray_Proxy_ShouldKeepProgramRulesForEveryInbound()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray);
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray);
+        context.RoutingItem.RuleSet = GameRule();
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        result.Success.Should().BeTrue();
+        JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!.routing.rules
+            .Should().Contain(r => r.process != null && r.process.Contains("C:/Games/") && r.inboundTag == null,
+                "in proxy mode programs reach the core through its proxy port");
+    }
+
+    private static string GameRule() => JsonUtils.Serialize(new List<RulesItem>
+    {
+        new() { Id = "games", Process = ["C:/Games/"], OutboundTag = Global.DirectTag, Enabled = true },
+    }, false);
+
+    [Test]
     public void Tun_WithoutTheClient_ShouldHaveNoFreeTurnRule()
     {
         File.Delete(_exe);
