@@ -314,6 +314,7 @@ public partial class MainWindow : ISvoRayShell
             btnNavClose.Visibility = Visibility.Collapsed;
             // Docked, the panel is part of the frame and the page sheet draws the edge between them.
             NavDrawer.BorderThickness = new Thickness(0);
+            NavDrawerCorner.Opacity = 0;
         }
         else
         {
@@ -322,6 +323,8 @@ public partial class MainWindow : ISvoRayShell
             NavDrawer.Visibility = Visibility.Collapsed;
             btnNavClose.Visibility = Visibility.Visible;
             NavDrawer.BorderThickness = new Thickness(0, 0, 1, 0);
+            // Over the page, the panel covers the sheet's corner; NavDrawerCorner rounds it again.
+            NavDrawerCorner.Opacity = 1;
         }
 
         if (focusInNav)
