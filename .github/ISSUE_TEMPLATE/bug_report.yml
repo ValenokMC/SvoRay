@@ -1,28 +1,34 @@
 name: Ошибка / Bug report
-description: Клиент падает, не подключается или ведёт себя не так, как описано
+description: SvoRay падает, не подключается или ведёт себя не так, как описано в руководстве
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        **Не вставляйте сюда ссылку на подписку или профиль и не прикладывайте папку
-        `%LOCALAPPDATA%\SvoRay` — в них ваши учётные данные в открытом виде.**
-        Из логов уберите адреса серверов. Скриншот простого экрана безопасен: адрес сервера он
-        не показывает.
+        **Уберите адреса серверов и ссылки.** Не вставляйте сюда ссылку подписки или сервера
+        (`https://…/sub/…`, `vless://…`, `freeturn://…`), UUID, пароли, Client ID и не прикладывайте
+        папку `%LOCALAPPDATA%\SvoRay` — в ней ваши учётные данные в открытом виде. Из строк журнала
+        уберите адреса серверов (IP и домены).
+
+        Сначала загляните в [частые вопросы](https://github.com/ValenokMC/SvoRay/blob/main/docs/guide/ru/faq.md)
+        и [список изменений](https://github.com/ValenokMC/SvoRay/blob/main/CHANGELOG.md).
+
+        *Remove server addresses and links. Never paste a subscription or server link, a UUID, a
+        password or a Client ID, and never attach the `%LOCALAPPDATA%\SvoRay` folder.*
 
   - type: input
     id: version
     attributes:
-      label: Версия SvoRay
-      description: Показана в заголовке окна
-      placeholder: "0.4.0"
+      label: Версия SvoRay / SvoRay version
+      description: Раздел «Поддержка» → «Версия», или внизу меню разделов
+      placeholder: "0.6.6"
     validations:
       required: true
 
   - type: input
     id: windows
     attributes:
-      label: Версия Windows
+      label: Версия Windows / Windows version
       placeholder: "Windows 11 24H2"
     validations:
       required: true
@@ -30,23 +36,54 @@ body:
   - type: dropdown
     id: mode
     attributes:
-      label: Режим подключения
+      label: Режим подключения / Connection mode
       options:
-        - Прокси
         - TUN
-        - В обоих режимах
-        - Не относится к подключению
+        - Прокси / Proxy
+        - В обоих режимах / Both
+        - Не относится к подключению / Not about connecting
     validations:
       required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Где проблема / Where
+      options:
+        - Главная, подключение / Home, connecting
+        - Серверы или подписки / Servers or subscriptions
+        - Игровой режим / Game mode
+        - Kill Switch
+        - Маршрутизация / Routing
+        - Сеть или Обход блокировок / Network or Bypassing blocks
+        - FreeTurn
+        - Приложение, обновление, установка / App, update, install
+        - Другое / Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: options
+    attributes:
+      label: Что включено / What is on
+      multiple: true
+      options:
+        - Игровой режим / Game mode
+        - Kill Switch
+        - Правила с сервера / Rules from the server
+        - Свой список доменов / Own domain list
+        - Настройки для опытных / Settings for experts
+    validations:
+      required: false
 
   - type: textarea
     id: steps
     attributes:
-      label: Что вы делали
-      description: По шагам, от запуска клиента
+      label: Что вы делали / Steps
+      description: По шагам, от запуска SvoRay
       placeholder: |
         1. Запустил SvoRay
-        2. Выбрал профиль …
+        2. Выбрал сервер из подписки …
         3. Нажал кнопку питания
     validations:
       required: true
@@ -54,27 +91,37 @@ body:
   - type: textarea
     id: expected
     attributes:
-      label: Что ожидали и что получили
+      label: Что ожидали и что получили / Expected and actual
+      description: Текст ошибки под кнопкой питания или в уведомлении — дословно
     validations:
       required: true
 
   - type: textarea
     id: logs
     attributes:
-      label: Строки из журнала
+      label: Строки из журнала / Log lines
       description: >-
-        Из `%LOCALAPPDATA%\SvoRay\guiLogs`, только относящиеся к делу и без адресов серверов.
+        Раздел «Журнал» → «Копировать», только относящиеся к делу строки и без адресов серверов.
         Вставленное сюда автоматически оформляется как код.
       render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Скриншот / Screenshot
+      description: >-
+        Необязательно. Проверьте, что на нём нет ссылок, адресов серверов и Client ID.
     validations:
       required: false
 
   - type: checkboxes
     id: hygiene
     attributes:
-      label: Перед отправкой
+      label: Перед отправкой / Before sending
       options:
-        - label: Проверил, что в тексте и логах нет ссылки на подписку, UUID и адресов серверов
+        - label: В тексте, журнале и скриншоте нет ссылок подписок и серверов, UUID, паролей, Client ID и адресов серверов / No links, UUIDs, passwords, Client IDs or server addresses
           required: true
-        - label: Проверил CHANGELOG — в свежей версии это не исправлено
+        - label: Проверил список изменений — в свежей версии это не исправлено / Checked the changelog
           required: true

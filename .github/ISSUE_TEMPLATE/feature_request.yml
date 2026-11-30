@@ -1,18 +1,23 @@
 name: Предложение / Feature request
-description: Идея, которой не хватает простому экрану
+description: Идея, которой не хватает SvoRay
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Смысл SvoRay — простой экран, который решает за пользователя. Предложения, добавляющие
-        ещё одну настройку, скорее всего останутся без реализации: то, что настраивается вручную,
-        уже доступно в расширенном режиме v2rayN.
+        Смысл SvoRay — простое окно, которое решает за пользователя. Предложение, которое просто
+        добавляет ещё одну настройку, скорее всего останется без реализации: редкие настройки уже
+        есть в «Классическом v2rayN» и под «Показывать настройки для опытных».
+
+        Не вставляйте ссылки подписок и серверов, даже как пример.
+
+        *SvoRay aims for a simple window that decides for the user. Please describe the problem,
+        not only the setting you would add. No subscription or server links, even as examples.*
 
   - type: textarea
     id: problem
     attributes:
-      label: Какую задачу это решает
+      label: Какую задачу это решает / Problem
       description: Что вы пытались сделать и на чём остановились
     validations:
       required: true
@@ -20,15 +25,33 @@ body:
   - type: textarea
     id: proposal
     attributes:
-      label: Как это должно работать
-      description: Что происходит на экране; чего клиент решает за пользователя, а что спрашивает
+      label: Как это должно работать / Proposal
+      description: Что происходит в окне; что SvoRay решает сам, а что спрашивает
     validations:
       required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Раздел / Section
+      options:
+        - Главная / Home
+        - Серверы / Servers
+        - Подписки / Subscriptions
+        - Маршрутизация, игровой режим / Routing, game mode
+        - Сеть, Kill Switch / Network, Kill Switch
+        - Обход блокировок, FreeTurn / Bypassing blocks, FreeTurn
+        - Приложение / App
+        - Журнал, поддержка / Log, support
+        - Документация / Documentation
+        - Другое / Other
+    validations:
+      required: false
 
   - type: textarea
     id: alternatives
     attributes:
-      label: Что пробовали вместо этого
-      description: Например, ручную настройку в расширенном режиме
+      label: Что пробовали вместо этого / Alternatives
+      description: Например, настройку в «Классическом v2rayN»
     validations:
       required: false
