@@ -217,6 +217,220 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   setting back to the default. Settings nobody touched stay as they are. The font list for
   experts shows its empty entry as "Default" as well.
 
+## 0.7.0 — 30 November 2026
+
+### Added
+
+- **Auto (fastest) for each subscription.** A subscription's card on the Subscriptions page has
+  the switch «Automatically the fastest server», and the server list on Home gets the row «Auto
+  (fastest)» at the top of that subscription. While it is on, SvoRay measures the real delay of
+  every server of the subscription (each through a separate test core, not through the tunnel)
+  3 seconds after connecting, every 15 minutes and at once when two checks a minute apart find
+  the connection not answering, and moves to a server only when it is clearly faster: by 25% and
+  30 ms (10% and 10 ms in the first round after connecting), or away from one that does not
+  answer. While a game is running it only leaves a server that does not answer, so a match is not
+  cut for a few milliseconds. The switch happens inside the running core, so the tunnel and the
+  kill switch stay up. Home shows which server is in use («In use: Germany · 48 ms»), a short notice
+  says when it moves, and picking a server by hand turns automatic choice off for that
+  subscription.
+- **SvoRay's own title bar.** The window draws its title bar in its own colours, joined with the
+  navigation, with the minimise, maximise and close buttons in SvoRay's style. Hovering the
+  maximise button opens Windows 11's snap layouts; dragging, double-clicking and snapping work as
+  in any window, and a maximised window fits its monitor exactly. Notices show in the middle of
+  this bar instead of covering the page or resizing the window.
+- **FreeTurn: a way through mobile whitelists over VK calls.** A `freeturn://` link from the
+  owner of a [free-turn-proxy](https://github.com/hackdiaz-dev/free-turn-proxy) server is added
+  like any other link and becomes a WireGuard connection. On connect SvoRay starts the bundled
+  FreeTurn client 4.2.1 in the background, without administrator rights, and like the cores
+  only from a program folder no one but an administrator can change; it carries WireGuard
+  through the TURN relay of a VK call, which operators leave open when only whitelisted sites
+  work. The client's own traffic goes around the TUN tunnel, the kill switch lets it through,
+  and when it stops WireGuard simply falls silent, so nothing leaks past the tunnel. The FreeTurn
+  section of the "Bypassing blocks" page adds such links, keeps the VK call link, shows whether
+  the relay is up and offers the captcha page; SvoRay opens it by itself when a link comes
+  without a call link. When VK asks for a captcha, it opens in a small window of SvoRay's own,
+  «Капча ВКонтакте», which shows only the FreeTurn client's page and VK and closes by itself
+  once the captcha is solved; SvoRay then says FreeTurn is connecting. From the tray, the home
+  screen and a tray notification offer it with one click instead. Without the WebView2 Runtime
+  the captcha opens in the browser as before, and SvoRay comes back to the front once it is
+  solved (from the tray only if it was on screen when asked). The client's output is in the log, with secrets
+  masked. The call link survives subscription refreshes, and a client that keeps failing
+  stops trying until the next connect. A short folded guide in the section explains FreeTurn to
+  someone new to it, step by step, and links to the detailed guide in the docs and to the
+  free-turn-proxy project for those who want a server of their own. With
+  settings for experts on, «Дополнительно: FreeTurn» sets the number of streams, streams per VK
+  login and the transport to the VK relay over what the link says. Links for FreeTurn's TCP mode
+  and with AmneziaWG are refused for now.
+
+### Changed
+
+- **The light theme, the accent and the font size now change SvoRay's window.** They used to
+  change only the classic v2rayN screens. Light, Dark and «As in Windows» now recolour the whole
+  window at once, without a restart: Home, every page, the editor panel, notices, the tray menu,
+  SvoRay's dialogs and the title bar. **«As in Windows» is the default, so on a computer where
+  Windows uses its light mode the whole SvoRay window turns light after this update;** pick «Dark»
+  on the App page to keep the dark look. The light theme is soft (grey page, off-white cards, no
+  pure white), and the dark look is unchanged. The theme list no longer has both «Default» and
+  «As in Windows», which meant the same. A picked accent colour replaces the mint everywhere, a shade lighter or
+  deeper where it would otherwise be hard to see. The font size scales every text of the window;
+  the list offers 10 to 16, the sizes it lays out well.
+- **Accent colours have Russian names.** The list showed MaterialDesign's English names (Yellow,
+  Amber, Purple); it now names them in the interface language. The stored value is unchanged.
+- **«More» sections say what they hold.** The collapsible «For experts» groups under the settings
+  looked nested in each other and did not say what was inside. Each is now a card of its own
+  under the group it extends, titled by its contents («More: DNS», «Server tests», «v2rayN rule
+  sets») with a one-line list of what opening it shows. The switch that shows them is still
+  «Show settings for experts» on the App page.
+- **Routing shows the games found automatically.** The game mode group on the Routing page listed
+  only the folders added by hand, so there was no way to tell which games actually bypass the VPN.
+  Under them is now a read-only list «Found automatically»: each game, library, launcher and
+  anti-cheat SvoRay found on its own, with the launcher that reported it and the full path in a
+  tooltip. It comes from the same detection the routing runs on connect, scanned in the
+  background while the page says it is looking.
+- **Colour tiles for servers without a flag.** The icons of WARP, FreeTurn and other servers with
+  no country flag were grey outlines next to colourful flags, and the eye did not tell them apart.
+  They are now tiles of the flags' size and shape with a white symbol: orange with a shield for
+  WireGuard and WARP, blue with a handset for FreeTurn, grey-teal with a server for the rest. On
+  Home (the open list and the chosen server), on the Servers page and in the tray menu. The
+  colours have a dark-theme and a light-theme shade.
+- **Notices drop in at the top.** The short messages after an action (Kill Switch on or off,
+  saved, copied, a failed download) used to appear at the bottom of the window as one more line
+  of the interface. They are now a card at the top of the window, over the page and the editor
+  panel, with an icon for what happened: a check for done, an "i" while something is under way,
+  a warning sign and a red mark for errors. The card fades in, and goes by itself after a few
+  seconds; errors and warnings stay a little longer. Home and every section use the same card.
+- **Servers without a flag get an icon.** On Home, in the open server list, on the Servers page
+  and in the tray, a server whose name has no country flag now shows an icon instead: a shield for
+  WireGuard and Cloudflare WARP, a phone for FreeTurn and a server for any other. They no longer
+  blend in with the subscription's servers. The tray list shows flags as pictures too, like Home.
+- **One window instead of two modes.** There is no longer a simple and an advanced mode with a
+  window that changes shape between them. SvoRay is one window (560×780 by default, never resized
+  by the app itself) with a navigation on the left: Home, Servers, Subscriptions, Routing,
+  Network, Bypassing blocks and App, and at the bottom Log and Support. Home is the familiar main
+  screen. By default the navigation is a narrow strip of icons with their names in tooltips; the
+  ☰ button slides out the full list over the page, and a click beside it, Esc or picking a section
+  puts it back. In a window wider than about 820 points the list can be pinned beside the page,
+  and SvoRay remembers that. Every section has its own page now; v2rayN's own windows stay one
+  click away under "Classic v2rayN" at the bottom of the navigation, with a "Back to SvoRay" bar
+  on top of them, and the classic window keeps a size of its own.
+- **App, Log and Support sections.** *App* holds the look (theme, accent colour, font size,
+  language), startup (autostart and starting hidden in the tray, moved here from the main screen),
+  SvoRay's own update (moved from the main screen's footer), the geo file update interval and
+  backup to and restore from a file. With the new "Show settings for experts" switch it also
+  shows the font, hardware acceleration, restarting as administrator, rule sources, v2rayN's core
+  and geo checker (with a warning that SvoRay pins the core versions itself), WebDAV backup with a
+  masked password, hotkeys, test addresses, data tools, the core of each protocol and the full
+  config templates (with a warning that they turn off SvoRay's routing). Hotkeys can now switch
+  the VPN on or off and switch Proxy/TUN instead of setting v2rayN's system proxy modes, and they
+  work as soon as they are saved. Settings are saved with the "Save" bar; only the fields that
+  were changed are written. *Log* shows the core log with a filter, copy, clear, pause and
+  scrolling; for experts it also shows sing-box's connections and proxies while sing-box runs.
+  *Support* has the support bot, the version, "Powered by v2rayN" and the cores' websites. The
+  main screen no longer has the language switch and the autostart row. Its footer is one quiet
+  link with the state of SvoRay's own update ("Up to date", "Check for updates" or "Update to
+  X.Y.Z"); a click checks at once and says so when nothing newer is out. While a
+  newer SvoRay is known or downloading, an update button with a dot sits at the bottom of the
+  navigation on every section, with the download progress in the wide panel.
+- **Routing is a section of the window.** The "Routing →" row on Home opens the Routing section
+  instead of a separate window. It holds what the window had: the server's rules, how the domain
+  list applies, the domains (paste many at once, Enter adds, the set for Russia) and, in a group
+  of its own, the game folders of game mode. Changes wait for "Save" in the bar at the bottom,
+  as in the other sections. With "Show settings for experts" on, a "For experts" group shows
+  v2rayN's rule sets: pick the active set, add, delete, import the built-in ones, set the domain
+  strategy for Xray and sing-box, and edit a set and its rules in a panel inside the window, with
+  a searchable list of servers for a rule's outbound. The "SvoRay" set is marked as created
+  automatically: it can be viewed and copied, not edited, since SvoRay rebuilds it on every save
+  and connect.
+- **Servers section.** The server list moves out of the classic v2rayN table into its own page:
+  rows with the flag, name, delay (coloured) and speed, the active server marked, chips for «All»,
+  each subscription and the servers added on their own, a search and «Ping all». «Add» takes
+  links from the clipboard (Ctrl+V), QR codes from the screen or an image, or a server of any
+  protocol by hand. Each server's menu checks it (tcping, real delay, UDP, speed), shares it as a
+  QR code, copies its link, edits, clones, moves or deletes it (with a question first); several
+  servers can be selected for the same actions. Address, port, transport, TLS, subscription and
+  traffic are in the server's side panel instead of table columns. A server is edited in a panel
+  inside the window with every field v2rayN had, grouped into main, transport and TLS/Reality; the
+  fields for experts, the export and the policy-group commands show with "Show settings for
+  experts" on. Policy groups and proxy chains still open their own window for now. The list can
+  be sorted by any column the old table had. Removing the servers that failed a check now asks
+  first, and so does closing an editor that holds unsaved changes.
+- **Subscriptions section.** Each subscription is a card with its name, the number of servers,
+  the traffic left and the expiry date the provider reports, when a download last brought its
+  servers and how often it updates by itself, and the buttons Update, Share (QR code and link),
+  Edit and Remove. At the top are "Add subscription", "Update all" and one choice of how to
+  download: directly or through the VPN; it replaces the four update items of v2rayN's
+  subscription menu. Adding and removing work as on the home screen: a link that brings no
+  servers is not kept, a new one is downloaded directly and its first server is selected, and
+  removing asks first. Under "More options" a new link can get the User-Agent, HTTP headers,
+  conversion and name filter some providers need before they serve anything, and a group
+  without a link can be created for servers added by hand. Editing opens in a panel inside the
+  window: name, link and automatic update for everyone, and for experts the extra links, name
+  filter, conversion, User-Agent, HTTP headers, order, previous and next proxy (picked from a
+  searchable list), the core and SOCKS port for custom configs, and a note. An update from this
+  section that works also restarts the subscription's automatic-update interval.
+- **Network and Bypassing blocks sections.** Network holds the proxy port and its exceptions,
+  access from the local network (a separate port with a login; the password is masked), the kill
+  switch (the same switch as on Home), DNS and, for experts, TUN, the inbound and the core's log
+  and sing-box's cache file. Bypassing blocks
+  holds fragmentation and the TLS fingerprint and, for experts, the fragment parameters, Mux,
+  Hysteria's bandwidth and the User-Agent. Each section has links to its groups at the top, and
+  the expert groups show only with "Show settings for experts" on. What SvoRay sets itself on
+  every connect (the DNS servers, the TUN stack, MTU and routes) is shown read-only, marked
+  "set by SvoRay". A save writes only the fields you changed. The Chinese DNS presets and the
+  China-only hints of v2rayN's windows are gone.
+- **Matching buttons above the server on Home.** "Update", "Add" and "Replace" now each show an
+  icon and a short word, instead of a lone ↻ icon next to two plain words. The tooltips are
+  unchanged.
+- **Thin rounded scroll bars.** Pages, the editor panel, open lists, menus, the log and SvoRay's
+  dialogs scroll with a thin rounded bar with no arrows on a clear track, which grows a little
+  and lightens under the pointer. "Classic v2rayN" keeps its own scroll bars.
+
+### Fixed
+
+- **The cores SvoRay ships are the ones that run, from a folder only an administrator can
+  change.** An installed SvoRay started Xray and sing-box from the copy of its bin folder in
+  %LOCALAPPDATA%\SvoRay, made once at the first start and never refreshed, so the pinned and
+  tested cores of every later update never ran. That folder is writable by any program of the
+  user, while SvoRay runs as administrator: a swapped xray.exe would have run as administrator
+  at the next connect. The cores now always run from the program folder; the data folder keeps
+  only the geo files and rule sets. The old copies there are no longer used. The installer no
+  longer offers a folder choice (Program Files), locks the program folder to administrators and
+  clears its bin before each update. SvoRay refuses to start a core, and the kill switch to
+  trust it, when its folder can still be changed without administrator rights, as a ZIP
+  unpacked into Downloads can, and says so. v2rayN's core
+  updater, which could replace the tested cores with an unchecked latest build, and its daily
+  "new Xray version" notice are gone; geo files still update.
+- **Notices sit in the middle of the title bar.** The notice pill was centred on the part of the
+  bar left of the minimise, maximise and close buttons, so it sat noticeably left of the
+  window's centre. It is now centred on the whole window and keeps the same distance from the
+  buttons on both sides. A notice too long for the middle may also use the free space on the
+  left, next to the buttons, so in a narrow window an error is not cut in half; only what still
+  does not fit ends with "…".
+- **The window no longer comes back tiny.** When SvoRay was quit while its window was
+  minimised (or after starting minimised at logon), it saved the size of the minimised window,
+  and the next start opened a cramped screen where everything scrolled. Only the size of the
+  normal window is saved now, and a saved size smaller than the window's minimum gives way to the
+  default size.
+- **No empty subscription is left behind.** When a subscription pasted on the simple screen
+  gives no servers on its first download (no network, a blocked host, a wrong link), it is
+  removed again. Left in place, the automatic refresh from 0.6.6 later filled it in, and the
+  same servers showed up twice next to the subscription added after it.
+- **The Log keeps what the core wrote while it was closed.** The Log section received the core's
+  lines only while it was on screen, so opening it showed what had arrived during the previous
+  visit and nothing since. SvoRay now keeps the last 1000 lines all the time; the section shows
+  them as soon as it opens and then adds new ones. Clear empties that history too.
+- **The Log fits the window.** Long core lines no longer run off to the side with a horizontal
+  scroll bar: they wrap, and the continuation is indented under the text, so the time shows where
+  the next line starts. The time is short ("10:40:43"); the date is shown only for a line of
+  another day. Warnings and errors are coloured, FreeTurn's lines are in a muted accent, and the
+  same line repeated in a row shows once with "×N". The font is a point smaller. Copy still takes
+  the lines exactly as the core wrote them.
+- **"Default" instead of empty choices.** Theme, accent colour and font size (App) and the default
+  TLS fingerprint (Bypassing blocks) looked empty when they were at v2rayN's default, which read
+  like a fault. They now show "Default", and each list starts with it; picking it puts the
+  setting back to the default. Settings nobody touched stay as they are. The font list for
+  experts shows its empty entry as "Default" as well.
+
 ## 0.6.6 — 27 November 2026
 
 Full notes: [docs/RELEASE_NOTES_0.6.6_RU.md](docs/RELEASE_NOTES_0.6.6_RU.md) (Russian).
