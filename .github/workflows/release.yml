@@ -2,9 +2,9 @@ name: Release
 
 # Builds, checks and publishes a SvoRay release from the release branch, never from main: main
 # holds work in progress, and release holds what is meant to ship (the last release, core bumps
-# the bot landed, and main once a person merges it in to ship it).
+# and clean v2rayN updates the bots landed, and main once a person merges it in to ship it).
 # Run by hand (Actions > Release > Run workflow, "Use workflow from: main"), or by the core update
-# bot right after it landed a core bump on release.
+# or upstream sync bot right after it landed a core bump or a v2rayN update on release.
 #   - It builds exactly one commit: "sha", or the tip of release when that is empty, which has to
 #     be on release; the tag is made on that commit.
 #   - It owns the version: the next patch after the latest release unless one is given. The
@@ -46,8 +46,8 @@ on:
       version:
         required: false
         type: string
-      # Set by the core update bot, which already holds the "svoray-release" lock for its whole
-      # run; taking it again here would wait for itself.
+      # Set by the core update and upstream sync bots, which already hold the "svoray-release" lock
+      # for their whole run; taking it again here would wait for itself.
       nested:
         required: false
         type: boolean
@@ -55,9 +55,9 @@ on:
 
 permissions: {}
 
-# One release pipeline at a time: the core update bot and a Release run by hand share this lock,
-# so a version number is never picked twice. GitHub keeps one waiting run per lock: a run that
-# starts while another one waits replaces the waiting one.
+# One release pipeline at a time: the core update bot, the upstream sync bot and a Release run by
+# hand share this lock, so a version number is never picked twice. GitHub keeps one waiting run
+# per lock: a run that starts while another one waits replaces the waiting one.
 concurrency:
   group: ${{ inputs.nested && format('svoray-release-nested-{0}', github.run_id) || 'svoray-release' }}
   cancel-in-progress: false
@@ -447,7 +447,7 @@ jobs:
               "and/or main did not get the pull request with the new pins and notes. Do those by hand."
           } else {
             $title = "Release workflow failed ($where)"
-            $state = 'Nothing was published. If release carries cores no release has shipped, the next core update run (every 6 hours) tries again; otherwise run Release again by hand.'
+            $state = 'Nothing was published. If release carries cores no release has shipped, the next core update run (every 6 hours) tries again, and if it carries a v2rayN no release has shipped, the next upstream sync run (weekly); otherwise run Release again by hand.'
           }
           $body = "@$env:OWNER $state`n`nFailed: $where`n`nLog: $env:RUN"
           # The same failure again comments on its open issue instead of opening another.

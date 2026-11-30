@@ -1,28 +1,50 @@
 name: Upstream v2rayN sync
 
-# SvoRay is built on v2rayN. Once a week this looks for a newer stable v2rayN release and replays
-# its changes (old tag -> new tag, v2rayN/ mapped onto src/) on top of main, three-way:
-#   - everything applies: the result goes to branch bot/upstream-<version> with the v2rayN pin in
-#     build/cores.json moved along, the full gate and CI run on it, and an issue links the branch
-#     for a review and merge.
-#   - some files conflict with SvoRay's own changes, and the repository has a Claude subscription
-#     token (secret CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`): Claude Code resolves the
-#     conflicts. It may only read and edit files; this workflow checks that no conflict marker is
-#     left and nothing outside src/ changed, runs the same gate, pushes the branch and opens an
-#     issue with Claude's report.
-#     Claude gets one attempt per upstream version (Sonnet, at most 80 turns and 40 minutes):
-#     the weekly run does not try a version again; a manual run with "retry_claude" can.
-#   - conflicts without a token, or hunks that did not apply at all: an issue lists the files,
-#     with the patch attached to the run.
-# Nothing is merged into main by this workflow: upstream changes the advanced interface and core
-# handling SvoRay has reworked, and a person reviews that before it ships.
+# SvoRay is built on v2rayN. Once a week this looks for the newest stable v2rayN release that has
+# been out for at least 48 hours (the core update bot's rule: build/Find-StableRelease.ps1) and
+# replays its changes (old tag -> new tag, v2rayN/ mapped onto src/) three-way, on the tip of the
+# release branch, which is what ships, and on main, which has to follow:
+#   - Clean on release (every hunk applies, no conflict): the v2rayN pin in build/cores.json moves
+#     along, with a line in both languages under the CHANGELOG's "## Unreleased", and the full gate
+#     runs: all tests with the core fixtures, a release publish, every generated config through the
+#     pinned cores. The commit goes to bot/upstream-release and the regular CI runs on it. All
+#     green: release is fast-forwarded to exactly that commit and the Release workflow publishes it
+#     as the next patch version, so running copies of SvoRay offer the update. Then main gets the
+#     same replay as a pull request from bot/upstream-<version>, which this workflow merges once CI
+#     passed on it (auto-merge is off in this repository; main's protection still decides, and a
+#     pull request it refuses stays open for a person). Main may hold unreleased work, which is why
+#     the release is built from release and main only follows.
+#     Red anywhere: nothing is released, and an issue names what failed.
+#   - Not clean on release: nothing is released, and main is handled as it always was:
+#       - everything applies on main: the result goes to branch bot/upstream-<version> with the
+#         v2rayN pin moved along, the full gate and CI run on it, and an issue links the branch for
+#         a review and merge; it ships when main is merged into release.
+#       - some files conflict with SvoRay's own changes, and the repository has a Claude
+#         subscription token (secret CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`): Claude
+#         Code resolves the conflicts. It may only read and edit files; this workflow checks that
+#         no conflict marker is left and nothing outside src/ changed, runs the same gate, pushes
+#         the branch and opens an issue with Claude's report.
+#         Claude gets one attempt per upstream version (Sonnet, at most 80 turns and 40 minutes):
+#         the weekly run does not try a version again; a manual run with "retry_claude" can.
+#       - conflicts without a token, or hunks that did not apply at all: an issue lists the
+#         files, with the patch attached to the run.
+#     The same goes for main when release shipped a version cleanly but main conflicts.
+#   A merge Claude resolved is never released by this workflow: it only ever reaches a branch for
+#   review. Only the clean replay on release, made and checked in this very run, lands on release.
+# Re-runs: a version release already carries is not replayed onto it again, a version out in a
+# release is not released again, and an issue already open is not opened twice. A release that
+# failed after the replay landed is not lost: while release carries a v2rayN pin newer than the
+# latest release's, every run releases its tip again (like the core update bot with its cores; a
+# Release run by hand does the same at once).
 # Triggers are the schedule and a manual run only. No issue, comment or pull request event can
-# start it, so nobody outside the repository decides when Claude runs.
+# start it, so nobody outside the repository decides when Claude runs or what ships.
 #
 # Least privilege: the jobs that build upstream's code or run Claude get a read-only token and
-# keep no credentials in the checkout. They hand their result on as a patch, which "publish" (no
-# builds, no repository scripts) checks against the paths it may touch and against the tree the
-# gate tested, before it pushes the branch and opens the issue.
+# keep no credentials in the checkout. They hand their result on as a patch. "land" (environment
+# release; no builds, no repository scripts) checks the release patch against the paths it may
+# touch and against the tree the gate tested, pushes it, runs CI and fast-forwards release (its
+# ruleset allows nothing else). "publish" (no builds, no repository scripts) does the same for
+# main's branch and pull request, and reports every outcome in an issue.
 
 on:
   schedule:
@@ -40,8 +62,11 @@ on:
 
 permissions: {}
 
+# Shared with the core update bot and the Release workflow for the whole run: one version number at
+# a time, and one writer of release. GitHub keeps one waiting run per lock: a run that starts while
+# another one waits replaces it. The token check alone stays out of it.
 concurrency:
-  group: upstream-sync
+  group: ${{ inputs.check_claude_token && 'upstream-sync-token-check' || 'svoray-release' }}
   cancel-in-progress: false
 
 env:
@@ -51,6 +76,8 @@ env:
   CLAUDE_MODEL: claude-sonnet-5-5
   # Hard stops for one attempt; past them the run ends and an issue says so.
   CLAUDE_MAX_TURNS: '80'
+  # Checked before anything is pushed or posted.
+  TOKEN_PATTERN: 'sk-ant-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
 
 jobs:
   # After the token is added or renewed: one one-word request, so a bad token shows now rather
@@ -83,9 +110,91 @@ jobs:
             *) echo '::error::The token did not work; see the answer above.'; exit 1 ;;
           esac
 
+  # Where things stand, from the API alone: the newest v2rayN that may ship, what release, main and
+  # the latest release carry, and whether release holds a v2rayN no release has shipped yet.
+  check:
+    name: Look for a newer v2rayN
+    if: inputs.check_claude_token != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      to: ${{ steps.check.outputs.to }}
+      url: ${{ steps.check.outputs.url }}
+      sha: ${{ steps.check.outputs.sha }}
+      release_sha: ${{ steps.check.outputs.release_sha }}
+      release_from: ${{ steps.check.outputs.release_from }}
+      main_sha: ${{ steps.check.outputs.main_sha }}
+      main_from: ${{ steps.check.outputs.main_from }}
+      ship: ${{ steps.check.outputs.ship }}
+      newer: ${{ steps.check.outputs.newer }}
+      shipped: ${{ steps.check.outputs.shipped }}
+      owed: ${{ steps.check.outputs.owed }}
+
+    steps:
+      # Only the bot's own lookup script, from the branch this workflow runs from.
+      - name: Check out the bot's scripts
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: tools
+          persist-credentials: false
+          sparse-checkout: build
+
+      - name: Compare with the latest v2rayN
+        id: check
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          function Get-Sha([string]$Branch) {
+            $sha = gh api "repos/$env:GH_REPO/commits/$Branch" --jq .sha
+            if ($LASTEXITCODE -ne 0 -or $sha -notmatch '^[0-9a-f]{40}$') { throw "Could not read the $Branch branch." }
+            $sha
+          }
+          function Get-Pin([string]$Ref) {
+            $json = gh api "repos/$env:GH_REPO/contents/build/cores.json?ref=$Ref" -H 'Accept: application/vnd.github.raw'
+            if ($LASTEXITCODE -ne 0) { throw "Could not read build/cores.json at $Ref." }
+            $version = "$((($json | Out-String) | ConvertFrom-Json).v2rayN.version)"
+            if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "No v2rayN pin at $Ref." }
+            $version
+          }
+          $releaseSha = Get-Sha release
+          $mainSha = Get-Sha main
+          $tag = gh release view --json tagName --jq .tagName
+          if ($LASTEXITCODE -ne 0 -or -not $tag) { throw 'Could not read the latest release.' }
+          $onRelease = Get-Pin $releaseSha
+          $onMain = Get-Pin $mainSha
+          $out = Get-Pin $tag
+          # Only newer: a release branch that is behind never re-releases an older v2rayN.
+          $owed = [version]$onRelease -gt [version]$out
+          if ($owed) { Write-Host "release ($releaseSha) carries v2rayN $onRelease, $tag shipped $out; it gets released." }
+          $latest = ./tools/build/Find-StableRelease.ps1 -Repo 2dust/v2rayN -AssetName { 'v2rayN-windows-64.zip' }
+          $ship = $false; $newer = $false; $shipped = $false
+          if ($latest) {
+            $to = [version]$latest.version
+            $ship = $to -gt [version]$onRelease
+            $newer = $to -gt [version]$onMain
+            $shipped = [version]$out -ge $to
+            Write-Host "Newest v2rayN that may ship: $($latest.version). release: $onRelease, main: $onMain, $($tag): $out."
+            "to=$($latest.version)" >> $env:GITHUB_OUTPUT
+            "url=$($latest.url)" >> $env:GITHUB_OUTPUT
+            "sha=$($latest.sha256)" >> $env:GITHUB_OUTPUT
+          }
+          else { Write-Host 'No v2rayN release may ship yet.' }
+          if (-not $ship -and -not $newer) { Write-Host 'release and main are current.' }
+          foreach ($pair in @(
+              @('release_sha', $releaseSha), @('release_from', $onRelease), @('main_sha', $mainSha), @('main_from', $onMain),
+              @('ship', $ship), @('newer', $newer), @('shipped', $shipped), @('owed', $owed))) {
+            "$($pair[0])=$("$($pair[1])".ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          }
+
   sync:
     name: Replay upstream changes
-    if: inputs.check_claude_token != true
+    needs: check
+    if: needs.check.outputs.ship == 'true' || needs.check.outputs.newer == 'true'
     runs-on: windows-latest
     timeout-minutes: 90
     permissions:
@@ -93,61 +202,91 @@ jobs:
       issues: read
     env:
       HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+      TO: ${{ needs.check.outputs.to }}
+      URL: ${{ needs.check.outputs.url }}
+      SHA: ${{ needs.check.outputs.sha }}
     outputs:
-      newer: ${{ steps.check.outputs.newer }}
+      # main: what the jobs after this one pick up, as before.
+      newer: ${{ needs.check.outputs.newer }}
       clean: ${{ steps.apply.outputs.clean }}
       for_claude: ${{ steps.apply.outputs.for_claude }}
       base: ${{ steps.apply.outputs.base }}
       tree: ${{ steps.apply.outputs.tree }}
-      from: ${{ steps.check.outputs.from }}
-      to: ${{ steps.check.outputs.to }}
-      url: ${{ steps.check.outputs.url }}
-      sha: ${{ steps.check.outputs.sha }}
+      from: ${{ needs.check.outputs.main_from }}
+      to: ${{ needs.check.outputs.to }}
+      url: ${{ needs.check.outputs.url }}
+      sha: ${{ needs.check.outputs.sha }}
       list: ${{ steps.apply.outputs.list }}
       passed: ${{ steps.gate.outcome == 'success' }}
+      # release: the replay that may ship.
+      ship_clean: ${{ steps.ship.outputs.clean }}
+      ship_tree: ${{ steps.ship.outputs.tree }}
+      ship_list: ${{ steps.ship.outputs.list }}
+      ship_passed: ${{ steps.gate_release.outcome == 'success' }}
 
     steps:
+      # fetch-depth 0 brings release too, for its worktree below.
       - name: Check out main
         uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ needs.check.outputs.main_sha }}
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Compare with the latest v2rayN
-        id: check
+      # On a worktree of release's tip, with main's copy of the pin script. Taken before the gate
+      # runs anything, so only what the replay and the script wrote goes on.
+      - name: Replay the upstream diff onto release
+        id: ship
+        if: needs.check.outputs.ship == 'true'
         shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ needs.check.outputs.release_from }}
+          BASE: ${{ needs.check.outputs.release_sha }}
         run: |
-          $pin = (Get-Content build/cores.json -Raw | ConvertFrom-Json).v2rayN
-          $release = gh api repos/2dust/v2rayN/releases/latest | ConvertFrom-Json
-          $latest = $release.tag_name.TrimStart('v')
-          $asset = $release.assets | Where-Object name -eq 'v2rayN-windows-64.zip' | Select-Object -First 1
-          if ($release.prerelease -or $latest -notmatch '^\d+\.\d+\.\d+$' -or [version]$latest -le [version]$pin.version -or
-              "$($asset.digest)" -notmatch '^sha256:([0-9a-f]{64})$') {
-            Write-Host "v2rayN $($pin.version) is current (latest stable: $latest)."
-            "newer=false" >> $env:GITHUB_OUTPUT
-            exit 0
+          $tree = Join-Path $env:RUNNER_TEMP 'release'
+          git worktree add --quiet --detach $tree $env:BASE
+          if ($LASTEXITCODE -ne 0) { throw "Could not check out release at $env:BASE." }
+          git fetch --depth 1 --no-tags https://github.com/2dust/v2rayN.git "refs/tags/${env:FROM}:refs/upstream/$env:FROM" "refs/tags/${env:TO}:refs/upstream/$env:TO"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the upstream tags.' }
+          git diff --binary "refs/upstream/$env:FROM" "refs/upstream/$env:TO" -- v2rayN/ > upstream-release.patch
+          $patch = (Resolve-Path upstream-release.patch).Path
+          $log = Join-Path $PWD 'apply-release.log'
+          $result = Join-Path $PWD 'release-result.patch'
+          $pin = (Resolve-Path build/Set-UpstreamPin.ps1).Path
+          Push-Location $tree
+          try {
+            git apply -3 -p2 --directory=src $patch 2>&1 | Tee-Object -FilePath $log
+            $conflicts = @(git diff --name-only --diff-filter=U)
+            $rejected = @(Select-String -Path $log -Pattern '^error: (.*)$' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+            if ($conflicts.Count -gt 0 -or $rejected.Count -gt 0) {
+              Write-Host "Not clean on release: $($conflicts.Count) conflicting file(s), $($rejected.Count) hunk error(s). Nothing ships by itself."
+              "clean=false" >> $env:GITHUB_OUTPUT
+              $list = (@($conflicts | ForEach-Object { "- ``$_``" }) + @($rejected | ForEach-Object { "- $_" })) -join "`n"
+              $delimiter = "LIST_$([guid]::NewGuid().ToString('N'))"
+              "list<<$delimiter`n$list`n$delimiter" >> $env:GITHUB_OUTPUT
+              $global:LASTEXITCODE = 0
+              return
+            }
+            & $pin -From $env:FROM -To $env:TO -Url $env:URL -Sha256 $env:SHA -Root $tree -Changelog
+            git add -A src build/cores.json README.md README_RU.md CHANGELOG.md
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' `
+              commit --quiet -m "Bring in upstream v2rayN $env:TO"
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit the replay.' }
+            # The result for "land": the whole change as a patch, and the tree it has to give.
+            git diff --binary $env:BASE HEAD > $result
+            "tree=$(git rev-parse 'HEAD^{tree}')" >> $env:GITHUB_OUTPUT
+            "clean=true" >> $env:GITHUB_OUTPUT
           }
-          Write-Host "v2rayN $($pin.version) -> $latest"
-          "newer=true" >> $env:GITHUB_OUTPUT
-          "from=$($pin.version)" >> $env:GITHUB_OUTPUT
-          "to=$latest" >> $env:GITHUB_OUTPUT
-          "url=$($asset.browser_download_url)" >> $env:GITHUB_OUTPUT
-          "sha=$($Matches[1])" >> $env:GITHUB_OUTPUT
+          finally { Pop-Location }
 
-      - name: Replay the upstream diff
+      - name: Replay the upstream diff onto main
         id: apply
-        if: steps.check.outputs.newer == 'true'
+        if: needs.check.outputs.newer == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           RETRY_CLAUDE: ${{ inputs.retry_claude }}
-          FROM: ${{ steps.check.outputs.from }}
-          TO: ${{ steps.check.outputs.to }}
-          URL: ${{ steps.check.outputs.url }}
-          SHA: ${{ steps.check.outputs.sha }}
+          FROM: ${{ needs.check.outputs.main_from }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -191,13 +330,24 @@ jobs:
           "for_claude=false" >> $env:GITHUB_OUTPUT
 
       - name: Keep the patch
-        if: steps.check.outputs.newer == 'true'
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: upstream-patch
           path: |
             upstream.patch
             apply.log
+            upstream-release.patch
+            apply-release.log
+          if-no-files-found: ignore
+
+      - name: Hand on the release result
+        if: steps.ship.outputs.clean == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-result
+          path: release-result.patch
+          if-no-files-found: error
 
       - name: Hand on the result
         if: steps.apply.outputs.clean == 'true'
@@ -207,15 +357,29 @@ jobs:
           path: result.patch
 
       - name: Set up .NET 10
-        if: steps.apply.outputs.clean == 'true'
+        if: steps.ship.outputs.clean == 'true' || steps.apply.outputs.clean == 'true'
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
-      # A failed gate is a verdict, not a broken run: "publish" reports it and fails the run.
+      # The gate of what may ship, release's own copy of it. A failed gate is a verdict, not a
+      # broken run: "publish" reports it and fails the run.
+      - name: Tests, publish and core checks on release
+        id: gate_release
+        if: steps.ship.outputs.clean == 'true'
+        continue-on-error: true
+        shell: powershell
+        working-directory: ${{ runner.temp }}/release
+        run: |
+          .\build\Verify-Build.ps1 -Version 0.0.0
+          exit 0
+
+      # main's own gate only when it is not just following a clean release (then CI checks its
+      # pull request): when the replay did not apply cleanly on release, a clean main is reviewed
+      # as before.
       - name: Tests, publish and core checks
         id: gate
-        if: steps.apply.outputs.clean == 'true'
+        if: needs.check.outputs.ship == 'true' && steps.ship.outputs.clean != 'true' && steps.apply.outputs.clean == 'true'
         continue-on-error: true
         shell: powershell
         run: |
@@ -430,59 +594,196 @@ jobs:
           .\build\Verify-Build.ps1 -Version 0.0.0
           exit 0
 
-  # The only job that can write: no build, no repository script, no Claude. It pushes a result the
-  # jobs above produced, after checking it, and reports every outcome in an issue.
-  publish:
-    name: Push the branch and report
-    needs: [sync, resolve, verify]
-    if: ${{ !cancelled() && needs.sync.result != 'skipped' }}
+  # Runs no repository code: git and gh only, on the patch the gate made. The only job that writes
+  # release, in the release environment (deployments from main only).
+  land:
+    name: Land the replay on release
+    needs: [check, sync]
+    if: needs.sync.outputs.ship_clean == 'true' && needs.sync.outputs.ship_passed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      landed: ${{ steps.land.outputs.landed }}
+      sha: ${{ steps.land.outputs.sha }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      FROM: ${{ needs.check.outputs.release_from }}
+      TO: ${{ needs.check.outputs.to }}
+
+    steps:
+      - name: Check out the release branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.release_sha }}
+          persist-credentials: false
+
+      - name: Fetch the result
+        uses: actions/download-artifact@v8
+        with:
+          name: release-result
+          path: ${{ runner.temp }}/result
+
+      - name: Commit to bot/upstream-release
+        id: branch
+        env:
+          TREE: ${{ needs.sync.outputs.ship_tree }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
+          patch="$RUNNER_TEMP/result/release-result.patch"
+          if grep -qE "$TOKEN_PATTERN" "$patch"; then
+            echo '::error::the result contains something that looks like a token; not pushed'; exit 1
+          fi
+          git apply --index --binary "$patch"
+          # The only paths the bot may change, and exactly the tree the gate tested.
+          outside=$(git diff --cached --name-only --no-renames | grep -vE '^(src/.+|build/cores\.json|README\.md|README_RU\.md|CHANGELOG\.md)$' || true)
+          if [ -n "$outside" ]; then echo "::error::the result touches paths it may not: $outside"; exit 1; fi
+          got=$(git write-tree)
+          if [ "$got" != "$TREE" ]; then echo "::error::the result gives tree $got, the gate tested $TREE"; exit 1; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet -m "Bring in upstream v2rayN $TO" \
+            -m "Replayed $FROM..$TO from 2dust/v2rayN by the upstream sync bot: every hunk applied with no conflict, and the tests, the release publish and every generated config passed."
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force origin HEAD:refs/heads/bot/upstream-release
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Run CI on bot/upstream-release
+        shell: pwsh
+        env:
+          SHA: ${{ steps.branch.outputs.sha }}
+        run: |
+          # Pushes made with this token start no workflows; a dispatch does.
+          gh workflow run ci.yml --ref bot/upstream-release
+          $run = $null
+          for ($i = 0; $i -lt 30 -and -not $run; $i++) {
+            Start-Sleep -Seconds 10
+            $run = @(gh run list --workflow ci.yml --branch bot/upstream-release --event workflow_dispatch --json databaseId,headSha --jq ".[] | select(.headSha == `"$env:SHA`") | .databaseId")[0]
+          }
+          if (-not $run) { throw 'CI run did not start.' }
+          gh run watch $run --exit-status --interval 30
+          if ($LASTEXITCODE -ne 0) { throw 'CI failed on bot/upstream-release.' }
+
+      - name: Move release to the checked commit
+        id: land
+        env:
+          SHA: ${{ steps.branch.outputs.sha }}
+          TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          # Fast-forward only: if release moved meanwhile, the next run starts over from it.
+          if ! git -c core.hooksPath=/dev/null -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "$SHA:refs/heads/release"; then
+            echo '::error::release did not take the commit (it moved meanwhile, or a rule refused it).'; exit 1
+          fi
+          { echo 'landed=true'; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
+          gh api -X DELETE "repos/$GH_REPO/git/refs/heads/bot/upstream-release" --silent || true
+
+  # The landed commit, or else release's tip while a release is owed: a newer v2rayN that failed
+  # in this run does not hold back the one release already carries.
+  release:
+    name: Release
+    needs: [check, sync, land]
+    if: ${{ !cancelled() && (needs.land.outputs.landed == 'true' || (needs.check.result == 'success' && needs.check.outputs.owed == 'true')) }}
+    uses: ./.github/workflows/release.yml
+    with:
+      ref: release
+      sha: ${{ needs.land.outputs.landed == 'true' && needs.land.outputs.sha || needs.check.outputs.release_sha }}
+      # This run holds the "svoray-release" lock already.
+      nested: true
+    # What the Release workflow's jobs need: publishing, the CHANGELOG commit, the pull request
+    # to main (and its CI), and issues.
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: write
+      issues: write
+
+  # Runs no build, no repository script and no Claude. It pushes a result the jobs above produced
+  # for main, after checking it, opens and merges main's pull request when release shipped the
+  # version, and reports every outcome in an issue.
+  publish:
+    name: Bring it to main and report
+    needs: [check, sync, resolve, verify, land, release]
+    if: ${{ !cancelled() && needs.check.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: write
       actions: write
       issues: write
+      pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       OWNER: ${{ github.repository_owner }}
-      FROM: ${{ needs.sync.outputs.from }}
-      TO: ${{ needs.sync.outputs.to }}
+      FROM: ${{ needs.check.outputs.main_from }}
+      RELEASE_FROM: ${{ needs.check.outputs.release_from }}
+      TO: ${{ needs.check.outputs.to }}
       LIST: ${{ needs.sync.outputs.list }}
       RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       REPO: ${{ github.server_url }}/${{ github.repository }}
-      # Checked again here, before anything is pushed or posted.
-      TOKEN_PATTERN: 'sk-ant-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
 
     steps:
       - name: Decide
         id: decide
         env:
+          CHECK: ${{ needs.check.result }}
+          SHIP: ${{ needs.check.outputs.ship }}
+          SHIPPED: ${{ needs.check.outputs.shipped }}
           SYNC: ${{ needs.sync.result }}
-          NEWER: ${{ needs.sync.outputs.newer }}
+          NEWER: ${{ needs.check.outputs.newer }}
           CLEAN: ${{ needs.sync.outputs.clean }}
           FOR_CLAUDE: ${{ needs.sync.outputs.for_claude }}
           SYNC_PASSED: ${{ needs.sync.outputs.passed }}
           SYNC_TREE: ${{ needs.sync.outputs.tree }}
+          SHIP_CLEAN: ${{ needs.sync.outputs.ship_clean }}
+          SHIP_PASSED: ${{ needs.sync.outputs.ship_passed }}
+          LANDED: ${{ needs.land.outputs.landed }}
+          RELEASE: ${{ needs.release.result }}
           RESOLVE: ${{ needs.resolve.result }}
           VERIFY: ${{ needs.verify.result }}
           VERIFY_PASSED: ${{ needs.verify.outputs.passed }}
           VERIFY_TREE: ${{ needs.verify.outputs.tree }}
         run: |
-          # outcome: what the issue says; push/tree: whether a checked result goes to the branch.
+          # ship: what became of the replay onto release. The Release workflow reports its own
+          # failures; a broken sync is reported once, as "broken" below.
+          ship=none
+          if [ "$CHECK" = success ] && [ "$SHIP" = true ] && [ "$SYNC" = success ]; then
+            if [ "$SHIP_CLEAN" != true ]; then ship=conflict
+            elif [ "$SHIP_PASSED" != true ]; then ship=gate-failed
+            elif [ "$LANDED" != true ]; then ship=land-failed
+            elif [ "$RELEASE" != success ]; then ship=release-failed
+            else ship=shipped; fi
+          fi
+          # Whether the latest release now carries this version: then main follows by itself.
+          released=false
+          if [ "$SHIPPED" = true ]; then released=true
+          elif [ "$RELEASE" = success ] && { [ "$LANDED" = true ] || [ "$SHIP" != true ]; }; then released=true; fi
+          # outcome: what happens on main; push/tree: whether a checked result goes to its branch.
           push=false; tree=''; passed=false
-          if [ "$SYNC" != success ]; then outcome=broken
+          if [ "$CHECK" != success ] || { [ "$SYNC" != success ] && [ "$SYNC" != skipped ]; }; then outcome=broken
           elif [ "$NEWER" != true ]; then outcome=current
           elif [ "$CLEAN" = true ]; then
-            if [ "$SYNC_PASSED" = true ]; then outcome=clean; push=true; tree=$SYNC_TREE; passed=true; else outcome=clean-failed; fi
+            if [ "$released" = true ]; then outcome=follow; push=true; tree=$SYNC_TREE
+            elif [ "$SHIP" = true ] && [ "$SHIP_CLEAN" != true ]; then
+              if [ "$SYNC_PASSED" = true ]; then outcome=clean; push=true; tree=$SYNC_TREE; passed=true; else outcome=clean-failed; fi
+            # release took the clean path and did not get it out (yet): that is reported on its
+            # own, and main waits for the release.
+            else outcome=wait; fi
           elif [ "$FOR_CLAUDE" != true ]; then outcome=manual
           elif [ "$RESOLVE" != success ] || [ "$VERIFY" != success ] || [ -z "$VERIFY_TREE" ]; then outcome=claude-failed
           else
             outcome=claude; push=true; tree=$VERIFY_TREE
             [ "$VERIFY_PASSED" = true ] && passed=true
           fi
-          echo "Outcome: $outcome (push: $push, passed: $passed)"
-          { echo "outcome=$outcome"; echo "push=$push"; echo "tree=$tree"; echo "passed=$passed"; } >> "$GITHUB_OUTPUT"
+          echo "release: $ship (released: $released); main: $outcome (push: $push, passed: $passed)"
+          { echo "ship=$ship"; echo "released=$released"; echo "outcome=$outcome"; echo "push=$push"; echo "tree=$tree"; echo "passed=$passed"; } >> "$GITHUB_OUTPUT"
 
       - name: Check out the same main
         if: steps.decide.outputs.push == 'true'
@@ -516,19 +817,64 @@ jobs:
           outside=$(git diff --cached --name-only --no-renames | grep -vE '^(src/.+|build/cores\.json|README\.md|README_RU\.md)$' || true)
           if [ -n "$outside" ]; then echo "::error::the result touches paths it may not: $outside"; exit 1; fi
           got=$(git write-tree)
-          if [ "$got" != "$TREE" ]; then echo "::error::the result gives tree $got, the gate tested $TREE"; exit 1; fi
-          if [ "$OUTCOME" = clean ]; then
-            message="Replayed $FROM..$TO from 2dust/v2rayN by the upstream sync bot."
-          else
-            message="Replayed $FROM..$TO from 2dust/v2rayN; conflicts resolved by Claude Code in the upstream sync bot. Review before merging."
-          fi
+          if [ "$got" != "$TREE" ]; then echo "::error::the result gives tree $got, the sync made $TREE"; exit 1; fi
+          case "$OUTCOME" in
+            follow) message="Replayed $FROM..$TO from 2dust/v2rayN by the upstream sync bot, after the same upstream release shipped from release." ;;
+            clean) message="Replayed $FROM..$TO from 2dust/v2rayN by the upstream sync bot." ;;
+            *) message="Replayed $FROM..$TO from 2dust/v2rayN; conflicts resolved by Claude Code in the upstream sync bot. Review before merging." ;;
+          esac
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit --quiet -m "Bring in upstream v2rayN $TO" -m "$message"
           auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force origin "HEAD:refs/heads/bot/upstream-$TO"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           # Pushes made with this token start no workflows; a dispatch does.
           if [ "$PASSED" = true ]; then gh workflow run ci.yml --ref "bot/upstream-$TO"; fi
+
+      # Auto-merge is off in this repository, so this waits for CI itself and then merges. main's
+      # protection still decides (the required CI check is the one the dispatch runs), and
+      # --match-head-commit merges only the commit CI passed on.
+      - name: Open and merge the pull request to main
+        id: follow
+        if: steps.decide.outputs.outcome == 'follow' && steps.push.outcome == 'success'
+        shell: pwsh
+        env:
+          SHA: ${{ steps.push.outputs.sha }}
+        run: |
+          $branch = "bot/upstream-$env:TO"
+          $state = 'merged'
+          $title = "Bring in upstream v2rayN $env:TO"
+          $body = "SvoRay shipped v2rayN $env:TO from ``release``: the replay applied there with no conflict and passed the tests, the release publish, every generated config and CI.`n`n" +
+            "This is the same upstream replay ($env:FROM..$env:TO) on main, where it applied cleanly too: ``src/``, the v2rayN pin in ``build/cores.json`` and the READMEs. " +
+            "The upstream sync bot merges it once CI passed on it; the CHANGELOG line comes with the release's own pull request.`n`nLog: $env:RUN"
+          $pr = gh pr list --head $branch --base main --state open --json number --jq '.[0].number'
+          if (-not $pr) {
+            $url = gh pr create --base main --head $branch --title $title --body $body
+            if ($LASTEXITCODE -ne 0) { Write-Host 'Actions may not open pull requests here.'; $state = 'no-pr'; $pr = '' }
+            else { $pr = "$url".Trim().Split('/')[-1] }
+          }
+          if ($pr) {
+            gh workflow run ci.yml --ref $branch
+            $run = $null
+            for ($i = 0; $i -lt 30 -and -not $run; $i++) {
+              Start-Sleep -Seconds 10
+              $run = @(gh run list --workflow ci.yml --branch $branch --event workflow_dispatch --json databaseId,headSha --jq ".[] | select(.headSha == `"$env:SHA`") | .databaseId")[0]
+            }
+            if (-not $run) { Write-Host 'CI run did not start.'; $state = 'ci-failed' }
+            else {
+              gh run watch $run --exit-status --interval 30
+              if ($LASTEXITCODE -ne 0) { $state = 'ci-failed' }
+              else {
+                gh pr merge $pr --merge --match-head-commit $env:SHA
+                if ($LASTEXITCODE -ne 0) { $state = 'not-merged' }
+              }
+            }
+          }
+          Write-Host "Pull request to main: $state"
+          "state=$state" >> $env:GITHUB_OUTPUT
+          "pr=$pr" >> $env:GITHUB_OUTPUT
+          $global:LASTEXITCODE = 0
 
       - name: Fetch Claude's report
         id: report
@@ -539,14 +885,19 @@ jobs:
           name: claude-resolution
           path: ${{ runner.temp }}/claude
 
-      - name: Open an issue
-        if: ${{ !cancelled() && steps.decide.outputs.outcome != 'current' }}
+      - name: Open issues
+        if: ${{ !cancelled() }}
         shell: pwsh
         env:
+          SHIP: ${{ steps.decide.outputs.ship }}
+          RELEASED: ${{ steps.decide.outputs.released }}
           OUTCOME: ${{ steps.decide.outputs.outcome }}
           PASSED: ${{ steps.decide.outputs.passed }}
           PUSHED: ${{ steps.push.outcome == 'success' }}
           PUSH: ${{ steps.decide.outputs.push }}
+          FOLLOW: ${{ steps.follow.outputs.state }}
+          PR: ${{ steps.follow.outputs.pr }}
+          SHIP_LIST: ${{ needs.sync.outputs.ship_list }}
           RUN_ID: ${{ github.run_id }}
           ATTEMPT: ${{ github.run_attempt }}
         run: |
@@ -555,32 +906,82 @@ jobs:
           $report = if (Test-Path $reportPath) { Get-Content $reportPath -Raw } else { '(no report)' }
           if ($report -match $env:TOKEN_PATTERN) { $report = '(withheld: it contains something that looks like a token)' }
           if ($report.Length -gt 40000) { $report = $report.Substring(0, 40000) + "`n…(cut; full report in the run's artifacts)" }
-          $fail = $true
+          function Get-FailedStep([string]$Job) {
+            $steps = @(gh api "repos/$env:GH_REPO/actions/runs/$env:RUN_ID/attempts/$env:ATTEMPT/jobs" --paginate `
+              --jq ".jobs[] | select(.conclusion == `"failure`") | select(`"$Job`" == `"`" or .name == `"$Job`") | .steps[] | select(.conclusion == `"failure`") | .name")
+            if ($steps) { $steps[0] } else { 'an unnamed step' }
+          }
+          # What release did, for the issues about main.
+          $onRelease = switch ($env:SHIP) {
+            'conflict' { "It did not apply cleanly on ``release``, so nothing was released." }
+            { $_ -in 'gate-failed', 'land-failed', 'release-failed' } { "On ``release`` it applied cleanly but was not released; see the other issue of this run." }
+            default { if ($env:RELEASED -eq 'true') { "The same upstream release applied cleanly on ``release`` and is out in a SvoRay release; main still needs it before main is next merged into release." } else { '' } }
+          }
+          $issues = @()
+
+          # The replay onto release.
+          switch ($env:SHIP) {
+            'gate-failed' {
+              $issues += @{ fail = $true; title = "Upstream sync bot: v2rayN $env:TO did not pass the checks on release"
+                body = "Upstream v2rayN $env:RELEASE_FROM..$env:TO applied cleanly on ``release``, but the tests, the release publish or the generated configs failed. Nothing was pushed or released; the next run tries again." }
+            }
+            'land-failed' {
+              $step = Get-FailedStep 'Land the replay on release'
+              $meaning = switch -Wildcard ($step) {
+                'Run CI on bot/upstream-release' { 'It passed the gate, but CI failed on bot/upstream-release (kept for a look).' }
+                'Move release to the checked commit' { 'Everything passed, but release did not take the commit (it moved meanwhile, or a rule refused it); the next run starts over from it.' }
+                'Commit to bot/upstream-release' { "The gate's result was refused (paths, tree or something that looks like a token) or could not be pushed." }
+                default { 'The bot itself could not finish (GitHub API, checkout or push trouble), not necessarily v2rayN.' }
+              }
+              $issues += @{ fail = $true; title = "Upstream sync bot: '$step' failed for v2rayN $env:TO"
+                body = "Upstream v2rayN $env:RELEASE_FROM..$env:TO applied cleanly on ``release``. $meaning Nothing was released." }
+            }
+          }
+
+          # main.
           if ($env:PUSH -eq 'true' -and $env:PUSHED -ne 'true') {
-            $title = "Upstream sync bot: v2rayN $env:TO passed, but its branch was not pushed"
-            $body = "The result did not match what the gate tested, or the push failed; see 'Check the result and push the branch' in the log."
+            $issues += @{ fail = $true; title = "Upstream sync bot: v2rayN $env:TO passed, but its branch was not pushed"
+              body = "The result did not match what the sync made, or the push failed; see 'Check the result and push the branch' in the log. $onRelease" }
           }
           else {
             switch ($env:OUTCOME) {
+              'follow' {
+                switch ($env:FOLLOW) {
+                  'merged' { Write-Host "main has v2rayN $env:TO (pull request #$env:PR)." }
+                  'no-pr' {
+                    $issues += @{ fail = $false; title = "v2rayN $env:TO is out; bring it into main"
+                      body = "@$env:OWNER SvoRay shipped v2rayN $env:TO from ``release``. The same replay applied cleanly on main and is on ``bot/upstream-$env:TO``, but Actions may not open pull requests here. Open it, and merge it once CI is green: $env:REPO/compare/main...bot/upstream-$($env:TO)?expand=1" }
+                  }
+                  'ci-failed' {
+                    $issues += @{ fail = $true; title = "Upstream sync bot: v2rayN $env:TO is out, but CI failed on its pull request to main"
+                      body = "SvoRay shipped v2rayN $env:TO from ``release``, and its replay applied cleanly on main, but CI failed on pull request #$env:PR there (main has changes release does not). It stays open; the next run pushes it again." }
+                  }
+                  'not-merged' {
+                    $issues += @{ fail = $true; title = "Upstream sync bot: v2rayN $env:TO is out, but its pull request to main was not merged"
+                      body = "SvoRay shipped v2rayN $env:TO from ``release``, and CI passed on pull request #$env:PR to main, but GitHub refused the merge (main moved and conflicts, or its protection asks for more). Merge it by hand." }
+                  }
+                  default {
+                    $issues += @{ fail = $true; title = "Upstream sync bot: v2rayN $env:TO is out, but bringing it into main failed"
+                      body = "SvoRay shipped v2rayN $env:TO from ``release``; 'Open and merge the pull request to main' did not finish. Branch: ``bot/upstream-$env:TO``." }
+                  }
+                }
+              }
               'clean' {
-                $fail = $false
-                $title = "v2rayN $env:TO is ready to merge"
-                $body = "Upstream v2rayN $env:FROM..$env:TO applied cleanly on main, and the tests, the release publish and every generated config through the pinned cores passed.`n`n" +
-                  "Review and merge: $compare`n`nOnce it is on main, it ships when main is merged into release."
+                $issues += @{ fail = $false; title = "v2rayN $env:TO is ready to merge"
+                  body = "Upstream v2rayN $env:FROM..$env:TO applied cleanly on main, and the tests, the release publish and every generated config through the pinned cores passed. $onRelease`n`n" +
+                    "Review and merge: $compare`n`nOnce it is on main, it ships when main is merged into release." }
               }
               'clean-failed' {
-                $title = "Upstream sync bot: v2rayN $env:TO did not pass the checks"
-                $body = "The upstream changes applied cleanly, but the tests, the release publish or the generated configs failed; nothing was pushed."
+                $issues += @{ fail = $true; title = "Upstream sync bot: v2rayN $env:TO did not pass the checks"
+                  body = "The upstream changes applied cleanly on main, but the tests, the release publish or the generated configs failed; nothing was pushed. $onRelease" }
               }
               'manual' {
-                $fail = $false
-                $title = "v2rayN $env:TO needs a manual merge"
-                $body = "Upstream v2rayN $env:FROM..$env:TO touches files SvoRay changed too; these did not merge by themselves:`n`n$env:LIST`n`n" +
-                  "Nothing was pushed. The patch (``upstream.patch``) is attached to the run.`n`n" +
-                  "To redo it locally: ``git apply -3 -p2 --directory=src upstream.patch`` on a branch from main, then resolve the listed files."
+                $issues += @{ fail = $false; title = "v2rayN $env:TO needs a manual merge"
+                  body = "Upstream v2rayN $env:FROM..$env:TO touches files SvoRay changed too; these did not merge by themselves on main:`n`n$env:LIST`n`n$onRelease`n`n" +
+                    "Nothing was pushed. The patch (``upstream.patch``) is attached to the run.`n`n" +
+                    "To redo it locally: ``git apply -3 -p2 --directory=src upstream.patch`` on a branch from main, then resolve the listed files." }
               }
               'claude' {
-                $fail = $env:PASSED -ne 'true'
                 if ($env:PASSED -eq 'true') {
                   $title = "v2rayN $env:TO: Claude resolved the conflicts, review before merging"
                   $state = 'The tests, the release publish and every generated config through the pinned cores passed on the branch; CI was started on it.'
@@ -588,24 +989,44 @@ jobs:
                   $title = "v2rayN $env:TO: Claude's merge did not pass the checks"
                   $state = 'The branch did not pass the tests or the release gate; see the log. It is kept for a look, not for merging.'
                 }
-                $body = "Upstream v2rayN $env:FROM..$env:TO conflicted in:`n`n$env:LIST`n`nClaude Code resolved them on ``bot/upstream-$env:TO``. $state`n`n" +
-                  "Review and merge: $compare`n`n## Claude's report`n`n$report"
+                $issues += @{ fail = $env:PASSED -ne 'true'; title = $title
+                  body = "Upstream v2rayN $env:FROM..$env:TO conflicted on main in:`n`n$env:LIST`n`nClaude Code resolved them on ``bot/upstream-$env:TO``. $state This workflow never releases it: it ships only once a person merged it into main and main into release. $onRelease`n`n" +
+                    "Review and merge: $compare`n`n## Claude's report`n`n$report" }
               }
               'claude-failed' {
                 # "v2rayN <version>: Claude ..." marks the attempt, so the weekly run does not repeat it.
-                $title = "v2rayN $env:TO: Claude could not resolve the conflicts"
-                $body = "Claude Code could not finish the conflicts of v2rayN $env:TO (markers left, files outside src/ touched, a patch that does not apply, or the run failed). Nothing was pushed. Conflicting files:`n`n$env:LIST`n`n## Claude's report`n`n$report"
+                $issues += @{ fail = $true; title = "v2rayN $env:TO: Claude could not resolve the conflicts"
+                  body = "Claude Code could not finish the conflicts of v2rayN $env:TO on main (markers left, files outside src/ touched, a patch that does not apply, or the run failed). Nothing was pushed. $onRelease Conflicting files:`n`n$env:LIST`n`n## Claude's report`n`n$report" }
               }
-              default {
-                $steps = @(gh api "repos/$env:GH_REPO/actions/runs/$env:RUN_ID/attempts/$env:ATTEMPT/jobs" --paginate `
-                  --jq '.jobs[] | select(.conclusion == "failure") | .steps[] | select(.conclusion == "failure") | .name')
-                $step = if ($steps) { $steps[0] } else { 'an unnamed step' }
-                $title = "Upstream sync bot: '$step' failed"
-                $body = "The bot could not finish$(if ($env:TO) { " v2rayN $env:TO" }) (GitHub API, checkout or replay trouble); nothing was pushed."
+              'broken' {
+                $step = Get-FailedStep ''
+                $issues += @{ fail = $true; title = "Upstream sync bot: '$step' failed"
+                  body = "The bot could not finish$(if ($env:TO) { " v2rayN $env:TO" }) (GitHub API, checkout or replay trouble); nothing was pushed or released." }
+              }
+              'wait' { Write-Host "main waits until release has v2rayN $env:TO out." }
+              default { Write-Host "Nothing to do for main ($env:OUTCOME)." }
+            }
+          }
+          if ($env:SHIP -eq 'conflict' -and $env:OUTCOME -eq 'current') {
+            Write-Host "v2rayN $env:TO did not apply cleanly on release, and main has it already: it ships when main is merged into release. Files:`n$env:SHIP_LIST"
+          }
+
+          $open = @(gh issue list --state open --author app/github-actions --limit 200 --json number,title | ConvertFrom-Json)
+          # Once a version is out, or on main, the bot's earlier failure issues about it are done.
+          if ($env:SHIP -eq 'shipped' -or $env:FOLLOW -eq 'merged') {
+            $titles = @($issues | ForEach-Object { $_.title })
+            foreach ($issue in $open) {
+              if (($issue.title -like "Upstream sync bot:*v2rayN $env:TO *" -or $issue.title -like "Upstream sync bot:*v2rayN $env:TO" -or $issue.title -eq "v2rayN $env:TO is out; bring it into main") -and $issue.title -notin $titles) {
+                gh issue close $issue.number --comment "A later run went through: $env:RUN"
               }
             }
           }
-          $body = "$(if ($fail) { "@$env:OWNER " })$body`n`nLog: $env:RUN"
-          $open = @(gh issue list --state open --author app/github-actions --limit 200 --json number,title | ConvertFrom-Json | Where-Object { $_.title -eq $title })
-          if ($open) { Write-Host "Issue #$($open[0].number) is already open." } else { gh issue create --title $title --body $body }
+          $fail = $false
+          foreach ($issue in $issues) {
+            if ($issue.fail) { $fail = $true }
+            $body = "$(if ($issue.fail) { "@$env:OWNER " })$($issue.body)`n`nLog: $env:RUN"
+            $existing = @($open | Where-Object { $_.title -eq $issue.title })
+            if ($existing) { Write-Host "Issue #$($existing[0].number) is already open." } else { gh issue create --title $issue.title --body $body }
+          }
+          $global:LASTEXITCODE = 0
           if ($fail) { exit 1 }

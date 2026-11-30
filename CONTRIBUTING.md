@@ -32,7 +32,9 @@ To build the installer (the components pinned in `build/cores.json` are download
 
 Before a release, run the gate the release workflow runs: `.\build\Verify-Build.ps1 -Version 0.6.5`.
 To bump a core by hand, change its version, URL and SHA-256 in `build/cores.json`; the core update
-bot does the same on its own.
+bot does the same on its own. New v2rayN releases come in through the upstream sync bot: one that
+applies to `release` with no conflict ships by itself, anything that conflicts waits for a review
+(README, "Automatic updates").
 
 Do not commit anything from `dist`, local configuration, logs, databases, subscriptions, or
 assistant workspaces.

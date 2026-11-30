@@ -12,8 +12,9 @@
 # Looks for newer stable Xray and sing-box releases than the ones pinned in build\cores.json.
 # For each core it takes the newest release that is stable (not a draft, not a prerelease, an
 # x.y.z tag), at least MinAgeHours old and has a SHA-256 digest for the Windows asset, so a fresh
-# 1.14.6 does not hold back a 1.14.5 that is old enough. It writes the new version, download and
-# digest into cores.json and a line under "## Unreleased" > "### Cores" in CHANGELOG.md.
+# 1.14.6 does not hold back a 1.14.5 that is old enough (Find-StableRelease.ps1, which the upstream
+# sync bot uses for v2rayN too). It writes the new version, download and digest into cores.json
+# and a line under "## Unreleased" > "### Cores" in CHANGELOG.md.
 # The SvoRay version is not decided here: the Release workflow names the section when it ships.
 # Nothing is downloaded: Publish.ps1 fetches and checks the archives, Verify-Build.ps1 decides
 # whether they ship. In GitHub Actions it sets the outputs "changed" (true/false) and "summary".
@@ -24,36 +25,9 @@ $manifestPath = Join-Path $Root 'build\cores.json'
 $changelogPath = Join-Path $Root 'CHANGELOG.md'
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 
-$headers = @{ 'Accept' = 'application/vnd.github+json'; 'User-Agent' = 'svoray-core-update' }
-if ($env:GH_TOKEN) { $headers['Authorization'] = "Bearer $env:GH_TOKEN" }
-
 function Get-NewestPin {
     param([string]$Repo, [scriptblock]$AssetName)
-    # Invoke-RestMethod hands a JSON array on as one object; the pipe unrolls it into releases.
-    $releases = @(Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases?per_page=$Window" -Headers $headers | ForEach-Object { $_ })
-    $candidates = foreach ($release in $releases) {
-        $version = "$($release.tag_name)".TrimStart('v')
-        if ($release.draft -or $release.prerelease -or $version -notmatch '^\d+\.\d+\.\d+$') { continue }
-        # pwsh turns ISO dates in JSON into DateTime, Windows PowerShell keeps the string: a cast takes both.
-        $age = [DateTimeOffset]::UtcNow - [DateTimeOffset]$release.published_at
-        if ($age.TotalHours -lt $MinAgeHours) {
-            Write-Host "$Repo $version is $([int]$age.TotalHours)h old; waiting for $MinAgeHours h."
-            continue
-        }
-        $name = & $AssetName $version
-        $asset = $release.assets | Where-Object name -eq $name | Select-Object -First 1
-        if (-not $asset -or "$($asset.digest)" -notmatch '^sha256:([0-9a-f]{64})$') {
-            Write-Host "$Repo $version has no $name with a SHA-256 digest; skipped."
-            continue
-        }
-        $digest = $Matches[1]
-        if (-not "$($asset.browser_download_url)".StartsWith("https://github.com/$Repo/releases/download/", [StringComparison]::Ordinal)) {
-            Write-Host "$Repo $version offers $name from elsewhere ($($asset.browser_download_url)); skipped."
-            continue
-        }
-        [pscustomobject]@{ version = $version; url = $asset.browser_download_url; sha256 = $digest }
-    }
-    @($candidates) | Sort-Object { [version]$_.version } -Descending | Select-Object -First 1
+    &(Join-Path $PSScriptRoot 'Find-StableRelease.ps1') -Repo $Repo -AssetName $AssetName -MinAgeHours $MinAgeHours -Window $Window
 }
 
 # Puts the core lines under "## Unreleased" > "### Cores", replacing an earlier line for the same
