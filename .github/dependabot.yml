@@ -23,10 +23,12 @@ updates:
     labels:
       - dependencies
       - nuget
+    # src/Directory.Packages.props is v2rayN's file: the weekly upstream sync moves the shared
+    # packages along with v2rayN, and a bump made here would make that replay conflict and stop
+    # for a person. Only SvoRay's own packages are watched.
+    allow:
+      - dependency-name: Microsoft.Web.WebView2
     ignore:
       - dependency-name: "*"
         update-types:
           - version-update:semver-major
-      - dependency-name: ReactiveUI.Avalonia
-        update-types:
-          - version-update:semver-minor
