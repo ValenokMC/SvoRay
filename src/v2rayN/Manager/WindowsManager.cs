@@ -80,7 +80,8 @@ public sealed class WindowsManager
         try
         {
             var item = await ConfigHandler.GetDefaultRouting(config);
-            if (item == null || item.CustomIcon.IsNullOrEmpty() || !File.Exists(item.CustomIcon))
+            // SvoRay: a path a restored backup can set; a share or device path is not opened.
+            if (item == null || !SvoRayPaths.IsLocalPath(item.CustomIcon) || !File.Exists(item.CustomIcon))
             {
                 return null;
             }
