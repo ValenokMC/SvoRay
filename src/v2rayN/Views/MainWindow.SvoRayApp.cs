@@ -55,7 +55,6 @@ public partial class MainWindow : ISvoRayAppActions
             }
         };
         AutomationProperties.SetName(btnHomeUpdate, ResUI.SvoRayCheckForUpdates);
-        txtHomeVersion.Text = string.Format(ResUI.SvoRayHomeVersion, CurrentVersion.ToString(3));
         btnDrawerUpdate.Click += async (_, _) => await ((ISvoRayAppActions)this).RunAppUpdateAsync();
         ShowNavUpdate();
     }

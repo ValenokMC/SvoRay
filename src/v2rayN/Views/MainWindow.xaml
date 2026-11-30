@@ -1321,8 +1321,8 @@
                     </ScrollViewer>
 
                     <!--
-                        A quiet footer, as the home screen had before the one-window redesign: the
-                        version and SvoRay's own update in one line of plain text. A click checks
+                        A quiet footer, as the home screen had before the one-window redesign: one
+                        link of plain text with the state of SvoRay's own update. A click checks
                         GitHub and, when a newer release is out, offers the install window; the App
                         page's update row and the rail's update button say the same (_appUpdateState).
                     -->
@@ -1331,14 +1331,8 @@
                         Margin="2,8,0,0"
                         HorizontalAlignment="Left"
                         Orientation="Horizontal">
-                        <TextBlock
-                            x:Name="txtHomeVersion"
-                            VerticalAlignment="Center"
-                            FontSize="{common:SvoRayFontSize 12}"
-                            Foreground="{x:Static common:SvoRayPalette.TextMuted}" />
                         <Button
                             x:Name="btnHomeUpdate"
-                            Margin="6,0,0,0"
                             Padding="2,1"
                             VerticalAlignment="Center"
                             Cursor="Hand"

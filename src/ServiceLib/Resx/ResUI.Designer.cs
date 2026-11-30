@@ -6286,12 +6286,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayHomeVersion {
-            get {
-                return ResourceManager.GetString("SvoRayHomeVersion", resourceCulture);
-            }
-        }
-
         public static string SvoRayUpToDateNotice {
             get {
                 return ResourceManager.GetString("SvoRayUpToDateNotice", resourceCulture);
