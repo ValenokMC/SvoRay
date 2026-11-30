@@ -21,8 +21,9 @@ name: Upstream v2rayN sync
 #     marker, at the commit CI passed on, is merged). After the merge CI runs on main too: a merge
 #     made with this workflow's token starts no workflow by itself. Main may hold unreleased work,
 #     which is why the release is built from release and main only follows.
+#     While release carries the version but its Release failed, main waits for the retry.
 #   - Everything else waits for a person and ships nothing by itself, as before:
-#       - main clean but the version not out (release conflicts, or its gate, CI or release
+#       - main clean but the version not on release (it conflicts there, or its gate or CI
 #         failed): branch bot/upstream-<version> and an issue to review and merge it; it ships when
 #         main is merged into release.
 #       - some files conflict on main with SvoRay's own changes, and the repository has a Claude
@@ -52,9 +53,9 @@ name: Upstream v2rayN sync
 # release and pick a version, take the "svoray-release" lock that the core update bot and the
 # Release workflow hold, so the hours of gates and Claude never block those. GitHub keeps one
 # waiting job per lock: when another one replaces ours, "publish" says so in an issue, and the next
-# run (or the owed release) picks it up. Between "land" and "release" the lock is free for a moment;
-# whatever runs then sees a release branch that only moved by fast-forward, and Release refuses to
-# release the same commit twice.
+# run (or the owed release) picks it up. Between "land" and "release" the lock is free for a moment:
+# if a Release by hand or the core update bot ships the landed commit first, the Release this run
+# calls finds it already out, does nothing and succeeds, and main follows as usual.
 #
 # Least privilege: the jobs that build upstream's code or run Claude get a read-only token and
 # keep no credentials in the checkout. They hand their result on as a patch. "land" (environment
@@ -79,9 +80,10 @@ on:
 
 permissions: {}
 
-# One sync at a time; "land" and "release" take the shared "svoray-release" lock themselves.
+# One sync at a time; "land" and "release" take the shared "svoray-release" lock themselves. The
+# token check has a group of its own, so it neither waits for a sync nor replaces a waiting one.
 concurrency:
-  group: upstream-sync
+  group: ${{ inputs.check_claude_token && 'upstream-sync-token-check' || 'upstream-sync' }}
   cancel-in-progress: false
 
 env:
@@ -824,7 +826,10 @@ jobs:
           elif [ "$CLEAN" = true ]; then
             if [ "$SYNC_PASSED" != true ]; then outcome=clean-failed
             elif [ "$released" = true ]; then outcome=follow; push=true; tree=$SYNC_TREE; branch="bot/upstream-$TO-follow"
-            # Not out (release conflicts, or its gate, CI or release failed): offered for review.
+            # release carries it but its Release failed (reported by Release itself): main waits,
+            # and follows once the next run (or a Release by hand) gets it out.
+            elif [ "$LANDED" = true ] || [ "$SHIP" != true ]; then outcome='wait'
+            # Not on release (it conflicts there, or its gate or CI failed): offered for review.
             else outcome=clean; push=true; tree=$SYNC_TREE; passed=true; branch="bot/upstream-$TO"; fi
           elif [ "$FOR_CLAUDE" != true ]; then outcome=manual
           elif [ "$RESOLVE" != success ] || [ "$VERIFY" != success ] || [ -z "$VERIFY_TREE" ]; then outcome=claude-failed
@@ -926,10 +931,12 @@ jobs:
               else {
                 gh pr merge $pr --merge --match-head-commit $env:SHA
                 if ($LASTEXITCODE -ne 0) { $state = 'not-merged' }
-                # A merge made with this token starts no workflow: CI on main by dispatch.
+                # A merge made with this token starts no workflow: CI on main by dispatch. An
+                # earlier review branch of the same version is not needed any more.
                 else {
                   gh workflow run ci.yml --ref main
                   if ($LASTEXITCODE -ne 0) { Write-Host '::warning::Could not start CI on main after the merge.' }
+                  gh api -X DELETE "repos/$env:GH_REPO/git/refs/heads/bot/upstream-$env:TO" --silent 2>$null
                 }
               }
             }
@@ -1106,6 +1113,7 @@ jobs:
                 $issues += @{ fail = $true; title = "Upstream sync bot: '$step' failed"
                   body = "The bot could not finish$(if ($env:TO) { " v2rayN $env:TO" }) (GitHub API, checkout or replay trouble); nothing was pushed or released." }
               }
+              'wait' { Write-Host "release carries v2rayN $env:TO but it is not out yet; main follows once it is." }
               default { Write-Host "Nothing to do for main ($env:OUTCOME)." }
             }
           }

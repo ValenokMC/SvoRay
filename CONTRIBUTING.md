@@ -66,8 +66,10 @@ that commit as the next patch version; a red check releases nothing and opens an
 step. A release that fails is retried by the next run while `release` carries a version no release
 has shipped. The same goes for a person merging `main` into `release`: that merge is the decision
 to ship, and the next bot run releases it (or run Release by hand at once). Moving `release` and
-releasing happen under one lock shared with the release workflow, and Release never releases a
-commit that is already in the latest release.
+releasing happen under one lock shared with the release workflow. Release never releases a
+commit that is already in the latest release (a bot that finds its commit shipped by someone else
+just goes on), nor one that only adds the last release's CHANGELOG record, unless you give a
+version.
 
 - `core-update.yml` (every 6 hours): a new Xray or sing-box release that has stood for 48 hours.
 - `upstream-sync.yml` (weekly): a new v2rayN release that has stood for 48 hours is replayed onto
