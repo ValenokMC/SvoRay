@@ -416,4 +416,16 @@ public class SvoRayItem
     /// needs. Which setting is basic and which is for experts is in <see cref="SvoRaySettingsCatalog"/>.
     /// </summary>
     public bool ShowExpertSettings { get; set; }
+
+    /// <summary>
+    /// FreeTurn, for experts: parallel streams through the VK relay (the client's -n); 0 keeps
+    /// what the link says, or the client's own default. See <see cref="SvoRayFreeTurnOptions"/>.
+    /// </summary>
+    public int FreeTurnStreams { get; set; }
+
+    /// <summary>FreeTurn, for experts: streams per set of VK credentials (-streams-per-cred); 0 keeps the link's.</summary>
+    public int FreeTurnStreamsPerCred { get; set; }
+
+    /// <summary>FreeTurn, for experts: "udp" or "tcp" to the VK relay (-transport); empty keeps the link's.</summary>
+    public string? FreeTurnTransport { get; set; }
 }

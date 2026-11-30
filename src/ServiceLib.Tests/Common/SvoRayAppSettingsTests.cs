@@ -165,6 +165,31 @@ public class SvoRayAppSettingsTests
     }
 
     [Test]
+    public void SupportLinks_FreeTurn_ShouldOpenTheGuideInTheUiLanguageAndTheClientsProject()
+    {
+        var repo = $"https://github.com/{SvoRayAppUpdate.Repository}/blob/main/docs/guide";
+        SvoRaySupportLinks.FreeTurnGuide("ru").Should().Be($"{repo}/ru/freeturn.md");
+        SvoRaySupportLinks.FreeTurnGuide("en").Should().Be($"{repo}/en/freeturn.md");
+        SvoRaySupportLinks.FreeTurnGuide(null).Should().Be($"{repo}/en/freeturn.md");
+
+        // The project the pinned client is downloaded from.
+        var cores = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "build", "cores.json"));
+        cores.Should().Contain($"\"{SvoRaySupportLinks.FreeTurnProject}/releases/download/");
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "build", "cores.json")))
+            {
+                return dir.FullName;
+            }
+        }
+        throw new DirectoryNotFoundException("build/cores.json not found above the test assembly");
+    }
+
+    [Test]
     public void AppSettingsRules_ShouldRefuseCountsBelowTheirMinimum()
     {
         var timeout = SvoRaySettingsCatalog.KeyOf(nameof(Config.SpeedTestItem), nameof(SpeedTestItem.SpeedTestTimeout));

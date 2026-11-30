@@ -35,6 +35,11 @@ public record ProtocolExtraItem
     public int? AwgJmax { get; init; }
     public List<string>? AwgSpecialPackets { get; init; }
 
+    // freeturn: the WireGuard profile runs through a local FreeTurn client (the link without its
+    // WireGuard config, which lives in the fields above) and the VK call that client relays through
+    public string? FreeTurnLink { get; init; }
+    public string? FreeTurnCallLink { get; init; }
+
     // hysteria2
     public string? SalamanderPass { get; init; }
     public int? UpMbps { get; init; }

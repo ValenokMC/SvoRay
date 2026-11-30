@@ -2454,6 +2454,87 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="menuAddMasqueServer" xml:space="preserve">
     <value>Add [MASQUE]</value>
   </data>
+  <data name="SvoRayFreeTurnLinkInvalid" xml:space="preserve">
+    <value>This is not a FreeTurn link, or it is damaged.</value>
+  </data>
+  <data name="SvoRayFreeTurnTcpModeUnsupported" xml:space="preserve">
+    <value>This FreeTurn link is for the TCP mode (through Xray). SvoRay connects only with links that carry WireGuard for now.</value>
+  </data>
+  <data name="SvoRayFreeTurnNoWireGuard" xml:space="preserve">
+    <value>The FreeTurn link has no WireGuard settings. Ask the server owner for a link with WireGuard inside.</value>
+  </data>
+  <data name="SvoRayFreeTurnAmneziaUnsupported" xml:space="preserve">
+    <value>FreeTurn links with AmneziaWG are not supported yet.</value>
+  </data>
+  <data name="SvoRayFreeTurnDescription" xml:space="preserve">
+    <value>Connects through the relay of VK calls. It works when the mobile operator lets only whitelisted sites through. You need a FreeTurn link from the server owner and a VK call link.</value>
+  </data>
+  <data name="SvoRayFreeTurnLinkLabel" xml:space="preserve">
+    <value>FreeTurn link</value>
+  </data>
+  <data name="SvoRayFreeTurnAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="SvoRayFreeTurnAdded" xml:space="preserve">
+    <value>The connection “{0}” is added. Pick it on the main screen to connect.</value>
+  </data>
+  <data name="SvoRayFreeTurnProfileLabel" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="SvoRayFreeTurnNoProfiles" xml:space="preserve">
+    <value>There are no FreeTurn connections yet. Paste a link above.</value>
+  </data>
+  <data name="SvoRayFreeTurnCallLinkLabel" xml:space="preserve">
+    <value>VK call link</value>
+  </data>
+  <data name="SvoRayFreeTurnCallLinkHelp" xml:space="preserve">
+    <value>Start a call in VK, copy its link and do not end the call.</value>
+  </data>
+  <data name="SvoRayFreeTurnCallLinkInvalid" xml:space="preserve">
+    <value>A link like https://… is needed, without spaces.</value>
+  </data>
+  <data name="SvoRayFreeTurnSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SvoRayFreeTurnSaved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="SvoRayFreeTurnSavedReconnect" xml:space="preserve">
+    <value>Saved. Reconnecting.</value>
+  </data>
+  <data name="SvoRayFreeTurnClientId" xml:space="preserve">
+    <value>Client ID: {0}. The server owner adds it to the allowed list.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateIdle" xml:space="preserve">
+    <value>Not running: it starts when you connect to this server.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateStarting" xml:space="preserve">
+    <value>Getting access to the VK relay…</value>
+  </data>
+  <data name="SvoRayFreeTurnStateCaptcha" xml:space="preserve">
+    <value>VK asks for a captcha. Press “Open captcha” and solve it in the browser.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateConnected" xml:space="preserve">
+    <value>Connected through the VK relay.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateRestarting" xml:space="preserve">
+    <value>The FreeTurn client stopped; starting it again…</value>
+  </data>
+  <data name="SvoRayFreeTurnNeedsCallLink" xml:space="preserve">
+    <value>Enter the VK call link.</value>
+  </data>
+  <data name="SvoRayFreeTurnLastError" xml:space="preserve">
+    <value>Last error: {0}</value>
+  </data>
+  <data name="SvoRayFreeTurnOpenCaptcha" xml:space="preserve">
+    <value>Open captcha</value>
+  </data>
+  <data name="SvoRayFreeTurnMissingClient" xml:space="preserve">
+    <value>The FreeTurn client is missing from the program folder. Reinstall SvoRay.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateFailed" xml:space="preserve">
+    <value>The FreeTurn client kept failing and stopped trying. Check the VK call link (the call must still be on), then connect again.</value>
+  </data>
   <data name="SvoRayNavHome" xml:space="preserve">
     <value>Home</value>
   </data>
@@ -2724,9 +2805,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayBypassFreeTurn" xml:space="preserve">
     <value>FreeTurn</value>
-  </data>
-  <data name="SvoRayBypassFreeTurnSoon" xml:space="preserve">
-    <value>WireGuard through the relays of VK calls. It will appear here in one of the next versions.</value>
   </data>
   <data name="SvoRayAppSettingsPageDescription" xml:space="preserve">
     <value>Look, startup, updates, backup and settings for experts.</value>
@@ -3380,6 +3458,15 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRaySubsNoLinkGroup" xml:space="preserve">
     <value>group without a link</value>
   </data>
+  <data name="SvoRayFreeTurnCaptchaAddress" xml:space="preserve">
+    <value>Or open this address in your browser:</value>
+  </data>
+  <data name="SvoRayFreeTurnCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="SvoRayFreeTurnCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
   <data name="SvoRayAppExpertGroupTitle" xml:space="preserve">
     <value>For experts</value>
   </data>
@@ -3674,6 +3761,18 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRaySupportCoresTip" xml:space="preserve">
     <value>SvoRay ships these cores at versions it pins and tests.</value>
   </data>
+  <data name="SvoRayFreeTurnCaptchaBanner" xml:space="preserve">
+    <value>VK asks for a captcha: solve it to connect through FreeTurn.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaCopied" xml:space="preserve">
+    <value>Address copied: {0}. Open it in your browser.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaNotifyTitle" xml:space="preserve">
+    <value>VK asks for a captcha</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaNotifyText" xml:space="preserve">
+    <value>Click to open it. FreeTurn connects once it is solved.</value>
+  </data>
   <data name="SvoRayValueDefault" xml:space="preserve">
     <value>Default</value>
   </data>
@@ -3842,6 +3941,73 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayEditorExpertTlsTip" xml:space="preserve">
     <value>Certificate check and pinning, ECH</value>
   </data>
+  <data name="SvoRayFreeTurnGuide" xml:space="preserve">
+    <value>How FreeTurn works</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideTip" xml:space="preserve">
+    <value>What it is, step by step, common problems</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideWhatTitle" xml:space="preserve">
+    <value>What it is</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideWhat" xml:space="preserve">
+    <value>FreeTurn carries your VPN connection inside a VK call. It helps when the mobile operator switches on whitelists: only allowed sites open, but VK calls still work. Use it when ordinary servers do not connect: it is slower than they are.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideStepsTitle" xml:space="preserve">
+    <value>Step by step</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideSteps" xml:space="preserve">
+    <value>1. Paste the FreeTurn link into “FreeTurn link” below and press “Add”.
+2. Start a call in VK and keep it going while you use FreeTurn.
+3. Copy the call’s link, paste it into “VK call link” and press “Save”.
+4. On the Home screen pick the server “FreeTurn · …” and connect.
+5. If VK asks for a captcha, the Home screen says so: press “Open captcha” and solve it.</value>
+  </data>
+  <data name="SvoRayBypassMoreFreeTurn" xml:space="preserve">
+    <value>More: FreeTurn</value>
+  </data>
+  <data name="SvoRayBypassMoreFreeTurnTip" xml:space="preserve">
+    <value>Streams and transport to the VK relay, over what the link says</value>
+  </data>
+  <data name="SvoRayFreeTurnOptionsAbout" xml:space="preserve">
+    <value>For every FreeTurn connection. 0 or “not set” keeps what the link says. Saving reconnects a running FreeTurn connection.</value>
+  </data>
+  <data name="SvoRayFreeTurnStreams" xml:space="preserve">
+    <value>Streams</value>
+  </data>
+  <data name="SvoRayFreeTurnStreamsTip" xml:space="preserve">
+    <value>Parallel streams through the VK relay, 1 to 64; 0 keeps the link’s (for VK the client takes 12). More streams can be faster and steadier, but need more VK logins, so captchas come more often.</value>
+  </data>
+  <data name="SvoRayFreeTurnStreamsPerCred" xml:space="preserve">
+    <value>Streams per VK login</value>
+  </data>
+  <data name="SvoRayFreeTurnStreamsPerCredTip" xml:space="preserve">
+    <value>How many streams share one VK login, 1 to 64; 0 keeps the link’s (the client takes 12). Fewer per login means more logins and more captchas.</value>
+  </data>
+  <data name="SvoRayFreeTurnTransport" xml:space="preserve">
+    <value>Transport to the VK relay</value>
+  </data>
+  <data name="SvoRayFreeTurnTransportTip" xml:space="preserve">
+    <value>TCP or UDP to the VK relay; not set keeps the link’s (the client takes TCP). If TCP is slow, try UDP; if UDP does not connect, TCP.</value>
+  </data>
+  <data name="SvoRayFreeTurnOptionsInvalid" xml:space="preserve">
+    <value>FreeTurn streams must be from 0 to 64.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideDocs" xml:space="preserve">
+    <value>Detailed guide</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideOwnServer" xml:space="preserve">
+    <value>Your own FreeTurn server: the free-turn-proxy project</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideProblemsTitle" xml:space="preserve">
+    <value>Common problems</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideProblems" xml:space="preserve">
+    <value>• It does not connect: the VK call must still be on. If it ended, start a new one, paste its link and press “Save”.
+• VK asks for a captcha: press “Open captcha” on the Home screen and solve it; then it connects by itself.
+• The server does not let you in: the server owner has to allow your Client ID, shown in the status box below.
+• It is slow: with settings for experts on, try UDP or more streams under “More: FreeTurn”.</value>
+  </data>
   <!-- SvoRay: automatically the fastest server of a subscription -->
   <data name="SvoRayAutoFastest" xml:space="preserve">
     <value>Auto (fastest)</value>
@@ -3890,5 +4056,20 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayAutoFailed" xml:space="preserve">
     <value>Could not change the auto choice</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaSolved" xml:space="preserve">
+    <value>Captcha solved: FreeTurn is connecting</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaSolvedTitle" xml:space="preserve">
+    <value>Captcha solved</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaSolvedText" xml:space="preserve">
+    <value>FreeTurn is connecting.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaWindowTitle" xml:space="preserve">
+    <value>VK captcha</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaLoading" xml:space="preserve">
+    <value>Loading the captcha…</value>
   </data>
 </root>

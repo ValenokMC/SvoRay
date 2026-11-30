@@ -1804,6 +1804,15 @@ public static class ConfigHandler
         }
 
         await SaveConfig(config);
+
+        // A FreeTurn link pasted by hand rarely carries the call link: ask for it right away.
+        var freeTurnWithoutCall = isSub ? null : lstAdd.FirstOrDefault(item =>
+            SvoRayFreeTurnFmt.GetLink(item)?.NeedsCallLink == true
+            && !SvoRayFreeTurnLink.IsCallLink(item.GetProtocolExtra().FreeTurnCallLink));
+        if (freeTurnWithoutCall is not null)
+        {
+            SvoRayFreeTurnManager.SetupRequested.Publish(freeTurnWithoutCall.IndexId);
+        }
         return countServers;
     }
 
@@ -2234,6 +2243,12 @@ public static class ConfigHandler
                 {
                     await StatisticsManager.Instance.CloneServerStatItem(existItem.IndexId, item.IndexId);
                 }
+            }
+
+            // The VK call link of a FreeTurn server is typed by the user, never sent by the subscription.
+            foreach (var item in SvoRayFreeTurnSettings.CarryCallLinks(lstOriSub, lstSub))
+            {
+                await SQLiteHelper.Instance.UpdateAsync(item);
             }
         }
 

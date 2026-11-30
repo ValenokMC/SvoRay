@@ -228,6 +228,13 @@ public static class SvoRaySupportLinks
 
     /// <summary>v2rayN's help menu links to a core's project, not to its releases list.</summary>
     public static string ProjectUrl(ECoreType core) => $"{Global.GithubUrl}/{Global.CoreUrls[core]}";
+
+    /// <summary>The FreeTurn client's project (build/cores.json), for someone who wants a server of their own.</summary>
+    public static string FreeTurnProject => $"{Global.GithubUrl}/{SvoRayFreeTurnManager.ClientRepository}";
+
+    /// <summary>SvoRay's step-by-step FreeTurn guide, in Russian for <paramref name="language"/> "ru", else in English.</summary>
+    public static string FreeTurnGuide(string? language)
+        => $"{SvoRay}/blob/main/docs/guide/{(string.Equals(language, "ru", StringComparison.OrdinalIgnoreCase) ? "ru" : "en")}/freeturn.md";
 }
 
 /// <summary>Checks and notes for the App page's config fields, the ones v2rayN's settings window made.</summary>

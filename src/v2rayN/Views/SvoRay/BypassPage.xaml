@@ -5,7 +5,8 @@
     xmlns:common="clr-namespace:v2rayN.Common"
     xmlns:options="clr-namespace:ServiceLib.Common;assembly=ServiceLib"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
-    xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay">
+    xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay"
+    xmlns:views="clr-namespace:v2rayN.Views">
     <!--
         Bypassing blocks: fragmentation and the TLS fingerprint for everyone; the fragment
         parameters, the User-Agent, Mux and Hysteria's bandwidth for experts; FreeTurn. Every
@@ -223,16 +224,47 @@
 
             <!--
                 ===== FreeTurn =====
-                PLACEHOLDER until PR #53 (FreeTurn) is merged: then this card is replaced by
-                <views:SvoRayFreeTurnPanel /> (xmlns:views="clr-namespace:v2rayN.Views") and the
-                SvoRayBypassFreeTurnSoon string goes.
+                WireGuard through the TURN relay of VK calls: the user's own freeturn:// link and call
+                link. SvoRay comes here by itself when a FreeTurn connection needs the user.
             -->
             <StackPanel x:Name="secFreeTurn">
                 <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayBypassFreeTurn}" Style="{StaticResource SvoRay.SettingGroup}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Bypass.About}" Text="{x:Static resx:ResUI.SvoRayBypassFreeTurnSoon}" />
-                    </StackPanel>
+                    <views:SvoRayFreeTurnPanel Margin="0,4,0,4" />
                 </HeaderedContentControl>
+                <!--  Over what every link says (SvoRayFreeTurnOptions); unset keeps the link's  -->
+                <Expander Header="{x:Static resx:ResUI.SvoRayBypassMoreFreeTurn}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayBypassMoreFreeTurnTip}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Bypass.About}" Text="{x:Static resx:ResUI.SvoRayFreeTurnOptionsAbout}" />
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRayFreeTurnStreams}"
+                            Style="{StaticResource Bypass.Value}"
+                            Tag="{x:Static resx:ResUI.SvoRayFreeTurnStreamsTip}">
+                            <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFreeTurnStreams}"
+                                Style="{StaticResource Bypass.Number}"
+                                Text="{Binding Settings[SvoRayItem.FreeTurnStreams], Converter={StaticResource EmptyAsZero}, ValidatesOnExceptions=True}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRayFreeTurnStreamsPerCred}"
+                            Style="{StaticResource Bypass.Value}"
+                            Tag="{x:Static resx:ResUI.SvoRayFreeTurnStreamsPerCredTip}">
+                            <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFreeTurnStreamsPerCred}"
+                                Style="{StaticResource Bypass.Number}"
+                                Text="{Binding Settings[SvoRayItem.FreeTurnStreamsPerCred], Converter={StaticResource EmptyAsZero}, ValidatesOnExceptions=True}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRayFreeTurnTransport}"
+                            Style="{StaticResource Bypass.Value}"
+                            Tag="{x:Static resx:ResUI.SvoRayFreeTurnTransportTip}">
+                            <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFreeTurnTransport}"
+                                ItemsSource="{x:Static options:SvoRayFreeTurnOptions.Transports}"
+                                SelectedItem="{Binding Settings[SvoRayItem.FreeTurnTransport]}"
+                                Style="{StaticResource Bypass.Combo}" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

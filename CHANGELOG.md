@@ -5,6 +5,32 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Added
+
+- **FreeTurn: a way through mobile whitelists over VK calls.** A `freeturn://` link from the
+  owner of a [free-turn-proxy](https://github.com/hackdiaz-dev/free-turn-proxy) server is added
+  like any other link and becomes a WireGuard connection. On connect SvoRay starts the bundled
+  FreeTurn client 4.2.1 in the background, without administrator rights, and like the cores
+  only from a program folder no one but an administrator can change; it carries WireGuard
+  through the TURN relay of a VK call, which operators leave open when only whitelisted sites
+  work. The client's own traffic goes around the TUN tunnel, the kill switch lets it through,
+  and when it stops WireGuard simply falls silent, so nothing leaks past the tunnel. The FreeTurn
+  section of the "Bypassing blocks" page adds such links, keeps the VK call link, shows whether
+  the relay is up and offers the captcha page; SvoRay opens it by itself when a link comes
+  without a call link. When VK asks for a captcha, it opens in a small window of SvoRay's own,
+  «Капча ВКонтакте», which shows only the FreeTurn client's page and VK and closes by itself
+  once the captcha is solved; SvoRay then says FreeTurn is connecting. From the tray, the home
+  screen and a tray notification offer it with one click instead. Without the WebView2 Runtime
+  the captcha opens in the browser as before, and SvoRay comes back to the front once it is
+  solved (from the tray only if it was on screen when asked). The client's output is in the log, with secrets
+  masked. The call link survives subscription refreshes, and a client that keeps failing
+  stops trying until the next connect. A short folded guide in the section explains FreeTurn to
+  someone new to it, step by step, and links to the detailed guide in the docs and to the
+  free-turn-proxy project for those who want a server of their own. With
+  settings for experts on, «Дополнительно: FreeTurn» sets the number of streams, streams per VK
+  login and the transport to the VK relay over what the link says. Links for FreeTurn's TCP mode
+  and with AmneziaWG are refused for now.
+
 ### Changed
 
 - **The light theme, the accent and the font size now change SvoRay's window.** They used to

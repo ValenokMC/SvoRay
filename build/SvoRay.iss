@@ -115,6 +115,9 @@ begin
     StopProcess('{#AppExe}');
   StopProcess('xray.exe');
   StopProcess('sing-box.exe');
+  // The FreeTurn client's job ends it with the GUI; this covers one still exiting, which would
+  // hold its EXE open.
+  StopProcess('freeturn-client.exe');
   Sleep(1200);
 end;
 

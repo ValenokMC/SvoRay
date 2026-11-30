@@ -1261,6 +1261,12 @@
                                     TextTrimming="CharacterEllipsis"
                                     Visibility="Collapsed" />
 
+                                <!--
+                                    FreeTurn waits for a captcha: said here, under the server it is for, and
+                                    apart from the notices, which show in the title bar.
+                                -->
+                                <view:SvoRayFreeTurnCaptchaBanner Margin="0,10,0,0" />
+
                                 <ToggleButton
                                     x:Name="togGameMode"
                                     Margin="0,10,0,0"

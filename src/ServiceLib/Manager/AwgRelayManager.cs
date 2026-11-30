@@ -41,6 +41,11 @@ public sealed class AwgRelayManager
     /// <param name="sendThrough">The local address the core would leave from, kept for the relay's own socket.</param>
     public (string Address, int Port) ResolveEndpoint(ProfileItem node, string? sendThrough)
     {
+        // A FreeTurn profile goes to its local FreeTurn client, never to the server itself.
+        if (SvoRayFreeTurnManager.Instance.TryResolveEndpoint(node) is { } freeTurn)
+        {
+            return freeTurn;
+        }
         if (node.ConfigType != EConfigType.WireGuard)
         {
             return (node.Address, node.Port);

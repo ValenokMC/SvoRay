@@ -30,6 +30,18 @@ public partial class CoreConfigV2rayService
                         outboundTag = Global.BlockTag,
                     });
                 }
+                // The FreeTurn client carries this very connection, so nothing of its own may wait
+                // on it: its DNS (DoH to fixed addresses, or its own UDP servers) goes straight out,
+                // not to the core's DNS, whose remote server is reached through the proxy - the
+                // client itself. Matched by program only for TUN traffic (LimitProcessRulesToTun).
+                if (SvoRayFreeTurnManager.Instance.InstalledClientExe() is { } freeTurnExe)
+                {
+                    _coreConfig.routing.rules.Add(new()
+                    {
+                        process = [freeTurnExe],
+                        outboundTag = Global.DirectTag,
+                    });
+                }
                 var lstDirectExe = BuildRoutingDirectExe();
                 if (lstDirectExe.Count > 0)
                 {
@@ -80,6 +92,10 @@ public partial class CoreConfigV2rayService
                         GenRoutingUserRule(item2);
                     }
                 }
+                if (context.IsTunEnabled && Utils.IsWindows())
+                {
+                    LimitProcessRulesToTun(_coreConfig.routing.rules);
+                }
                 var balancerTagList = _coreConfig.routing.balancers
                     ?.Select(p => p.tag)
                     .ToList() ?? [];
@@ -96,6 +112,26 @@ public partial class CoreConfigV2rayService
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+        }
+    }
+
+    /// <summary>
+    /// In TUN on Windows, every process rule that names no inbound applies to the TUN's traffic
+    /// only. Xray tells a connection's program only for a source address of this machine, and the
+    /// list of those addresses is read at the first lookup and then kept for a minute, a miss
+    /// included. SvoRay's own checks reach the local proxy port the moment the core starts, before
+    /// the TUN adapter has its address: one process rule they passed through made Xray read the
+    /// list then, and for the next minute no TUN connection was told its program - not the FreeTurn
+    /// client's, whose traffic then went into the tunnel it carries itself, nor a game's. A rule
+    /// with an inbound tag is checked for it first, so only TUN traffic makes the first lookup,
+    /// and its source address is the adapter's. The price: a program set by hand to use the proxy
+    /// port in TUN mode is no longer told apart by its name; the other rules route it.
+    /// </summary>
+    internal static void LimitProcessRulesToTun(IEnumerable<RulesItem4Ray> rules)
+    {
+        foreach (var rule in rules.Where(r => r.process?.Count > 0 && (r.inboundTag is null || r.inboundTag.Count == 0)))
+        {
+            rule.inboundTag = ["tun"];
         }
     }
 

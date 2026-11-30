@@ -7,16 +7,6 @@ namespace ServiceLib.Common;
 /// </summary>
 public static class SvoRayServerIcon
 {
-    /// <summary>
-    /// The key of a FreeTurn profile's link in the profile's protocol extras. Read from the JSON
-    /// rather than through <see cref="ProtocolExtraItem"/> so the lists need nothing but the
-    /// stored text.
-    /// </summary>
-    // TODO(#53): once FreeTurn is merged (https://github.com/ValenokMC/SvoRay/pull/53), use
-    // nameof(ProtocolExtraItem.FreeTurnLink) here, or its own SvoRayFreeTurnFmt.IsFreeTurn check,
-    // instead of this hand-typed, case-sensitive key.
-    public const string FreeTurnLinkKey = "FreeTurnLink";
-
     public static ESvoRayServerIcon For(ProfileItemModel profile) =>
         For(profile.ConfigType, profile.ProtoExtra, SvoRayFlag.Split(profile.GetDisplayName()).Code);
 
@@ -32,23 +22,24 @@ public static class SvoRayServerIcon
         {
             return ESvoRayServerIcon.Server;
         }
-        return HasFreeTurnLink(protoExtra) ? ESvoRayServerIcon.FreeTurn : ESvoRayServerIcon.WireGuard;
+        return IsFreeTurn(protoExtra) ? ESvoRayServerIcon.FreeTurn : ESvoRayServerIcon.WireGuard;
     }
 
-    private static bool HasFreeTurnLink(string? protoExtra)
+    /// <summary>
+    /// The same check the rest of SvoRay makes (<see cref="SvoRayFreeTurnFmt.IsFreeTurn"/>), on the
+    /// extras read the same way they are stored, so a list never decides differently from the core.
+    /// </summary>
+    private static bool IsFreeTurn(string? protoExtra)
     {
-        if (protoExtra.IsNullOrEmpty() || !protoExtra!.Contains(FreeTurnLinkKey, StringComparison.Ordinal))
+        if (protoExtra.IsNullOrEmpty())
         {
             return false;
         }
         try
         {
-            return JsonUtils.ParseJson(protoExtra) is JsonObject extra
-                && extra[FreeTurnLinkKey] is JsonValue link
-                && link.TryGetValue<string>(out var text)
-                && text.IsNotEmpty();
+            return SvoRayFreeTurnFmt.IsFreeTurn(new ProfileItem { ConfigType = EConfigType.WireGuard, ProtoExtra = protoExtra! });
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException)
         {
             return false;
         }
