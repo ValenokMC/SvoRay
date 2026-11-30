@@ -17,6 +17,8 @@
 - the name and the number of servers;
 - the traffic left and the expiry date, when the provider reports them;
 - when the subscription last updated and how often it updates by itself;
+- the **"Automatically the fastest server"** switch, the same as the
+  ["Auto (fastest)"](servers.md#auto-fastest) row on Home;
 - **Update**, **Share**, **Edit** and a bin to remove it.
 
 The traffic left on the selected server's subscription also shows on Home, under the server row.

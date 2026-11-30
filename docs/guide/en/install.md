@@ -70,7 +70,14 @@ tray. When one is out:
    Windows notification). An update button with a dot appears at the bottom of the section menu.
 2. Press **"Install"**. SvoRay downloads the installer, checks its SHA-256 checksum, turns the
    VPN off, installs the update and starts again.
-3. "Later" puts the question off for a day. To check by hand: **App → Updates → SvoRay update**.
+3. "Later" puts the question off for a day.
+
+**To check by hand** there are two ways:
+
+- **the link at the bottom of Home.** It reads "Up to date" when there is nothing new, "Check for
+  updates" when it has not checked for a while, or "Update to X.Y.Z" when a new version is out. A
+  click checks right away (and offers to install a version it found);
+- **App → Updates → SvoRay update** — the same in the settings.
 
 The old way works too: download the new installer and run it over the current version. Settings,
 subscriptions and servers are kept.

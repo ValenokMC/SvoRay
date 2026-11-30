@@ -11,7 +11,7 @@ cores — one simple window in Russian and English instead of dozens of settings
 [![Release](https://img.shields.io/github/v/release/ValenokMC/SvoRay?style=flat-square&logo=github&color=1f6feb)](https://github.com/ValenokMC/SvoRay/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ValenokMC/SvoRay/total?style=flat-square&logo=github&color=2ea043)](https://github.com/ValenokMC/SvoRay/releases)
 [![CI](https://github.com/ValenokMC/SvoRay/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ValenokMC/SvoRay/actions/workflows/ci.yml)
-[![Last commit](https://img.shields.io/github/last-commit/ValenokMC/SvoRay?style=flat-square&label=last commit&color=6e7681)](https://github.com/ValenokMC/SvoRay/commits/main)
+[![Last commit](https://img.shields.io/github/last-commit/ValenokMC/SvoRay?style=flat-square&label=last%20commit&color=6e7681)](https://github.com/ValenokMC/SvoRay/commits/main)
 [![License](https://img.shields.io/badge/license-GPL--3.0-fd7e14?style=flat-square)](LICENSE)
 [![Windows](https://img.shields.io/badge/Windows_10%2F11-x64-0078D4?style=flat-square)](#install)
 
@@ -36,7 +36,8 @@ cores — one simple window in Russian and English instead of dozens of settings
 - **One button.** A big power button, the server and its ping on one screen.
 - **TUN or Proxy.** All of the computer's traffic through the VPN, or only browsers through the
   system proxy.
-- **Subscriptions that update themselves.** Several at once, traffic left and expiry, a QR code to
+- **Subscriptions that update themselves.** "Auto (fastest)" keeps to the subscription's fastest
+  server and leaves one that went down. Several at once, traffic left and expiry, a QR code to
   share. Single `vless://`, `hysteria2://` and other servers, WireGuard and Cloudflare WARP.
 - **Game mode.** Games from Steam, Epic, Battle.net, Riot and other launchers go direct with their
   normal ping, while Discord and the browser stay on the VPN. You can see which games were found.
@@ -46,7 +47,8 @@ cores — one simple window in Russian and English instead of dozens of settings
   banks and government sites open directly.
 - **Bypassing blocks.** TLS fragmentation and fingerprint disguise; FreeTurn through VK calls under
   operator whitelists is coming in the next version.
-- **Made for every day.** Dark and light themes, your own accent colour and font size, start with
+- **Made for every day.** Light, Dark or "As in Windows" (the default) theme, your own accent
+  colour and font size, start with
   Windows without a UAC prompt, updates from GitHub releases checked with SHA-256.
 - **Nothing hidden.** The full v2rayN interface is one click away, under "Classic v2rayN".
 

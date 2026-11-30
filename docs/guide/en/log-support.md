@@ -13,9 +13,10 @@
 **Log** shows what the core writes: the connection, errors, where requests go. SvoRay keeps the
 last 1000 lines all the time, so the log is there at once even if the section was closed.
 
-- **Filter** — keep only the lines with this text (regular expressions work).
-- **Copy** — copy the lines to the clipboard exactly as the core wrote them.
-- **Clear** — empty the log.
+- **The filter field** (hint "Filter, supports regular expressions") — keep only the lines with
+  this text; regular expressions work.
+- The **"Copy all"** icon — copy the lines to the clipboard exactly as the core wrote them.
+- The **"Clear all"** icon — empty the log.
 - **Update** — turn it off so the log does not scroll while you read.
 - **Scroll to the end** — follow new lines.
 

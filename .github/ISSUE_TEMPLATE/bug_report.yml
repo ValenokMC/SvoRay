@@ -21,7 +21,7 @@ body:
     attributes:
       label: Версия SvoRay / SvoRay version
       description: Раздел «Поддержка» → «Версия», или внизу меню разделов
-      placeholder: "0.7.0"
+      placeholder: "0.6.6"
     validations:
       required: true
 

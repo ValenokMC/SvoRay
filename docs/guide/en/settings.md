@@ -38,8 +38,10 @@ Russian or English: the **RU / EN** switch. The language changes after SvoRay re
 
 ## Updates
 
-- **SvoRay update → "Check for updates"** — check for a new version now. SvoRay checks by itself
-  every 6 hours anyway. How an update goes is in the [install chapter](install.md#updating).
+- **SvoRay update** — the button shows what is known about new versions: **"Check for updates"**
+  (a click checks now; "Checking…" while it does), **"Up to date"** (you have the newest) or
+  **"Update to X.Y.Z"** (a click installs it; "Downloading… N%" meanwhile). SvoRay checks by itself
+  every 6 hours anyway; the link at the bottom of Home does the same. How an update goes is in the [install chapter](install.md#updating).
 - **Update geo files every, hours** — 0 means "never". The data SvoRay needs comes with each of
   its releases, so this can usually stay as it is.
 - How often subscriptions update is set per subscription in

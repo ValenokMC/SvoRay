@@ -70,17 +70,18 @@ Several servers can be selected (Ctrl or Shift + click) to apply an action to al
 
 ## Auto (fastest)
 
-> **Coming in the next version.**
-
-The server list on Home will have an **"Auto (fastest)"** row for every subscription. Pick it, and
-SvoRay measures the ping of that subscription's servers from time to time and moves to one that
-is clearly faster. The line under the server shows which one is in use: "In use: Germany · 48 ms".
+The server list on Home has an **"Auto (fastest)"** row for every subscription with more than one
+server. Pick it, and SvoRay measures the ping of that subscription's servers (a few seconds after
+connecting, then every 15 minutes) and moves to one that is clearly faster. The line under the server shows which one is in use: "In use: Germany · 48 ms".
 
 - The same switch, **"Automatically the fastest server"**, is on the subscription's card in
   [Subscriptions](subscriptions.md).
-- If the server stops answering, SvoRay switches to another one at once.
+- While the VPN is on, SvoRay checks once a minute that the server in use answers. When it misses
+  twice in a row, SvoRay measures the whole subscription at once and moves to a server that
+  answers, usually within two or three minutes of the failure ("No answer; moved to …").
 - While a game from [game mode](game-mode.md) is running, SvoRay does not switch servers for
   speed, so a match is not cut off.
-- Picking a particular server by hand turns auto off for that subscription.
+- Picking a particular server by hand turns auto off for that subscription, with the notice
+  "Auto choice off: server picked by hand".
 
 Next: [Subscriptions →](subscriptions.md)

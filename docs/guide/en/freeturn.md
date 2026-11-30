@@ -46,17 +46,21 @@ calls are limited in speed. It cannot help if VK calls do not work either.
 
 ## Step by step
 
+<img src="../../images/en/bypass-dark.png" alt="Bypassing blocks, the FreeTurn group: an empty FreeTurn link field" width="360" align="right">
+
 1. Open **Bypassing blocks → FreeTurn**.
-2. Paste the FreeTurn link into **"FreeTurn link"** and press **"Add"**. A "FreeTurn · …"
-   connection appears.
+2. Paste the FreeTurn link into **"FreeTurn link"** and press **"Add"**. A connection appears,
+   named as in the link ("FreeTurn" when the link has no name).
 3. Start a call in VK and **do not end it**.
 4. Copy the call link, paste it into **"VK call link"** and press **"Save"**.
 5. If the link carries a Client ID, send it to the server owner (see [Client ID](#client-id)).
-6. On Home, pick the **"FreeTurn · …"** server and press the power button.
+6. On Home, pick that server (the blue tile with a handset) and press the power button.
 
 If there is no call link yet when you connect, SvoRay opens the FreeTurn section by itself and asks
 for one. Sharing a FreeTurn connection never includes your call: "Share" gives the `freeturn://`
 link without your private call link.
+
+<br clear="right">
 
 ## Connection state
 
