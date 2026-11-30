@@ -2025,17 +2025,11 @@
   <data name="SvoRayOpenWindow" xml:space="preserve">
     <value>Открыть окно</value>
   </data>
-  <data name="SvoRayPersonalVpn" xml:space="preserve">
-    <value>Личный VPN</value>
-  </data>
   <data name="SvoRayPoweredByV2rayN" xml:space="preserve">
     <value>Основано на открытом проекте v2rayN</value>
   </data>
   <data name="SvoRayPresetAlreadyListed" xml:space="preserve">
     <value>Набор уже в списке.</value>
-  </data>
-  <data name="SvoRayProfile" xml:space="preserve">
-    <value>Профиль</value>
   </data>
   <data name="SvoRayProfileNoResponse" xml:space="preserve">
     <value>Профиль не ответил. Попробуйте другой или обновите подписку.</value>
@@ -2289,15 +2283,6 @@
   <data name="SvoRayUpdateSubscriptions" xml:space="preserve">
     <value>Обновить подписки</value>
   </data>
-  <data name="SvoRayMore" xml:space="preserve">
-    <value>Управление подписками</value>
-  </data>
-  <data name="SvoRayRemoveSubscription" xml:space="preserve">
-    <value>Удалить подписку «{0}»</value>
-  </data>
-  <data name="SvoRayRemoveServer" xml:space="preserve">
-    <value>Удалить сервер «{0}»</value>
-  </data>
   <data name="SvoRayRemoveSubscriptionConfirm" xml:space="preserve">
     <value>Удалить подписку «{0}» и все её серверы ({1})?</value>
   </data>
@@ -2369,9 +2354,6 @@
   </data>
   <data name="SvoRayLater" xml:space="preserve">
     <value>Позже</value>
-  </data>
-  <data name="SvoRayCustomGameFolders" xml:space="preserve">
-    <value>СВОИ ПАПКИ ИГР</value>
   </data>
   <data name="SvoRayCustomGameFoldersTip" xml:space="preserve">
     <value>При включённом игровом режиме приложения из этих папок подключаются напрямую. Укажите папки игр, которые не были найдены автоматически.</value>
@@ -2815,12 +2797,6 @@
   <data name="SvoRaySupportPageDescription" xml:space="preserve">
     <value>Помощь, версия и проекты, на которых построен SvoRay.</value>
   </data>
-  <data name="SvoRayPagePlaceholder" xml:space="preserve">
-    <value>Этот раздел переедет сюда в одном из следующих обновлений. Пока его настройки — в «Классический v2rayN» внизу меню.</value>
-  </data>
-  <data name="SvoRayOpenClassic" xml:space="preserve">
-    <value>Открыть «Классический v2rayN»</value>
-  </data>
   <data name="SvoRayUnsavedChanges" xml:space="preserve">
     <value>Есть несохранённые изменения</value>
   </data>
@@ -3198,9 +3174,6 @@
   </data>
   <data name="SvoRayNone" xml:space="preserve">
     <value>Нет</value>
-  </data>
-  <data name="SvoRayGroupEditorInWindow" xml:space="preserve">
-    <value>Группы политик и цепочки прокси пока открываются в отдельном окне.</value>
   </data>
   <data name="SvoRayServersSortBy" xml:space="preserve">
     <value>Сортировать по</value>
