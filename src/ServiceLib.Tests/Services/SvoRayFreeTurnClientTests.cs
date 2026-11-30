@@ -41,6 +41,19 @@ public class SvoRayFreeTurnClientTests
     }
 
     [Test]
+    public void ReadLogLine_TokenFromTheBrowser_ShouldLeaveTheCaptcha()
+    {
+        // What the client 4.2.1 logs once the manual captcha is solved.
+        var waiting = Starting with { State = ESvoRayFreeTurnState.WaitingForCaptcha, CaptchaUrl = "http://localhost:8765/" };
+
+        var status = SvoRayFreeTurnClient.ReadLogLine(waiting,
+            "2026/11/30 13:26:55 [INFO] [session=s] [STREAM 1] [Captcha] Got token from browser");
+
+        status.State.Should().Be(ESvoRayFreeTurnState.Starting);
+        status.CaptchaUrl.Should().BeNull();
+    }
+
+    [Test]
     public void ReadLogLine_BrowserPow_ShouldWaitButOfferNoPage()
     {
         var status = SvoRayFreeTurnClient.ReadLogLine(Starting,

@@ -1203,12 +1203,48 @@ public partial class MainWindow
             .AsObservable()
             .ObserveOn(RxSchedulers.MainThreadScheduler)
             .Subscribe(_ => NotifyCaptcha());
+
+        // Solved in the browser: back to SvoRay, where it was (SvoRayCaptchaReturn).
+        SvoRayFreeTurnManager.CaptchaSolved
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Subscribe(_ => ReturnAfterCaptcha());
     }
 
     private bool _captchaNotificationShown;
 
+    /// <summary>Whether the window was on screen (minimised counts) when the last captcha was asked for.</summary>
+    private bool _visibleAtCaptcha;
+
+    private void ReturnAfterCaptcha()
+    {
+        var decision = SvoRayCaptchaReturn.Decide(_visibleAtCaptcha, IsVisible);
+        _visibleAtCaptcha = false;
+        if (decision == ESvoRayCaptchaReturn.TrayNotice)
+        {
+            try
+            {
+                tbNotify.ShowNotification(ResUI.SvoRayFreeTurnCaptchaSolvedTitle, ResUI.SvoRayFreeTurnCaptchaSolvedText);
+                _captchaNotificationShown = false;
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog($"SvoRay captcha notification failed: {ex.GetType().Name}");
+            }
+            return;
+        }
+
+        ShowHideWindow(true);
+        if (!SvoRayForeground.BringToFront(this))
+        {
+            Logging.SaveLog("SvoRay: Windows kept the browser in front after the captcha; the taskbar button flashes");
+        }
+        NoticeManager.Instance.Enqueue(ResUI.SvoRayFreeTurnCaptchaSolved);
+    }
+
     private void NotifyCaptcha()
     {
+        _visibleAtCaptcha = IsVisible;
         try
         {
             tbNotify.ShowNotification(ResUI.SvoRayFreeTurnCaptchaNotifyTitle, ResUI.SvoRayFreeTurnCaptchaNotifyText);

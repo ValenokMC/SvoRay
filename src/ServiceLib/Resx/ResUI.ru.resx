@@ -4057,4 +4057,13 @@
   <data name="SvoRayAutoFailed" xml:space="preserve">
     <value>Не удалось изменить автовыбор</value>
   </data>
+  <data name="SvoRayFreeTurnCaptchaSolved" xml:space="preserve">
+    <value>Капча пройдена — FreeTurn подключается</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaSolvedTitle" xml:space="preserve">
+    <value>Капча пройдена</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaSolvedText" xml:space="preserve">
+    <value>FreeTurn подключается.</value>
+  </data>
 </root>

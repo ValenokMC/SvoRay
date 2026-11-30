@@ -18,7 +18,9 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   section of the "Bypassing blocks" page adds such links, keeps the VK call link, shows whether
   the relay is up and offers the captcha page; SvoRay opens it by itself when a link comes
   without a call link. When VK asks for a captcha, the home screen and a tray notification
-  say so and open the page with one click. The client's output is in the log, with secrets
+  say so and open the page with one click; once it is solved, SvoRay comes back to the front
+  (from the tray only if it was on screen when asked) and says FreeTurn is connecting. The
+  browser is left as it is. The client's output is in the log, with secrets
   masked. The call link survives subscription refreshes, and a client that keeps failing
   stops trying until the next connect. A short folded guide in the section explains FreeTurn to
   someone new to it, step by step, and links to the detailed guide in the docs and to the

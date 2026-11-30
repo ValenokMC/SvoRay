@@ -4057,4 +4057,13 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayAutoFailed" xml:space="preserve">
     <value>Could not change the auto choice</value>
   </data>
+  <data name="SvoRayFreeTurnCaptchaSolved" xml:space="preserve">
+    <value>Captcha solved: FreeTurn is connecting</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaSolvedTitle" xml:space="preserve">
+    <value>Captcha solved</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaSolvedText" xml:space="preserve">
+    <value>FreeTurn is connecting.</value>
+  </data>
 </root>

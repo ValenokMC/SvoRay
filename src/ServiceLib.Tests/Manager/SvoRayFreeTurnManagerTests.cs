@@ -202,6 +202,43 @@ public class SvoRayFreeTurnManagerTests
     }
 
     [Test]
+    public void CaptchaSolved_ShouldBeRaisedOnceWhenAnOfferedCaptchaIsBehindTheClient()
+    {
+        var solved = new List<string>();
+        using var subscription = SvoRayFreeTurnManager.CaptchaSolved.AsObservable().Subscribe(new Collector(solved));
+        Resolve(Profile());
+        var client = _started[0];
+
+        client.Become(ESvoRayFreeTurnState.WaitingForCaptcha);
+        client.Become(ESvoRayFreeTurnState.Starting);
+        solved.Should().BeEmpty("no captcha page was offered, so the user solved nothing");
+
+        client.ShowCaptchaPage();
+        client.Become(ESvoRayFreeTurnState.Starting);
+        client.Become(ESvoRayFreeTurnState.Connected);
+        solved.Should().Equal("ft-1");
+
+        client.ShowCaptchaPage();
+        client.Become(ESvoRayFreeTurnState.Connected);
+        solved.Should().Equal(["ft-1", "ft-1"], "the relay coming up also means the captcha was solved");
+
+        client.ShowCaptchaPage();
+        client.Become(ESvoRayFreeTurnState.Restarting);
+        client.Become(ESvoRayFreeTurnState.Connected);
+        solved.Should().HaveCount(2, "a client that stopped did not get the captcha's token");
+    }
+
+    [Test]
+    [Arguments(false, false, ESvoRayCaptchaReturn.TrayNotice)]
+    [Arguments(true, false, ESvoRayCaptchaReturn.BringToFront)]
+    [Arguments(false, true, ESvoRayCaptchaReturn.BringToFront)]
+    [Arguments(true, true, ESvoRayCaptchaReturn.BringToFront)]
+    public void CaptchaReturn_ShouldLeaveATrayWindowInTheTray(bool visibleWhenAsked, bool visibleNow, ESvoRayCaptchaReturn expected)
+    {
+        SvoRayCaptchaReturn.Decide(visibleWhenAsked, visibleNow).Should().Be(expected);
+    }
+
+    [Test]
     public void TryResolveEndpoint_ExpertOptions_ShouldGoOverTheLinkInANewClient()
     {
         var profile = Profile();

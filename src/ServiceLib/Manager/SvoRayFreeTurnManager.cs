@@ -39,6 +39,13 @@ public sealed class SvoRayFreeTurnManager
     /// <summary>Raised with a profile's IndexId once per captcha VK asks for, when its page is up.</summary>
     public static readonly EventChannel<string> CaptchaRequested = new();
 
+    /// <summary>
+    /// Raised with a profile's IndexId once the captcha <see cref="CaptchaRequested"/> announced is
+    /// behind the client (the browser handed it the token, or the relay came up): SvoRay comes back
+    /// to the front, see SvoRayWindowReturn in the WPF app.
+    /// </summary>
+    public static readonly EventChannel<string> CaptchaSolved = new();
+
     /// <summary>Asks for a reconnect, after the call link of the running FreeTurn profile changed.</summary>
     public static readonly EventChannel<RxVoid> ReloadRequested = new();
 
@@ -282,11 +289,17 @@ public sealed class SvoRayFreeTurnManager
     private void OnStatusChanged(Entry entry)
     {
         string? askFor = null;
+        string? solved = null;
         lock (_lock)
         {
             var status = entry.Client.Status;
             if (status.State != ESvoRayFreeTurnState.WaitingForCaptcha)
             {
+                // A captcha that was offered and is now behind the client: the user solved it.
+                if (entry.CaptchaAnnounced && status.State is ESvoRayFreeTurnState.Starting or ESvoRayFreeTurnState.Connected)
+                {
+                    solved = entry.IndexId;
+                }
                 entry.CaptchaAnnounced = false;
             }
             else if (!entry.CaptchaAnnounced && status.CaptchaUrl == SvoRayFreeTurnClient.CaptchaPageUrl)
@@ -301,6 +314,10 @@ public sealed class SvoRayFreeTurnManager
         {
             // The client opens no browser itself: the home screen and the tray offer the page.
             CaptchaRequested.Publish(askFor);
+        }
+        if (solved is not null)
+        {
+            CaptchaSolved.Publish(solved);
         }
         RaiseChanged();
     }

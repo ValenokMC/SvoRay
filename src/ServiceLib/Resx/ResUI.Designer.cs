@@ -9704,5 +9704,23 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayAutoFailed", resourceCulture);
             }
         }
+
+        public static string SvoRayFreeTurnCaptchaSolved {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCaptchaSolved", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnCaptchaSolvedTitle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCaptchaSolvedTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnCaptchaSolvedText {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCaptchaSolvedText", resourceCulture);
+            }
+        }
     }
 }

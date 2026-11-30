@@ -147,7 +147,9 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
                 ? status with { State = ESvoRayFreeTurnState.WaitingForCaptcha, CaptchaUrl = CaptchaPageUrl }
                 : status with { State = ESvoRayFreeTurnState.WaitingForCaptcha };
         }
+        // "Got token from browser" is what 4.2.1 logs once the manual captcha is solved.
         if (line.Contains("received success token", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("Got token from browser", StringComparison.OrdinalIgnoreCase)
             || line.Contains("browser PoW received", StringComparison.OrdinalIgnoreCase))
         {
             return status with { State = ESvoRayFreeTurnState.Starting, CaptchaUrl = null };
