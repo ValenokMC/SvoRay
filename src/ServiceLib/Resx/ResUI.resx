@@ -3948,7 +3948,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>How FreeTurn works</value>
   </data>
   <data name="SvoRayFreeTurnGuideTip" xml:space="preserve">
-    <value>What it is, what you need, step by step, common problems</value>
+    <value>What it is, step by step, common problems</value>
   </data>
   <data name="SvoRayFreeTurnGuideWhatTitle" xml:space="preserve">
     <value>What it is</value>
@@ -4001,5 +4001,14 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayFreeTurnGuideOwnServer" xml:space="preserve">
     <value>Your own FreeTurn server: the free-turn-proxy project</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideProblemsTitle" xml:space="preserve">
+    <value>Common problems</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideProblems" xml:space="preserve">
+    <value>• It does not connect: the VK call must still be on. If it ended, start a new one, paste its link and press “Save”.
+• VK asks for a captcha: press “Open captcha” on the Home screen and solve it; then it connects by itself.
+• The server does not let you in: the server owner has to allow your Client ID, shown in the status box below.
+• It is slow: with settings for experts on, try UDP or more streams under “More: FreeTurn”.</value>
   </data>
 </root>

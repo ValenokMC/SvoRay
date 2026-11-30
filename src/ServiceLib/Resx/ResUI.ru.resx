@@ -3948,7 +3948,7 @@
     <value>Как работает FreeTurn</value>
   </data>
   <data name="SvoRayFreeTurnGuideTip" xml:space="preserve">
-    <value>Что это, что нужно, по шагам, частые проблемы</value>
+    <value>Что это, по шагам, частые проблемы</value>
   </data>
   <data name="SvoRayFreeTurnGuideWhatTitle" xml:space="preserve">
     <value>Что это</value>
@@ -4001,5 +4001,14 @@
   </data>
   <data name="SvoRayFreeTurnGuideOwnServer" xml:space="preserve">
     <value>Свой сервер FreeTurn — проект free-turn-proxy</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideProblemsTitle" xml:space="preserve">
+    <value>Частые проблемы</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideProblems" xml:space="preserve">
+    <value>• Не подключается — звонок ВК должен идти. Если он завершился, создайте новый, вставьте его ссылку и нажмите «Сохранить».
+• ВК просит капчу — нажмите «Открыть капчу» на Главной и пройдите её; дальше подключение пойдёт само.
+• Сервер не пускает — владелец сервера должен разрешить ваш Client ID, он показан в окошке состояния ниже.
+• Медленно — с включёнными настройками для экспертов попробуйте UDP или больше потоков в разделе «Дополнительно: FreeTurn».</value>
   </data>
 </root>

@@ -234,7 +234,7 @@ public static class SvoRaySupportLinks
 
     /// <summary>SvoRay's step-by-step FreeTurn guide, in Russian for <paramref name="language"/> "ru", else in English.</summary>
     public static string FreeTurnGuide(string? language)
-        => $"{SvoRay}/blob/main/docs/guide/{(string.Equals(language, "ru", StringComparison.OrdinalIgnoreCase) ? "" : "en/")}freeturn.md";
+        => $"{SvoRay}/blob/main/docs/guide/{(string.Equals(language, "ru", StringComparison.OrdinalIgnoreCase) ? "ru" : "en")}/freeturn.md";
 }
 
 /// <summary>Checks and notes for the App page's config fields, the ones v2rayN's settings window made.</summary>

@@ -9602,5 +9602,17 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayFreeTurnGuideOwnServer", resourceCulture);
             }
         }
+
+        public static string SvoRayFreeTurnGuideProblemsTitle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideProblemsTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnGuideProblems {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnGuideProblems", resourceCulture);
+            }
+        }
     }
 }

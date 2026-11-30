@@ -168,7 +168,7 @@ public class SvoRayAppSettingsTests
     public void SupportLinks_FreeTurn_ShouldOpenTheGuideInTheUiLanguageAndTheClientsProject()
     {
         var repo = $"https://github.com/{SvoRayAppUpdate.Repository}/blob/main/docs/guide";
-        SvoRaySupportLinks.FreeTurnGuide("ru").Should().Be($"{repo}/freeturn.md");
+        SvoRaySupportLinks.FreeTurnGuide("ru").Should().Be($"{repo}/ru/freeturn.md");
         SvoRaySupportLinks.FreeTurnGuide("en").Should().Be($"{repo}/en/freeturn.md");
         SvoRaySupportLinks.FreeTurnGuide(null).Should().Be($"{repo}/en/freeturn.md");
 
