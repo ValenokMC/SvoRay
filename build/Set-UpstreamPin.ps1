@@ -8,7 +8,10 @@ param(
     [string]$Root = (Join-Path $PSScriptRoot '..'),
     # Also add "Updated to v2rayN <To>" under the CHANGELOG's "## Unreleased" > "### Upstream", for
     # a replay that ships by itself (the Release workflow gives that section its version).
-    [switch]$Changelog
+    [switch]$Changelog,
+    # The v2rayN version users run now, for the line's "was": the latest release's pin. From when
+    # it is not given.
+    [string]$Was
 )
 
 # Moves the v2rayN pin to a new upstream release once its code is in src/: the bundle in
@@ -21,6 +24,8 @@ if ($Url -notlike 'https://github.com/2dust/v2rayN/releases/download/*') {
     throw "Not an official v2rayN download: $Url"
 }
 if ($To -notmatch '^\d+\.\d+\.\d+$' -or $From -notmatch '^\d+\.\d+\.\d+$') { throw "Not v2rayN versions: $From -> $To" }
+if (-not $Was) { $Was = $From }
+if ($Was -notmatch '^\d+\.\d+\.\d+$') { throw "Not a v2rayN version: $Was" }
 
 $manifestPath = Join-Path $projectRoot 'build\cores.json'
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
@@ -41,8 +46,8 @@ foreach ($name in 'README.md', 'README_RU.md') {
 if (-not $Changelog) { exit 0 }
 
 # One line in both languages under "## Unreleased" > "### Upstream". An earlier v2rayN line that
-# has not shipped yet (a release that failed) is replaced, and its "was" kept: that is the version
-# users still run. Either heading is created when it is missing.
+# has not shipped yet (a release that failed) is replaced. Either heading is created when it is
+# missing.
 $changelogPath = Join-Path $projectRoot 'CHANGELOG.md'
 $raw = [IO.File]::ReadAllText($changelogPath)
 $text = $raw -replace "`r`n", "`n"
@@ -58,7 +63,6 @@ $next = [regex]::Match($text.Substring($bodyStart), '(?m)^## ')
 $bodyEnd = if ($next.Success) { $bodyStart + $next.Index } else { $text.Length }
 $body = $text.Substring($bodyStart, $bodyEnd - $bodyStart)
 
-$was = $From
 $kept = @()
 $block = [regex]::Match($body, '(?m)^### Upstream[ \t]*$')
 if ($block.Success) {
@@ -67,10 +71,7 @@ if ($block.Success) {
     $blockEnd = $block.Index + $block.Length + $(if ($end.Success) { $end.Index } else { $after.Length })
     foreach ($line in ($body.Substring($block.Index + $block.Length, $blockEnd - $block.Index - $block.Length) -split "`n")) {
         if ($line -notmatch '^- ') { continue }
-        if ($line.StartsWith('- **Updated to v2rayN ')) {
-            if ($line -match '\(was (\d+\.\d+\.\d+)\)') { $was = $Matches[1] }
-            continue
-        }
+        if ($line.StartsWith('- **Updated to v2rayN ')) { continue }
         $kept += $line
     }
     $other = ($body.Substring(0, $block.Index) + $body.Substring($blockEnd)).Trim()
@@ -82,7 +83,7 @@ else {
 # and reads the same in every PowerShell.
 $ru = -join ([char[]](0x43E, 0x431, 0x43D, 0x43E, 0x432, 0x43B, 0x451, 0x43D, 0x20, 0x434, 0x43E))
 $ruWas = -join ([char[]](0x431, 0x44B, 0x43B))
-$line = "- **Updated to v2rayN $To** (was $was) $([char]0xB7) **v2rayN $ru $To** ($ruWas $was): " +
+$line = "- **Updated to v2rayN $To** (was $Was) $([char]0xB7) **v2rayN $ru $To** ($ruWas $Was): " +
     "https://github.com/2dust/v2rayN/releases/tag/$To"
 $intro = "Brought in automatically: upstream's changes applied with no conflict and passed every check."
 $lines = @($kept) + $line

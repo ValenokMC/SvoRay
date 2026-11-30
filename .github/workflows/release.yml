@@ -6,7 +6,7 @@ name: Release
 # Run by hand (Actions > Release > Run workflow, "Use workflow from: main"), or by the core update
 # or upstream sync bot right after it landed a core bump or a v2rayN update on release.
 #   - It builds exactly one commit: "sha", or the tip of release when that is empty, which has to
-#     be on release; the tag is made on that commit.
+#     be on release and not already in the latest release; the tag is made on that commit.
 #   - It owns the version: the next patch after the latest release unless one is given. The
 #     "## Unreleased" section of that commit's CHANGELOG becomes the release notes, and after
 #     publishing that section is renamed to the version on the release branch.
@@ -125,6 +125,25 @@ jobs:
           git merge-base --is-ancestor $sha $tip
           if ($LASTEXITCODE -ne 0) { throw "$sha is not on release; only commits of the release branch are released." }
           "sha=$sha" >> $env:GITHUB_OUTPUT
+
+      # A commit the latest release already contains is not released again under a new number: a
+      # re-run, a bot that lost a race, or a hand run on an old commit stops here.
+      - name: Check it is not out yet
+        shell: pwsh
+        working-directory: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pin.outputs.sha }}
+        run: |
+          $latest = gh release view --json tagName --jq .tagName 2>$null
+          if ($LASTEXITCODE -eq 0 -and $latest) {
+            $tagged = git rev-parse --verify --quiet "refs/tags/$latest^{commit}"
+            if (-not $tagged) { throw "The latest release's tag $latest is not in the checkout." }
+            git merge-base --is-ancestor $env:SHA $tagged
+            if ($LASTEXITCODE -eq 0) { throw "$env:SHA is already in $latest, the latest release: nothing new to release." }
+            Write-Host "$env:SHA is not in $latest yet."
+          }
+          $global:LASTEXITCODE = 0
 
       - name: Choose the version
         id: version

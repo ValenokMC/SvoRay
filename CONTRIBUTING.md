@@ -64,17 +64,25 @@ Two bots ship to `release` by themselves. Each puts its change on a bot branch f
 the full gate (`build/Verify-Build.ps1`) and CI there, fast-forwards `release` and releases exactly
 that commit as the next patch version; a red check releases nothing and opens an issue naming the
 step. A release that fails is retried by the next run while `release` carries a version no release
-has shipped. Both share one lock with the release workflow, so one of them runs at a time.
+has shipped. The same goes for a person merging `main` into `release`: that merge is the decision
+to ship, and the next bot run releases it (or run Release by hand at once). Moving `release` and
+releasing happen under one lock shared with the release workflow, and Release never releases a
+commit that is already in the latest release.
 
 - `core-update.yml` (every 6 hours): a new Xray or sing-box release that has stood for 48 hours.
 - `upstream-sync.yml` (weekly): a new v2rayN release that has stood for 48 hours is replayed onto
-  `src/` of `release` and of `main`. Only one that applies to `release` with no conflict ships by
-  itself, with a CHANGELOG line in English and Russian; `main` then gets the same change as a pull
-  request that the bot merges once CI passes on it (auto-merge is off in this repository, so the
-  bot waits for CI itself, and `main`'s protection still decides). Anything else waits for a
-  person: conflicts go to Claude Code on a branch from `main` with an issue for review (when the
-  repository has `CLAUDE_CODE_OAUTH_TOKEN`), hunks that did not apply go to an issue with the
-  patch. A merge Claude resolved is never released by the bot.
+  `src/` of `release` and of `main` with `git apply -3`. It counts as clean when that finishes with
+  no conflicting file and no rejected hunk and changes `src/`; upstream lines merged three-way next
+  to SvoRay's own, without an overlap, are clean too, and the gate and CI still have to pass. Only a
+  replay that is clean on `release` ships by itself, with a CHANGELOG line in English and Russian.
+  Once the release is out, `main` gets the same replay (if it is clean and passes the gate there
+  too) as a pull request from `bot/upstream-<version>-follow`, which the bot merges once CI passes
+  on it and then runs CI on `main` (auto-merge is off in this repository, so the bot waits for CI
+  itself, and `main`'s protection still decides). Anything else waits for a person: a clean `main`
+  whose version did not ship goes to `bot/upstream-<version>` with an issue to review, conflicts go
+  to Claude Code on `bot/upstream-<version>-claude` with an issue for review (when the repository
+  has `CLAUDE_CODE_OAUTH_TOKEN`), and hunks that did not apply go to an issue with the patch. A merge
+  Claude resolved is never released by the bot.
 
 ## Pull requests
 

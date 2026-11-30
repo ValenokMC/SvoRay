@@ -3,48 +3,65 @@ name: Upstream v2rayN sync
 # SvoRay is built on v2rayN. Once a week this looks for the newest stable v2rayN release that has
 # been out for at least 48 hours (the core update bot's rule: build/Find-StableRelease.ps1) and
 # replays its changes (old tag -> new tag, v2rayN/ mapped onto src/) three-way, on the tip of the
-# release branch, which is what ships, and on main, which has to follow:
-#   - Clean on release (every hunk applies, no conflict): the v2rayN pin in build/cores.json moves
-#     along, with a line in both languages under the CHANGELOG's "## Unreleased", and the full gate
-#     runs: all tests with the core fixtures, a release publish, every generated config through the
-#     pinned cores. The commit goes to bot/upstream-release and the regular CI runs on it. All
-#     green: release is fast-forwarded to exactly that commit and the Release workflow publishes it
-#     as the next patch version, so running copies of SvoRay offer the update. Then main gets the
-#     same replay as a pull request from bot/upstream-<version>, which this workflow merges once CI
-#     passed on it (auto-merge is off in this repository; main's protection still decides, and a
-#     pull request it refuses stays open for a person). Main may hold unreleased work, which is why
-#     the release is built from release and main only follows.
-#     Red anywhere: nothing is released, and an issue names what failed.
-#   - Not clean on release: nothing is released, and main is handled as it always was:
-#       - everything applies on main: the result goes to branch bot/upstream-<version> with the
-#         v2rayN pin moved along, the full gate and CI run on it, and an issue links the branch for
-#         a review and merge; it ships when main is merged into release.
-#       - some files conflict with SvoRay's own changes, and the repository has a Claude
+# release branch, which is what ships, and on main, which has to follow.
+# "Clean" means `git apply -3` finished without an error, left no conflicting file and rejected no
+# hunk, and src/ did change. A three-way merge of upstream lines next to SvoRay's own, without an
+# overlap, counts as clean; the full gate and CI still have to pass before anything ships.
+#   - Clean on release: the v2rayN pin in build/cores.json moves along, with a line in both
+#     languages under the CHANGELOG's "## Unreleased" (its "was" is the latest release's v2rayN),
+#     and the full gate runs: all tests with the core fixtures, a release publish, every generated
+#     config through the pinned cores. The commit goes to bot/upstream-release and the regular CI
+#     runs on it. All green: release is fast-forwarded to exactly that commit and the Release
+#     workflow publishes it as the next patch version, so running copies of SvoRay offer the
+#     update. Red anywhere: nothing is released, and an issue names what failed.
+#   - main, when its replay is clean, gets the same gate. Once the latest release carries the
+#     version, it follows by itself: a pull request from bot/upstream-<version>-follow that this
+#     workflow opens, runs CI on and merges once CI passed (auto-merge is off in this repository;
+#     main's protection still decides, and only a pull request the bot opened itself, with its
+#     marker, at the commit CI passed on, is merged). After the merge CI runs on main too: a merge
+#     made with this workflow's token starts no workflow by itself. Main may hold unreleased work,
+#     which is why the release is built from release and main only follows.
+#   - Everything else waits for a person and ships nothing by itself, as before:
+#       - main clean but the version not out (release conflicts, or its gate, CI or release
+#         failed): branch bot/upstream-<version> and an issue to review and merge it; it ships when
+#         main is merged into release.
+#       - some files conflict on main with SvoRay's own changes, and the repository has a Claude
 #         subscription token (secret CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`): Claude
 #         Code resolves the conflicts. It may only read and edit files; this workflow checks that
 #         no conflict marker is left and nothing outside src/ changed, runs the same gate, pushes
-#         the branch and opens an issue with Claude's report.
+#         bot/upstream-<version>-claude and opens an issue with Claude's report.
 #         Claude gets one attempt per upstream version (Sonnet, at most 80 turns and 40 minutes):
 #         the weekly run does not try a version again; a manual run with "retry_claude" can.
 #       - conflicts without a token, or hunks that did not apply at all: an issue lists the
 #         files, with the patch attached to the run.
-#     The same goes for main when release shipped a version cleanly but main conflicts.
+#       - release conflicts while main already has the version: one issue per version says it
+#         ships when main is merged into release.
 #   A merge Claude resolved is never released by this workflow: it only ever reaches a branch for
 #   review. Only the clean replay on release, made and checked in this very run, lands on release.
-# Re-runs: a version release already carries is not replayed onto it again, a version out in a
-# release is not released again, and an issue already open is not opened twice. A release that
-# failed after the replay landed is not lost: while release carries a v2rayN pin newer than the
-# latest release's, every run releases its tip again (like the core update bot with its cores; a
-# Release run by hand does the same at once).
+#   Each path has its own branch, so none of them overwrites another's.
+# Re-runs: a version release already carries is not replayed onto it again, and an issue already
+# open is not opened twice; the Release workflow refuses a commit that is already in the latest
+# release. A release that failed after the replay landed is not lost: while release carries a
+# v2rayN pin newer than the latest release's, every run releases its tip again (like the core
+# update bot with its cores; a Release run by hand does the same at once). That includes a person
+# merging main into release: the merge is the decision to ship, and the next run releases it.
 # Triggers are the schedule and a manual run only. No issue, comment or pull request event can
 # start it, so nobody outside the repository decides when Claude runs or what ships.
+#
+# Locks: the run as a whole only keeps two syncs apart. "land" and "release", the jobs that move
+# release and pick a version, take the "svoray-release" lock that the core update bot and the
+# Release workflow hold, so the hours of gates and Claude never block those. GitHub keeps one
+# waiting job per lock: when another one replaces ours, "publish" says so in an issue, and the next
+# run (or the owed release) picks it up. Between "land" and "release" the lock is free for a moment;
+# whatever runs then sees a release branch that only moved by fast-forward, and Release refuses to
+# release the same commit twice.
 #
 # Least privilege: the jobs that build upstream's code or run Claude get a read-only token and
 # keep no credentials in the checkout. They hand their result on as a patch. "land" (environment
 # release; no builds, no repository scripts) checks the release patch against the paths it may
 # touch and against the tree the gate tested, pushes it, runs CI and fast-forwards release (its
 # ruleset allows nothing else). "publish" (no builds, no repository scripts) does the same for
-# main's branch and pull request, and reports every outcome in an issue.
+# main's branches and pull request, and reports every outcome in an issue.
 
 on:
   schedule:
@@ -62,11 +79,9 @@ on:
 
 permissions: {}
 
-# Shared with the core update bot and the Release workflow for the whole run: one version number at
-# a time, and one writer of release. GitHub keeps one waiting run per lock: a run that starts while
-# another one waits replaces it. The token check alone stays out of it.
+# One sync at a time; "land" and "release" take the shared "svoray-release" lock themselves.
 concurrency:
-  group: ${{ inputs.check_claude_token && 'upstream-sync-token-check' || 'svoray-release' }}
+  group: upstream-sync
   cancel-in-progress: false
 
 env:
@@ -131,6 +146,8 @@ jobs:
       newer: ${{ steps.check.outputs.newer }}
       shipped: ${{ steps.check.outputs.shipped }}
       owed: ${{ steps.check.outputs.owed }}
+      # The v2rayN of the latest release: what users run now.
+      out: ${{ steps.check.outputs.out }}
 
     steps:
       # Only the bot's own lookup script, from the branch this workflow runs from.
@@ -187,7 +204,7 @@ jobs:
           if (-not $ship -and -not $newer) { Write-Host 'release and main are current.' }
           foreach ($pair in @(
               @('release_sha', $releaseSha), @('release_from', $onRelease), @('main_sha', $mainSha), @('main_from', $onMain),
-              @('ship', $ship), @('newer', $newer), @('shipped', $shipped), @('owed', $owed))) {
+              @('ship', $ship), @('newer', $newer), @('shipped', $shipped), @('owed', $owed), @('out', $out))) {
             "$($pair[0])=$("$($pair[1])".ToLowerInvariant())" >> $env:GITHUB_OUTPUT
           }
 
@@ -242,6 +259,7 @@ jobs:
         env:
           FROM: ${{ needs.check.outputs.release_from }}
           BASE: ${{ needs.check.outputs.release_sha }}
+          OUT: ${{ needs.check.outputs.out }}
         run: |
           $tree = Join-Path $env:RUNNER_TEMP 'release'
           git worktree add --quiet --detach $tree $env:BASE
@@ -256,8 +274,16 @@ jobs:
           Push-Location $tree
           try {
             git apply -3 -p2 --directory=src $patch 2>&1 | Tee-Object -FilePath $log
+            $applied = $LASTEXITCODE
             $conflicts = @(git diff --name-only --diff-filter=U)
-            $rejected = @(Select-String -Path $log -Pattern '^error: (.*)$' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+            $rejected = @(Select-String -Path $log -Pattern '^(error|fatal): (.*)$' | ForEach-Object { $_.Matches[0].Groups[2].Value })
+            # A failed apply that names no file is not clean either, nor one that changed nothing in
+            # src/: either would ship a new pin without upstream's code. (-3 updates the index.)
+            if ($applied -ne 0 -and $conflicts.Count -eq 0 -and $rejected.Count -eq 0) { $rejected += "git apply failed (exit $applied); see apply-release.log" }
+            if ($conflicts.Count -eq 0 -and $rejected.Count -eq 0) {
+              git diff --cached --quiet HEAD -- src
+              if ($LASTEXITCODE -eq 0) { $rejected += 'the replay changed nothing under src/' }
+            }
             if ($conflicts.Count -gt 0 -or $rejected.Count -gt 0) {
               Write-Host "Not clean on release: $($conflicts.Count) conflicting file(s), $($rejected.Count) hunk error(s). Nothing ships by itself."
               "clean=false" >> $env:GITHUB_OUTPUT
@@ -267,11 +293,13 @@ jobs:
               $global:LASTEXITCODE = 0
               return
             }
-            & $pin -From $env:FROM -To $env:TO -Url $env:URL -Sha256 $env:SHA -Root $tree -Changelog
+            & $pin -From $env:FROM -To $env:TO -Url $env:URL -Sha256 $env:SHA -Root $tree -Changelog -Was $env:OUT
             git add -A src build/cores.json README.md README_RU.md CHANGELOG.md
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' `
               commit --quiet -m "Bring in upstream v2rayN $env:TO"
             if ($LASTEXITCODE -ne 0) { throw 'Could not commit the replay.' }
+            git diff --quiet $env:BASE HEAD -- src
+            if ($LASTEXITCODE -eq 0) { throw 'The replay commit has no change under src/.' }
             # The result for "land": the whole change as a patch, and the tree it has to give.
             git diff --binary $env:BASE HEAD > $result
             "tree=$(git rev-parse 'HEAD^{tree}')" >> $env:GITHUB_OUTPUT
@@ -296,8 +324,15 @@ jobs:
           git diff --binary "refs/upstream/$env:FROM" "refs/upstream/$env:TO" -- v2rayN/ > upstream.patch
           git checkout -B "bot/upstream-$env:TO"
           git apply -3 -p2 --directory=src upstream.patch 2>&1 | Tee-Object -FilePath apply.log
+          $applied = $LASTEXITCODE
           $conflicts = @(git diff --name-only --diff-filter=U)
-          $rejected = @(Select-String -Path apply.log -Pattern '^error: (.*)$' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+          $rejected = @(Select-String -Path apply.log -Pattern '^(error|fatal): (.*)$' | ForEach-Object { $_.Matches[0].Groups[2].Value })
+          # As on release: a failed apply that names no file, or no change in src/, is not clean.
+          if ($applied -ne 0 -and $conflicts.Count -eq 0 -and $rejected.Count -eq 0) { $rejected += "git apply failed (exit $applied); see apply.log" }
+          if ($conflicts.Count -eq 0 -and $rejected.Count -eq 0) {
+            git diff --cached --quiet HEAD -- src
+            if ($LASTEXITCODE -eq 0) { $rejected += 'the replay changed nothing under src/' }
+          }
           if ($conflicts.Count -gt 0 -or $rejected.Count -gt 0) {
             "clean=false" >> $env:GITHUB_OUTPUT
             # Claude gets conflicts only: a hunk that did not apply at all has no markers to
@@ -323,6 +358,9 @@ jobs:
           ./build/Set-UpstreamPin.ps1 -From $env:FROM -To $env:TO -Url $env:URL -Sha256 $env:SHA
           git add -A src build/cores.json README.md README_RU.md
           git commit --quiet -m "Bring in upstream v2rayN $env:TO"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not commit the replay.' }
+          git diff --quiet $base HEAD -- src
+          if ($LASTEXITCODE -eq 0) { throw 'The replay commit has no change under src/.' }
           # The result for "publish": the whole change as a patch, and the tree it has to give.
           git diff --binary $base HEAD > result.patch
           "tree=$(git rev-parse 'HEAD^{tree}')" >> $env:GITHUB_OUTPUT
@@ -374,12 +412,12 @@ jobs:
           .\build\Verify-Build.ps1 -Version 0.0.0
           exit 0
 
-      # main's own gate only when it is not just following a clean release (then CI checks its
-      # pull request): when the replay did not apply cleanly on release, a clean main is reviewed
-      # as before.
+      # main's replay gets the same gate (about four minutes): it decides whether main follows a
+      # release by itself, or, when the version is not out, whether its branch is offered for
+      # review.
       - name: Tests, publish and core checks
         id: gate
-        if: needs.check.outputs.ship == 'true' && steps.ship.outputs.clean != 'true' && steps.apply.outputs.clean == 'true'
+        if: steps.apply.outputs.clean == 'true'
         continue-on-error: true
         shell: powershell
         run: |
@@ -595,7 +633,8 @@ jobs:
           exit 0
 
   # Runs no repository code: git and gh only, on the patch the gate made. The only job that writes
-  # release, in the release environment (deployments from main only).
+  # release, in the release environment (deployments from main only), under the lock the core
+  # update bot and the Release workflow share.
   land:
     name: Land the replay on release
     needs: [check, sync]
@@ -603,6 +642,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: release
+    concurrency:
+      group: svoray-release
+      cancel-in-progress: false
     permissions:
       contents: write
       actions: write
@@ -690,11 +732,15 @@ jobs:
     name: Release
     needs: [check, sync, land]
     if: ${{ !cancelled() && (needs.land.outputs.landed == 'true' || (needs.check.result == 'success' && needs.check.outputs.owed == 'true')) }}
+    # The lock is taken here, for the whole Release run; "nested" keeps Release from waiting for it
+    # a second time.
+    concurrency:
+      group: svoray-release
+      cancel-in-progress: false
     uses: ./.github/workflows/release.yml
     with:
       ref: release
       sha: ${{ needs.land.outputs.landed == 'true' && needs.land.outputs.sha || needs.check.outputs.release_sha }}
-      # This run holds the "svoray-release" lock already.
       nested: true
     # What the Release workflow's jobs need: publishing, the CHANGELOG commit, the pull request
     # to main (and its CI), and issues.
@@ -705,8 +751,8 @@ jobs:
       issues: write
 
   # Runs no build, no repository script and no Claude. It pushes a result the jobs above produced
-  # for main, after checking it, opens and merges main's pull request when release shipped the
-  # version, and reports every outcome in an issue.
+  # for main, after checking it, opens and merges main's pull request once the latest release
+  # carries the version, and reports every outcome in an issue.
   publish:
     name: Bring it to main and report
     needs: [check, sync, resolve, verify, land, release]
@@ -728,6 +774,8 @@ jobs:
       LIST: ${{ needs.sync.outputs.list }}
       RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       REPO: ${{ github.server_url }}/${{ github.repository }}
+      # In the body of every pull request the bot opens to follow a release: only those it merges.
+      MARKER: '<!-- svoray-upstream-follow -->'
 
     steps:
       - name: Decide
@@ -744,6 +792,7 @@ jobs:
           SYNC_TREE: ${{ needs.sync.outputs.tree }}
           SHIP_CLEAN: ${{ needs.sync.outputs.ship_clean }}
           SHIP_PASSED: ${{ needs.sync.outputs.ship_passed }}
+          LAND: ${{ needs.land.result }}
           LANDED: ${{ needs.land.outputs.landed }}
           RELEASE: ${{ needs.release.result }}
           RESOLVE: ${{ needs.resolve.result }}
@@ -751,10 +800,12 @@ jobs:
           VERIFY_PASSED: ${{ needs.verify.outputs.passed }}
           VERIFY_TREE: ${{ needs.verify.outputs.tree }}
         run: |
-          # ship: what became of the replay onto release. The Release workflow reports its own
-          # failures; a broken sync is reported once, as "broken" below.
+          # shipping: what became of the replay onto release. The Release workflow reports its own
+          # failures; a broken sync is reported once, as "broken" below. "lock-lost": GitHub
+          # replaced our waiting "land" or "release" with a later job waiting for the same lock.
           shipping=none
-          if [ "$CHECK" = success ] && [ "$SHIP" = true ] && [ "$SYNC" = success ]; then
+          if [ "$LAND" = cancelled ] || [ "$RELEASE" = cancelled ]; then shipping=lock-lost
+          elif [ "$CHECK" = success ] && [ "$SHIP" = true ] && [ "$SYNC" = success ]; then
             if [ "$SHIP_CLEAN" != true ]; then shipping=conflict
             elif [ "$SHIP_PASSED" != true ]; then shipping=gate-failed
             elif [ "$LANDED" != true ]; then shipping=land-failed
@@ -765,25 +816,24 @@ jobs:
           released=false
           if [ "$SHIPPED" = true ]; then released=true
           elif [ "$RELEASE" = success ] && { [ "$LANDED" = true ] || [ "$SHIP" != true ]; }; then released=true; fi
-          # outcome: what happens on main; push/tree: whether a checked result goes to its branch.
-          push=false; tree=''; passed=false
+          # outcome: what happens on main; push/tree/branch: whether a checked result goes to a
+          # branch, and which. Each path has its own branch, so none overwrites another's.
+          push=false; tree=''; passed=false; branch=''
           if [ "$CHECK" != success ] || { [ "$SYNC" != success ] && [ "$SYNC" != skipped ]; }; then outcome=broken
           elif [ "$NEWER" != true ]; then outcome=current
           elif [ "$CLEAN" = true ]; then
-            if [ "$released" = true ]; then outcome=follow; push=true; tree=$SYNC_TREE
-            elif [ "$SHIP" = true ] && [ "$SHIP_CLEAN" != true ]; then
-              if [ "$SYNC_PASSED" = true ]; then outcome=clean; push=true; tree=$SYNC_TREE; passed=true; else outcome=clean-failed; fi
-            # release took the clean path and did not get it out (yet): that is reported on its
-            # own, and main waits for the release.
-            else outcome='wait'; fi
+            if [ "$SYNC_PASSED" != true ]; then outcome=clean-failed
+            elif [ "$released" = true ]; then outcome=follow; push=true; tree=$SYNC_TREE; branch="bot/upstream-$TO-follow"
+            # Not out (release conflicts, or its gate, CI or release failed): offered for review.
+            else outcome=clean; push=true; tree=$SYNC_TREE; passed=true; branch="bot/upstream-$TO"; fi
           elif [ "$FOR_CLAUDE" != true ]; then outcome=manual
           elif [ "$RESOLVE" != success ] || [ "$VERIFY" != success ] || [ -z "$VERIFY_TREE" ]; then outcome=claude-failed
           else
-            outcome=claude; push=true; tree=$VERIFY_TREE
+            outcome=claude; push=true; tree=$VERIFY_TREE; branch="bot/upstream-$TO-claude"
             [ "$VERIFY_PASSED" = true ] && passed=true
           fi
-          echo "release: $shipping (released: $released); main: $outcome (push: $push, passed: $passed)"
-          { echo "ship=$shipping"; echo "released=$released"; echo "outcome=$outcome"; echo "push=$push"; echo "tree=$tree"; echo "passed=$passed"; } >> "$GITHUB_OUTPUT"
+          echo "release: $shipping (released: $released); main: $outcome (push: $push to ${branch:-nothing}, passed: $passed)"
+          { echo "ship=$shipping"; echo "released=$released"; echo "outcome=$outcome"; echo "push=$push"; echo "tree=$tree"; echo "passed=$passed"; echo "branch=$branch"; } >> "$GITHUB_OUTPUT"
 
       - name: Check out the same main
         if: steps.decide.outputs.push == 'true'
@@ -806,6 +856,7 @@ jobs:
           TREE: ${{ steps.decide.outputs.tree }}
           OUTCOME: ${{ steps.decide.outputs.outcome }}
           PASSED: ${{ steps.decide.outputs.passed }}
+          BRANCH: ${{ steps.decide.outputs.branch }}
           TOKEN: ${{ github.token }}
         run: |
           git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
@@ -817,7 +868,7 @@ jobs:
           outside=$(git diff --cached --name-only --no-renames | grep -vE '^(src/.+|build/cores\.json|README\.md|README_RU\.md)$' || true)
           if [ -n "$outside" ]; then echo "::error::the result touches paths it may not: $outside"; exit 1; fi
           got=$(git write-tree)
-          if [ "$got" != "$TREE" ]; then echo "::error::the result gives tree $got, the sync made $TREE"; exit 1; fi
+          if [ "$got" != "$TREE" ]; then echo "::error::the result gives tree $got, the gate tested $TREE"; exit 1; fi
           case "$OUTCOME" in
             follow) message="Replayed $FROM..$TO from 2dust/v2rayN by the upstream sync bot, after the same upstream release shipped from release." ;;
             clean) message="Replayed $FROM..$TO from 2dust/v2rayN by the upstream sync bot." ;;
@@ -827,39 +878,46 @@ jobs:
             commit --quiet -m "Bring in upstream v2rayN $TO" -m "$message"
           auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force origin "HEAD:refs/heads/bot/upstream-$TO"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force origin "HEAD:refs/heads/$BRANCH"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           # Pushes made with this token start no workflows; a dispatch does.
-          if [ "$PASSED" = true ]; then gh workflow run ci.yml --ref "bot/upstream-$TO"; fi
+          if [ "$PASSED" = true ]; then gh workflow run ci.yml --ref "$BRANCH"; fi
 
       # Auto-merge is off in this repository, so this waits for CI itself and then merges. main's
-      # protection still decides (the required CI check is the one the dispatch runs), and
-      # --match-head-commit merges only the commit CI passed on.
+      # protection still decides (the required CI check is the one the dispatch runs). Merged is
+      # only a pull request this bot opened (its author and marker), at the commit CI passed on.
       - name: Open and merge the pull request to main
         id: follow
         if: steps.decide.outputs.outcome == 'follow' && steps.push.outcome == 'success'
         shell: pwsh
         env:
           SHA: ${{ steps.push.outputs.sha }}
+          BRANCH: ${{ steps.decide.outputs.branch }}
         run: |
-          $branch = "bot/upstream-$env:TO"
           $state = 'merged'
           $title = "Bring in upstream v2rayN $env:TO"
           $body = "SvoRay shipped v2rayN $env:TO from ``release``: the replay applied there with no conflict and passed the tests, the release publish, every generated config and CI.`n`n" +
-            "This is the same upstream replay ($env:FROM..$env:TO) on main, where it applied cleanly too: ``src/``, the v2rayN pin in ``build/cores.json`` and the READMEs. " +
-            "The upstream sync bot merges it once CI passed on it; the CHANGELOG line comes with the release's own pull request.`n`nLog: $env:RUN"
-          $pr = gh pr list --head $branch --base main --state open --json number --jq '.[0].number'
-          if (-not $pr) {
-            $url = gh pr create --base main --head $branch --title $title --body $body
+            "This is the same upstream replay ($env:FROM..$env:TO) on main, where it applied cleanly too and passed the same gate: ``src/``, the v2rayN pin in ``build/cores.json`` and the READMEs. " +
+            "The upstream sync bot merges it once CI passed on it; the CHANGELOG line comes with the release's own pull request. Commits pushed here by hand are not merged by the bot.`n`nLog: $env:RUN`n`n$env:MARKER"
+          $pr = gh pr list --head $env:BRANCH --base main --state open --json number --jq '.[0].number'
+          if ($pr) {
+            $existing = gh pr view $pr --json author,body | ConvertFrom-Json
+            if ($existing.author.login -ne 'app/github-actions' -or -not "$($existing.body)".Contains($env:MARKER)) {
+              Write-Host "Pull request #$pr from $env:BRANCH was not opened by this bot; not merging it."
+              $state = 'not-ours'
+            }
+          }
+          else {
+            $url = gh pr create --base main --head $env:BRANCH --title $title --body $body
             if ($LASTEXITCODE -ne 0) { Write-Host 'Actions may not open pull requests here.'; $state = 'no-pr'; $pr = '' }
             else { $pr = "$url".Trim().Split('/')[-1] }
           }
-          if ($pr) {
-            gh workflow run ci.yml --ref $branch
+          if ($pr -and $state -eq 'merged') {
+            gh workflow run ci.yml --ref $env:BRANCH
             $run = $null
             for ($i = 0; $i -lt 30 -and -not $run; $i++) {
               Start-Sleep -Seconds 10
-              $run = @(gh run list --workflow ci.yml --branch $branch --event workflow_dispatch --json databaseId,headSha --jq ".[] | select(.headSha == `"$env:SHA`") | .databaseId")[0]
+              $run = @(gh run list --workflow ci.yml --branch $env:BRANCH --event workflow_dispatch --json databaseId,headSha --jq ".[] | select(.headSha == `"$env:SHA`") | .databaseId")[0]
             }
             if (-not $run) { Write-Host 'CI run did not start.'; $state = 'ci-failed' }
             else {
@@ -868,12 +926,41 @@ jobs:
               else {
                 gh pr merge $pr --merge --match-head-commit $env:SHA
                 if ($LASTEXITCODE -ne 0) { $state = 'not-merged' }
+                # A merge made with this token starts no workflow: CI on main by dispatch.
+                else {
+                  gh workflow run ci.yml --ref main
+                  if ($LASTEXITCODE -ne 0) { Write-Host '::warning::Could not start CI on main after the merge.' }
+                }
               }
             }
           }
           Write-Host "Pull request to main: $state"
           "state=$state" >> $env:GITHUB_OUTPUT
           "pr=$pr" >> $env:GITHUB_OUTPUT
+          $global:LASTEXITCODE = 0
+
+      # A follow pull request is the bot's own; one that no longer fits is closed: superseded by a
+      # newer version, its version reached main another way, or main's path for it changed.
+      - name: Close stale follow pull requests
+        if: ${{ !cancelled() && needs.check.result == 'success' }}
+        shell: pwsh
+        env:
+          OUTCOME: ${{ steps.decide.outputs.outcome }}
+          FOLLOW: ${{ steps.follow.outputs.state }}
+        run: |
+          $prs = @(gh pr list --base main --state open --author app/github-actions --limit 100 --json number,headRefName,body | ConvertFrom-Json)
+          foreach ($pr in $prs) {
+            if ($pr.headRefName -notmatch '^bot/upstream-(\d+\.\d+\.\d+)-follow$' -or -not "$($pr.body)".Contains($env:MARKER)) { continue }
+            $version = [version]$Matches[1]
+            $why = $null
+            if ($env:FROM -and $version -le [version]$env:FROM) { $why = "main already has v2rayN $version." }
+            elseif ($env:TO -and $env:OUTCOME -eq 'follow' -and $version -lt [version]$env:TO) { $why = "v2rayN $env:TO follows instead." }
+            elseif ($env:TO -and $version -eq [version]$env:TO -and $env:OUTCOME -notin 'follow', 'broken') { $why = "main's replay of v2rayN $version is now '$env:OUTCOME', not a clean follow." }
+            if ($why) {
+              Write-Host "Closing #$($pr.number): $why"
+              gh pr close $pr.number --delete-branch --comment "Closed by the upstream sync bot: $why $env:RUN"
+            }
+          }
           $global:LASTEXITCODE = 0
 
       - name: Fetch Claude's report
@@ -893,6 +980,7 @@ jobs:
           RELEASED: ${{ steps.decide.outputs.released }}
           OUTCOME: ${{ steps.decide.outputs.outcome }}
           PASSED: ${{ steps.decide.outputs.passed }}
+          BRANCH: ${{ steps.decide.outputs.branch }}
           PUSHED: ${{ steps.push.outcome == 'success' }}
           PUSH: ${{ steps.decide.outputs.push }}
           FOLLOW: ${{ steps.follow.outputs.state }}
@@ -901,7 +989,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           ATTEMPT: ${{ github.run_attempt }}
         run: |
-          $compare = "$env:REPO/compare/main...bot/upstream-$env:TO"
+          $compare = "$env:REPO/compare/main...$env:BRANCH"
           $reportPath = Join-Path $env:RUNNER_TEMP 'claude/resolution.md'
           $report = if (Test-Path $reportPath) { Get-Content $reportPath -Raw } else { '(no report)' }
           if ($report -match $env:TOKEN_PATTERN) { $report = '(withheld: it contains something that looks like a token)' }
@@ -914,9 +1002,11 @@ jobs:
           # What release did, for the issues about main.
           $onRelease = switch ($env:SHIP) {
             'conflict' { "It did not apply cleanly on ``release``, so nothing was released." }
-            { $_ -in 'gate-failed', 'land-failed', 'release-failed' } { "On ``release`` it applied cleanly but was not released; see the other issue of this run." }
+            { $_ -in 'gate-failed', 'land-failed', 'release-failed', 'lock-lost' } { "On ``release`` it applied cleanly but was not released; see the other issue of this run." }
             default { if ($env:RELEASED -eq 'true') { "The same upstream release applied cleanly on ``release`` and is out in a SvoRay release; main still needs it before main is next merged into release." } else { '' } }
           }
+          # Each: title, body, fail (mention the owner, fail the run), once (one issue per title ever,
+          # not only while one is open).
           $issues = @()
 
           # The replay onto release.
@@ -936,25 +1026,38 @@ jobs:
               $issues += @{ fail = $true; title = "Upstream sync bot: '$step' failed for v2rayN $env:TO"
                 body = "Upstream v2rayN $env:RELEASE_FROM..$env:TO applied cleanly on ``release``. $meaning Nothing was released." }
             }
+            'lock-lost' {
+              $issues += @{ fail = $true; title = 'Upstream sync bot: a job waiting for the release lock was replaced'
+                body = "'Land the replay on release' or 'Release' waited for the ``svoray-release`` lock (shared with the core update bot and the Release workflow), and GitHub replaced it with a later job waiting for the same lock. " +
+                  "Nothing broke: release only moves by fast-forward. If release carries a v2rayN no release has shipped, the next run releases it (or run Release by hand); otherwise the next run replays again." }
+            }
+          }
+          if ($env:SHIP -eq 'conflict' -and $env:OUTCOME -eq 'current') {
+            $issues += @{ fail = $false; once = $true; title = "v2rayN $env:TO did not apply cleanly on release"
+              body = "Upstream v2rayN $env:RELEASE_FROM..$env:TO does not apply to ``release`` by itself, so it was not released. main already has it: it ships when main is merged into release, which a person decides. Files:`n`n$env:SHIP_LIST" }
           }
 
           # main.
           if ($env:PUSH -eq 'true' -and $env:PUSHED -ne 'true') {
             $issues += @{ fail = $true; title = "Upstream sync bot: v2rayN $env:TO passed, but its branch was not pushed"
-              body = "The result did not match what the sync made, or the push failed; see 'Check the result and push the branch' in the log. $onRelease" }
+              body = "The result did not match what the gate tested, or the push failed; see 'Check the result and push the branch' in the log. $onRelease" }
           }
           else {
             switch ($env:OUTCOME) {
               'follow' {
                 switch ($env:FOLLOW) {
-                  'merged' { Write-Host "main has v2rayN $env:TO (pull request #$env:PR)." }
+                  'merged' { Write-Host "main has v2rayN $env:TO (pull request #$env:PR); CI was started on main." }
                   'no-pr' {
                     $issues += @{ fail = $false; title = "v2rayN $env:TO is out; bring it into main"
-                      body = "@$env:OWNER SvoRay shipped v2rayN $env:TO from ``release``. The same replay applied cleanly on main and is on ``bot/upstream-$env:TO``, but Actions may not open pull requests here. Open it, and merge it once CI is green: $env:REPO/compare/main...bot/upstream-$($env:TO)?expand=1" }
+                      body = "@$env:OWNER SvoRay shipped v2rayN $env:TO from ``release``. The same replay applied cleanly on main and passed the gate; it is on ``$env:BRANCH``, but Actions may not open pull requests here. Open it, and merge it once CI is green: $env:REPO/compare/main...$($env:BRANCH)?expand=1" }
+                  }
+                  'not-ours' {
+                    $issues += @{ fail = $true; title = "Upstream sync bot: v2rayN $env:TO is out, but its pull request to main was not opened by the bot"
+                      body = "A pull request from ``$env:BRANCH`` exists that this bot did not open (author or marker differ), so it was not merged. Close it; the next run opens its own." }
                   }
                   'ci-failed' {
                     $issues += @{ fail = $true; title = "Upstream sync bot: v2rayN $env:TO is out, but CI failed on its pull request to main"
-                      body = "SvoRay shipped v2rayN $env:TO from ``release``, and its replay applied cleanly on main, but CI failed on pull request #$env:PR there (main has changes release does not). It stays open; the next run pushes it again." }
+                      body = "SvoRay shipped v2rayN $env:TO from ``release``, and its replay applied cleanly on main, but CI failed on pull request #$env:PR there. It stays open; the next run pushes it again." }
                   }
                   'not-merged' {
                     $issues += @{ fail = $true; title = "Upstream sync bot: v2rayN $env:TO is out, but its pull request to main was not merged"
@@ -962,7 +1065,7 @@ jobs:
                   }
                   default {
                     $issues += @{ fail = $true; title = "Upstream sync bot: v2rayN $env:TO is out, but bringing it into main failed"
-                      body = "SvoRay shipped v2rayN $env:TO from ``release``; 'Open and merge the pull request to main' did not finish. Branch: ``bot/upstream-$env:TO``." }
+                      body = "SvoRay shipped v2rayN $env:TO from ``release``; 'Open and merge the pull request to main' did not finish. Branch: ``$env:BRANCH``." }
                   }
                 }
               }
@@ -973,7 +1076,7 @@ jobs:
               }
               'clean-failed' {
                 $issues += @{ fail = $true; title = "Upstream sync bot: v2rayN $env:TO did not pass the checks"
-                  body = "The upstream changes applied cleanly on main, but the tests, the release publish or the generated configs failed; nothing was pushed. $onRelease" }
+                  body = "The upstream changes applied cleanly on main, but the tests, the release publish or the generated configs failed there; nothing was pushed to main's branch. $onRelease" }
               }
               'manual' {
                 $issues += @{ fail = $false; title = "v2rayN $env:TO needs a manual merge"
@@ -990,7 +1093,7 @@ jobs:
                   $state = 'The branch did not pass the tests or the release gate; see the log. It is kept for a look, not for merging.'
                 }
                 $issues += @{ fail = $env:PASSED -ne 'true'; title = $title
-                  body = "Upstream v2rayN $env:FROM..$env:TO conflicted on main in:`n`n$env:LIST`n`nClaude Code resolved them on ``bot/upstream-$env:TO``. $state This workflow never releases it: it ships only once a person merged it into main and main into release. $onRelease`n`n" +
+                  body = "Upstream v2rayN $env:FROM..$env:TO conflicted on main in:`n`n$env:LIST`n`nClaude Code resolved them on ``$env:BRANCH``. $state This workflow never releases it: it ships only once a person merged it into main and main into release. $onRelease`n`n" +
                     "Review and merge: $compare`n`n## Claude's report`n`n$report" }
               }
               'claude-failed' {
@@ -1003,12 +1106,8 @@ jobs:
                 $issues += @{ fail = $true; title = "Upstream sync bot: '$step' failed"
                   body = "The bot could not finish$(if ($env:TO) { " v2rayN $env:TO" }) (GitHub API, checkout or replay trouble); nothing was pushed or released." }
               }
-              'wait' { Write-Host "main waits until release has v2rayN $env:TO out." }
               default { Write-Host "Nothing to do for main ($env:OUTCOME)." }
             }
-          }
-          if ($env:SHIP -eq 'conflict' -and $env:OUTCOME -eq 'current') {
-            Write-Host "v2rayN $env:TO did not apply cleanly on release, and main has it already: it ships when main is merged into release. Files:`n$env:SHIP_LIST"
           }
 
           $open = @(gh issue list --state open --author app/github-actions --limit 200 --json number,title | ConvertFrom-Json)
@@ -1016,7 +1115,8 @@ jobs:
           if ($env:SHIP -eq 'shipped' -or $env:FOLLOW -eq 'merged') {
             $titles = @($issues | ForEach-Object { $_.title })
             foreach ($issue in $open) {
-              if (($issue.title -like "Upstream sync bot:*v2rayN $env:TO *" -or $issue.title -like "Upstream sync bot:*v2rayN $env:TO" -or $issue.title -eq "v2rayN $env:TO is out; bring it into main") -and $issue.title -notin $titles) {
+              if (($issue.title -like "Upstream sync bot:*v2rayN $env:TO *" -or $issue.title -like "Upstream sync bot:*v2rayN $env:TO" -or $issue.title -eq "v2rayN $env:TO is out; bring it into main" -or
+                  ($env:FOLLOW -eq 'merged' -and $issue.title -eq "v2rayN $env:TO is ready to merge")) -and $issue.title -notin $titles) {
                 gh issue close $issue.number --comment "A later run went through: $env:RUN"
               }
             }
@@ -1026,7 +1126,10 @@ jobs:
             if ($issue.fail) { $fail = $true }
             $body = "$(if ($issue.fail) { "@$env:OWNER " })$($issue.body)`n`nLog: $env:RUN"
             $existing = @($open | Where-Object { $_.title -eq $issue.title })
-            if ($existing) { Write-Host "Issue #$($existing[0].number) is already open." } else { gh issue create --title $issue.title --body $body }
+            if (-not $existing -and $issue.once) {
+              $existing = @(gh issue list --state all --author app/github-actions --limit 200 --json number,title | ConvertFrom-Json | Where-Object { $_.title -eq $issue.title })
+            }
+            if ($existing) { Write-Host "Issue #$($existing[0].number) is already there." } else { gh issue create --title $issue.title --body $body }
           }
           $global:LASTEXITCODE = 0
           if ($fail) { exit 1 }
