@@ -50,3 +50,8 @@ jobs:
 
       - name: Run tests
         run: dotnet test --project .\src\ServiceLib.Tests\ServiceLib.Tests.csproj --configuration Release --no-restore --nologo
+
+      # The release workflow's CHANGELOG sync from release to main, on made-up checkouts.
+      - name: Release script tests
+        shell: pwsh
+        run: ./build/tests/Copy-ReleaseToMain.Tests.ps1
