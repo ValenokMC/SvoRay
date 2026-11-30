@@ -58,12 +58,9 @@ public static class CoreConfigHandler
                 File.Delete(fileName);
             }
 
-            var addressFileName = node.Address;
-            if (!File.Exists(addressFileName))
-            {
-                addressFileName = Utils.GetConfigPath(addressFileName);
-            }
-            if (!File.Exists(addressFileName))
+            // SvoRay: the same lookup, but a share or device path is refused before it is touched.
+            var addressFileName = SvoRayPaths.ResolveCustomServerFile(node.Address);
+            if (addressFileName is null)
             {
                 ret.Msg = ResUI.FailedGenDefaultConfiguration;
                 return ret;

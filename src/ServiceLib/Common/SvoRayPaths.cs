@@ -49,13 +49,20 @@ public static class SvoRayPaths
     }
 
     /// <summary>
-    /// The file a custom outbound (<see cref="EConfigType.Outbound"/>) names in its address: the
-    /// name as given (relative to the working folder), else under the config folder, as upstream
-    /// looks it up. Null unless that is an existing file on a local drive. The address can be
-    /// edited by hand or come back with a restored backup, so a share or device path is refused
-    /// before anything touches it - even File.Exists would open the share.
+    /// The file a custom outbound (<see cref="EConfigType.Outbound"/>) names in its address; see
+    /// <see cref="ResolveCustomServerFile"/>.
     /// </summary>
-    public static string? ResolveCustomOutboundFile(string? address)
+    public static string? ResolveCustomOutboundFile(string? address) => ResolveCustomServerFile(address);
+
+    /// <summary>
+    /// The file a custom config (<see cref="EConfigType.Custom"/>) or a custom outbound
+    /// (<see cref="EConfigType.Outbound"/>) names in its address: the name as given (relative to
+    /// the working folder), else under the config folder, as upstream looks it up. Null unless
+    /// that is an existing file on a local drive. The address can be edited by hand or come back
+    /// with a restored backup, so a share or device path is refused before anything touches it -
+    /// even File.Exists would open the share.
+    /// </summary>
+    public static string? ResolveCustomServerFile(string? address)
     {
         if (address.IsNullOrEmpty())
         {
@@ -91,6 +98,36 @@ public static class SvoRayPaths
                && !name!.Contains("..", StringComparison.Ordinal)
                && name.IndexOfAny(['\\', '/', ':']) < 0
                && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+    }
+
+    /// <summary>
+    /// The copy of a custom server's config that v2rayN keeps in the config folder, which it
+    /// deletes with the server: only for an address that is a plain file name, as v2rayN itself
+    /// stores it (a GUID and the extension of the imported file). Null for anything else. The
+    /// address comes from the database, which a restored backup or any program of the user can
+    /// change, and SvoRay runs elevated: an address like <c>C:\Windows\...</c> must not make it
+    /// delete or open a file outside that folder.
+    /// </summary>
+    public static string? OwnConfigFile(string? address)
+    {
+        return IsPlainFileName(address) ? Utils.GetConfigPath(address!) : null;
+    }
+
+    private static readonly HashSet<string> ConfigFileExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".json", ".jsonc", ".yaml", ".yml", ".txt", ".conf"
+    };
+
+    /// <summary>
+    /// How "Edit" opens a custom server's config file: a config file (.json, .yaml and the like)
+    /// with the program Windows opens it with, anything else in Notepad. The shell would run an
+    /// .exe or a script it is handed, with SvoRay's administrator rights.
+    /// </summary>
+    public static (string FileName, string Arguments) OpenConfigFileCommand(string file)
+    {
+        return ConfigFileExtensions.Contains(Path.GetExtension(file))
+            ? (file, string.Empty)
+            : (Path.Combine(Environment.SystemDirectory, "notepad.exe"), file);
     }
 
     /// <summary>

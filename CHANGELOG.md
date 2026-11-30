@@ -5,6 +5,20 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Security
+
+- **Paths from subscriptions, restored backups and the data folder stay where they belong.**
+  SvoRay runs elevated. A rule-set name in a subscription's routing rules could point sing-box at
+  a `.srs` file outside the rule-set folder; it now gets only a plain name, as the rule-set
+  download already did. A custom server's address, which a restored backup (or any program of
+  the user, through the data folder) can set, could make SvoRay delete a file anywhere when the
+  server or its subscription was removed, and "Edit" in the classic editor would have run
+  whatever it named with administrator rights. Now only v2rayN's own copy in the config folder
+  is deleted or opened, and a file that is not a config (.json, .yaml, .txt, .conf) opens in
+  Notepad. A custom config, PAC file, custom rule-set file or tray icon on a network share is no
+  longer opened, and the classic settings window reads fonts only as the App page does. Found by
+  CodeQL.
+
 ## 0.7.0 — 30 November 2026
 
 ### Added

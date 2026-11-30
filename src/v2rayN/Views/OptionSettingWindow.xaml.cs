@@ -160,12 +160,8 @@ public partial class OptionSettingWindow
         var lstFonts = new List<string>();
         try
         {
-            string[] searchPatterns = { "*.ttf", "*.ttc" };
-            var files = new List<string>();
-            foreach (var pattern in searchPatterns)
-            {
-                files.AddRange(Directory.GetFiles(path, pattern));
-            }
+            // SvoRay: checked paths only, as on SvoRay's App page: the folder is in the data folder.
+            var files = SvoRayPaths.FontFiles(path, Utils.StartupPath());
             var culture = _config.UiItem.CurrentLanguage == Global.Languages.First() ? "zh-cn" : "en-us";
             var culture2 = "en-us";
             foreach (var ttf in files)
