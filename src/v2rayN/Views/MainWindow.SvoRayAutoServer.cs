@@ -41,9 +41,10 @@ public partial class MainWindow
         yield return AppEvents.SvoRayAutoServerTurnedOff
             .AsObservable()
             .ObserveOn(RxSchedulers.MainThreadScheduler)
-            .Subscribe(label =>
+            .Subscribe(_ =>
             {
-                ShowStatus(string.Format(ResUI.SvoRayAutoTurnedOffManual, label), false);
+                // Short enough for the title bar; the subscription is the one on screen.
+                ShowStatus(ResUI.SvoRayAutoTurnedOffManual, false);
                 UpdateAutoServerLine();
             });
     }
@@ -304,7 +305,7 @@ public partial class MainWindow
             });
             if (_autoNoneAnswered && trigger == AutoTrigger.Check)
             {
-                ShowStatus(string.Format(ResUI.SvoRayAutoNoneAnswers, DisplayNameOf(context.Server)), true);
+                ShowStatus(ResUI.SvoRayAutoNoneAnswered, true);
             }
             return choice.CurrentDelay;
         }
@@ -409,7 +410,6 @@ public partial class MainWindow
             {
                 return false;
             }
-            var label = SvoRaySubscriptionLabel.For(sub);
             var current = await ConfigHandler.GetDefaultServer(_config);
             var inUse = current?.Subid == subId;
             if (sub.AutoFastest == enabled && (!enabled || inUse || !fromHome))
@@ -428,7 +428,7 @@ public partial class MainWindow
             if (!enabled)
             {
                 await viewModel.ProfilesViewModel.RefreshServers();
-                ShowStatus(string.Format(ResUI.SvoRayAutoOff, label), false);
+                ShowStatus(ResUI.SvoRayAutoOff, false);
                 return true;
             }
 
@@ -451,7 +451,7 @@ public partial class MainWindow
             {
                 await viewModel.ProfilesViewModel.RefreshServers();
             }
-            ShowStatus(string.Format(ResUI.SvoRayAutoOn, label), false);
+            ShowStatus(ResUI.SvoRayAutoOn, false);
 
             if (inUse && _lastConnectionState == ESvoRayConnectionState.On)
             {

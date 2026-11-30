@@ -34,4 +34,19 @@ public class SvoRayResourceTests
             typeof(ResUI).GetProperty(key).Should().NotBeNull($"{key} must be available to XAML and C#");
         }
     }
+
+    [Test]
+    [Arguments("SvoRayAutoOn")]
+    [Arguments("SvoRayAutoOff")]
+    [Arguments("SvoRayAutoTurnedOffManual")]
+    [Arguments("SvoRayAutoNoneAnswered")]
+    [Arguments("SvoRayAutoFailed")]
+    public void AutoServerNotices_ShouldFitTheTitleBar(string key)
+    {
+        // The title bar's notice pill has room for about 40 characters at the default width.
+        foreach (var culture in new[] { CultureInfo.InvariantCulture, new CultureInfo("ru") })
+        {
+            ResUI.ResourceManager.GetString(key, culture)!.Length.Should().BeLessThanOrEqualTo(42, $"{key} ({culture.Name})");
+        }
+    }
 }

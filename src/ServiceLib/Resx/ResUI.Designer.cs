@@ -9360,6 +9360,12 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayAutoNoneAnswered {
+            get {
+                return ResourceManager.GetString("SvoRayAutoNoneAnswered", resourceCulture);
+            }
+        }
+
         public static string SvoRayAutoFailed {
             get {
                 return ResourceManager.GetString("SvoRayAutoFailed", resourceCulture);

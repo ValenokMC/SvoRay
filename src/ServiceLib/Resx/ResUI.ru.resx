@@ -3865,19 +3865,22 @@
     <value>Ни один сервер подписки не ответил — остаётся {0}</value>
   </data>
   <data name="SvoRayAutoSwitched" xml:space="preserve">
-    <value>Переключено на более быстрый сервер: {0}, {1} мс</value>
+    <value>Переключено на {0} · {1} мс</value>
   </data>
   <data name="SvoRayAutoSwitchedFromDead" xml:space="preserve">
-    <value>Сервер перестал отвечать — переключено на {0}, {1} мс</value>
+    <value>Сервер не отвечал — теперь {0}</value>
   </data>
   <data name="SvoRayAutoOn" xml:space="preserve">
-    <value>Автовыбор включён: SvoRay будет держать самый быстрый сервер «{0}»</value>
+    <value>Автовыбор включён</value>
   </data>
   <data name="SvoRayAutoOff" xml:space="preserve">
-    <value>Автовыбор для «{0}» выключен</value>
+    <value>Автовыбор выключен</value>
   </data>
   <data name="SvoRayAutoTurnedOffManual" xml:space="preserve">
-    <value>Сервер выбран вручную — автовыбор для «{0}» выключен</value>
+    <value>Автовыбор выключен: сервер выбран вручную</value>
+  </data>
+  <data name="SvoRayAutoNoneAnswered" xml:space="preserve">
+    <value>Ни один сервер не ответил</value>
   </data>
   <data name="SvoRayAutoFailed" xml:space="preserve">
     <value>Не удалось изменить автовыбор</value>

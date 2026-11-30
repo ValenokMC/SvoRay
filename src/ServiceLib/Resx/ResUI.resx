@@ -3865,19 +3865,22 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>No server of the subscription answered; staying on {0}</value>
   </data>
   <data name="SvoRayAutoSwitched" xml:space="preserve">
-    <value>Moved to a faster server: {0}, {1} ms</value>
+    <value>Moved to {0} · {1} ms</value>
   </data>
   <data name="SvoRayAutoSwitchedFromDead" xml:space="preserve">
-    <value>The server stopped answering; moved to {0}, {1} ms</value>
+    <value>No answer; moved to {0}</value>
   </data>
   <data name="SvoRayAutoOn" xml:space="preserve">
-    <value>Auto choice on: SvoRay keeps to the fastest server of “{0}”</value>
+    <value>Auto choice on</value>
   </data>
   <data name="SvoRayAutoOff" xml:space="preserve">
-    <value>Auto choice for “{0}” is off</value>
+    <value>Auto choice off</value>
   </data>
   <data name="SvoRayAutoTurnedOffManual" xml:space="preserve">
-    <value>Server picked by hand; auto choice for “{0}” is off</value>
+    <value>Auto choice off: server picked by hand</value>
+  </data>
+  <data name="SvoRayAutoNoneAnswered" xml:space="preserve">
+    <value>No server answered</value>
   </data>
   <data name="SvoRayAutoFailed" xml:space="preserve">
     <value>Could not change the auto choice</value>
