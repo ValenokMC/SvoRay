@@ -102,11 +102,7 @@ internal static class SvoRayService
         IReadOnlyList<IPAddress> serverAddresses = [];
         if (config.SvoRayItem.Mode == ESvoRayMode.Tun || config.SvoRayItem.KillSwitch)
         {
-            var server = await ConfigHandler.GetDefaultServer(config);
-            serverAddresses = await SvoRayServerAddresses.ResolveAsync(
-                server?.Address,
-                host => Dns.GetHostAddressesAsync(host).WaitAsync(TimeSpan.FromSeconds(5)),
-                preferKnown: SvoRayKillSwitch.IsEngaged);
+            serverAddresses = await ResolveServerAddressesAsync(config);
         }
 
         if (config.SvoRayItem.Mode == ESvoRayMode.Tun)
@@ -140,6 +136,20 @@ internal static class SvoRayService
         }
 
         await ConfigHandler.SaveConfig(config);
+    }
+
+    /// <summary>
+    /// The addresses of the server in use, made current for the kill switch
+    /// (<see cref="SvoRayServerAddresses"/>). Called on connect, and again after the automatic
+    /// choice of the fastest server moved to another one, so the allowance follows the server.
+    /// </summary>
+    public static async Task<IReadOnlyList<IPAddress>> ResolveServerAddressesAsync(Config config)
+    {
+        var server = await ConfigHandler.GetDefaultServer(config);
+        return await SvoRayServerAddresses.ResolveAsync(
+            server?.Address,
+            host => Dns.GetHostAddressesAsync(host).WaitAsync(TimeSpan.FromSeconds(5)),
+            preferKnown: SvoRayKillSwitch.IsEngaged);
     }
 
     /// <summary>Host routes for the server's IPv4 addresses; TUN here carries IPv4 only.</summary>

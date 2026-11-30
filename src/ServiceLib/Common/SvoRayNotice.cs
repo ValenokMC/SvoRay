@@ -82,4 +82,12 @@ public static class SvoRayNotice
     /// <param name="sideMargin">The margin on each side when centred: the caption buttons and a gap.</param>
     public static bool PillFitsCentred(double barWidth, double pillWidth, double sideMargin)
         => pillWidth <= barWidth - (2 * sideMargin);
+
+    /// <summary>
+    /// Whether the pill's text is cut even with the free space on the left: the pill then shows
+    /// its whole text in a tooltip.
+    /// </summary>
+    /// <param name="leftMargin">The pill's margin on the left when it is not centred.</param>
+    public static bool PillTrimmed(double barWidth, double pillWidth, double sideMargin, double leftMargin)
+        => pillWidth > barWidth - leftMargin - sideMargin;
 }

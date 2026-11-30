@@ -1,8 +1,9 @@
 namespace ServiceLib.Models.Dto;
 
 /// <summary>
-/// A row of the simple screen's server list. Only <see cref="ESimpleServerItemKind.Server"/>
-/// rows carry an <see cref="ComboItem.ID"/> and can be selected; the others group the servers
+/// A row of the simple screen's server list. Only <see cref="ESimpleServerItemKind.Server"/> and
+/// <see cref="ESimpleServerItemKind.Auto"/> rows carry an <see cref="ComboItem.ID"/> and can be
+/// selected (an automatic row's ID is <see cref="SvoRayAutoServer.RowId"/>); the others group the servers
 /// and hold the actions. <see cref="ComboItem.Text"/> is what the closed selector shows,
 /// <see cref="ListText"/> what the open list shows under its heading.
 /// </summary>
@@ -32,5 +33,8 @@ public class SimpleServerItem : ComboItem
     /// <summary>A subscription heading, or a server that belongs to no subscription.</summary>
     public bool CanRemove { get; init; }
 
-    public bool IsServer => Kind == ESimpleServerItemKind.Server;
+    /// <summary>A row that can be selected: a server, or a subscription's automatic choice.</summary>
+    public bool IsServer => Kind is ESimpleServerItemKind.Server or ESimpleServerItemKind.Auto;
+
+    public bool IsAuto => Kind == ESimpleServerItemKind.Auto;
 }

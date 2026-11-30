@@ -77,4 +77,13 @@ public class SvoRayNoticeTests
         SvoRayNotice.PillFitsCentred(460, 165, 148).Should().BeFalse();
         SvoRayNotice.PillFitsCentred(560, 400, 148).Should().BeFalse();
     }
+
+    [Test]
+    public void PillTrimmed_ShouldBeTrueOnlyWhenEvenTheLeftSideIsNotEnough()
+    {
+        // 460 px window, 10 px on the left, 148 px on the right: 302 px for the pill.
+        SvoRayNotice.PillTrimmed(460, 200, 148, 10).Should().BeFalse();
+        SvoRayNotice.PillTrimmed(460, 302, 148, 10).Should().BeFalse();
+        SvoRayNotice.PillTrimmed(460, 303, 148, 10).Should().BeTrue();
+    }
 }
