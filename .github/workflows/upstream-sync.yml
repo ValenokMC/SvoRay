@@ -753,13 +753,13 @@ jobs:
         run: |
           # ship: what became of the replay onto release. The Release workflow reports its own
           # failures; a broken sync is reported once, as "broken" below.
-          ship=none
+          shipping=none
           if [ "$CHECK" = success ] && [ "$SHIP" = true ] && [ "$SYNC" = success ]; then
-            if [ "$SHIP_CLEAN" != true ]; then ship=conflict
-            elif [ "$SHIP_PASSED" != true ]; then ship=gate-failed
-            elif [ "$LANDED" != true ]; then ship=land-failed
-            elif [ "$RELEASE" != success ]; then ship=release-failed
-            else ship=shipped; fi
+            if [ "$SHIP_CLEAN" != true ]; then shipping=conflict
+            elif [ "$SHIP_PASSED" != true ]; then shipping=gate-failed
+            elif [ "$LANDED" != true ]; then shipping=land-failed
+            elif [ "$RELEASE" != success ]; then shipping=release-failed
+            else shipping=shipped; fi
           fi
           # Whether the latest release now carries this version: then main follows by itself.
           released=false
@@ -775,15 +775,15 @@ jobs:
               if [ "$SYNC_PASSED" = true ]; then outcome=clean; push=true; tree=$SYNC_TREE; passed=true; else outcome=clean-failed; fi
             # release took the clean path and did not get it out (yet): that is reported on its
             # own, and main waits for the release.
-            else outcome=wait; fi
+            else outcome='wait'; fi
           elif [ "$FOR_CLAUDE" != true ]; then outcome=manual
           elif [ "$RESOLVE" != success ] || [ "$VERIFY" != success ] || [ -z "$VERIFY_TREE" ]; then outcome=claude-failed
           else
             outcome=claude; push=true; tree=$VERIFY_TREE
             [ "$VERIFY_PASSED" = true ] && passed=true
           fi
-          echo "release: $ship (released: $released); main: $outcome (push: $push, passed: $passed)"
-          { echo "ship=$ship"; echo "released=$released"; echo "outcome=$outcome"; echo "push=$push"; echo "tree=$tree"; echo "passed=$passed"; } >> "$GITHUB_OUTPUT"
+          echo "release: $shipping (released: $released); main: $outcome (push: $push, passed: $passed)"
+          { echo "ship=$shipping"; echo "released=$released"; echo "outcome=$outcome"; echo "push=$push"; echo "tree=$tree"; echo "passed=$passed"; } >> "$GITHUB_OUTPUT"
 
       - name: Check out the same main
         if: steps.decide.outputs.push == 'true'
