@@ -4066,4 +4066,10 @@
   <data name="SvoRayFreeTurnCaptchaSolvedText" xml:space="preserve">
     <value>FreeTurn подключается.</value>
   </data>
+  <data name="SvoRayFreeTurnCaptchaWindowTitle" xml:space="preserve">
+    <value>Капча ВКонтакте</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaLoading" xml:space="preserve">
+    <value>Загружаю капчу…</value>
+  </data>
 </root>

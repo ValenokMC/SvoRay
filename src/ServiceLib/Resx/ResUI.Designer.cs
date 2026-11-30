@@ -9722,5 +9722,17 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayFreeTurnCaptchaSolvedText", resourceCulture);
             }
         }
+
+        public static string SvoRayFreeTurnCaptchaWindowTitle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCaptchaWindowTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnCaptchaLoading {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnCaptchaLoading", resourceCulture);
+            }
+        }
     }
 }

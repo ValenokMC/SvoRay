@@ -55,6 +55,14 @@ foreach ($name in @('freeturn-client.exe', 'LICENSE.txt')) {
     }
 }
 
+# FreeTurn's captcha window loads WebView2 through this native loader next to SvoRay.exe; the
+# managed part is inside the single-file exe. Without it the captcha falls back to the browser.
+foreach ($name in @('WebView2Loader.dll', 'WebView2-LICENSE.txt')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $distRoot "SvoRay-$Version-$Runtime\$name") -PathType Leaf)) {
+        throw "The release lacks $name."
+    }
+}
+
 & (Join-Path $PSScriptRoot 'Test-Cores.ps1') -BinDir (Join-Path $distRoot "SvoRay-$Version-$Runtime\bin") -Fixtures $fixtures
 
 # Every failure above throws. Without this, the exit code of the last program a script ran (a

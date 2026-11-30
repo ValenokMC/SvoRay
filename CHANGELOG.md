@@ -17,10 +17,12 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   and when it stops WireGuard simply falls silent, so nothing leaks past the tunnel. The FreeTurn
   section of the "Bypassing blocks" page adds such links, keeps the VK call link, shows whether
   the relay is up and offers the captcha page; SvoRay opens it by itself when a link comes
-  without a call link. When VK asks for a captcha, the home screen and a tray notification
-  say so and open the page with one click; once it is solved, SvoRay comes back to the front
-  (from the tray only if it was on screen when asked) and says FreeTurn is connecting. The
-  browser is left as it is. The client's output is in the log, with secrets
+  without a call link. When VK asks for a captcha, it opens in a small window of SvoRay's own,
+  «Капча ВКонтакте», which shows only the FreeTurn client's page and VK and closes by itself
+  once the captcha is solved; SvoRay then says FreeTurn is connecting. From the tray, the home
+  screen and a tray notification offer it with one click instead. Without the WebView2 Runtime
+  the captcha opens in the browser as before, and SvoRay comes back to the front once it is
+  solved (from the tray only if it was on screen when asked). The client's output is in the log, with secrets
   masked. The call link survives subscription refreshes, and a client that keeps failing
   stops trying until the next connect. A short folded guide in the section explains FreeTurn to
   someone new to it, step by step, and links to the detailed guide in the docs and to the

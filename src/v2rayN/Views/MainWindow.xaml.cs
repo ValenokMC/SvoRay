@@ -1218,6 +1218,8 @@ public partial class MainWindow
 
     private void ReturnAfterCaptcha()
     {
+        // SvoRay's captcha window has done its job; with the browser this is where SvoRay comes back.
+        SvoRayCaptchaWindow.CloseIfOpen();
         var decision = SvoRayCaptchaReturn.Decide(_visibleAtCaptcha, IsVisible);
         _visibleAtCaptcha = false;
         if (decision == ESvoRayCaptchaReturn.TrayNotice)
@@ -1245,6 +1247,13 @@ public partial class MainWindow
     private void NotifyCaptcha()
     {
         _visibleAtCaptcha = IsVisible;
+        // On screen: the captcha opens in SvoRay's own window by itself. From the tray, or without
+        // WebView2, the home screen and this notification offer it, and nothing pops up unasked.
+        if (SvoRayCaptchaView.OpensByItself(IsVisible, SvoRayCaptchaWindow.IsUsable))
+        {
+            SvoRayFreeTurnCaptcha.Open();
+            return;
+        }
         try
         {
             tbNotify.ShowNotification(ResUI.SvoRayFreeTurnCaptchaNotifyTitle, ResUI.SvoRayFreeTurnCaptchaNotifyText);

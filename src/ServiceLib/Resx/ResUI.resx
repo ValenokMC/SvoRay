@@ -4066,4 +4066,10 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayFreeTurnCaptchaSolvedText" xml:space="preserve">
     <value>FreeTurn is connecting.</value>
   </data>
+  <data name="SvoRayFreeTurnCaptchaWindowTitle" xml:space="preserve">
+    <value>VK captcha</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaLoading" xml:space="preserve">
+    <value>Loading the captcha…</value>
+  </data>
 </root>
