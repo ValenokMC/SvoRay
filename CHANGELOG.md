@@ -5,6 +5,8 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+## 0.7.0 — 30 November 2026
+
 ### Added
 
 - **Auto (fastest) for each subscription.** A subscription's card on the Subscriptions page has
