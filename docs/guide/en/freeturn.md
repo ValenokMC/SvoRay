@@ -2,9 +2,8 @@
 
 [← Contents](README.md) · [Русский](../ru/freeturn.md)
 
-> **Coming in the next version of SvoRay.** For now the FreeTurn group on the Bypassing blocks page
-> says "It will appear here in one of the next versions". This is how it will work. The names of
-> the expert settings may still change.
+FreeTurn is in SvoRay from version 0.7 on: **Bypassing blocks → FreeTurn**. Its "Detailed guide"
+button leads to this page.
 
 - [What it is](#what-it-is)
 - [When it helps and when it does not](#when-it-helps-and-when-it-does-not)

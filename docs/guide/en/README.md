@@ -27,7 +27,7 @@ later).
 ## When you need more
 
 9. [Network and Bypassing blocks](network-bypass.md) — for experts
-10. [FreeTurn](freeturn.md) — connecting through VK calls under whitelists *(next version)*
+10. [FreeTurn](freeturn.md) — connecting through VK calls under whitelists
 11. [App settings](settings.md) — theme, language, autostart, backup
 12. [Log and support](log-support.md)
 13. [Troubleshooting and FAQ](faq.md)

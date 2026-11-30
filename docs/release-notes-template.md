@@ -16,6 +16,8 @@ Workflow `release.yml` вызывает `build/Get-ReleaseNotes.ps1 -Version X.Y
 `RELEASE_NOTES_<версия>_RU.md`. Скопируйте блок ниже в `docs/RELEASE_NOTES_X.Y.Z_RU.md` и
 заполните.
 
+Пример заполненного шаблона — заметки к 0.7.0: [RELEASE_NOTES_0.7.0_RU.md](RELEASE_NOTES_0.7.0_RU.md).
+
 ## Правила
 
 - Пишите для пользователя: что изменилось **для него**, словами интерфейса (`ResUI.ru.resx`).

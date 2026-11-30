@@ -45,8 +45,8 @@ cores — one simple window in Russian and English instead of dozens of settings
   it drops. The local network stays reachable.
 - **Routing.** Rules from the server (Happ format), your own domain list and a Russia preset, so
   banks and government sites open directly.
-- **Bypassing blocks.** TLS fragmentation and fingerprint disguise; FreeTurn through VK calls under
-  operator whitelists is coming in the next version.
+- **Bypassing blocks.** TLS fragmentation and fingerprint disguise, and FreeTurn: a connection
+  through VK calls for when the mobile operator lets only whitelisted sites through.
 - **Made for every day.** Light, Dark or "As in Windows" (the default) theme, your own accent
   colour and font size, start with
   Windows without a UAC prompt, updates from GitHub releases checked with SHA-256.
@@ -127,8 +127,8 @@ SvoRay stands on the shoulders of open-source projects:
 
 - [**v2rayN**](https://github.com/2dust/v2rayN) — the client SvoRay is built on;
 - [**Xray-core**](https://github.com/XTLS/Xray-core) and [**sing-box**](https://github.com/SagerNet/sing-box) — the cores that carry the traffic;
-- [**free-turn-proxy**](https://github.com/hackdiaz-dev/free-turn-proxy) — the FreeTurn client (next version);
-- [**Microsoft Edge WebView2**](https://www.nuget.org/packages/Microsoft.Web.WebView2) — the VK captcha window for FreeTurn (next version).
+- [**free-turn-proxy**](https://github.com/hackdiaz-dev/free-turn-proxy) — the FreeTurn client;
+- [**Microsoft Edge WebView2**](https://www.nuget.org/packages/Microsoft.Web.WebView2) — the VK captcha window for FreeTurn.
 
 The full list with licences is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

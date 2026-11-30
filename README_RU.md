@@ -45,8 +45,8 @@
   обрыве. Локальная сеть остаётся доступной.
 - **Маршрутизация.** Правила с сервера (формат Happ), свой список доменов и «Набор для РФ» —
   банки и госуслуги открываются напрямую.
-- **Обход блокировок.** Фрагментация TLS, маскировка отпечатка; FreeTurn через звонки ВК при белых
-  списках — в следующей версии.
+- **Обход блокировок.** Фрагментация TLS, маскировка отпечатка и FreeTurn — подключение через
+  звонки ВК, когда мобильный оператор пускает только сайты из белого списка.
 - **Удобно каждый день.** Тема светлая, тёмная или «Как в Windows» (по умолчанию), свой акцентный
   цвет и размер шрифта, запуск
   вместе с Windows без UAC, обновление из релизов GitHub с проверкой SHA-256.
@@ -126,8 +126,8 @@ SvoRay стоит на плечах открытых проектов:
 
 - [**v2rayN**](https://github.com/2dust/v2rayN) — клиент, на котором построен SvoRay;
 - [**Xray-core**](https://github.com/XTLS/Xray-core) и [**sing-box**](https://github.com/SagerNet/sing-box) — ядра, которые проводят трафик;
-- [**free-turn-proxy**](https://github.com/hackdiaz-dev/free-turn-proxy) — клиент FreeTurn (в следующей версии);
-- [**Microsoft Edge WebView2**](https://www.nuget.org/packages/Microsoft.Web.WebView2) — окно капчи ВК для FreeTurn (в следующей версии).
+- [**free-turn-proxy**](https://github.com/hackdiaz-dev/free-turn-proxy) — клиент FreeTurn;
+- [**Microsoft Edge WebView2**](https://www.nuget.org/packages/Microsoft.Web.WebView2) — окно капчи ВК для FreeTurn.
 
 Полный список и лицензии — в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
