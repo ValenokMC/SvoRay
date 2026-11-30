@@ -154,9 +154,33 @@ foreach ($overlay in $overlays) {
     }
 }
 
+# The FreeTurn client (free-turn-proxy) ships as one plain exe per release, pinned like the cores.
+# SvoRay starts it for FreeTurn profiles; its license has to travel with it.
+$freeTurnPin = $coreManifest.freeturn
+New-Item -ItemType Directory -Path $coreCache -Force | Out-Null
+$freeTurnDownload = Join-Path $coreCache "freeturn-$($freeTurnPin.version).exe"
+if (-not (Test-Path -LiteralPath $freeTurnDownload -PathType Leaf) -or
+    (Get-FileHash -LiteralPath $freeTurnDownload -Algorithm SHA256).Hash -ne $freeTurnPin.sha256) {
+    $ProgressPreference = 'SilentlyContinue'
+    Invoke-WebRequest -Uri $freeTurnPin.url -OutFile $freeTurnDownload -UseBasicParsing
+}
+$freeTurnHash = (Get-FileHash -LiteralPath $freeTurnDownload -Algorithm SHA256).Hash
+if ($freeTurnHash -ne $freeTurnPin.sha256) {
+    Remove-Item -LiteralPath $freeTurnDownload -Force
+    throw "FreeTurn client $($freeTurnPin.version) does not match the pinned SHA-256 (got $freeTurnHash)."
+}
+$freeTurnFolder = Join-Path $binDestination 'freeturn'
+New-Item -ItemType Directory -Path $freeTurnFolder -Force | Out-Null
+Copy-Item -LiteralPath $freeTurnDownload -Destination (Join-Path $freeTurnFolder 'freeturn-client.exe') -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses\free-turn-proxy-LICENSE.txt') -Destination (Join-Path $freeTurnFolder 'LICENSE.txt') -Force
+
 foreach ($document in @('LICENSE', 'README.md', 'README_RU.md', 'THIRD_PARTY_NOTICES.md')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $document) -Destination (Join-Path $appDirectory $document) -Force
 }
+# The WebView2 SDK (FreeTurn's captcha window) is in SvoRay.exe and WebView2Loader.dll; its
+# BSD license travels with it. The SDK's XML docs are of no use in a release.
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses\WebView2-LICENSE.txt') -Destination (Join-Path $appDirectory 'WebView2-LICENSE.txt') -Force
+Get-ChildItem -LiteralPath $appDirectory -Filter 'Microsoft.Web.WebView2.*.xml' | Remove-Item -Force
 
 $forbiddenPaths = @(
     (Join-Path $appDirectory 'guiConfigs'),

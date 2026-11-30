@@ -1,0 +1,48 @@
+<UserControl
+    x:Class="v2rayN.Views.SvoRayFreeTurnCaptchaBanner"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    Visibility="Collapsed">
+    <!--  On the home screen while a FreeTurn client waits for a captcha; gone once it is solved  -->
+    <Border
+        Padding="14,10"
+        Background="{x:Static common:SvoRayPalette.WarningSurface}"
+        BorderBrush="{x:Static common:SvoRayPalette.Warning}"
+        BorderThickness="1"
+        CornerRadius="12">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock
+                    FontWeight="SemiBold"
+                    Foreground="{x:Static common:SvoRayPalette.Warning}"
+                    Style="{StaticResource SvoRay.Body}"
+                    Text="{x:Static resx:ResUI.SvoRayFreeTurnCaptchaBanner}"
+                    TextWrapping="Wrap" />
+                <TextBox
+                    x:Name="txtAddress"
+                    Margin="0,6,0,0"
+                    Padding="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    FontSize="{common:SvoRayFontSize 12}"
+                    Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
+                    IsReadOnly="True"
+                    Visibility="Collapsed" />
+            </StackPanel>
+            <Button
+                x:Name="btnOpen"
+                Grid.Column="2"
+                MinWidth="130"
+                VerticalAlignment="Center"
+                Content="{x:Static resx:ResUI.SvoRayFreeTurnOpenCaptcha}"
+                Style="{StaticResource SvoRay.PrimaryButton}" />
+        </Grid>
+    </Border>
+</UserControl>

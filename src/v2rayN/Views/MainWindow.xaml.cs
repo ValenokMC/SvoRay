@@ -1187,7 +1187,82 @@ public partial class MainWindow
                 Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, ShowPendingAppUpdateOffer);
             }
         };
-        tbNotify.TrayBalloonTipClicked += (_, _) => ShowHideWindow(true);
+        tbNotify.TrayBalloonTipClicked += (_, _) =>
+        {
+            ShowHideWindow(true);
+            // The captcha notification opens the page itself; the update one only the window.
+            if (_captchaNotificationShown && SvoRayFreeTurnCaptcha.IsWaiting())
+            {
+                SvoRayFreeTurnCaptcha.Open();
+            }
+            _captchaNotificationShown = false;
+        };
+
+        // FreeTurn waits for a captcha: one Windows notification from the tray per captcha.
+        SvoRayFreeTurnManager.CaptchaRequested
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Subscribe(_ => NotifyCaptcha());
+
+        // Solved in the browser: back to SvoRay, where it was (SvoRayCaptchaReturn).
+        SvoRayFreeTurnManager.CaptchaSolved
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Subscribe(_ => ReturnAfterCaptcha());
+    }
+
+    private bool _captchaNotificationShown;
+
+    /// <summary>Whether the window was on screen (minimised counts) when the last captcha was asked for.</summary>
+    private bool _visibleAtCaptcha;
+
+    private void ReturnAfterCaptcha()
+    {
+        // SvoRay's captcha window has done its job; with the browser this is where SvoRay comes back.
+        SvoRayCaptchaWindow.CloseIfOpen();
+        var decision = SvoRayCaptchaReturn.Decide(_visibleAtCaptcha, IsVisible);
+        _visibleAtCaptcha = false;
+        if (decision == ESvoRayCaptchaReturn.TrayNotice)
+        {
+            try
+            {
+                tbNotify.ShowNotification(ResUI.SvoRayFreeTurnCaptchaSolvedTitle, ResUI.SvoRayFreeTurnCaptchaSolvedText);
+                _captchaNotificationShown = false;
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog($"SvoRay captcha notification failed: {ex.GetType().Name}");
+            }
+            return;
+        }
+
+        ShowHideWindow(true);
+        if (!SvoRayForeground.BringToFront(this))
+        {
+            Logging.SaveLog("SvoRay: Windows kept the browser in front after the captcha; the taskbar button flashes");
+        }
+        NoticeManager.Instance.Enqueue(ResUI.SvoRayFreeTurnCaptchaSolved);
+    }
+
+    private void NotifyCaptcha()
+    {
+        _visibleAtCaptcha = IsVisible;
+        // On screen: the captcha opens in SvoRay's own window by itself. From the tray, or without
+        // WebView2, the home screen and this notification offer it, and nothing pops up unasked.
+        if (SvoRayCaptchaView.OpensByItself(IsVisible, SvoRayCaptchaWindow.IsUsable))
+        {
+            SvoRayFreeTurnCaptcha.Open();
+            return;
+        }
+        try
+        {
+            tbNotify.ShowNotification(ResUI.SvoRayFreeTurnCaptchaNotifyTitle, ResUI.SvoRayFreeTurnCaptchaNotifyText);
+            _captchaNotificationShown = true;
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog($"SvoRay captcha notification failed: {ex.GetType().Name}");
+        }
     }
 
     private async Task CheckAppUpdateIfDueAsync()
@@ -1227,6 +1302,7 @@ public partial class MainWindow
             tbNotify.ShowNotification(
                 string.Format(ResUI.SvoRayUpdateNotifyTitle, release.Version.ToString(3)),
                 ResUI.SvoRayUpdateNotifyText);
+            _captchaNotificationShown = false;
         }
         catch (Exception ex)
         {

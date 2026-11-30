@@ -8,6 +8,18 @@ public class SvoRayServerIconTests
     private const string FreeTurnExtra = "{\"WgPublicKey\":\"key\",\"FreeTurnLink\":\"freeturn://example\"}";
 
     [Test]
+    public void For_ImportedFreeTurnProfile_ShouldGetTheFreeTurnIcon()
+    {
+        // A profile exactly as a freeturn:// import stores it, with its extras serialised by SvoRay.
+        var profile = SvoRayFreeTurnFmt.Resolve(
+            ServiceLib.Tests.Fmt.SvoRayFreeTurnFmtTests.Encode(ServiceLib.Tests.Fmt.SvoRayFreeTurnFmtTests.Payload()), out _)!;
+
+        SvoRayServerIcon.For(profile.ConfigType, profile.ProtoExtra, null).Should().Be(ESvoRayServerIcon.FreeTurn);
+        SvoRayServerIcon.For(EConfigType.WireGuard, "{\"FreeTurnLink\":\"\"}", null).Should().Be(ESvoRayServerIcon.WireGuard);
+        SvoRayServerIcon.For(EConfigType.WireGuard, "not json", null).Should().Be(ESvoRayServerIcon.WireGuard);
+    }
+
+    [Test]
     public void For_FlagWinsOverEveryType()
     {
         SvoRayServerIcon.For(EConfigType.WireGuard, FreeTurnExtra, "de").Should().Be(ESvoRayServerIcon.None);

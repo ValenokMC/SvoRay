@@ -1,0 +1,201 @@
+<UserControl
+    x:Class="v2rayN.Views.SvoRayFreeTurnPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    TextElement.FontFamily="{StaticResource SvoRay.Font}"
+    TextElement.Foreground="{x:Static common:SvoRayPalette.Text}">
+    <!--
+        FreeTurn: a WireGuard server reached through the TURN relay of VK calls. The FreeTurn section
+        of the "Bypassing blocks" page (BypassPage) holds it.
+    -->
+    <StackPanel>
+        <TextBlock
+            Style="{StaticResource SvoRay.Caption}"
+            Text="{x:Static resx:ResUI.SvoRayFreeTurnDescription}" />
+
+        <!--
+            The guide for someone who has never met FreeTurn: folded, for everyone (the expert
+            group's look, shown without the experts' switch). It names the fields below as they read.
+        -->
+        <Expander
+            Margin="0,12,0,0"
+            Header="{x:Static resx:ResUI.SvoRayFreeTurnGuide}"
+            Style="{StaticResource SvoRay.ExpertGroup}"
+            Tag="{x:Static resx:ResUI.SvoRayFreeTurnGuideTip}"
+            Visibility="Visible">
+            <StackPanel Margin="10,0,10,10">
+                <StackPanel.Resources>
+                    <Style x:Key="Guide.Title" BasedOn="{StaticResource SvoRay.Body}" TargetType="{x:Type TextBlock}">
+                        <Setter Property="Margin" Value="0,12,0,4" />
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                    </Style>
+                    <Style x:Key="Guide.Text" BasedOn="{StaticResource SvoRay.Caption}" TargetType="{x:Type TextBlock}">
+                        <Setter Property="LineHeight" Value="{common:SvoRayFontSize 18}" />
+                    </Style>
+                </StackPanel.Resources>
+                <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideWhatTitle}" />
+                <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideWhat}" />
+                <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideStepsTitle}" />
+                <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideSteps}" />
+                <TextBlock Style="{StaticResource Guide.Title}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideProblemsTitle}" />
+                <TextBlock Style="{StaticResource Guide.Text}" Text="{x:Static resx:ResUI.SvoRayFreeTurnGuideProblems}" />
+                <!--  The rest is in the docs; both open fixed addresses (SvoRaySupportLinks)  -->
+                <Button
+                    x:Name="btnGuideDocs"
+                    Margin="-10,10,-10,0"
+                    Content="{x:Static resx:ResUI.SvoRayFreeTurnGuideDocs}"
+                    Style="{StaticResource SvoRay.SettingLink}" />
+                <Button
+                    x:Name="btnGuideOwnServer"
+                    Margin="-10,0,-10,0"
+                    Content="{x:Static resx:ResUI.SvoRayFreeTurnGuideOwnServer}"
+                    Style="{StaticResource SvoRay.SettingLink}" />
+            </StackPanel>
+        </Expander>
+
+        <Border
+            x:Name="borderMissingClient"
+            Margin="0,12,0,0"
+            Padding="12,10"
+            Background="{x:Static common:SvoRayPalette.WarningSurface}"
+            CornerRadius="10"
+            Visibility="Collapsed">
+            <TextBlock
+                Foreground="{x:Static common:SvoRayPalette.Warning}"
+                Style="{StaticResource SvoRay.Caption}"
+                Text="{x:Static resx:ResUI.SvoRayFreeTurnMissingClient}" />
+        </Border>
+
+        <TextBlock
+            Margin="4,18,0,6"
+            Style="{StaticResource SvoRay.Label}"
+            Text="{x:Static resx:ResUI.SvoRayFreeTurnLinkLabel}" />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox
+                x:Name="txtLink"
+                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFreeTurnLinkLabel}"
+                Style="{StaticResource SvoRay.TextField}" />
+            <Button
+                x:Name="btnAdd"
+                Grid.Column="2"
+                MinWidth="110"
+                Content="{x:Static resx:ResUI.SvoRayFreeTurnAdd}"
+                Style="{StaticResource SvoRay.GhostButton}" />
+        </Grid>
+        <TextBlock
+            x:Name="txtAddResult"
+            Margin="4,6,0,0"
+            Style="{StaticResource SvoRay.Caption}"
+            Visibility="Collapsed" />
+
+        <TextBlock
+            Margin="4,18,0,6"
+            Style="{StaticResource SvoRay.Label}"
+            Text="{x:Static resx:ResUI.SvoRayFreeTurnProfileLabel}" />
+        <TextBlock
+            x:Name="txtNoProfiles"
+            Margin="4,0,0,0"
+            Style="{StaticResource SvoRay.Caption}"
+            Text="{x:Static resx:ResUI.SvoRayFreeTurnNoProfiles}" />
+        <StackPanel x:Name="panelProfile" Visibility="Collapsed">
+            <!--  SvoRay.ComboBox draws the selected item with ItemTemplate, so DisplayMemberPath would show the type name  -->
+            <ComboBox
+                x:Name="cmbProfiles"
+                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFreeTurnProfileLabel}"
+                Style="{StaticResource SvoRay.ComboBox}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Remarks}" TextTrimming="CharacterEllipsis" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <TextBlock
+                Margin="4,14,0,6"
+                Style="{StaticResource SvoRay.Label}"
+                Text="{x:Static resx:ResUI.SvoRayFreeTurnCallLinkLabel}" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox
+                    x:Name="txtCallLink"
+                    AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFreeTurnCallLinkLabel}"
+                    Style="{StaticResource SvoRay.TextField}" />
+                <Button
+                    x:Name="btnSave"
+                    Grid.Column="2"
+                    MinWidth="110"
+                    Content="{x:Static resx:ResUI.SvoRayFreeTurnSave}"
+                    Style="{StaticResource SvoRay.GhostButton}" />
+            </Grid>
+            <TextBlock
+                x:Name="txtCallResult"
+                Margin="4,6,0,0"
+                Style="{StaticResource SvoRay.Caption}"
+                Text="{x:Static resx:ResUI.SvoRayFreeTurnCallLinkHelp}" />
+
+            <Border
+                Margin="0,16,0,0"
+                Padding="14,12"
+                Background="{x:Static common:SvoRayPalette.Surface}"
+                BorderBrush="{x:Static common:SvoRayPalette.Border}"
+                BorderThickness="1"
+                CornerRadius="12">
+                <StackPanel>
+                    <TextBlock
+                        x:Name="txtStatus"
+                        FontSize="{common:SvoRayFontSize 13}"
+                        Style="{StaticResource SvoRay.Body}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        x:Name="txtClientId"
+                        Margin="0,6,0,0"
+                        Style="{StaticResource SvoRay.Caption}"
+                        Visibility="Collapsed" />
+                    <StackPanel x:Name="panelCaptcha" Visibility="Collapsed">
+                        <Button
+                            x:Name="btnCaptcha"
+                            Margin="0,10,0,0"
+                            HorizontalAlignment="Left"
+                            MinWidth="160"
+                            Content="{x:Static resx:ResUI.SvoRayFreeTurnOpenCaptcha}"
+                            Style="{StaticResource SvoRay.PrimaryButton}" />
+                        <!--  For when Explorer cannot open it: the same fixed address, to paste into a browser  -->
+                        <TextBlock
+                            Margin="0,10,0,4"
+                            Style="{StaticResource SvoRay.Caption}"
+                            Text="{x:Static resx:ResUI.SvoRayFreeTurnCaptchaAddress}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox
+                                x:Name="txtCaptchaAddress"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFreeTurnCaptchaAddress}"
+                                IsReadOnly="True"
+                                Style="{StaticResource SvoRay.TextField}" />
+                            <Button
+                                x:Name="btnCopyCaptcha"
+                                Grid.Column="2"
+                                MinWidth="110"
+                                Content="{x:Static resx:ResUI.SvoRayFreeTurnCopy}"
+                                Style="{StaticResource SvoRay.GhostButton}" />
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

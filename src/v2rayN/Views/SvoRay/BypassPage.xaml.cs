@@ -15,6 +15,9 @@ public partial class BypassPage
     private const string XudpUdp443Key = "Mux4RayItem.XudpProxyUDP443";
     private const string HysteriaUpKey = "HysteriaItem.UpMbps";
     private const string HysteriaDownKey = "HysteriaItem.DownMbps";
+    private const string FreeTurnStreamsKey = "SvoRayItem.FreeTurnStreams";
+    private const string FreeTurnStreamsPerCredKey = "SvoRayItem.FreeTurnStreamsPerCred";
+    private const string FreeTurnTransportKey = "SvoRayItem.FreeTurnTransport";
 
     public BypassPage()
     {
@@ -32,7 +35,10 @@ public partial class BypassPage
             XudpUdp443Key,
             "Mux4SboxItem.Protocol",
             HysteriaUpKey,
-            HysteriaDownKey);
+            HysteriaDownKey,
+            FreeTurnStreamsKey,
+            FreeTurnStreamsPerCredKey,
+            FreeTurnTransportKey);
 
         InitializeComponent();
         DataContext = this;
@@ -72,10 +78,21 @@ public partial class BypassPage
             return false;
         }
 
+        if (Settings[FreeTurnStreamsKey] is not int streams || !SvoRayFreeTurnOptions.IsValidStreams(streams)
+            || Settings[FreeTurnStreamsPerCredKey] is not int perCred || !SvoRayFreeTurnOptions.IsValidStreams(perCred))
+        {
+            Shell?.ShowStatus(ResUI.SvoRayFreeTurnOptionsInvalid, true);
+            return false;
+        }
+
         // Stored as v2rayN's settings window stores it: no policy rather than an empty text.
         if (Settings[XudpUdp443Key] is string { Length: 0 })
         {
             Settings[XudpUdp443Key] = null;
+        }
+        if (Settings[FreeTurnTransportKey] is string { Length: 0 })
+        {
+            Settings[FreeTurnTransportKey] = null;
         }
         return await base.SaveChangesAsync();
     }
