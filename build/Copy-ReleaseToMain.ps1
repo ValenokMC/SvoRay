@@ -8,8 +8,7 @@ param(
 # After a release from the release branch, main gets exactly two things from it, so the two do not
 # drift apart: the Xray and sing-box pins in build\cores.json (only where release's are newer) and
 # the CHANGELOG sections of releases main does not have yet, placed under main's "## Unreleased".
-# Nothing else crosses: main's own unreleased work and its v2rayN pin stay as they are (a v2rayN
-# update that shipped from release reaches main by the upstream sync bot's own pull request).
+# Nothing else crosses: main's own unreleased work and its v2rayN pin stay as they are.
 
 $ErrorActionPreference = 'Stop'
 
