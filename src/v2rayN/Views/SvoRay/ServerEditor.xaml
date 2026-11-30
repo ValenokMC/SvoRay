@@ -1,0 +1,590 @@
+<UserControl
+    x:Class="v2rayN.Views.SvoRay.ServerEditor"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/SvoRay/ServersStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!--
+        A server of one of the protocols, in the window's side panel. The fields, their names and
+        which protocol shows which are AddServerWindow's (v2rayN), bound to the same
+        AddServerViewModel; SvoRayServerEditorLayout holds the per-protocol switches. The fields of
+        one protocol are bound in code, for that protocol only, as AddServerWindow does: several
+        protocols share a view model property through different lists of choices.
+    -->
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource Editor.Footer}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button
+                    x:Name="btnCancel"
+                    Margin="0,0,8,0"
+                    Content="{x:Static resx:ResUI.SvoRayEditorCancel}"
+                    IsCancel="False"
+                    Style="{StaticResource SvoRay.GhostButton}" />
+                <Button
+                    x:Name="btnSave"
+                    Content="{x:Static resx:ResUI.SvoRayEditorSave}"
+                    Style="{StaticResource SvoRay.SmallPrimaryButton}" />
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer
+            Focusable="False"
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="18,4,18,18">
+
+                <!--  ===== Main =====  -->
+                <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayEditorMain}" Style="{StaticResource SvoRay.SettingGroup}">
+                    <StackPanel>
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbRemarks}" Style="{StaticResource Editor.Field}">
+                            <TextBox
+                                x:Name="txtRemarks"
+                                Style="{StaticResource Editor.Text}"
+                                Text="{Binding SelectedSource.Remarks, UpdateSourceTrigger=PropertyChanged}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbAddress}" Style="{StaticResource Editor.Field}">
+                            <TextBox Style="{StaticResource Editor.Text}" Text="{Binding SelectedSource.Address, UpdateSourceTrigger=PropertyChanged}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.TbPort}" Style="{StaticResource Editor.Field}">
+                            <TextBox Style="{StaticResource Editor.Text}" Text="{Binding SelectedSource.Port, UpdateSourceTrigger=PropertyChanged}" />
+                        </HeaderedContentControl>
+
+                        <!--  VMess  -->
+                        <StackPanel x:Name="pnlVMess" Visibility="Collapsed">
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbId}" Style="{StaticResource Editor.Field}">
+                                <DockPanel>
+                                    <Button
+                                        x:Name="btnGuidVMess"
+                                        Content="{x:Static resx:ResUI.TbGUID}"
+                                        DockPanel.Dock="Right"
+                                        Style="{StaticResource Editor.FieldButton}" />
+                                    <TextBox x:Name="txtVMessId" Style="{StaticResource Editor.Text}" />
+                                </DockPanel>
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbAlterId}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtAlterId" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbSecurity}" Style="{StaticResource Editor.Field}">
+                                <ComboBox x:Name="cmbVMessSecurity" Style="{StaticResource Editor.Combo}" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+
+                        <!--  Shadowsocks  -->
+                        <StackPanel x:Name="pnlShadowsocks" Visibility="Collapsed">
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbId3}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtSsPassword" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbSecurity3}" Style="{StaticResource Editor.Field}">
+                                <ComboBox x:Name="cmbSsMethod" Style="{StaticResource Editor.Combo}" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+
+                        <!--  SOCKS and HTTP  -->
+                        <StackPanel x:Name="pnlSocks" Visibility="Collapsed">
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbSecurity4}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtSocksUser" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbId4}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtSocksPassword" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+
+                        <!--  VLESS  -->
+                        <StackPanel x:Name="pnlVless" Visibility="Collapsed">
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbId5}" Style="{StaticResource Editor.Field}">
+                                <DockPanel>
+                                    <Button
+                                        x:Name="btnGuidVless"
+                                        Content="{x:Static resx:ResUI.TbGUID}"
+                                        DockPanel.Dock="Right"
+                                        Style="{StaticResource Editor.FieldButton}" />
+                                    <TextBox x:Name="txtVlessId" Style="{StaticResource Editor.Text}" />
+                                </DockPanel>
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbFlow5}" Style="{StaticResource Editor.Field}">
+                                <ComboBox x:Name="cmbVlessFlow" Style="{StaticResource Editor.Combo}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbSecurity5}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtVlessEncryption" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+
+                        <!--  Trojan  -->
+                        <StackPanel x:Name="pnlTrojan" Visibility="Collapsed">
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbId3}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtTrojanPassword" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbFlow5}" Style="{StaticResource Editor.Field}">
+                                <ComboBox x:Name="cmbTrojanFlow" Style="{StaticResource Editor.Combo}" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+
+                        <!--  Hysteria2  -->
+                        <StackPanel x:Name="pnlHysteria2" Visibility="Collapsed">
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbId3}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtHy2Password" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbPath7}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtHy2Obfs" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl
+                                Header="{x:Static resx:ResUI.TbPorts7}"
+                                Style="{StaticResource Editor.Field}"
+                                Tag="{x:Static resx:ResUI.TbPorts7Tips}">
+                                <TextBox
+                                    x:Name="txtHy2Ports"
+                                    Style="{StaticResource Editor.Text}"
+                                    Tag="1000-2000,3000,4000" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbHopInt7}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtHy2HopInterval" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbSettingsHysteriaBandwidth}" Style="{StaticResource Editor.Field}">
+                                <UniformGrid Columns="2">
+                                    <TextBox
+                                        x:Name="txtHy2Up"
+                                        Margin="0,0,4,0"
+                                        Style="{StaticResource Editor.Text}"
+                                        Tag="Up" />
+                                    <TextBox
+                                        x:Name="txtHy2Down"
+                                        Margin="4,0,0,0"
+                                        Style="{StaticResource Editor.Text}"
+                                        Tag="Down" />
+                                </UniformGrid>
+                            </HeaderedContentControl>
+                        </StackPanel>
+
+                        <!--  TUIC  -->
+                        <StackPanel x:Name="pnlTuic" Visibility="Collapsed">
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbId}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtTuicId" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbId3}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtTuicPassword" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbHeaderType8}" Style="{StaticResource Editor.Field}">
+                                <ComboBox x:Name="cmbTuicCongestion" Style="{StaticResource Editor.Combo}" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+
+                        <!--  WireGuard  -->
+                        <StackPanel x:Name="pnlWireguard" Visibility="Collapsed">
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbPrivateKey}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtWgPrivateKey" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbPublicKey}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtWgPublicKey" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbPreSharedKey}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtWgPresharedKey" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbReserved}" Style="{StaticResource Editor.Field}">
+                                <TextBox
+                                    x:Name="txtWgReserved"
+                                    Style="{StaticResource Editor.Text}"
+                                    Tag="0, 0, 0" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbLocalAddress}" Style="{StaticResource Editor.Field}">
+                                <TextBox
+                                    x:Name="txtWgAddress"
+                                    Style="{StaticResource Editor.Text}"
+                                    Tag="Ipv4, Ipv6" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbMtu}" Style="{StaticResource Editor.Field}">
+                                <TextBox
+                                    x:Name="txtWgMtu"
+                                    Style="{StaticResource Editor.Text}"
+                                    Tag="1280" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbDNS}" Style="{StaticResource Editor.Field}">
+                                <TextBox
+                                    x:Name="txtWgDns"
+                                    Style="{StaticResource Editor.Text}"
+                                    Tag="1.1.1.1, 2606:4700:4700::1111" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+
+                        <!--  AnyTLS  -->
+                        <StackPanel x:Name="pnlAnytls" Visibility="Collapsed">
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbId3}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtAnytlsPassword" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+
+                        <!--  NaïveProxy  -->
+                        <StackPanel x:Name="pnlNaive" Visibility="Collapsed">
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbUsername}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtNaiveUser" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbId3}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtNaivePassword" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <ToggleButton
+                                x:Name="togNaiveQuic"
+                                Content="QUIC"
+                                Style="{StaticResource SvoRay.SettingSwitch}" />
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbHeaderType8}" Style="{StaticResource Editor.Field}">
+                                <ComboBox x:Name="cmbNaiveCongestion" Style="{StaticResource Editor.Combo}" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+
+                        <!--  MASQUE  -->
+                        <StackPanel x:Name="pnlMasque" Visibility="Collapsed">
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbUsername}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtMasqueUser" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbId3}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtMasquePassword" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbPath}" Style="{StaticResource Editor.Field}">
+                                <TextBox x:Name="txtMasquePath" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+                    </StackPanel>
+                </HeaderedContentControl>
+
+                <!--  ===== Protocol, for experts =====  -->
+                <Border x:Name="bdExpertProtocol">
+                    <Expander Header="{x:Static resx:ResUI.SvoRayEditorExpertProtocol}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayEditorExpertProtocolTip}">
+                        <StackPanel>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbCoreType}" Style="{StaticResource Editor.Field}">
+                                <ComboBox x:Name="cmbCoreType" Style="{StaticResource Editor.Combo}" />
+                            </HeaderedContentControl>
+                            <ToggleButton
+                                x:Name="togMux"
+                                Style="{StaticResource SvoRay.SettingSwitch}"
+                                Visibility="Collapsed">
+                                <TextBlock Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" TextWrapping="Wrap" />
+                            </ToggleButton>
+                            <ToggleButton
+                                x:Name="togUot"
+                                Style="{StaticResource SvoRay.SettingSwitch}"
+                                Visibility="Collapsed">
+                                <TextBlock Text="{x:Static resx:ResUI.TbUot}" TextWrapping="Wrap" />
+                            </ToggleButton>
+                            <HeaderedContentControl
+                                x:Name="fldHttpHeaders"
+                                Header="{x:Static resx:ResUI.TbHttpOutboundHeaders}"
+                                Style="{StaticResource Editor.Field}"
+                                Tag="{x:Static resx:ResUI.TipHttpOutboundHeaders}"
+                                Visibility="Collapsed">
+                                <TextBox x:Name="txtHttpHeaders" Style="{StaticResource Editor.MultiLine}" />
+                            </HeaderedContentControl>
+                            <StackPanel x:Name="pnlHy2Expert" Visibility="Collapsed">
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbGeckoPacketSize}" Style="{StaticResource Editor.Field}">
+                                    <UniformGrid Columns="2">
+                                        <TextBox
+                                            x:Name="txtGeckoMin"
+                                            Margin="0,0,4,0"
+                                            Style="{StaticResource Editor.Text}"
+                                            Tag="Min" />
+                                        <TextBox
+                                            x:Name="txtGeckoMax"
+                                            Margin="4,0,0,0"
+                                            Style="{StaticResource Editor.Text}"
+                                            Tag="Max" />
+                                    </UniformGrid>
+                                </HeaderedContentControl>
+                                <HeaderedContentControl
+                                    Header="{x:Static resx:ResUI.TbHy2RealmUrl}"
+                                    Style="{StaticResource Editor.Field}"
+                                    Tag="{x:Static resx:ResUI.TbHy2RealmUrlTip}">
+                                    <TextBox x:Name="txtHy2RealmUrl" Style="{StaticResource Editor.Text}" />
+                                </HeaderedContentControl>
+                            </StackPanel>
+                            <HeaderedContentControl
+                                x:Name="fldInsecureConcurrency"
+                                Header="{x:Static resx:ResUI.TbInsecureConcurrency}"
+                                Style="{StaticResource Editor.Field}"
+                                Visibility="Collapsed">
+                                <TextBox x:Name="txtInsecureConcurrency" Style="{StaticResource Editor.Text}" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl
+                                x:Name="fldMasqueHeaders"
+                                Header="{x:Static resx:ResUI.TbHttpOutboundHeaders}"
+                                Style="{StaticResource Editor.Field}"
+                                Visibility="Collapsed">
+                                <TextBox
+                                    x:Name="txtMasqueHeaders"
+                                    Style="{StaticResource Editor.MultiLine}"
+                                    Tag="Header: Value" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+                    </Expander>
+                </Border>
+
+                <!--  ===== Transport =====  -->
+                <StackPanel x:Name="pnlTransport">
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.GbTransport}" Style="{StaticResource SvoRay.SettingGroup}">
+                        <StackPanel>
+                            <HeaderedContentControl
+                                Header="{x:Static resx:ResUI.TbNetwork}"
+                                Style="{StaticResource Editor.Field}"
+                                Tag="{x:Static resx:ResUI.TipNetwork}">
+                                <ComboBox
+                                    x:Name="cmbNetwork"
+                                    Style="{StaticResource Editor.Combo}"
+                                    Text="{Binding SelectedSource.Network}" />
+                            </HeaderedContentControl>
+
+                            <StackPanel x:Name="pnlRaw" Visibility="Collapsed">
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TransportHeaderType1}" Style="{StaticResource Editor.Field}">
+                                    <ComboBox
+                                        x:Name="cmbRawHeader"
+                                        Style="{StaticResource Editor.Combo}"
+                                        Text="{Binding RawHeaderType}" />
+                                </HeaderedContentControl>
+                                <StackPanel x:Name="pnlRawHttp" Visibility="Collapsed">
+                                    <HeaderedContentControl Header="{x:Static resx:ResUI.TbCamouflageDomain}" Style="{StaticResource Editor.Field}">
+                                        <TextBox Style="{StaticResource Editor.Text}" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Header="{x:Static resx:ResUI.TbPath}" Style="{StaticResource Editor.Field}">
+                                        <TextBox Style="{StaticResource Editor.Text}" Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" />
+                                    </HeaderedContentControl>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel x:Name="pnlXhttp" Visibility="Collapsed">
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TransportHeaderType5}" Style="{StaticResource Editor.Field}">
+                                    <ComboBox
+                                        x:Name="cmbXhttpMode"
+                                        Style="{StaticResource Editor.Combo}"
+                                        Text="{Binding XhttpMode}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbHost}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbPath}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TransportExtra}" Style="{StaticResource Editor.Field}">
+                                    <TextBox
+                                        Style="{StaticResource Editor.MultiLine}"
+                                        Tag="{x:Static resx:ResUI.TransportExtraTip}"
+                                        Text="{Binding XhttpExtra, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                            </StackPanel>
+
+                            <StackPanel x:Name="pnlKcp" Visibility="Collapsed">
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TransportHeaderType2}" Style="{StaticResource Editor.Field}">
+                                    <ComboBox
+                                        x:Name="cmbKcpHeader"
+                                        Style="{StaticResource Editor.Combo}"
+                                        Text="{Binding KcpHeaderType}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbMtu}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding KcpMtu, UpdateSourceTrigger=PropertyChanged, TargetNullValue=''}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="Seed" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding KcpSeed, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                            </StackPanel>
+
+                            <StackPanel x:Name="pnlGrpc" Visibility="Collapsed">
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TransportHeaderType4}" Style="{StaticResource Editor.Field}">
+                                    <ComboBox
+                                        x:Name="cmbGrpcMode"
+                                        Style="{StaticResource Editor.Combo}"
+                                        Text="{Binding GrpcMode}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TransportRequestHostTip5}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding GrpcAuthority, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TransportPathTip4}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding GrpcServiceName, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                            </StackPanel>
+
+                            <StackPanel x:Name="pnlWs" Visibility="Collapsed">
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbHost}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbPath}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                            </StackPanel>
+
+                            <StackPanel x:Name="pnlHttpUpgrade" Visibility="Collapsed">
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbHost}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbPath}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </HeaderedContentControl>
+                </StackPanel>
+
+                <!--  ===== Transport, for experts: Finalmask (also for protocols without a transport choice) =====  -->
+                <Border x:Name="bdFinalmask">
+                    <Expander Header="{x:Static resx:ResUI.SvoRayEditorExpertTransport}" Style="{StaticResource SvoRay.ExpertGroup}">
+                        <StackPanel>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbFinalmask}" Style="{StaticResource Editor.Field}">
+                                <TextBox Style="{StaticResource Editor.MultiLine}" Text="{Binding SelectedSource.Finalmask, UpdateSourceTrigger=PropertyChanged}" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+                    </Expander>
+                </Border>
+
+                <!--  ===== TLS / Reality =====  -->
+                <StackPanel x:Name="pnlTls">
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayEditorSecurity}" Style="{StaticResource SvoRay.SettingGroup}">
+                        <StackPanel>
+                            <HeaderedContentControl Header="{x:Static resx:ResUI.TbStreamSecurity}" Style="{StaticResource Editor.Field}">
+                                <ComboBox
+                                    x:Name="cmbStreamSecurity"
+                                    Style="{StaticResource Editor.Combo}"
+                                    Text="{Binding SelectedSource.StreamSecurity}" />
+                            </HeaderedContentControl>
+
+                            <StackPanel x:Name="pnlTlsMore" Visibility="Collapsed">
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbSNI}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding SelectedSource.Sni, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl x:Name="fldFingerprint" Header="{x:Static resx:ResUI.TbFingerprint}" Style="{StaticResource Editor.Field}">
+                                    <DockPanel>
+                                        <Button
+                                            x:Name="btnFingerprint"
+                                            Width="36"
+                                            Height="36"
+                                            Margin="4,0,0,0"
+                                            AutomationProperties.Name="{x:Static resx:ResUI.TbFingerprint}"
+                                            DockPanel.Dock="Right"
+                                            Style="{StaticResource SvoRay.IconButton}">
+                                            <materialDesign:PackIcon
+                                                Width="18"
+                                                Height="18"
+                                                Kind="ChevronDown" />
+                                        </Button>
+                                        <TextBox
+                                            x:Name="txtFingerprint"
+                                            Style="{StaticResource Editor.Text}"
+                                            Text="{Binding SelectedSource.Fingerprint, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DockPanel>
+                                </HeaderedContentControl>
+                                <HeaderedContentControl x:Name="fldAlpn" Header="{x:Static resx:ResUI.TbAlpn}" Style="{StaticResource Editor.Field}">
+                                    <ComboBox
+                                        x:Name="cmbAlpn"
+                                        Style="{StaticResource Editor.Combo}"
+                                        Text="{Binding SelectedSource.Alpn}" />
+                                </HeaderedContentControl>
+                                <ToggleButton
+                                    x:Name="togAllowInsecure"
+                                    IsChecked="{Binding AllowInsecure}"
+                                    Style="{StaticResource SvoRay.SettingSwitch}">
+                                    <TextBlock Text="{x:Static resx:ResUI.TbAllowInsecure}" TextWrapping="Wrap" />
+                                </ToggleButton>
+                            </StackPanel>
+
+                            <StackPanel x:Name="pnlRealityMore" Visibility="Collapsed">
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbSNI}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding SelectedSource.Sni, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbFingerprint}" Style="{StaticResource Editor.Field}">
+                                    <DockPanel>
+                                        <Button
+                                            x:Name="btnFingerprint2"
+                                            Width="36"
+                                            Height="36"
+                                            Margin="4,0,0,0"
+                                            AutomationProperties.Name="{x:Static resx:ResUI.TbFingerprint}"
+                                            DockPanel.Dock="Right"
+                                            Style="{StaticResource SvoRay.IconButton}">
+                                            <materialDesign:PackIcon
+                                                Width="18"
+                                                Height="18"
+                                                Kind="ChevronDown" />
+                                        </Button>
+                                        <TextBox
+                                            x:Name="txtFingerprint2"
+                                            Style="{StaticResource Editor.Text}"
+                                            Text="{Binding SelectedSource.Fingerprint, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DockPanel>
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbPublicKey}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding SelectedSource.PublicKey, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbShortId}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding SelectedSource.ShortId, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbSpiderX}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding SelectedSource.SpiderX, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </HeaderedContentControl>
+                </StackPanel>
+
+                <!--  ===== TLS, for experts =====  -->
+                <Border x:Name="bdExpertTls">
+                    <Expander Header="{x:Static resx:ResUI.SvoRayEditorExpertTls}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRayEditorExpertTlsTip}">
+                        <StackPanel>
+                            <StackPanel x:Name="pnlTlsExpert">
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbEchConfigList}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding SelectedSource.EchConfigList, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbVerifyPeerCertByName}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding SelectedSource.VerifyPeerCertByName, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl
+                                    Header="{x:Static resx:ResUI.TbCertPinning}"
+                                    Style="{StaticResource Editor.Field}"
+                                    Tag="{x:Static resx:ResUI.TbCertPinningTips}">
+                                    <StackPanel>
+                                        <TextBlock
+                                            Margin="0,0,0,6"
+                                            Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
+                                            Text="{Binding CertTip, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                        <WrapPanel Margin="-6,0,0,0">
+                                            <Button
+                                                Command="{Binding FetchCertCmd}"
+                                                Content="{x:Static resx:ResUI.TbFetchCert}"
+                                                Style="{StaticResource Editor.FieldButton}" />
+                                            <Button
+                                                Command="{Binding FetchCertChainCmd}"
+                                                Content="{x:Static resx:ResUI.TbFetchCertChain}"
+                                                Style="{StaticResource Editor.FieldButton}" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource Editor.Field}">
+                                    <HeaderedContentControl.Header>
+                                        <TextBlock
+                                            FontSize="{common:SvoRayFontSize 12}"
+                                            Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
+                                            TextWrapping="Wrap">
+                                            <Run Text="{x:Static resx:ResUI.TbCertSha256Tips}" />
+                                            <Run FontWeight="Bold" Text="{x:Static resx:ResUI.TbXrayOnly}" />
+                                        </TextBlock>
+                                    </HeaderedContentControl.Header>
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding CertSha, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbFullCertTips}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.MultiLine}" Text="{Binding Cert, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                            </StackPanel>
+                            <StackPanel x:Name="pnlRealityExpert">
+                                <HeaderedContentControl Header="{x:Static resx:ResUI.TbMldsa65Verify}" Style="{StaticResource Editor.Field}">
+                                    <TextBox Style="{StaticResource Editor.Text}" Text="{Binding SelectedSource.Mldsa65Verify, UpdateSourceTrigger=PropertyChanged}" />
+                                </HeaderedContentControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

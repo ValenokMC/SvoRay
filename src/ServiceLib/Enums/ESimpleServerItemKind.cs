@@ -10,4 +10,9 @@ public enum ESimpleServerItemKind
     Standalone,
     /// <summary>The last row, which opens the import form.</summary>
     Add,
+    /// <summary>
+    /// A subscription's "automatically the fastest" row, first under its heading: selecting it
+    /// lets SvoRay pick that subscription's fastest server (<see cref="SvoRayAutoServer"/>).
+    /// </summary>
+    Auto,
 }

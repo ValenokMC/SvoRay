@@ -8,6 +8,12 @@ public class FmtHandler
     {
         try
         {
+            if (SvoRayFreeTurnFmt.IsFreeTurn(item))
+            {
+                // Shared as WireGuard it would point at the local FreeTurn client, useless elsewhere.
+                return SvoRayFreeTurnFmt.ToUri(item);
+            }
+
             var url = item.ConfigType switch
             {
                 EConfigType.VMess => VmessFmt.ToUri(item),
@@ -84,6 +90,10 @@ public class FmtHandler
             else if (str.StartsWith(Global.ProtocolShares[EConfigType.WireGuard]))
             {
                 return WireguardFmt.Resolve(str, out msg);
+            }
+            else if (str.StartsWith(SvoRayFreeTurnLink.Scheme, StringComparison.OrdinalIgnoreCase))
+            {
+                return SvoRayFreeTurnFmt.Resolve(str, out msg);
             }
             else if (str.StartsWith(Global.ProtocolShares[EConfigType.Anytls]))
             {

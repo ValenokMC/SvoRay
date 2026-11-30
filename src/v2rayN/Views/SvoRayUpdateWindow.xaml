@@ -17,7 +17,7 @@
     <StackPanel Margin="22,18,22,18">
         <TextBlock
             x:Name="txtQuestion"
-            FontSize="15"
+            FontSize="{common:SvoRayFontSize 15}"
             FontWeight="SemiBold"
             Style="{StaticResource SvoRay.Body}"
             TextWrapping="Wrap" />
@@ -25,7 +25,7 @@
             Margin="0,10,0,0"
             Style="{StaticResource SvoRay.Caption}"
             Text="{x:Static resx:ResUI.SvoRayUpdateDetails}" />
-        <TextBlock Margin="0,12,0,0" FontSize="13">
+        <TextBlock Margin="0,12,0,0" FontSize="{common:SvoRayFontSize 13}">
             <Hyperlink
                 x:Name="lnkNotes"
                 Foreground="{x:Static common:SvoRayPalette.Accent}"
@@ -43,7 +43,7 @@
                 x:Name="btnLater"
                 Height="42"
                 Content="{x:Static resx:ResUI.SvoRayLater}"
-                FontSize="13"
+                FontSize="{common:SvoRayFontSize 13}"
                 IsCancel="True"
                 Style="{StaticResource SvoRay.GhostButton}" />
             <Button

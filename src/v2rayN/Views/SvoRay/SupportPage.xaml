@@ -1,0 +1,61 @@
+<svoray:SvoRayPage
+    x:Class="v2rayN.Views.SvoRay.SupportPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay">
+    <!--  The Support section (plan 2.9): the support bot, the version, and what SvoRay is built on  -->
+    <ScrollViewer Style="{StaticResource SvoRay.PageScroll}">
+        <StackPanel Style="{StaticResource SvoRay.PageColumn}">
+            <HeaderedContentControl
+                Content="{x:Static resx:ResUI.SvoRaySupportPageDescription}"
+                Header="{x:Static resx:ResUI.SvoRayNavSupport}"
+                Style="{StaticResource SvoRay.PageHeader}" />
+
+            <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRaySupport}" Style="{StaticResource SvoRay.SettingGroup}">
+                <StackPanel>
+                    <Button
+                        x:Name="btnSupport"
+                        AutomationProperties.HelpText="{x:Static resx:ResUI.SvoRaySupportTip}"
+                        Style="{StaticResource SvoRay.SettingLink}">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="ChatQuestionOutline" Style="{StaticResource SvoRay.RowIcon}" />
+                            <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRaySupportBot}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </HeaderedContentControl>
+            <TextBlock
+                Margin="4,-10,4,18"
+                Style="{StaticResource SvoRay.Caption}"
+                Text="{x:Static resx:ResUI.SvoRaySupportTip}" />
+
+            <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRaySupportAbout}" Style="{StaticResource SvoRay.SettingGroup}">
+                <StackPanel>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRaySupportVersion}" Style="{StaticResource SvoRay.SettingValue}">
+                        <TextBlock x:Name="txtVersion" Style="{StaticResource SvoRay.Caption}" />
+                    </HeaderedContentControl>
+                    <Button
+                        x:Name="btnProject"
+                        Content="{x:Static resx:ResUI.SvoRaySupportProject}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+                    <Button
+                        x:Name="btnPoweredBy"
+                        AutomationProperties.HelpText="{x:Static resx:ResUI.SvoRayPoweredByV2rayN}"
+                        Content="{x:Static resx:ResUI.SvoRaySupportPoweredBy}"
+                        Style="{StaticResource SvoRay.SettingLink}"
+                        ToolTip="{x:Static resx:ResUI.SvoRayPoweredByV2rayN}" />
+                </StackPanel>
+            </HeaderedContentControl>
+
+            <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayAppCores}" Style="{StaticResource SvoRay.SettingGroup}">
+                <StackPanel x:Name="pnlCores" />
+            </HeaderedContentControl>
+            <TextBlock
+                Margin="4,-10,4,18"
+                Style="{StaticResource SvoRay.Caption}"
+                Text="{x:Static resx:ResUI.SvoRaySupportCoresTip}" />
+        </StackPanel>
+    </ScrollViewer>
+</svoray:SvoRayPage>

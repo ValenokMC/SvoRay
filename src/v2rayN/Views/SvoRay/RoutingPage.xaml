@@ -1,0 +1,399 @@
+<svoray:SvoRayPage
+    x:Class="v2rayN.Views.SvoRay.RoutingPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay">
+    <svoray:SvoRayPage.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="RoutingStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </svoray:SvoRayPage.Resources>
+
+    <ScrollViewer x:Name="PageScroll" Style="{StaticResource SvoRay.PageScroll}">
+        <StackPanel Style="{StaticResource SvoRay.PageColumn}">
+            <HeaderedContentControl
+                Content="{x:Static resx:ResUI.SvoRayRoutingPageDescription}"
+                Header="{x:Static resx:ResUI.SvoRayNavRouting}"
+                Style="{StaticResource SvoRay.PageHeader}" />
+
+            <!--  The profile the subscription sends; dimmed while the selected server's subscription has sent none.  -->
+            <HeaderedContentControl Style="{StaticResource SvoRay.SettingGroup}">
+                <StackPanel>
+                    <ToggleButton
+                        x:Name="togServerRouting"
+                        Content="{x:Static resx:ResUI.SvoRayUseServerRouting}"
+                        Style="{StaticResource SvoRay.SettingSwitch}"
+                        Tag="{x:Static resx:ResUI.SvoRayUseServerRoutingTip}" />
+                </StackPanel>
+            </HeaderedContentControl>
+
+            <TextBlock Style="{StaticResource SvoRay.Label}" Text="{x:Static resx:ResUI.SvoRayRoutingHowToApply}" />
+            <StackPanel Margin="0,0,0,18">
+                <RadioButton
+                    x:Name="rdoBypassListed"
+                    GroupName="SvoRayRoutingMode"
+                    Style="{StaticResource Routing.ModeCard}">
+                    <StackPanel>
+                        <TextBlock
+                            FontSize="{common:SvoRayFontSize 13.5}"
+                            FontWeight="SemiBold"
+                            Text="{x:Static resx:ResUI.SvoRayRoutingBypassListed}" />
+                        <TextBlock
+                            Margin="0,3,0,0"
+                            Style="{StaticResource SvoRay.Caption}"
+                            Text="{x:Static resx:ResUI.SvoRayRoutingBypassListedDescription}" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton
+                    x:Name="rdoProxyListed"
+                    Margin="0"
+                    GroupName="SvoRayRoutingMode"
+                    Style="{StaticResource Routing.ModeCard}">
+                    <StackPanel>
+                        <TextBlock
+                            FontSize="{common:SvoRayFontSize 13.5}"
+                            FontWeight="SemiBold"
+                            Text="{x:Static resx:ResUI.SvoRayRoutingProxyListed}" />
+                        <TextBlock
+                            Margin="0,3,0,0"
+                            Style="{StaticResource SvoRay.Caption}"
+                            Text="{x:Static resx:ResUI.SvoRayRoutingProxyListedDescription}" />
+                    </StackPanel>
+                </RadioButton>
+            </StackPanel>
+
+            <TextBlock Style="{StaticResource SvoRay.Label}" Text="{x:Static resx:ResUI.SvoRayRoutingDomainsGroup}" />
+            <StackPanel Margin="0,0,0,18">
+                <!--
+                    Multi-line on purpose: a list is usually pasted, not typed. Enter still adds, so
+                    typing one domain works as before; Shift+Enter breaks the line.
+                -->
+                <TextBox
+                    x:Name="txtDomain"
+                    Height="Auto"
+                    MinHeight="64"
+                    MaxHeight="110"
+                    Padding="13,10"
+                    VerticalContentAlignment="Top"
+                    AcceptsReturn="True"
+                    AutomationProperties.Name="{x:Static resx:ResUI.SvoRayRoutingDomainsGroup}"
+                    Style="{StaticResource SvoRay.TextField}"
+                    Tag="{x:Static resx:ResUI.SvoRayDomainListHint}"
+                    TextWrapping="Wrap"
+                    VerticalScrollBarVisibility="Auto" />
+                <Grid Margin="0,8,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        x:Name="btnAddDomain"
+                        Height="42"
+                        Content="{x:Static resx:ResUI.SvoRayAdd}"
+                        Style="{StaticResource SvoRay.PrimaryButton}" />
+                    <Button
+                        x:Name="btnRussiaPreset"
+                        Grid.Column="1"
+                        Height="42"
+                        Margin="8,0,0,0"
+                        Padding="14,0"
+                        Style="{StaticResource SvoRay.Row}"
+                        ToolTip="{x:Static resx:ResUI.SvoRayRussiaPresetTip}">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon
+                                Margin="0,0,8,0"
+                                Kind="PlaylistPlus"
+                                Style="{StaticResource SvoRay.RowIcon}" />
+                            <TextBlock Style="{StaticResource SvoRay.Body}" Text="{x:Static resx:ResUI.SvoRayRussiaPreset}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <Border
+                    Padding="4"
+                    Background="{x:Static common:SvoRayPalette.Surface}"
+                    BorderBrush="{x:Static common:SvoRayPalette.Border}"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                    <Grid>
+                        <TextBlock
+                            x:Name="txtEmptyList"
+                            Margin="14,16"
+                            HorizontalAlignment="Center"
+                            Style="{StaticResource SvoRay.Caption}"
+                            Text="{x:Static resx:ResUI.SvoRayEmptyDomainList}"
+                            TextAlignment="Center" />
+                        <!--  Its own scroll past a few hundred domains; the page scrolls around it.  -->
+                        <ListBox
+                            x:Name="lstDomains"
+                            MaxHeight="300"
+                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayRoutingDomainsGroup}"
+                            Style="{StaticResource Routing.List}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="10,2,2,2" LastChildFill="True">
+                                        <Button
+                                            Width="30"
+                                            Height="30"
+                                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayRemoveFromList}"
+                                            Click="BtnRemoveDomain_Click"
+                                            DockPanel.Dock="Right"
+                                            Style="{StaticResource SvoRay.IconButton}"
+                                            Tag="{Binding}"
+                                            ToolTip="{x:Static resx:ResUI.SvoRayRemoveFromList}">
+                                            <materialDesign:PackIcon
+                                                Width="15"
+                                                Height="15"
+                                                Kind="Close" />
+                                        </Button>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="{common:SvoRayFontSize 13}"
+                                            Text="{Binding}"
+                                            TextTrimming="CharacterEllipsis"
+                                            ToolTip="{Binding}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!--
+                Folders the user adds for games no launcher reports. Here because, like the domain
+                list, they decide what leaves the VPN; game mode itself is switched on the home screen.
+            -->
+            <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRayGameModeGroup}" Style="{StaticResource SvoRay.SettingGroup}">
+                <StackPanel>
+                    <TextBlock
+                        Margin="10,10,10,6"
+                        Style="{StaticResource SvoRay.Caption}"
+                        Text="{x:Static resx:ResUI.SvoRayCustomGameFoldersTip}" />
+                    <ItemsControl x:Name="lstGameFolders" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Border Style="{StaticResource SvoRay.RowSeparator}" />
+                                    <DockPanel Margin="10,4,2,4" LastChildFill="True">
+                                        <Button
+                                            Width="30"
+                                            Height="30"
+                                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayRemoveFromList}"
+                                            Click="BtnRemoveGameFolder_Click"
+                                            DockPanel.Dock="Right"
+                                            Style="{StaticResource SvoRay.IconButton}"
+                                            Tag="{Binding}"
+                                            ToolTip="{x:Static resx:ResUI.SvoRayRemoveFromList}">
+                                            <materialDesign:PackIcon
+                                                Width="15"
+                                                Height="15"
+                                                Kind="Close" />
+                                        </Button>
+                                        <materialDesign:PackIcon
+                                            Width="16"
+                                            Height="16"
+                                            Margin="0,0,10,0"
+                                            VerticalAlignment="Center"
+                                            DockPanel.Dock="Left"
+                                            Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
+                                            Kind="FolderOutline" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="{common:SvoRayFontSize 12.5}"
+                                            Text="{Binding}"
+                                            TextTrimming="CharacterEllipsis"
+                                            ToolTip="{Binding}" />
+                                    </DockPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button
+                        x:Name="btnAddGameFolder"
+                        Content="{x:Static resx:ResUI.SvoRayAddGameFolder}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+
+                    <!--
+                        What SvoRay found by itself, from the same detection the routing runs on
+                        connect (SvoRayGames.FindGameFolderDetails). Read-only: nothing can be
+                        taken out of it, only folders added to the list above.
+                    -->
+                    <Grid>
+                        <Border Style="{StaticResource SvoRay.RowSeparator}" />
+                        <TextBlock
+                            Margin="10,12,10,4"
+                            Style="{StaticResource SvoRay.Label}"
+                            Text="{x:Static resx:ResUI.SvoRayFoundGamesCaption}" />
+                    </Grid>
+                    <TextBlock
+                        Margin="10,0,10,6"
+                        Style="{StaticResource SvoRay.Caption}"
+                        Text="{x:Static resx:ResUI.SvoRayFoundGamesTip}" />
+                    <TextBlock
+                        x:Name="txtFoundGamesState"
+                        Margin="10,6,10,12"
+                        Foreground="{x:Static common:SvoRayPalette.TextMuted}"
+                        Style="{StaticResource SvoRay.Caption}"
+                        Text="{x:Static resx:ResUI.SvoRayFoundGamesSearching}" />
+                    <ItemsControl
+                        x:Name="lstFoundGames"
+                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFoundGamesCaption}"
+                        Focusable="False"
+                        Visibility="Collapsed">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type svoray:FoundGameRow}">
+                                <Grid Background="Transparent" ToolTip="{Binding Path}">
+                                    <Border Style="{StaticResource SvoRay.RowSeparator}" />
+                                    <DockPanel Margin="10,7,10,7" LastChildFill="True">
+                                        <materialDesign:PackIcon
+                                            Width="16"
+                                            Height="16"
+                                            Margin="0,0,10,0"
+                                            VerticalAlignment="Center"
+                                            DockPanel.Dock="Left"
+                                            Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
+                                            Kind="{Binding Icon}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock
+                                                FontSize="{common:SvoRayFontSize 12.5}"
+                                                Text="{Binding Name}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <TextBlock
+                                                Margin="0,1,0,0"
+                                                FontSize="{common:SvoRayFontSize 11.5}"
+                                                Foreground="{x:Static common:SvoRayPalette.TextMuted}"
+                                                Text="{Binding Detail}"
+                                                TextTrimming="CharacterEllipsis"
+                                                Visibility="{Binding DetailVisibility}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </HeaderedContentControl>
+
+            <!--
+                v2rayN's rule sets. An action on a set is stored at once, as in v2rayN's own window;
+                the domain strategies are config fields and wait for the save bar like the choices above.
+            -->
+            <Expander
+                x:Name="expExpert"
+                Header="{x:Static resx:ResUI.SvoRayRoutingExpertGroup}"
+                Style="{StaticResource SvoRay.ExpertGroup}"
+                Tag="{x:Static resx:ResUI.SvoRayRoutingExpertGroupTip}">
+                <StackPanel>
+                    <TextBlock
+                        Margin="10,10,10,8"
+                        Style="{StaticResource SvoRay.Caption}"
+                        Text="{x:Static resx:ResUI.SvoRayRoutingSetsTip}" />
+
+                    <HeaderedContentControl
+                        Header="{x:Static resx:ResUI.TbdomainStrategy}"
+                        Style="{StaticResource SvoRay.SettingValue}"
+                        Tag="{x:Static resx:ResUI.SvoRayRoutingStrategyTip}">
+                        <ComboBox
+                            x:Name="cmbDomainStrategy"
+                            Width="170"
+                            SelectedItem="{Binding Settings[RoutingBasicItem.DomainStrategy]}"
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbdomainStrategy}"
+                            Style="{StaticResource Routing.ComboBox}" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Header="{x:Static resx:ResUI.TbdomainStrategy4Singbox}" Style="{StaticResource SvoRay.SettingValue}">
+                        <ComboBox
+                            x:Name="cmbDomainStrategy4Singbox"
+                            Width="170"
+                            SelectedItem="{Binding Settings[RoutingBasicItem.DomainStrategy4Singbox]}"
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbdomainStrategy4Singbox}"
+                            Style="{StaticResource Routing.ComboBox}" />
+                    </HeaderedContentControl>
+
+                    <Grid>
+                        <Border Style="{StaticResource SvoRay.RowSeparator}" />
+                        <TextBlock
+                            Margin="10,12,10,4"
+                            Style="{StaticResource SvoRay.Label}"
+                            Text="{x:Static resx:ResUI.SvoRayRoutingSetsCaption}" />
+                    </Grid>
+                    <ListBox
+                        x:Name="lstRoutingSets"
+                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayRoutingSetsCaption}"
+                        Style="{StaticResource Routing.List}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type svoray:RoutingSetRow}">
+                                <Grid Margin="10,6,2,6" Background="Transparent">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <materialDesign:PackIcon
+                                        Width="18"
+                                        Height="18"
+                                        Margin="0,0,10,0"
+                                        VerticalAlignment="Center"
+                                        Foreground="{Binding IconBrush}"
+                                        Kind="{Binding Icon}"
+                                        ToolTip="{Binding IconTip}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock
+                                                FontSize="{common:SvoRayFontSize 13}"
+                                                Text="{Binding Title}"
+                                                TextTrimming="CharacterEllipsis"
+                                                ToolTip="{Binding Title}" />
+                                            <Border
+                                                Style="{StaticResource Routing.Badge}"
+                                                ToolTip="{Binding ActiveTip}"
+                                                Visibility="{Binding ActiveVisibility}">
+                                                <TextBlock
+                                                    FontSize="{common:SvoRayFontSize 11}"
+                                                    Foreground="{x:Static common:SvoRayPalette.Accent}"
+                                                    Text="{Binding ActiveText}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock
+                                            Margin="0,2,0,0"
+                                            FontSize="{common:SvoRayFontSize 11.5}"
+                                            Foreground="{x:Static common:SvoRayPalette.TextMuted}"
+                                            Text="{Binding Detail}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button
+                                        Grid.Column="2"
+                                        Width="32"
+                                        Height="32"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.Name="{x:Static resx:ResUI.SvoRayRoutingSetActions}"
+                                        Click="BtnSetMenu_Click"
+                                        Style="{StaticResource SvoRay.IconButton}"
+                                        ToolTip="{x:Static resx:ResUI.SvoRayRoutingSetActions}">
+                                        <materialDesign:PackIcon
+                                            Width="18"
+                                            Height="18"
+                                            Kind="DotsVertical" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Button
+                        x:Name="btnAddSet"
+                        Content="{x:Static resx:ResUI.menuRoutingAdvancedAdd}"
+                        Style="{StaticResource SvoRay.SettingLink}" />
+                    <Button
+                        x:Name="btnImportBuiltinSets"
+                        Content="{x:Static resx:ResUI.SvoRayRoutingImportBuiltin}"
+                        Style="{StaticResource SvoRay.SettingLink}"
+                        ToolTip="{x:Static resx:ResUI.SvoRayRoutingImportBuiltinTip}" />
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</svoray:SvoRayPage>

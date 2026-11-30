@@ -39,20 +39,70 @@ public class CoreManager
     private Func<bool, string, Task>? _updateFunc;
     private const string _tag = "CoreHandler";
 
+    /// <summary>
+    /// The kinds of file the data folder is seeded with: the geo files (.dat, .mmdb, .metadb) and
+    /// sing-box rule sets (.srs) the program folder's bin ships. Nothing else is copied, the
+    /// cores and their libraries least of all: they run from the program folder only.
+    /// </summary>
+    internal static readonly string[] SeededDataExtensions = [".dat", ".mmdb", ".metadb", ".srs"];
+
+    internal static bool IsSeededDataFile(string fileName)
+        => SeededDataExtensions.Contains(Path.GetExtension(fileName), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Seeds the data folder's bin (<paramref name="toPath"/>) with the geo files and rule sets of
+    /// the program folder's bin (<paramref name="fromPath"/>) it does not have yet: the geo update
+    /// replaces them there later, so a file already there is kept. Nothing happens when the two
+    /// are the same folder or the program folder has no bin. Copies of the cores an earlier build
+    /// left in the data folder are not used any more and are left alone: deleting files as
+    /// administrator in a folder the user can write to would follow whatever links were planted
+    /// there. Returns how many files were copied.
+    /// </summary>
+    internal static int SeedDataBin(string fromPath, string toPath)
+    {
+        if (!Directory.Exists(fromPath) || string.Equals(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(fromPath)),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(toPath)),
+            StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        var copied = 0;
+        foreach (var file in Directory.EnumerateFiles(fromPath, "*", SearchOption.AllDirectories))
+        {
+            if (!IsSeededDataFile(file))
+            {
+                continue;
+            }
+            var target = Path.Combine(toPath, Path.GetRelativePath(fromPath, file));
+            try
+            {
+                if (File.Exists(target))
+                {
+                    continue;
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(file, target, overwrite: false);
+                copied++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A missing geo file is reported by the core that needs it; start-up goes on.
+                Logging.SaveLog($"{_tag}: could not seed {Path.GetFileName(file)}: {ex.GetType().Name}");
+            }
+        }
+        return copied;
+    }
+
     public async Task Init(Config config, Func<bool, string, Task> updateFunc)
     {
         _config = config;
         _updateFunc = updateFunc;
 
-        //Copy the bin folder to the storage location (for init)
         if (Environment.GetEnvironmentVariable(Global.LocalAppData) == "1")
         {
-            var fromPath = Utils.GetBaseDirectory("bin");
-            var toPath = Utils.GetBinPath("");
-            if (fromPath != toPath)
-            {
-                FileUtils.CopyDirectory(fromPath, toPath, true, false);
-            }
+            SeedDataBin(Utils.GetCoreBinPath(""), Utils.GetBinPath(""));
         }
 
         if (Utils.IsNonWindows())
@@ -71,7 +121,7 @@ public class CoreManager
 
                 foreach (var name in it.CoreExes)
                 {
-                    var exe = Utils.GetBinPath(Utils.GetExeName(name), it.CoreType.ToString());
+                    var exe = Utils.GetCoreBinPath(Utils.GetExeName(name), it.CoreType.ToString());
                     if (File.Exists(exe))
                     {
                         await Utils.SetLinuxChmod(exe);
@@ -103,16 +153,26 @@ public class CoreManager
         var fileName = Utils.GetBinConfigPath(Global.CoreConfigFileName);
         // Writing the config starts the AmneziaWG relays it points at; the old core keeps its own until it stops.
         AwgRelayManager.Instance.MarkStale();
-        var result = await CoreConfigHandler.GenerateClientConfig(mainContext, fileName);
+        SvoRayFreeTurnManager.Instance.MarkStale();
+        RetResult result;
+        string? preConfig;
+        // Only the config the core will run reaches FreeTurn clients (a delay test must not).
+        var freeTurnScope = SvoRayFreeTurnManager.AllowStart();
+        using (freeTurnScope)
+        {
+            result = await CoreConfigHandler.GenerateClientConfig(mainContext, fileName);
+            // The pre core's config is generated again when it starts; this copy is only compared.
+            preConfig = preContext is null ? null : (await CoreConfigHandler.GenerateClientConfig(preContext, null)).Data?.ToString();
+        }
         if (result.Success != true)
         {
+            // Nothing runs this config: a FreeTurn client it just started would only log into VK.
+            freeTurnScope.Abandon();
             await UpdateFunc(true, result.Msg);
             return false;
         }
         SwitchTiming.Mark("config generated");
 
-        // The pre core's config is generated again when it starts; this copy is only compared.
-        var preConfig = preContext is null ? null : (await CoreConfigHandler.GenerateClientConfig(preContext, null)).Data?.ToString();
         var newDigest = CoreSwitchPlanner.ReadConfigDigest(result.Data?.ToString(),
             preContext is null ? null : preConfig ?? string.Empty);
         var coresAlive = IsCoreRunning && (preContext is null
@@ -136,6 +196,8 @@ public class CoreManager
         SwitchTiming.Mark($"decision: {switchKind}{(newShape != null ? " (switchable config)" : "")}");
         if (switchKind == ECoreSwitchKind.HotSwitch && await TryHotSwitchAsync(newShape!))
         {
+            // A switchable config never holds a FreeTurn profile, so a client left from before is unused.
+            SvoRayFreeTurnManager.Instance.StopStale();
             _runningConfigDigest = newDigest;
             await UpdateFunc(true, $"{node.GetSummary()}");
             return false;
@@ -152,6 +214,7 @@ public class CoreManager
         }
         await StopProcesses();
         AwgRelayManager.Instance.StopStale();
+        SvoRayFreeTurnManager.Instance.StopStale();
         SwitchTiming.Mark("old core stopped");
 
         var removedTunDevices = false;
@@ -312,6 +375,7 @@ public class CoreManager
     {
         await StopProcesses();
         AwgRelayManager.Instance.StopAll();
+        SvoRayFreeTurnManager.Instance.StopAll();
     }
 
     private async Task StopProcesses()
@@ -369,7 +433,12 @@ public class CoreManager
         {
             var preCoreType = preContext?.Node?.CoreType ?? ECoreType.sing_box;
             var fileName = Utils.GetBinConfigPath(Global.CorePreConfigFileName);
-            var result = await CoreConfigHandler.GenerateClientConfig(preContext, fileName);
+            RetResult result;
+            // The same config LoadCore compared, so a FreeTurn client it reached is reused.
+            using (SvoRayFreeTurnManager.AllowStart())
+            {
+                result = await CoreConfigHandler.GenerateClientConfig(preContext, fileName);
+            }
             if (result.Success)
             {
                 var coreInfo = CoreInfoManager.Instance.GetCoreInfo(preCoreType);
@@ -502,10 +571,15 @@ public class CoreManager
 
     private async Task<ProcessService?> RunProcess(CoreInfo? coreInfo, string configPath, bool displayLog, bool mayNeedSudo, bool isTunLaunch = false)
     {
-        var fileName = CoreInfoManager.Instance.GetCoreExecFile(coreInfo, out var msg);
+        var fileName = CoreInfoManager.Instance.GetCoreExecFile(coreInfo, out var msg, out var refused);
         if (fileName.IsNullOrEmpty())
         {
             await UpdateFunc(false, msg);
+            if (refused)
+            {
+                // Not only in the log: the connection fails and the user has to act (SvoRayCoreGuard).
+                NoticeManager.Instance.Enqueue(msg);
+            }
             return null;
         }
 

@@ -47,6 +47,22 @@ Copy-Item -LiteralPath $written[0].FullName -Destination $fixtures -Recurse
 
 & (Join-Path $PSScriptRoot 'Publish.ps1') -Version $Version -Runtime $Runtime | Out-Null
 
+# FreeTurn profiles start this client; without it they would quietly go nowhere.
+$freeTurnFolder = Join-Path $distRoot "SvoRay-$Version-$Runtime\bin\freeturn"
+foreach ($name in @('freeturn-client.exe', 'LICENSE.txt')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $freeTurnFolder $name) -PathType Leaf)) {
+        throw "The release lacks bin\freeturn\$name."
+    }
+}
+
+# FreeTurn's captcha window loads WebView2 through this native loader next to SvoRay.exe; the
+# managed part is inside the single-file exe. Without it the captcha falls back to the browser.
+foreach ($name in @('WebView2Loader.dll', 'WebView2-LICENSE.txt')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $distRoot "SvoRay-$Version-$Runtime\$name") -PathType Leaf)) {
+        throw "The release lacks $name."
+    }
+}
+
 & (Join-Path $PSScriptRoot 'Test-Cores.ps1') -BinDir (Join-Path $distRoot "SvoRay-$Version-$Runtime\bin") -Fixtures $fixtures
 
 # Every failure above throws. Without this, the exit code of the last program a script ran (a

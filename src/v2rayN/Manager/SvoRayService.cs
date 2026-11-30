@@ -19,11 +19,35 @@ internal static class SvoRayService
     private static extern int GetBestInterface(uint destinationAddress, out uint bestInterfaceIndex);
 
     /// <summary>
-    /// Dark, rounded window chrome whose title bar takes the app's own background, so the frame
-    /// and the content read as one surface. All of it is drawn by the desktop compositor, which
-    /// costs the app nothing per frame - unlike the blurred glows the previous look used.
+    /// <see cref="ApplyWindowChrome"/> once the window has a handle, and again whenever the theme
+    /// or the accent changes (SvoRayAdaptivePalette), until the window closes: the title bar is
+    /// drawn by Windows and does not follow WPF's brushes by itself.
     /// </summary>
-    public static void ApplyWindowChrome(Window window)
+    /// <param name="frameCaption">Whether the title bar takes the frame colour (the main
+    /// window's rail) rather than the background.</param>
+    public static void FollowWindowChrome(Window window, bool frameCaption = false)
+    {
+        void Apply() => ApplyWindowChrome(window, frameCaption ? SvoRayPalette.FrameColor : null);
+        void OnChanged(object? sender, EventArgs e) => window.Dispatcher.BeginInvoke(Apply);
+
+        // Subscribed only once the window is up: a window made but never shown (its owner
+        // not shown yet, say) would otherwise stay referenced by the palette for good.
+        window.SourceInitialized += (_, _) =>
+        {
+            Apply();
+            SvoRayAdaptivePalette.Current.Changed += OnChanged;
+        };
+        window.Closed += (_, _) => SvoRayAdaptivePalette.Current.Changed -= OnChanged;
+    }
+
+    /// <summary>
+    /// Rounded window chrome in the theme's mode whose title bar takes the app's own background,
+    /// so the frame and the content read as one surface. All of it is drawn by the desktop
+    /// compositor, which costs the app nothing per frame - unlike the blurred glows the previous
+    /// look used. The main window passes the colour of its navigation rail instead: the title
+    /// bar and the rail then make one frame around the page (MainWindow.xaml, PageFrame).
+    /// </summary>
+    public static void ApplyWindowChrome(Window window, System.Windows.Media.Color? captionColor = null)
     {
         try
         {
@@ -33,14 +57,17 @@ internal static class SvoRayService
                 return;
             }
 
-            var enabled = 1;
+            var dark = SvoRayAdaptivePalette.Current.IsDark;
+            var darkMode = dark ? 1 : 0;
             var rounded = 2;
-            var caption = ToColorRef(SvoRayPalette.BackgroundColor);
-            var border = ToColorRef(SvoRayPalette.SurfaceColor);
-            var text = ToColorRef(System.Windows.Media.Color.FromRgb(0xC9, 0xCD, 0xD6));
-            _ = DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkMode, ref enabled, sizeof(int));
+            var caption = ToColorRef(captionColor ?? SvoRayPalette.BackgroundColor);
+            var border = ToColorRef(dark ? SvoRayPalette.SurfaceColor : SvoRayAdaptivePalette.Current.Border);
+            var text = ToColorRef(dark
+                ? System.Windows.Media.Color.FromRgb(0xC9, 0xCD, 0xD6)
+                : System.Windows.Media.Color.FromRgb(0x2B, 0x30, 0x3A));
+            _ = DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkMode, ref darkMode, sizeof(int));
             _ = DwmSetWindowAttribute(handle, DwmwaWindowCornerPreference, ref rounded, sizeof(int));
-            // Ignored before Windows 11; the dark title bar above is the fallback there.
+            // Ignored before Windows 11; the light or dark title bar above is the fallback there.
             _ = DwmSetWindowAttribute(handle, DwmwaCaptionColor, ref caption, sizeof(int));
             _ = DwmSetWindowAttribute(handle, DwmwaBorderColor, ref border, sizeof(int));
             _ = DwmSetWindowAttribute(handle, DwmwaTextColor, ref text, sizeof(int));
@@ -57,6 +84,9 @@ internal static class SvoRayService
     /// Writes everything the selected simple mode needs into the config. The caller then flips
     /// the switch the mode actually uses - the TUN flag or the system proxy - through the
     /// status bar view model, so the shared v2rayN plumbing stays the single owner of both.
+    /// Every field written here is listed in SvoRaySettingsCatalog.WrittenOnConnect, so the pages
+    /// show it read-only ("set by SvoRay"); a field added here goes there too. Keep the writes in
+    /// the form "config.Item.Property = ...": a test reads this method's source and finds them by it.
     /// </summary>
     public static async Task PrepareAsync(Config config)
     {
@@ -72,11 +102,7 @@ internal static class SvoRayService
         IReadOnlyList<IPAddress> serverAddresses = [];
         if (config.SvoRayItem.Mode == ESvoRayMode.Tun || config.SvoRayItem.KillSwitch)
         {
-            var server = await ConfigHandler.GetDefaultServer(config);
-            serverAddresses = await SvoRayServerAddresses.ResolveAsync(
-                server?.Address,
-                host => Dns.GetHostAddressesAsync(host).WaitAsync(TimeSpan.FromSeconds(5)),
-                preferKnown: SvoRayKillSwitch.IsEngaged);
+            serverAddresses = await ResolveServerAddressesAsync(config);
         }
 
         if (config.SvoRayItem.Mode == ESvoRayMode.Tun)
@@ -110,6 +136,20 @@ internal static class SvoRayService
         }
 
         await ConfigHandler.SaveConfig(config);
+    }
+
+    /// <summary>
+    /// The addresses of the server in use, made current for the kill switch
+    /// (<see cref="SvoRayServerAddresses"/>). Called on connect, and again after the automatic
+    /// choice of the fastest server moved to another one, so the allowance follows the server.
+    /// </summary>
+    public static async Task<IReadOnlyList<IPAddress>> ResolveServerAddressesAsync(Config config)
+    {
+        var server = await ConfigHandler.GetDefaultServer(config);
+        return await SvoRayServerAddresses.ResolveAsync(
+            server?.Address,
+            host => Dns.GetHostAddressesAsync(host).WaitAsync(TimeSpan.FromSeconds(5)),
+            preferKnown: SvoRayKillSwitch.IsEngaged);
     }
 
     /// <summary>Host routes for the server's IPv4 addresses; TUN here carries IPv4 only.</summary>

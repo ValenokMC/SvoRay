@@ -45,6 +45,7 @@ public static class SubscriptionHandler
                 if (await ProcessDownloadResult(config, item.Id, result, hashCode, updateFunc))
                 {
                     successCount++;
+                    await SvoRaySubscriptionRefresh.MarkSucceededAsync(item.Id, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                 }
 
                 await updateFunc?.Invoke(false, "-------------------------------------------------------");
@@ -182,6 +183,13 @@ public static class SubscriptionHandler
 
         if (changed)
         {
+            // The row was read before the download, which takes seconds: the automatic choice of
+            // the fastest server may have been turned on or off meanwhile, and the whole-row
+            // write would put the old value back.
+            if (await AppManager.Instance.GetSubItem(item.Id) is { } fresh)
+            {
+                item.AutoFastest = fresh.AutoFastest;
+            }
             await SQLiteHelper.Instance.UpdateAsync(item);
         }
 

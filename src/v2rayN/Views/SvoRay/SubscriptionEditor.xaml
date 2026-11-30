@@ -1,0 +1,197 @@
+<UserControl
+    x:Class="v2rayN.Views.SvoRay.SubscriptionEditor"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay">
+    <!--
+        A subscription's settings in the side panel, over v2rayN's SubEditViewModel (which saves and
+        checks them). Every field of SubEditWindow is here; which one is basic and which is for
+        experts is SvoRaySubscriptionFields in ServiceLib.
+    -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/SvoRay/SubscriptionStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <Grid Margin="18,8,18,14" DockPanel.Dock="Bottom">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button
+                x:Name="btnCancel"
+                Grid.Column="1"
+                Margin="0,0,8,0"
+                Content="{x:Static resx:ResUI.TbCancel}"
+                Style="{StaticResource SvoRay.GhostButton}" />
+            <Button
+                x:Name="btnSave"
+                Grid.Column="2"
+                Content="{x:Static resx:ResUI.SvoRaySave}"
+                Style="{StaticResource SvoRay.SmallPrimaryButton}" />
+        </Grid>
+        <TextBlock
+            x:Name="txtError"
+            Margin="20,0,18,4"
+            DockPanel.Dock="Bottom"
+            Style="{StaticResource SvoRaySubs.Error}" />
+
+        <ScrollViewer Style="{StaticResource SvoRay.PageScroll}">
+            <StackPanel Margin="18,8,18,8">
+                <HeaderedContentControl Style="{StaticResource SvoRay.SettingGroup}">
+                    <StackPanel>
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRaySubsName}" Style="{StaticResource SvoRaySubs.FieldRow}">
+                            <TextBox
+                                x:Name="txtName"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsName}"
+                                Style="{StaticResource SvoRaySubs.Field}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsUrl}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsUrlTip}">
+                            <TextBox
+                                x:Name="txtUrl"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsUrl}"
+                                Style="{StaticResource SvoRaySubs.Field}"
+                                Tag="https://…" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </HeaderedContentControl>
+
+                <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRaySubsUpdateGroup}" Style="{StaticResource SvoRay.SettingGroup}">
+                    <StackPanel>
+                        <ToggleButton
+                            x:Name="togAuto"
+                            Content="{x:Static resx:ResUI.SvoRaySubsAuto}"
+                            Style="{StaticResource SvoRay.SettingSwitch}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsAutoTip}" />
+                        <HeaderedContentControl
+                            x:Name="rowInterval"
+                            Header="{x:Static resx:ResUI.SvoRaySubsInterval}"
+                            Style="{StaticResource SvoRay.SettingValue}">
+                            <ComboBox
+                                x:Name="cmbInterval"
+                                Width="140"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsInterval}"
+                                Style="{StaticResource SvoRaySubs.Choice}" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </HeaderedContentControl>
+
+                <Expander Header="{x:Static resx:ResUI.SvoRaySubsMoreEditor}" Style="{StaticResource SvoRay.ExpertGroup}" Tag="{x:Static resx:ResUI.SvoRaySubsMoreEditorTip}">
+                    <StackPanel>
+                        <ToggleButton
+                            x:Name="togEnabled"
+                            Content="{x:Static resx:ResUI.SvoRaySubsEnabled}"
+                            Style="{StaticResource SvoRay.SettingSwitch}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsEnabledTip}" />
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsMoreUrl}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsMoreUrlTip}">
+                            <TextBox
+                                x:Name="txtMoreUrl"
+                                AcceptsReturn="False"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsMoreUrl}"
+                                Style="{StaticResource SvoRaySubs.LongField}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsFilter}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsFilterTip}">
+                            <TextBox
+                                x:Name="txtFilter"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsFilter}"
+                                Style="{StaticResource SvoRaySubs.Field}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsConvert}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsConvertTip}">
+                            <ComboBox
+                                x:Name="cmbConvertTarget"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsConvert}"
+                                Style="{StaticResource SvoRaySubs.Choice}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsUserAgent}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsUserAgentTip}">
+                            <TextBox
+                                x:Name="txtUserAgent"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsUserAgent}"
+                                Style="{StaticResource SvoRaySubs.Field}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsHeaders}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SubRequestHeadersTips}">
+                            <TextBox
+                                x:Name="txtRequestHeaders"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsHeaders}"
+                                FontFamily="Consolas"
+                                Style="{StaticResource SvoRaySubs.LongField}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsSort}"
+                            Style="{StaticResource SvoRay.SettingValue}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsSortTip}">
+                            <TextBox
+                                x:Name="txtSort"
+                                Width="90"
+                                MinWidth="0"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsSort}"
+                                Style="{StaticResource SvoRay.SettingTextField}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsPrev}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsPrevTip}">
+                            <svoray:SvoRayProfilePicker x:Name="pickPrev" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsNext}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsNextTip}">
+                            <svoray:SvoRayProfilePicker x:Name="pickNext" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsCore}"
+                            Style="{StaticResource SvoRaySubs.FieldRow}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsCoreTip}">
+                            <ComboBox
+                                x:Name="cmbCustomCoreType"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsCore}"
+                                Style="{StaticResource SvoRaySubs.Choice}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl
+                            Header="{x:Static resx:ResUI.SvoRaySubsSocks}"
+                            Style="{StaticResource SvoRay.SettingValue}"
+                            Tag="{x:Static resx:ResUI.SvoRaySubsSocksTip}">
+                            <TextBox
+                                x:Name="txtPreSocksPort"
+                                Width="90"
+                                MinWidth="0"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsSocks}"
+                                Style="{StaticResource SvoRay.SettingTextField}" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Header="{x:Static resx:ResUI.SvoRaySubsMemo}" Style="{StaticResource SvoRaySubs.FieldRow}">
+                            <TextBox
+                                x:Name="txtMemo"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRaySubsMemo}"
+                                Style="{StaticResource SvoRaySubs.LongField}" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

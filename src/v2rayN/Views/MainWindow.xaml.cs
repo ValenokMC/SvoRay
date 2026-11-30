@@ -15,18 +15,6 @@ namespace v2rayN.Views;
 
 public partial class MainWindow
 {
-    private const double SimpleWidth = 420;
-    private const double SimpleHeight = 780;
-    private const double SimpleMinWidth = 360;
-    private const double SimpleMinHeight = 560;
-
-    /// <summary>Past this the phone layout stops looking like one; the card stretches, nothing else.</summary>
-    private const double SimpleMaxWidth = 560;
-
-    private const double AdvancedWidth = 1180;
-    private const double AdvancedHeight = 760;
-    private const double AdvancedMinWidth = 860;
-    private const double AdvancedMinHeight = 620;
     private const long MaxConfigFileBytes = 256 * 1024;
 
     private static Config _config;
@@ -66,7 +54,6 @@ public partial class MainWindow
     /// <summary>Holds the kill switch up across a mode switch, which disconnects and reconnects.</summary>
     private bool _killSwitchHeld;
 
-    private DispatcherTimer? _simpleStatusTimer;
 
     /// <summary>Profile the running check belongs to; null when no check is in flight.</summary>
     private string? _pingIndexId;
@@ -78,12 +65,6 @@ public partial class MainWindow
 
     /// <summary>Set while the mode radio buttons are being set from the config rather than by the user.</summary>
     private bool _suppressModeEvents;
-
-    /// <summary>Prevents restoring the saved language from being treated as a user change.</summary>
-    private bool _suppressLanguageEvents;
-
-    private Size? _simpleSize;
-    private Size? _advancedSize;
 
     private ESvoRayConnectionState _trayState = ESvoRayConnectionState.Off;
 
@@ -103,8 +84,6 @@ public partial class MainWindow
         menuCheckUpdate.Click += MenuCheckUpdate_Click;
         btnNewUpdate.Click += MenuCheckUpdate_Click;
         menuBackupAndRestore.Click += MenuBackupAndRestore_Click;
-        btnAdvancedMode.Click += (_, _) => ShowAdvancedMode();
-        btnSimpleMode.Click += (_, _) => ShowSimpleMode();
         btnImportSubscriptionSimple.Click += BtnImportSubscriptionSimple_Click;
         btnImportFileSimple.Click += BtnImportFileSimple_Click;
         rdoImportLink.Checked += (_, _) => ShowImportKind(file: false);
@@ -112,7 +91,6 @@ public partial class MainWindow
         DataObject.AddPastingHandler(txtSubscriptionUrl, TxtSubscriptionUrl_Pasting);
         btnUpdateSubscriptions.Click += BtnUpdateSubscriptions_Click;
         btnAddSource.Click += BtnAddSource_Click;
-        btnAppUpdate.Click += BtnAppUpdate_Click;
         iconProxyHelp.ToolTipOpening += (_, _) => FitModeHint(iconProxyHelp);
         iconTunHelp.ToolTipOpening += (_, _) => FitModeHint(iconTunHelp);
         btnCheckPing.Click += BtnCheckPing_Click;
@@ -126,22 +104,21 @@ public partial class MainWindow
             ResetPingResult();
             // The quota and the server rules belong to the selected server's subscription.
             _ = RefreshServerRoutingFlagAsync();
+            UpdateAutoServerLine();
         };
         btnShowImport.Click += BtnShowImport_Click;
         btnCancelImport.Click += BtnCancelImport_Click;
         btnSimpleRouting.Click += BtnSimpleRouting_Click;
         togGameMode.Click += TogGameMode_Click;
         togKillSwitch.Click += TogKillSwitch_Click;
-        togAutoStart.Click += TogAutoStart_Click;
         togSvoRayConnect.Click += TogSvoRayConnect_Click;
         rdoModeProxy.Checked += async (_, _) => await ApplyModeAsync(ESvoRayMode.Proxy);
         rdoModeTun.Checked += async (_, _) => await ApplyModeAsync(ESvoRayMode.Tun);
-        rdoLanguageRu.Checked += async (_, _) => await ApplyLanguageAsync("ru");
-        rdoLanguageEn.Checked += async (_, _) => await ApplyLanguageAsync("en");
         menuTrayToggle.Click += MenuTrayToggle_Click;
         menuShowWindow.Click += (_, _) => ShowHideWindow(true);
         menuTrayExit.Click += MenuTrayExit_Click;
-        SourceInitialized += (_, _) => SvoRayService.ApplyWindowChrome(this);
+        SvoRayService.FollowWindowChrome(this, frameCaption: true);
+        InitTitleBar();
 
         pbTheme.Content ??= new ThemeSettingView();
 
@@ -217,6 +194,11 @@ public partial class MainWindow
                 .Subscribe(UpdateSimpleImportState)
                 .DisposeWith(disposables);
 
+            foreach (var subscription in SubscribeAutoServer())
+            {
+                subscription.DisposeWith(disposables);
+            }
+
             ViewModel.StatusBarViewModel.ConnectToggleRequested
                 .AsObservable()
                 .ObserveOn(RxSchedulers.MainThreadScheduler)
@@ -236,8 +218,8 @@ public partial class MainWindow
                 .Subscribe(ApplyTrayState)
                 .DisposeWith(disposables);
 
-            // Registered here, not in StatusBarView: that view only exists in advanced mode,
-            // so in simple mode this interaction previously had no handler at all.
+            // Registered here, not in StatusBarView: that view only exists in the classic v2rayN
+            // section, so without it this interaction previously had no handler at all.
             ViewModel.StatusBarViewModel.DispatcherRefreshIconInteraction.RegisterHandler(interaction =>
             {
                 Application.Current?.Dispatcher.Invoke(() => ApplyTrayState(_trayState), DispatcherPriority.Normal);
@@ -314,6 +296,7 @@ public partial class MainWindow
         var appVersion = typeof(MainWindow).Assembly.GetName().Version;
         var displayVersion = appVersion is null ? "dev" : $"{appVersion.Major}.{appVersion.Minor}.{appVersion.Build}";
         Title = $"SvoRay · {displayVersion} · {(Utils.IsAdministrator() ? ResUI.SvoRayAdministrator : ResUI.SvoRayStandardMode)}";
+        InitShell(displayVersion);
         if (_config.UiItem.AutoHideStartup || App.StartedAtLogon)
         {
             WindowState = WindowState.Minimized;
@@ -352,11 +335,6 @@ public partial class MainWindow
     /// </summary>
     private void InitSimpleMode()
     {
-        _suppressLanguageEvents = true;
-        rdoLanguageRu.IsChecked = _config.UiItem.CurrentLanguage.Equals("ru", StringComparison.OrdinalIgnoreCase);
-        rdoLanguageEn.IsChecked = rdoLanguageRu.IsChecked != true;
-        _suppressLanguageEvents = false;
-
         _suppressModeEvents = true;
         rdoModeProxy.IsChecked = _config.SvoRayItem.Mode == ESvoRayMode.Proxy;
         rdoModeTun.IsChecked = _config.SvoRayItem.Mode == ESvoRayMode.Tun;
@@ -365,7 +343,6 @@ public partial class MainWindow
         UpdateRoutingSummary();
         UpdateGameModeView();
         togKillSwitch.IsChecked = _config.SvoRayItem.KillSwitch;
-        togAutoStart.IsChecked = _config.GuiItem.AutoRun;
         _ = RefreshServerRoutingFlagAsync();
     }
 
@@ -396,7 +373,7 @@ public partial class MainWindow
             {
                 await ViewModel.Reload();
             }
-            ShowSimpleStatus(enable ? ResUI.SvoRayGameModeOn : ResUI.SvoRayGameModeOff, false);
+            ShowStatus(enable ? ResUI.SvoRayGameModeOn : ResUI.SvoRayGameModeOff, false);
             // A reload that ends in the same state raises no state change, so the tray icon
             // and the subtitle would keep showing the previous mode.
             ApplyTrayState(_trayState);
@@ -406,7 +383,7 @@ public partial class MainWindow
         {
             Logging.SaveLog("SvoRay game mode", ex);
             _config.SvoRayItem.GameMode = !enable;
-            ShowSimpleStatus(ResUI.SvoRayGameModeFailed, true);
+            ShowStatus(ResUI.SvoRayGameModeFailed, true);
         }
         finally
         {
@@ -415,12 +392,16 @@ public partial class MainWindow
         }
     }
 
-    private async Task ApplyLanguageAsync(string language)
+    /// <summary>
+    /// Stores the language for the next start (the App page's RU/EN switch; it used to sit in the
+    /// home screen's footer). Returns false when the config could not be saved: the language
+    /// stays as it was.
+    /// </summary>
+    private async Task<bool> ApplyLanguageAsync(string language)
     {
-        if (_suppressLanguageEvents
-            || _config.UiItem.CurrentLanguage.Equals(language, StringComparison.OrdinalIgnoreCase))
+        if (_config.UiItem.CurrentLanguage.Equals(language, StringComparison.OrdinalIgnoreCase))
         {
-            return;
+            return true;
         }
 
         var previous = _config.UiItem.CurrentLanguage;
@@ -428,90 +409,17 @@ public partial class MainWindow
         try
         {
             await ConfigHandler.SaveConfig(_config);
-            txtLanguageRestartNotice.Text = ResUI.SvoRayLanguageRestartNotice;
-            txtLanguageRestartNotice.Foreground = SvoRayPalette.Warning;
-            txtLanguageRestartNotice.Visibility = Visibility.Visible;
+            return true;
         }
         catch (Exception ex)
         {
             Logging.SaveLog("SvoRay language", ex);
             _config.UiItem.CurrentLanguage = previous;
-            _suppressLanguageEvents = true;
-            rdoLanguageRu.IsChecked = previous.Equals("ru", StringComparison.OrdinalIgnoreCase);
-            rdoLanguageEn.IsChecked = rdoLanguageRu.IsChecked != true;
-            _suppressLanguageEvents = false;
-            txtLanguageRestartNotice.Text = ResUI.SvoRayLanguageSaveFailed;
-            txtLanguageRestartNotice.Foreground = SvoRayPalette.Danger;
-            txtLanguageRestartNotice.Visibility = Visibility.Visible;
+            return false;
         }
     }
 
     #region Event
-
-    private void ShowAdvancedMode()
-    {
-        if (SimplePanel.Visibility == Visibility.Visible && WindowState == WindowState.Normal)
-        {
-            _simpleSize = new Size(Width, Height);
-        }
-
-        SimplePanel.Visibility = Visibility.Collapsed;
-        AdvancedPanel.Visibility = Visibility.Visible;
-        ApplyWindowSize(false);
-    }
-
-    private void ShowSimpleMode()
-    {
-        if (AdvancedPanel.Visibility == Visibility.Visible && WindowState == WindowState.Normal)
-        {
-            _advancedSize = new Size(Width, Height);
-        }
-
-        AdvancedPanel.Visibility = Visibility.Collapsed;
-        SimplePanel.Visibility = Visibility.Visible;
-        ApplyWindowSize(true);
-    }
-
-    /// <summary>
-    /// Simple mode is a phone-shaped window, advanced mode a desktop one, and they cannot share
-    /// a size or a minimum. Each keeps what the user last resized it to for the session, so
-    /// switching back and forth does not undo their adjustment.
-    /// </summary>
-    private void ApplyWindowSize(bool simple)
-    {
-        var work = SystemParameters.WorkArea;
-
-        // MaxWidth is assigned before Width in both branches: while the phone limit is still in
-        // force, a wider assignment would be clamped down to it and silently ignored.
-        if (simple)
-        {
-            MinWidth = SimpleMinWidth;
-            MinHeight = SimpleMinHeight;
-            MaxWidth = SimpleMaxWidth;
-
-            var size = _simpleSize ?? new Size(SimpleWidth, SimpleHeight);
-            Width = Math.Min(size.Width, work.Width);
-            Height = Math.Min(size.Height, work.Height);
-        }
-        else
-        {
-            MaxWidth = double.PositiveInfinity;
-            MinWidth = AdvancedMinWidth;
-            MinHeight = AdvancedMinHeight;
-
-            var size = _advancedSize ?? new Size(AdvancedWidth, AdvancedHeight);
-            Width = Math.Min(Math.Max(size.Width, AdvancedMinWidth), work.Width);
-            Height = Math.Min(Math.Max(size.Height, AdvancedMinHeight), work.Height);
-        }
-
-        // The window keeps its top-left corner through a resize, so a switch between the two
-        // shapes would push it towards the edge of the screen and eventually off it.
-        if (WindowState == WindowState.Normal)
-        {
-            Left = work.Left + ((work.Width - Width) / 2);
-            Top = work.Top + ((work.Height - Height) / 2);
-        }
-    }
 
     private void UpdateSimpleImportState(bool hasProfiles)
     {
@@ -544,29 +452,6 @@ public partial class MainWindow
     {
         txtImportStatus.Text = message;
         txtImportStatus.Visibility = Visibility.Visible;
-    }
-
-    /// <summary>
-    /// Shows a short-lived status under the profile block. Simple mode deliberately does not
-    /// use the shared snackbar, whose notices include the running server address.
-    /// </summary>
-    private void ShowSimpleStatus(string message, bool isError)
-    {
-        txtSimpleStatus.Text = message;
-        txtSimpleStatus.Foreground = isError ? SvoRayPalette.Danger : SvoRayPalette.TextSecondary;
-        bdSimpleStatus.Visibility = Visibility.Visible;
-
-        _simpleStatusTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        _simpleStatusTimer.Tick -= HideSimpleStatus;
-        _simpleStatusTimer.Tick += HideSimpleStatus;
-        _simpleStatusTimer.Stop();
-        _simpleStatusTimer.Start();
-    }
-
-    private void HideSimpleStatus(object? sender, EventArgs e)
-    {
-        _simpleStatusTimer?.Stop();
-        bdSimpleStatus.Visibility = Visibility.Collapsed;
     }
 
     private void BtnShowImport_Click(object sender, RoutedEventArgs e)
@@ -726,12 +611,12 @@ public partial class MainWindow
             var updated = await ViewModel.UpdateSubscriptionProcess(string.Empty, false);
             await ViewModel.RefreshSimpleUiAsync(keepCoreIfUnchanged: true);
             await RefreshServerRoutingFlagAsync();
-            ShowSimpleStatus(updated ? ResUI.SvoRayServerListUpdated : ResUI.SvoRaySubscriptionDownloadFailed, !updated);
+            ShowStatus(updated ? ResUI.SvoRayServerListUpdated : ResUI.SvoRaySubscriptionDownloadFailed, !updated);
         }
         catch (Exception ex)
         {
             Logging.SaveLog($"SvoRay subscription update failed: {ex.GetType().Name}");
-            ShowSimpleStatus(ResUI.SvoRaySubscriptionUpdateFailed, true);
+            ShowStatus(ResUI.SvoRaySubscriptionUpdateFailed, true);
         }
         finally
         {
@@ -840,12 +725,12 @@ public partial class MainWindow
                 await ToggleConnectionAsync(false);
             }
             await RefreshServerRoutingFlagAsync();
-            ShowSimpleStatus(ResUI.SvoRayRemoved, false);
+            ShowStatus(ResUI.SvoRayRemoved, false);
         }
         catch (Exception ex)
         {
             Logging.SaveLog("SvoRay remove source", ex);
-            ShowSimpleStatus(ResUI.SvoRayRemoveFailed, true);
+            ShowStatus(ResUI.SvoRayRemoveFailed, true);
         }
     }
 
@@ -862,7 +747,7 @@ public partial class MainWindow
         string? supportUrl = null;
         try
         {
-            var indexId = ViewModel?.StatusBarViewModel.SelectedServer?.ID;
+            var indexId = ProfileIdOf(ViewModel?.StatusBarViewModel.SelectedServer);
             var profile = indexId.IsNullOrEmpty()
                 ? null
                 : await AppManager.Instance.GetProfileItem(indexId);
@@ -976,7 +861,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             Logging.SaveLog("SvoRay mode", ex);
-            ShowSimpleStatus(ResUI.SvoRayModeSwitchFailed, true);
+            ShowStatus(ResUI.SvoRayModeSwitchFailed, true);
         }
         finally
         {
@@ -985,47 +870,8 @@ public partial class MainWindow
         }
     }
 
-    private async void BtnSimpleRouting_Click(object sender, RoutedEventArgs e)
-    {
-        var window = new SimpleRoutingWindow(_config.SvoRayItem.RoutingMode, _config.SvoRayItem.RuleDomains,
-            _config.SvoRayItem.UseServerRouting, _hasServerRouting, _config.SvoRayItem.CustomGameFolders)
-        {
-            Owner = this
-        };
-        if (window.ShowDialog() != true)
-        {
-            return;
-        }
-
-        try
-        {
-            _config.SvoRayItem.RoutingMode = window.ResultMode;
-            _config.SvoRayItem.RuleDomains = window.ResultDomains;
-            _config.SvoRayItem.UseServerRouting = window.ResultUseServerRouting;
-            _config.SvoRayItem.CustomGameFolders = window.ResultGameFolders;
-            await SvoRayRoutingHandler.ApplyAsync(_config);
-            await ConfigHandler.SaveConfig(_config);
-            await ViewModel.StatusBarViewModel.RefreshRoutingsMenu();
-            UpdateRoutingSummary();
-
-            // The core reads the routing profile at startup only, so a live connection has to be
-            // rebuilt for the new list to mean anything.
-            if (_lastConnectionState is not ESvoRayConnectionState.Off)
-            {
-                ShowSimpleStatus(ResUI.SvoRayApplyingRouting, false);
-                await ViewModel.Reload();
-            }
-            else
-            {
-                ShowSimpleStatus(ResUI.SvoRayRoutingSaved, false);
-            }
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog("SvoRay routing", ex);
-            ShowSimpleStatus(ResUI.SvoRayRoutingSaveFailed, true);
-        }
-    }
+    // The routing editor is a page of its own; its save path is in MainWindow.SvoRayRouting.cs.
+    private void BtnSimpleRouting_Click(object sender, RoutedEventArgs e) => Navigate(SvoRay.SvoRayPageKey.Routing);
 
     private void UpdateRoutingSummary()
     {
@@ -1099,7 +945,7 @@ public partial class MainWindow
 
     private string SelectedServerId()
     {
-        var id = (cmbSimpleServers.SelectedItem as ComboItem)?.ID;
+        var id = ProfileIdOf(cmbSimpleServers.SelectedItem as ComboItem);
         return id.IsNotEmpty() ? id! : _config.IndexId;
     }
 
@@ -1199,7 +1045,7 @@ public partial class MainWindow
         {
             if (!wasEngaged)
             {
-                ShowSimpleStatus(ResUI.SvoRayKillSwitchFailed, true);
+                ShowStatus(ResUI.SvoRayKillSwitchFailed, true);
             }
             return;
         }
@@ -1229,7 +1075,7 @@ public partial class MainWindow
         UpdateKillSwitch();
         if (!enable || !connected || SvoRayKillSwitch.IsEngaged)
         {
-            ShowSimpleStatus(enable ? ResUI.SvoRayKillSwitchOn : ResUI.SvoRayKillSwitchOff, false);
+            ShowStatus(enable ? ResUI.SvoRayKillSwitchOn : ResUI.SvoRayKillSwitchOff, false);
         }
         UpdateSimpleConnectionState(_lastConnectionState);
 
@@ -1243,13 +1089,11 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Registers or removes the logon task. The switch shows what was actually done: if Windows
-    /// refuses, it goes back to where it was.
+    /// Registers or removes the logon task (the App page's autostart switch). Returns what was
+    /// actually done, for the switch to show: if Windows refuses, it goes back to where it was.
     /// </summary>
-    private async void TogAutoStart_Click(object sender, RoutedEventArgs e)
+    private async Task<bool> SetAutoStartAsync(bool enable)
     {
-        var enable = togAutoStart.IsChecked == true;
-        togAutoStart.IsEnabled = false;
         try
         {
             _config.GuiItem.AutoRun = enable;
@@ -1258,19 +1102,15 @@ public partial class MainWindow
                 throw new InvalidOperationException("the logon task was not registered");
             }
             await ConfigHandler.SaveConfig(_config);
-            ShowSimpleStatus(enable ? ResUI.SvoRayAutoStartOn : ResUI.SvoRayAutoStartOff, false);
+            ShowStatus(enable ? ResUI.SvoRayAutoStartOn : ResUI.SvoRayAutoStartOff, false);
         }
         catch (Exception ex)
         {
             Logging.SaveLog("SvoRay autostart", ex);
             _config.GuiItem.AutoRun = !enable;
-            ShowSimpleStatus(ResUI.SvoRayAutoStartFailed, true);
+            ShowStatus(ResUI.SvoRayAutoStartFailed, true);
         }
-        finally
-        {
-            togAutoStart.IsChecked = _config.GuiItem.AutoRun;
-            togAutoStart.IsEnabled = true;
-        }
+        return _config.GuiItem.AutoRun;
     }
 
     /// <summary>
@@ -1347,7 +1187,82 @@ public partial class MainWindow
                 Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, ShowPendingAppUpdateOffer);
             }
         };
-        tbNotify.TrayBalloonTipClicked += (_, _) => ShowHideWindow(true);
+        tbNotify.TrayBalloonTipClicked += (_, _) =>
+        {
+            ShowHideWindow(true);
+            // The captcha notification opens the page itself; the update one only the window.
+            if (_captchaNotificationShown && SvoRayFreeTurnCaptcha.IsWaiting())
+            {
+                SvoRayFreeTurnCaptcha.Open();
+            }
+            _captchaNotificationShown = false;
+        };
+
+        // FreeTurn waits for a captcha: one Windows notification from the tray per captcha.
+        SvoRayFreeTurnManager.CaptchaRequested
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Subscribe(_ => NotifyCaptcha());
+
+        // Solved in the browser: back to SvoRay, where it was (SvoRayCaptchaReturn).
+        SvoRayFreeTurnManager.CaptchaSolved
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Subscribe(_ => ReturnAfterCaptcha());
+    }
+
+    private bool _captchaNotificationShown;
+
+    /// <summary>Whether the window was on screen (minimised counts) when the last captcha was asked for.</summary>
+    private bool _visibleAtCaptcha;
+
+    private void ReturnAfterCaptcha()
+    {
+        // SvoRay's captcha window has done its job; with the browser this is where SvoRay comes back.
+        SvoRayCaptchaWindow.CloseIfOpen();
+        var decision = SvoRayCaptchaReturn.Decide(_visibleAtCaptcha, IsVisible);
+        _visibleAtCaptcha = false;
+        if (decision == ESvoRayCaptchaReturn.TrayNotice)
+        {
+            try
+            {
+                tbNotify.ShowNotification(ResUI.SvoRayFreeTurnCaptchaSolvedTitle, ResUI.SvoRayFreeTurnCaptchaSolvedText);
+                _captchaNotificationShown = false;
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog($"SvoRay captcha notification failed: {ex.GetType().Name}");
+            }
+            return;
+        }
+
+        ShowHideWindow(true);
+        if (!SvoRayForeground.BringToFront(this))
+        {
+            Logging.SaveLog("SvoRay: Windows kept the browser in front after the captcha; the taskbar button flashes");
+        }
+        NoticeManager.Instance.Enqueue(ResUI.SvoRayFreeTurnCaptchaSolved);
+    }
+
+    private void NotifyCaptcha()
+    {
+        _visibleAtCaptcha = IsVisible;
+        // On screen: the captcha opens in SvoRay's own window by itself. From the tray, or without
+        // WebView2, the home screen and this notification offer it, and nothing pops up unasked.
+        if (SvoRayCaptchaView.OpensByItself(IsVisible, SvoRayCaptchaWindow.IsUsable))
+        {
+            SvoRayFreeTurnCaptcha.Open();
+            return;
+        }
+        try
+        {
+            tbNotify.ShowNotification(ResUI.SvoRayFreeTurnCaptchaNotifyTitle, ResUI.SvoRayFreeTurnCaptchaNotifyText);
+            _captchaNotificationShown = true;
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog($"SvoRay captcha notification failed: {ex.GetType().Name}");
+        }
     }
 
     private async Task CheckAppUpdateIfDueAsync()
@@ -1363,7 +1278,7 @@ public partial class MainWindow
     /// <summary>
     /// Puts a newer release found by an automatic check in front of the user once: the install
     /// window when SvoRay is on screen, a Windows notification when it sits in the tray (a click
-    /// opens SvoRay, and the window follows). "Later" keeps the footer button and holds the same
+    /// opens SvoRay, and the window follows). "Later" keeps the update button in the navigation and holds the same
     /// question back for <see cref="SvoRayAppUpdate.OfferSnooze"/>.
     /// </summary>
     private void OfferAppUpdate()
@@ -1387,6 +1302,7 @@ public partial class MainWindow
             tbNotify.ShowNotification(
                 string.Format(ResUI.SvoRayUpdateNotifyTitle, release.Version.ToString(3)),
                 ResUI.SvoRayUpdateNotifyText);
+            _captchaNotificationShown = false;
         }
         catch (Exception ex)
         {
@@ -1414,7 +1330,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Asks GitHub for the latest release and updates the footer button.</summary>
+    /// <summary>Asks GitHub for the latest release and updates the App page's update row.</summary>
     private async Task<bool> CheckAppUpdateAsync(bool manual)
     {
         if (_appUpdateBusy)
@@ -1425,7 +1341,7 @@ public partial class MainWindow
         _appUpdateBusy = true;
         if (manual)
         {
-            txtAppUpdate.Text = ResUI.SvoRayCheckingUpdates;
+            _appUpdateState.Text = ResUI.SvoRayCheckingUpdates;
         }
         try
         {
@@ -1434,7 +1350,7 @@ public partial class MainWindow
             {
                 if (manual)
                 {
-                    ShowSimpleStatus(ResUI.SvoRayUpdateCheckFailed, true);
+                    ShowStatus(ResUI.SvoRayUpdateCheckFailed, true);
                 }
                 return false;
             }
@@ -1458,8 +1374,10 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The footer button: "Update to X.Y.Z" with a mint dot when a newer release is known,
-    /// "Up to date" after a check that found none, "Check for updates" before any check.
+    /// SvoRay's update as the window shows it (it used to be the home screen's footer button): the
+    /// App page's update row, and the update button at the bottom of the navigation, shown while a
+    /// newer release is known or downloading. "Update to X.Y.Z" with a mint dot when a newer
+    /// release is known, "Up to date" after a check that found none, "Check for updates" before any check.
     /// </summary>
     private void ShowAppUpdateState()
     {
@@ -1467,16 +1385,18 @@ public partial class MainWindow
             ?? SvoRayAppUpdate.ParseVersion(_config.SvoRayItem.AvailableUpdateVersion);
         var newer = known is not null && known > CurrentVersion;
 
-        dotAppUpdate.Visibility = newer ? Visibility.Visible : Visibility.Collapsed;
-        icoAppUpdate.Visibility = newer ? Visibility.Collapsed : Visibility.Visible;
-        txtAppUpdate.Foreground = newer ? SvoRayPalette.Accent : SvoRayPalette.TextSecondary;
-        txtAppUpdate.Text = newer
+        _appUpdateState.IsNewer = newer;
+        _appUpdateState.Text = newer
             ? string.Format(ResUI.SvoRayUpdateTo, known!.ToString(3))
             : _config.SvoRayItem.LastUpdateCheck > 0 ? ResUI.SvoRayLatestVersion : ResUI.SvoRayCheckForUpdates;
-        AutomationProperties.SetName(btnAppUpdate, txtAppUpdate.Text);
     }
 
-    private async void BtnAppUpdate_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// The App page's update row and the home screen's footer: checks when needed, then offers the
+    /// install window. From the home footer a check that finds nothing newer says so in a notice,
+    /// as the footer has no row of its own to show "Up to date" in for long.
+    /// </summary>
+    private async Task RunAppUpdateAsync(bool reportUpToDate = false)
     {
         if (_appUpdateBusy)
         {
@@ -1490,6 +1410,10 @@ public partial class MainWindow
         }
         if (_availableRelease is not { } release)
         {
+            if (reportUpToDate)
+            {
+                ShowNotice(string.Format(ResUI.SvoRayUpToDateNotice, CurrentVersion.ToString(3)), ESvoRayNoticeKind.Success);
+            }
             return;
         }
 
@@ -1510,10 +1434,10 @@ public partial class MainWindow
     private async Task InstallAppUpdateAsync(SvoRayRelease release)
     {
         _appUpdateBusy = true;
-        btnAppUpdate.IsEnabled = false;
+        _appUpdateState.IsBusy = true;
         var progress = new Progress<double>(value =>
-            txtAppUpdate.Text = string.Format(ResUI.SvoRayDownloadingUpdate, (int)Math.Round(value * 100)));
-        txtAppUpdate.Text = string.Format(ResUI.SvoRayDownloadingUpdate, 0);
+            _appUpdateState.Text = string.Format(ResUI.SvoRayDownloadingUpdate, (int)Math.Round(value * 100)));
+        _appUpdateState.Text = string.Format(ResUI.SvoRayDownloadingUpdate, 0);
 
         SvoRayVerifiedInstaller? installer = null;
         try
@@ -1539,14 +1463,14 @@ public partial class MainWindow
         catch (SvoRayUpdateException ex)
         {
             Logging.SaveLog($"SvoRay update: {ex.Failure}");
-            ShowSimpleStatus(ex.Failure == ESvoRayUpdateFailure.HashMismatch
+            ShowStatus(ex.Failure == ESvoRayUpdateFailure.HashMismatch
                 ? ResUI.SvoRayUpdateHashMismatch
                 : ResUI.SvoRayUpdateDownloadFailed, true);
         }
         catch (Exception ex)
         {
             Logging.SaveLog($"SvoRay update install failed: {ex.GetType().Name}");
-            ShowSimpleStatus(ResUI.SvoRayUpdateLaunchFailed, true);
+            ShowStatus(ResUI.SvoRayUpdateLaunchFailed, true);
             // The core was stopped for the installer that did not start: bring the connection back.
             await ViewModel.Reload();
         }
@@ -1554,7 +1478,7 @@ public partial class MainWindow
         {
             installer?.Dispose();
             _appUpdateBusy = false;
-            btnAppUpdate.IsEnabled = true;
+            _appUpdateState.IsBusy = false;
             ShowAppUpdateState();
         }
     }
@@ -1605,17 +1529,24 @@ public partial class MainWindow
             return;
         }
 
+        // Disconnected, the "Auto" row measures all of its subscription's servers and picks the fastest.
+        if (ViewModel?.StatusBarViewModel.SelectedServer is SimpleServerItem { IsAuto: true })
+        {
+            await CheckAutoServersAsync();
+            return;
+        }
+
         var indexId = ViewModel?.StatusBarViewModel.SelectedServer?.ID;
         if (indexId.IsNullOrEmpty())
         {
-            ShowSimpleStatus(ResUI.SvoRaySelectProfileFirst, true);
+            ShowStatus(ResUI.SvoRaySelectProfileFirst, true);
             return;
         }
 
         var profile = await AppManager.Instance.GetProfileItem(indexId);
         if (profile is null)
         {
-            ShowSimpleStatus(ResUI.SvoRayProfileNotFound, true);
+            ShowStatus(ResUI.SvoRayProfileNotFound, true);
             return;
         }
 
@@ -1656,7 +1587,7 @@ public partial class MainWindow
             if (delay <= 0)
             {
                 ShowPingFailure(ResUI.SvoRayNoResponse);
-                ShowSimpleStatus(ResUI.SvoRayTrafficCheckFailed, true);
+                ShowStatus(ResUI.SvoRayTrafficCheckFailed, true);
                 return;
             }
 
@@ -1670,7 +1601,7 @@ public partial class MainWindow
             txtCheckPing.Text = delayText;
             txtCheckPing.Foreground = SvoRayPalette.Accent;
             icoCheckPing.Foreground = SvoRayPalette.Accent;
-            ShowSimpleStatus(country.IsNullOrEmpty() || country == "unknown"
+            ShowStatus(country.IsNullOrEmpty() || country == "unknown"
                 ? string.Format(ResUI.SvoRayVpnWorks, delayText)
                 : string.Format(ResUI.SvoRayVpnWorksCountry, country, delayText), false);
         }
@@ -1753,7 +1684,7 @@ public partial class MainWindow
         icoCheckPing.Foreground = SvoRayPalette.Danger;
         txtCheckPing.Text = text;
         txtCheckPing.Foreground = SvoRayPalette.Danger;
-        ShowSimpleStatus(ResUI.SvoRayProfileNoResponse, true);
+        ShowStatus(ResUI.SvoRayProfileNoResponse, true);
     }
 
     /// <summary>
@@ -1775,9 +1706,11 @@ public partial class MainWindow
     private void UpdateSimpleConnectionState(ESvoRayConnectionState state)
     {
         _lastConnectionState = state;
+        UpdateNavStatus(state);
         UpdateForwardingGuard(state);
         UpdateKillSwitch();
         UpdateCoreWatch(state);
+        UpdateAutoServerState(state);
         togSvoRayConnect.IsChecked = state is ESvoRayConnectionState.Connecting or ESvoRayConnectionState.On;
         togSvoRayConnect.IsEnabled = state != ESvoRayConnectionState.Connecting;
         // The template tells "connecting" and "error" apart from plain on/off through Tag.
@@ -1859,6 +1792,15 @@ public partial class MainWindow
                 ShowHideWindow(null);
                 break;
 
+            // SvoRay's own (SvoRayHotkeys): the tray menu's toggle and the home screen's selector.
+            case SvoRayHotkeys.ToggleVpn:
+                MenuTrayToggle_Click(this, new RoutedEventArgs());
+                break;
+
+            case SvoRayHotkeys.SwitchMode:
+                SwitchModeByHotkey();
+                break;
+
             case EGlobalHotkey.SystemProxyClear:
             case EGlobalHotkey.SystemProxySet:
             case EGlobalHotkey.SystemProxyUnchanged:
@@ -1928,7 +1870,7 @@ public partial class MainWindow
 
     private void MenuSettingsSetUWP_Click(object sender, RoutedEventArgs e)
     {
-        ProcUtils.ProcessStart(Utils.GetBinPath("EnableLoopback.exe"));
+        SvoRayCoreGuard.StartProgram(Utils.GetCoreBinPath("EnableLoopback.exe"));
     }
 
     public async Task AddServerViaClipboardAsync()
@@ -1995,23 +1937,9 @@ public partial class MainWindow
 
     protected override void OnLoaded(object? sender, RoutedEventArgs e)
     {
-        // The base restores one remembered size for the window as a whole, which is the wrong
-        // shape for whichever mode it did not come from. Keep it only when it still fits the
-        // mode that is about to be shown, then let that mode decide.
-        base.OnLoaded(sender, e);
-        var restored = new Size(Width, Height);
-        if (SimplePanel.Visibility == Visibility.Visible)
-        {
-            if (restored.Width <= SimpleMaxWidth)
-            {
-                _simpleSize = restored;
-            }
-        }
-        else
-        {
-            _advancedSize = restored;
-        }
-        ApplyWindowSize(SimplePanel.Visibility == Visibility.Visible);
+        // Not the base: it takes any remembered size, a minimised window's 160x28 included. The
+        // window has one shape (SvoRayWindowLayout), which also drops a size below the minimum.
+        ApplyWindowBounds();
 
         if (_config.UiItem.AutoHideStartup || App.StartedAtLogon)
         {
@@ -2039,7 +1967,7 @@ public partial class MainWindow
 
     private void StorageUI()
     {
-        ConfigHandler.SaveWindowSizeItem(_config, GetType().Name, Width, Height);
+        RememberWindowSize();
 
         if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Horizontal)
         {

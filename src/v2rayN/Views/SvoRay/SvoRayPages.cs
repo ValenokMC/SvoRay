@@ -1,0 +1,62 @@
+using MaterialDesignThemes.Wpf;
+
+namespace v2rayN.Views.SvoRay;
+
+/// <summary>The sections of the window, in no particular order (the order is in <see cref="SvoRayPages"/>).</summary>
+public enum SvoRayPageKey
+{
+    Home,
+    Servers,
+    Subscriptions,
+    Routing,
+    Network,
+    Bypass,
+    AppSettings,
+    Log,
+    Support,
+
+    /// <summary>The old v2rayN interface, shown inside the page area until every section has its page.</summary>
+    Classic
+}
+
+/// <summary>Where a section sits in the navigation.</summary>
+public enum SvoRayNavPlacement
+{
+    Top,
+    Bottom
+}
+
+/// <summary>One entry of the navigation.</summary>
+/// <param name="Create">
+/// Makes the page on its first showing; null for the two sections MainWindow hosts itself (the
+/// home screen and the classic v2rayN interface), whose controls its code still drives.
+/// </param>
+public sealed record SvoRayPageInfo(
+    SvoRayPageKey Key,
+    PackIconKind Icon,
+    string Title,
+    SvoRayNavPlacement Placement,
+    Func<SvoRayPage>? Create);
+
+/// <summary>
+/// The navigation, top to bottom. The shell builds the icon rail and the wide panel from this
+/// list; a section is added or moved here and nowhere else.
+/// </summary>
+public static class SvoRayPages
+{
+    /// <summary>Built when the window is, so the titles come in the language the app runs in.</summary>
+    public static IReadOnlyList<SvoRayPageInfo> Create() =>
+    [
+        new(SvoRayPageKey.Home, PackIconKind.HomeOutline, ResUI.SvoRayNavHome, SvoRayNavPlacement.Top, null),
+        new(SvoRayPageKey.Servers, PackIconKind.ServerNetwork, ResUI.SvoRayNavServers, SvoRayNavPlacement.Top, () => new ServersPage()),
+        new(SvoRayPageKey.Subscriptions, PackIconKind.Rss, ResUI.SvoRayNavSubscriptions, SvoRayNavPlacement.Top, () => new SubscriptionsPage()),
+        new(SvoRayPageKey.Routing, PackIconKind.SourceBranch, ResUI.SvoRayNavRouting, SvoRayNavPlacement.Top, () => new RoutingPage()),
+        new(SvoRayPageKey.Network, PackIconKind.Lan, ResUI.SvoRayNavNetwork, SvoRayNavPlacement.Top, () => new NetworkPage()),
+        new(SvoRayPageKey.Bypass, PackIconKind.LockOpenVariantOutline, ResUI.SvoRayNavBypass, SvoRayNavPlacement.Top, () => new BypassPage()),
+        new(SvoRayPageKey.AppSettings, PackIconKind.CogOutline, ResUI.SvoRayNavAppSettings, SvoRayNavPlacement.Top, () => new AppSettingsPage()),
+        new(SvoRayPageKey.Log, PackIconKind.MessageTextOutline, ResUI.SvoRayNavLog, SvoRayNavPlacement.Bottom, () => new LogPage()),
+        new(SvoRayPageKey.Support, PackIconKind.HelpCircleOutline, ResUI.SvoRayNavSupport, SvoRayNavPlacement.Bottom, () => new SupportPage()),
+        // Temporary: goes once stages 2-6 have moved every v2rayN feature into the pages above.
+        new(SvoRayPageKey.Classic, PackIconKind.ViewDashboardOutline, ResUI.SvoRayNavClassic, SvoRayNavPlacement.Bottom, null),
+    ];
+}

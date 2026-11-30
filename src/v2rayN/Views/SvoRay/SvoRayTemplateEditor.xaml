@@ -1,0 +1,88 @@
+<UserControl
+    x:Class="v2rayN.Views.SvoRay.SvoRayTemplateEditor"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    Focusable="False">
+    <!--  One core's full config template (v2rayN's FullConfigTemplateWindow, one tab), in the shell's editor panel  -->
+    <UserControl.Resources>
+        <Style
+            x:Key="Template.Json"
+            BasedOn="{StaticResource SvoRay.TextField}"
+            TargetType="{x:Type TextBox}">
+            <Setter Property="Height" Value="Auto" />
+            <Setter Property="MinHeight" Value="160" />
+            <Setter Property="MaxHeight" Value="320" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="AcceptsReturn" Value="True" />
+            <Setter Property="AcceptsTab" Value="True" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+            <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, Courier New" />
+            <Setter Property="FontSize" Value="{common:SvoRayFontSize 12}" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer Style="{StaticResource SvoRay.PageScroll}">
+            <StackPanel Margin="16,4,16,12">
+                <TextBlock
+                    Margin="0,0,0,12"
+                    Foreground="{x:Static common:SvoRayPalette.Warning}"
+                    Style="{StaticResource SvoRay.Caption}"
+                    Text="{x:Static resx:ResUI.SvoRayAppTemplateWarning}" />
+                <HeaderedContentControl Style="{StaticResource SvoRay.SettingGroup}">
+                    <StackPanel>
+                        <ToggleButton
+                            x:Name="togEnabled"
+                            Content="{x:Static resx:ResUI.TbFullConfigTemplateEnable}"
+                            Style="{StaticResource SvoRay.SettingSwitch}" />
+                        <ToggleButton
+                            x:Name="togProxyOnly"
+                            Content="{x:Static resx:ResUI.TbAddProxyProtocolOutboundOnly}"
+                            Style="{StaticResource SvoRay.SettingSwitch}" />
+                    </StackPanel>
+                </HeaderedContentControl>
+                <TextBlock Style="{StaticResource SvoRay.Label}" Text="{x:Static resx:ResUI.TbSetUpstreamProxyDetour}" />
+                <TextBox
+                    x:Name="txtDetour"
+                    Margin="0,0,0,14"
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbSetUpstreamProxyDetour}"
+                    Style="{StaticResource SvoRay.SettingTextField}" />
+                <TextBlock Style="{StaticResource SvoRay.Label}" Text="{x:Static resx:ResUI.SvoRayAppTemplateConfig}" />
+                <TextBox
+                    x:Name="txtConfig"
+                    Margin="0,0,0,14"
+                    AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppTemplateConfig}"
+                    Style="{StaticResource Template.Json}" />
+                <TextBlock Style="{StaticResource SvoRay.Label}" Text="{x:Static resx:ResUI.SvoRayAppTemplateTunConfig}" />
+                <TextBox
+                    x:Name="txtTunConfig"
+                    Margin="0,0,0,10"
+                    AutomationProperties.Name="{x:Static resx:ResUI.SvoRayAppTemplateTunConfig}"
+                    Style="{StaticResource Template.Json}" />
+                <TextBlock x:Name="txtDescription" Style="{StaticResource SvoRay.Caption}" />
+                <Button
+                    x:Name="btnDocs"
+                    Margin="-10,4,0,0"
+                    HorizontalAlignment="Left"
+                    Content="github.com/2dust/v2rayN/wiki"
+                    Foreground="{x:Static common:SvoRayPalette.Accent}"
+                    Style="{StaticResource SvoRay.GhostButton}" />
+            </StackPanel>
+        </ScrollViewer>
+        <Button
+            x:Name="btnSave"
+            Grid.Row="1"
+            Margin="16,8,16,16"
+            HorizontalAlignment="Right"
+            Content="{x:Static resx:ResUI.SvoRaySaveChanges}"
+            Style="{StaticResource SvoRay.SmallPrimaryButton}" />
+    </Grid>
+</UserControl>

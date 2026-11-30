@@ -1920,12 +1920,6 @@
   <data name="SvoRayAdministrator" xml:space="preserve">
     <value>Администратор</value>
   </data>
-  <data name="SvoRayAdvancedMode" xml:space="preserve">
-    <value>Расширенный режим и настройки</value>
-  </data>
-  <data name="SvoRayAdvancedModeTip" xml:space="preserve">
-    <value>Расширенный режим: все настройки v2rayN</value>
-  </data>
   <data name="SvoRayAllDomainsAlreadyListed" xml:space="preserve">
     <value>Все эти домены уже в списке.</value>
   </data>
@@ -1936,16 +1930,16 @@
     <value>Применяем маршрутизацию…</value>
   </data>
   <data name="SvoRayCheck" xml:space="preserve">
-    <value>Проверить</value>
+    <value>Пинг</value>
   </data>
   <data name="SvoRayCheckLiveTip" xml:space="preserve">
-    <value>Проверить, что трафик проходит через VPN, и определить страну выхода</value>
+    <value>Пинг через VPN: проверить, что трафик идёт через сервер, и определить страну выхода</value>
   </data>
   <data name="SvoRayCheckProfileTip" xml:space="preserve">
     <value>Измерить задержку до выбранного сервера</value>
   </data>
   <data name="SvoRayCheckUnavailableTip" xml:space="preserve">
-    <value>Проверка доступна только при включённом или выключенном VPN</value>
+    <value>Пинг доступен только при включённом или выключенном VPN</value>
   </data>
   <data name="SvoRayChecking" xml:space="preserve">
     <value>Проверяем…</value>
@@ -2031,17 +2025,11 @@
   <data name="SvoRayOpenWindow" xml:space="preserve">
     <value>Открыть окно</value>
   </data>
-  <data name="SvoRayPersonalVpn" xml:space="preserve">
-    <value>Личный VPN</value>
-  </data>
   <data name="SvoRayPoweredByV2rayN" xml:space="preserve">
     <value>Основано на открытом проекте v2rayN</value>
   </data>
   <data name="SvoRayPresetAlreadyListed" xml:space="preserve">
     <value>Набор уже в списке.</value>
-  </data>
-  <data name="SvoRayProfile" xml:space="preserve">
-    <value>Профиль</value>
   </data>
   <data name="SvoRayProfileNoResponse" xml:space="preserve">
     <value>Профиль не ответил. Попробуйте другой или обновите подписку.</value>
@@ -2091,9 +2079,6 @@
   <data name="SvoRayRoutingSaveFailed" xml:space="preserve">
     <value>Не удалось сохранить маршрутизацию. Откройте расширенные настройки.</value>
   </data>
-  <data name="SvoRayRoutingSaved" xml:space="preserve">
-    <value>Маршрутизация сохранена.</value>
-  </data>
   <data name="SvoRayRoutingTip" xml:space="preserve">
     <value>Правила маршрутизации: какие сайты открываются через VPN, а какие — напрямую</value>
   </data>
@@ -2138,9 +2123,6 @@
   </data>
   <data name="SvoRayServerListUpdated" xml:space="preserve">
     <value>Список серверов обновлён.</value>
-  </data>
-  <data name="SvoRaySimpleMode" xml:space="preserve">
-    <value>Простой режим</value>
   </data>
   <data name="SvoRaySkippedCountSuffix" xml:space="preserve">
     <value> Пропущено (уже в списке): {0}.</value>
@@ -2301,15 +2283,6 @@
   <data name="SvoRayUpdateSubscriptions" xml:space="preserve">
     <value>Обновить подписки</value>
   </data>
-  <data name="SvoRayMore" xml:space="preserve">
-    <value>Управление подписками</value>
-  </data>
-  <data name="SvoRayRemoveSubscription" xml:space="preserve">
-    <value>Удалить подписку «{0}»</value>
-  </data>
-  <data name="SvoRayRemoveServer" xml:space="preserve">
-    <value>Удалить сервер «{0}»</value>
-  </data>
   <data name="SvoRayRemoveSubscriptionConfirm" xml:space="preserve">
     <value>Удалить подписку «{0}» и все её серверы ({1})?</value>
   </data>
@@ -2324,6 +2297,12 @@
   </data>
   <data name="SvoRayCheckForUpdates" xml:space="preserve">
     <value>Проверить обновления</value>
+  </data>
+  <data name="SvoRayCheckForUpdatesTip" xml:space="preserve">
+    <value>Проверить на GitHub, нет ли новой версии SvoRay</value>
+  </data>
+  <data name="SvoRayUpToDateNotice" xml:space="preserve">
+    <value>У вас последняя версия SvoRay {0}</value>
   </data>
   <data name="SvoRayCheckingUpdates" xml:space="preserve">
     <value>Проверка…</value>
@@ -2375,9 +2354,6 @@
   </data>
   <data name="SvoRayLater" xml:space="preserve">
     <value>Позже</value>
-  </data>
-  <data name="SvoRayCustomGameFolders" xml:space="preserve">
-    <value>СВОИ ПАПКИ ИГР</value>
   </data>
   <data name="SvoRayCustomGameFoldersTip" xml:space="preserve">
     <value>При включённом игровом режиме приложения из этих папок подключаются напрямую. Укажите папки игр, которые не были найдены автоматически.</value>
@@ -2459,5 +2435,1614 @@
   </data>
   <data name="SvoRayAutoStartFailed" xml:space="preserve">
     <value>Не удалось изменить автозапуск</value>
+  </data>
+  <data name="SvoRayFreeTurnLinkInvalid" xml:space="preserve">
+    <value>Это не ссылка FreeTurn, или в ней ошибка.</value>
+  </data>
+  <data name="SvoRayFreeTurnTcpModeUnsupported" xml:space="preserve">
+    <value>Эта ссылка FreeTurn для режима TCP (через Xray). Пока SvoRay подключается только по ссылкам со встроенным WireGuard.</value>
+  </data>
+  <data name="SvoRayFreeTurnNoWireGuard" xml:space="preserve">
+    <value>В ссылке FreeTurn нет настроек WireGuard. Попросите у владельца сервера ссылку со встроенным WireGuard.</value>
+  </data>
+  <data name="SvoRayFreeTurnAmneziaUnsupported" xml:space="preserve">
+    <value>Ссылки FreeTurn с AmneziaWG пока не поддерживаются.</value>
+  </data>
+  <data name="SvoRayFreeTurnDescription" xml:space="preserve">
+    <value>Подключение через релей звонков ВКонтакте. Работает, когда оператор пускает только сайты из белого списка. Нужны ссылка FreeTurn от владельца сервера и ссылка на звонок ВК.</value>
+  </data>
+  <data name="SvoRayFreeTurnLinkLabel" xml:space="preserve">
+    <value>Ссылка FreeTurn</value>
+  </data>
+  <data name="SvoRayFreeTurnAdd" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="SvoRayFreeTurnAdded" xml:space="preserve">
+    <value>Подключение «{0}» добавлено. Выберите его на главной, чтобы подключиться.</value>
+  </data>
+  <data name="SvoRayFreeTurnProfileLabel" xml:space="preserve">
+    <value>Подключение</value>
+  </data>
+  <data name="SvoRayFreeTurnNoProfiles" xml:space="preserve">
+    <value>Подключений FreeTurn пока нет. Вставьте ссылку выше.</value>
+  </data>
+  <data name="SvoRayFreeTurnCallLinkLabel" xml:space="preserve">
+    <value>Ссылка на звонок ВК</value>
+  </data>
+  <data name="SvoRayFreeTurnCallLinkHelp" xml:space="preserve">
+    <value>Создайте звонок в ВК, скопируйте ссылку на него и не завершайте звонок.</value>
+  </data>
+  <data name="SvoRayFreeTurnCallLinkInvalid" xml:space="preserve">
+    <value>Нужна ссылка вида https://…, без пробелов.</value>
+  </data>
+  <data name="SvoRayFreeTurnSave" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="SvoRayFreeTurnSaved" xml:space="preserve">
+    <value>Сохранено.</value>
+  </data>
+  <data name="SvoRayFreeTurnSavedReconnect" xml:space="preserve">
+    <value>Сохранено. Подключаюсь заново.</value>
+  </data>
+  <data name="SvoRayFreeTurnClientId" xml:space="preserve">
+    <value>Client ID: {0}. Владелец сервера добавляет его в список разрешённых.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateIdle" xml:space="preserve">
+    <value>Не запущено: включится, когда вы подключитесь к этому серверу.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateStarting" xml:space="preserve">
+    <value>Получаю доступ к релею ВК…</value>
+  </data>
+  <data name="SvoRayFreeTurnStateCaptcha" xml:space="preserve">
+    <value>ВК просит капчу. Нажмите «Открыть капчу» и решите её в браузере.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateConnected" xml:space="preserve">
+    <value>Подключено через релей ВК.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateRestarting" xml:space="preserve">
+    <value>Клиент FreeTurn остановился, перезапускаю…</value>
+  </data>
+  <data name="SvoRayFreeTurnNeedsCallLink" xml:space="preserve">
+    <value>Укажите ссылку на звонок ВК.</value>
+  </data>
+  <data name="SvoRayFreeTurnLastError" xml:space="preserve">
+    <value>Последняя ошибка: {0}</value>
+  </data>
+  <data name="SvoRayFreeTurnOpenCaptcha" xml:space="preserve">
+    <value>Открыть капчу</value>
+  </data>
+  <data name="SvoRayFreeTurnMissingClient" xml:space="preserve">
+    <value>Клиент FreeTurn не найден в папке программы. Переустановите SvoRay.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateFailed" xml:space="preserve">
+    <value>Клиент FreeTurn раз за разом не мог подключиться и перестал пробовать. Проверьте ссылку на звонок ВК (звонок должен идти) и подключитесь заново.</value>
+  </data>
+  <data name="SvoRayNavHome" xml:space="preserve">
+    <value>Главная</value>
+  </data>
+  <data name="SvoRayNavServers" xml:space="preserve">
+    <value>Серверы</value>
+  </data>
+  <data name="SvoRayNavSubscriptions" xml:space="preserve">
+    <value>Подписки</value>
+  </data>
+  <data name="SvoRayNavRouting" xml:space="preserve">
+    <value>Маршрутизация</value>
+  </data>
+  <data name="SvoRayNavNetwork" xml:space="preserve">
+    <value>Сеть</value>
+  </data>
+  <data name="SvoRayNavBypass" xml:space="preserve">
+    <value>Обход блокировок</value>
+  </data>
+  <data name="SvoRayNavAppSettings" xml:space="preserve">
+    <value>Приложение</value>
+  </data>
+  <data name="SvoRayNavLog" xml:space="preserve">
+    <value>Журнал</value>
+  </data>
+  <data name="SvoRayNavSupport" xml:space="preserve">
+    <value>Поддержка</value>
+  </data>
+  <data name="SvoRayNavClassic" xml:space="preserve">
+    <value>Классический v2rayN</value>
+  </data>
+  <data name="SvoRayWindowMinimize" xml:space="preserve">
+    <value>Свернуть</value>
+  </data>
+  <data name="SvoRayWindowMaximize" xml:space="preserve">
+    <value>Развернуть</value>
+  </data>
+  <data name="SvoRayWindowRestore" xml:space="preserve">
+    <value>Свернуть в окно</value>
+  </data>
+  <data name="SvoRayWindowClose" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="SvoRayClassicBack" xml:space="preserve">
+    <value>Вернуться в SvoRay</value>
+  </data>
+  <data name="SvoRayClassicNote" xml:space="preserve">
+    <value>Классический интерфейс v2rayN: все настройки оригинала. Разделы SvoRay — слева.</value>
+  </data>
+  <data name="SvoRayNavMenu" xml:space="preserve">
+    <value>Показать разделы</value>
+  </data>
+  <data name="SvoRayNavClose" xml:space="preserve">
+    <value>Скрыть разделы</value>
+  </data>
+  <data name="SvoRayNavPin" xml:space="preserve">
+    <value>Закрепить меню рядом со страницей</value>
+  </data>
+  <data name="SvoRayNavUnpin" xml:space="preserve">
+    <value>Открепить меню</value>
+  </data>
+  <data name="SvoRayNavVersion" xml:space="preserve">
+    <value>Версия {0}</value>
+  </data>
+  <data name="SvoRayServersPageDescription" xml:space="preserve">
+    <value>Список серверов, проверка задержки и добавление новых.</value>
+  </data>
+  <data name="SvoRaySubscriptionsPageDescription" xml:space="preserve">
+    <value>Откуда приходят серверы: обновление, остаток трафика и срок.</value>
+  </data>
+  <data name="SvoRayRoutingPageDescription" xml:space="preserve">
+    <value>Какие сайты и программы идут через VPN, а какие напрямую.</value>
+  </data>
+  <data name="SvoRayNetworkPageDescription" xml:space="preserve">
+    <value>Режим прокси, доступ из локальной сети, TUN, kill switch и DNS.</value>
+  </data>
+  <data name="SvoRayBypassPageDescription" xml:space="preserve">
+    <value>Фрагментация и отпечаток TLS, если провайдер мешает подключению.</value>
+  </data>
+  <!-- Network and Bypass pages (one-window stage 5) -->
+  <data name="SvoRayValueNotSet" xml:space="preserve">
+    <value>Не задано</value>
+  </data>
+  <data name="SvoRayValueOn" xml:space="preserve">
+    <value>Вкл.</value>
+  </data>
+  <data name="SvoRayValueOff" xml:space="preserve">
+    <value>Выкл.</value>
+  </data>
+  <data name="SvoRayPresetPick" xml:space="preserve">
+    <value>Выбрать из списка</value>
+  </data>
+  <data name="SvoRayFixInvalidFields" xml:space="preserve">
+    <value>Некоторые значения неверны. Исправьте поля, выделенные красным.</value>
+  </data>
+  <data name="SvoRayNetAnchorProxy" xml:space="preserve">
+    <value>Прокси</value>
+  </data>
+  <data name="SvoRayNetAnchorLan" xml:space="preserve">
+    <value>Локальная сеть</value>
+  </data>
+  <data name="SvoRayNetAnchorTun" xml:space="preserve">
+    <value>TUN</value>
+  </data>
+  <data name="SvoRayNetAnchorDns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="SvoRayNetAnchorInbound" xml:space="preserve">
+    <value>Входящие</value>
+  </data>
+  <data name="SvoRayNetProxyGroup" xml:space="preserve">
+    <value>Режим прокси</value>
+  </data>
+  <data name="SvoRayNetLocalPortTip" xml:space="preserve">
+    <value>HTTP и SOCKS на одном порту. Семь следующих портов SvoRay тоже занимает под себя (второй порт, порт для сети, PAC, API ядра).</value>
+  </data>
+  <data name="SvoRayNetExceptions" xml:space="preserve">
+    <value>Исключения</value>
+  </data>
+  <data name="SvoRayNetExceptionsTip" xml:space="preserve">
+    <value>Адреса, которые идут мимо системного прокси, через точку с запятой (;), например localhost;192.168.*</value>
+  </data>
+  <data name="SvoRayNetSecondPortTip" xml:space="preserve">
+    <value>Ещё один порт mixed: локальный порт + 1.</value>
+  </data>
+  <data name="SvoRayNetPacPathTip" xml:space="preserve">
+    <value>Свой PAC-файл для режима PAC системного прокси. Пусто — встроенный.</value>
+  </data>
+  <data name="SvoRayNetProxyTemplate" xml:space="preserve">
+    <value>Шаблон строки прокси</value>
+  </data>
+  <data name="SvoRayNetProxyTemplateTip" xml:space="preserve">
+    <value>Что SvoRay записывает в настройки прокси Windows. «Не задано» — обычные адрес и порт.</value>
+  </data>
+  <data name="SvoRayNetLanGroup" xml:space="preserve">
+    <value>Доступ из локальной сети</value>
+  </data>
+  <data name="SvoRayNetAllowLanTip" xml:space="preserve">
+    <value>Другие устройства в вашей сети смогут пользоваться прокси этого компьютера.</value>
+  </data>
+  <data name="SvoRayNetLanPort" xml:space="preserve">
+    <value>Отдельный порт с логином</value>
+  </data>
+  <data name="SvoRayNetLanPortTip" xml:space="preserve">
+    <value>Сеть получает свой порт (локальный + 2) вместо основного.</value>
+  </data>
+  <data name="SvoRayNetLanLoginTip" xml:space="preserve">
+    <value>Заполните и пользователя, и пароль, иначе порт будет открыт без логина.</value>
+  </data>
+  <data name="SvoRayNetTunGroup" xml:space="preserve">
+    <value>Режим TUN</value>
+  </data>
+  <data name="SvoRayNetTunAbout" xml:space="preserve">
+    <value>Адаптер TUN SvoRay настраивает сам при каждом подключении. То, что он задаёт, показано только для чтения; три значения сразу ниже — ваши.</value>
+  </data>
+  <data name="SvoRayNetTunAddressTip" xml:space="preserve">
+    <value>Меняйте, только если адрес совпадает с адресом вашей сети.</value>
+  </data>
+  <data name="SvoRayNetKillSwitchSame" xml:space="preserve">
+    <value>Тот же переключатель, что на главной. Действует сразу.</value>
+  </data>
+  <data name="SvoRayNetDnsGroup" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="SvoRayNetDnsCustomOn" xml:space="preserve">
+    <value>Свой DNS включён для обоих ядер, поэтому настройки DNS ниже не действуют.</value>
+  </data>
+  <data name="SvoRayNetSystemHostsTip" xml:space="preserve">
+    <value>Имена из файла hosts Windows разрешаются так же, как на этом компьютере.</value>
+  </data>
+  <data name="SvoRayNetHosts" xml:space="preserve">
+    <value>Свои записи hosts</value>
+  </data>
+  <data name="SvoRayNetHostsTip" xml:space="preserve">
+    <value>По одной в строке: имя и адреса, например «example.com 1.2.3.4».</value>
+  </data>
+  <data name="SvoRayNetDirectDns" xml:space="preserve">
+    <value>DNS для прямых подключений</value>
+  </data>
+  <data name="SvoRayNetFakeIpRange" xml:space="preserve">
+    <value>Диапазон FakeIP</value>
+  </data>
+  <data name="SvoRayNetExpectedIpsTip" xml:space="preserve">
+    <value>Проверяет адреса, которые прямой DNS вернул для региональных доменов, и оставляет только ожидаемые, например geoip:ru.</value>
+  </data>
+  <data name="SvoRayNetCustomDnsXray" xml:space="preserve">
+    <value>Свой DNS для Xray</value>
+  </data>
+  <data name="SvoRayNetCustomDnsSingbox" xml:space="preserve">
+    <value>Свой DNS для sing-box</value>
+  </data>
+  <data name="SvoRayNetCustomDnsTip" xml:space="preserve">
+    <value>Заменяет настройки DNS выше для этого ядра.</value>
+  </data>
+  <data name="SvoRayNetDnsDocs" xml:space="preserve">
+    <value>Описание формата</value>
+  </data>
+  <data name="SvoRayNetDnsImport" xml:space="preserve">
+    <value>Вставить встроенный пример</value>
+  </data>
+  <data name="SvoRayNetDnsJsonProxy" xml:space="preserve">
+    <value>DNS для режима прокси (JSON)</value>
+  </data>
+  <data name="SvoRayNetDnsJsonTun" xml:space="preserve">
+    <value>DNS для режима TUN (JSON)</value>
+  </data>
+  <data name="SvoRayNetInboundGroup" xml:space="preserve">
+    <value>Входящие подключения</value>
+  </data>
+  <data name="SvoRayNetSniffingTip" xml:space="preserve">
+    <value>Узнаёт имя сайта по трафику, чтобы работали правила маршрутизации по доменам.</value>
+  </data>
+  <data name="SvoRayNetRouteOnlyTip" xml:space="preserve">
+    <value>Найденное имя нужно только для маршрутизации, соединение идёт на исходный адрес.</value>
+  </data>
+  <data name="SvoRayNetAnchorCore" xml:space="preserve">
+    <value>Ядро</value>
+  </data>
+  <data name="SvoRayNetCoreGroup" xml:space="preserve">
+    <value>Ядро: журнал и кэш</value>
+  </data>
+  <data name="SvoRayNetCoreLogTip" xml:space="preserve">
+    <value>Ядро дополнительно пишет журнал в файл в папке данных SvoRay.</value>
+  </data>
+  <data name="SvoRayNetCoreCacheTip" xml:space="preserve">
+    <value>sing-box хранит скачанные наборы правил между запусками, поэтому запускается быстрее.</value>
+  </data>
+  <data name="SvoRayBypassFragmentGroup" xml:space="preserve">
+    <value>Фрагментация</value>
+  </data>
+  <data name="SvoRayBypassFragment" xml:space="preserve">
+    <value>Дробить TLS-рукопожатие</value>
+  </data>
+  <data name="SvoRayBypassFragmentTip" xml:space="preserve">
+    <value>Отправляет первые пакеты соединения частями, чтобы фильтр провайдера не прочитал имя сайта. Начало соединения может стать чуть медленнее.</value>
+  </data>
+  <data name="SvoRayBypassRangeTip" xml:space="preserve">
+    <value>Байты: число или диапазон, например 50-100; несколько — через запятую.</value>
+  </data>
+  <data name="SvoRayBypassIntervalTip" xml:space="preserve">
+    <value>Миллисекунды: число или диапазон, например 10-20; несколько — через запятую.</value>
+  </data>
+  <data name="SvoRayBypassMaxSplitTip" xml:space="preserve">
+    <value>Сколько частей самое большее: число или диапазон. Пусто — без ограничения.</value>
+  </data>
+  <data name="SvoRayBypassTlsGroup" xml:space="preserve">
+    <value>Маскировка</value>
+  </data>
+  <data name="SvoRayBypassFingerprintTip" xml:space="preserve">
+    <value>На какой браузер похоже TLS-рукопожатие, если сервер не задаёт своё.</value>
+  </data>
+  <data name="SvoRayBypassTransportGroup" xml:space="preserve">
+    <value>Транспорт</value>
+  </data>
+  <data name="SvoRayBypassMuxTip" xml:space="preserve">
+    <value>Mux действует только для серверов, где он включён. Пустое число соединений — значение Xray по умолчанию.</value>
+  </data>
+  <data name="SvoRayBypassHysteriaUp" xml:space="preserve">
+    <value>Hysteria: отдача, Мбит/с</value>
+  </data>
+  <data name="SvoRayBypassHysteriaDown" xml:space="preserve">
+    <value>Hysteria: загрузка, Мбит/с</value>
+  </data>
+  <data name="SvoRayBypassHysteriaTip" xml:space="preserve">
+    <value>Реальная скорость вашего канала; 0 — не задавать.</value>
+  </data>
+  <data name="SvoRayBypassTransportInvalid" xml:space="preserve">
+    <value>Лимиты Mux должны быть пустыми или больше нуля, а скорости Hysteria — от нуля и выше.</value>
+  </data>
+  <data name="SvoRayBypassFreeTurn" xml:space="preserve">
+    <value>FreeTurn</value>
+  </data>
+  <data name="SvoRayAppSettingsPageDescription" xml:space="preserve">
+    <value>Внешний вид, запуск, обновления, резервная копия и настройки для опытных.</value>
+  </data>
+  <data name="SvoRayLogPageDescription" xml:space="preserve">
+    <value>Журнал ядра: что происходит с подключением.</value>
+  </data>
+  <data name="SvoRaySupportPageDescription" xml:space="preserve">
+    <value>Помощь, версия и проекты, на которых построен SvoRay.</value>
+  </data>
+  <data name="SvoRayUnsavedChanges" xml:space="preserve">
+    <value>Есть несохранённые изменения</value>
+  </data>
+  <data name="SvoRayDiscardChanges" xml:space="preserve">
+    <value>Отменить</value>
+  </data>
+  <data name="SvoRaySaveChanges" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="SvoRayChangesSaved" xml:space="preserve">
+    <value>Изменения сохранены</value>
+  </data>
+  <data name="SvoRayChangesSaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить изменения</value>
+  </data>
+  <data name="SvoRaySetBySvoRay" xml:space="preserve">
+    <value>задаёт SvoRay</value>
+  </data>
+  <data name="SvoRaySetBySvoRayTip" xml:space="preserve">
+    <value>SvoRay выставляет это значение сам при каждом подключении, поэтому здесь его не изменить.</value>
+  </data>
+  <data name="SvoRayExpertGroup" xml:space="preserve">
+    <value>Для опытных</value>
+  </data>
+  <data name="SvoRayCloseEditor" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="SvoRayRoutingDomainsGroup" xml:space="preserve">
+    <value>ДОМЕНЫ</value>
+  </data>
+  <data name="SvoRayGameModeGroup" xml:space="preserve">
+    <value>ИГРОВОЙ РЕЖИМ</value>
+  </data>
+  <data name="SvoRayRoutingExpertGroup" xml:space="preserve">
+    <value>Наборы правил v2rayN</value>
+  </data>
+  <data name="SvoRayRoutingSetsTip" xml:space="preserve">
+    <value>Наборы правил v2rayN. Действия с наборами сохраняются сразу, доменная стратегия — кнопкой «Сохранить». Набор «SvoRay» SvoRay собирает сам из настроек выше и снова включает при подключении, при сохранении маршрутизации и при переключении игрового режима, поэтому другой активный набор действует только до этого.</value>
+  </data>
+  <data name="SvoRayRoutingSetsCaption" xml:space="preserve">
+    <value>НАБОРЫ ПРАВИЛ</value>
+  </data>
+  <data name="SvoRayRoutingSetActive" xml:space="preserve">
+    <value>активный</value>
+  </data>
+  <data name="SvoRayRoutingSetActions" xml:space="preserve">
+    <value>Действия с набором</value>
+  </data>
+  <data name="SvoRayRoutingImportBuiltin" xml:space="preserve">
+    <value>Импортировать встроенные наборы</value>
+  </data>
+  <data name="SvoRayRoutingImportBuiltinTip" xml:space="preserve">
+    <value>Добавляет встроенные наборы v2rayN (Whitelist, Blacklist, Global) ещё раз</value>
+  </data>
+  <data name="SvoRayRoutingSetView" xml:space="preserve">
+    <value>Посмотреть правила</value>
+  </data>
+  <data name="SvoRayRoutingSetEdit" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="SvoRayRoutingSetCopy" xml:space="preserve">
+    <value>Копировать набор</value>
+  </data>
+  <data name="SvoRayRoutingSetActivated" xml:space="preserve">
+    <value>Активный набор: «{0}»</value>
+  </data>
+  <data name="SvoRayRoutingSetActivatedUntilConnectSuffix" xml:space="preserve">
+    <value>. SvoRay снова включит свой набор при подключении, при сохранении маршрутизации здесь и при переключении игрового режима.</value>
+  </data>
+  <data name="SvoRayRoutingSetRemoveQuestion" xml:space="preserve">
+    <value>Удалить набор правил «{0}»?</value>
+  </data>
+  <data name="SvoRayRoutingSetRemoved" xml:space="preserve">
+    <value>Набор «{0}» удалён</value>
+  </data>
+  <data name="SvoRayRoutingBuiltinImported" xml:space="preserve">
+    <value>Встроенные наборы добавлены</value>
+  </data>
+  <data name="SvoRayRoutingCopyWord" xml:space="preserve">
+    <value>копия</value>
+  </data>
+  <data name="SvoRayRoutingSetCopied" xml:space="preserve">
+    <value>Создана копия: «{0}»</value>
+  </data>
+  <data name="SvoRayRoutingSetSaved" xml:space="preserve">
+    <value>Набор «{0}» сохранён</value>
+  </data>
+  <data name="SvoRayRoutingSetNotSaved" xml:space="preserve">
+    <value>Изменения набора не сохранены</value>
+  </data>
+  <data name="SvoRayRoutingRuleTitle" xml:space="preserve">
+    <value>Правило</value>
+  </data>
+  <data name="SvoRayRoutingSetUnnamed" xml:space="preserve">
+    <value>Без названия</value>
+  </data>
+  <data name="SvoRayRoutingSetRuleCount" xml:space="preserve">
+    <value>Правил: {0}</value>
+  </data>
+  <data name="SvoRayRoutingSetAutomatic" xml:space="preserve">
+    <value>создаётся автоматически, изменения перезапишутся</value>
+  </data>
+  <data name="SvoRayRoutingSetAutomaticNotice" xml:space="preserve">
+    <value>Этот набор создаётся автоматически из настроек маршрутизации SvoRay, изменения перезапишутся. Его можно только посмотреть или скопировать, а копию — менять.</value>
+  </data>
+  <data name="SvoRayRoutingImport" xml:space="preserve">
+    <value>Импорт</value>
+  </data>
+  <data name="SvoRayRoutingNoRules" xml:space="preserve">
+    <value>Правил пока нет</value>
+  </data>
+  <data name="SvoRayRoutingRuleEnabled" xml:space="preserve">
+    <value>Правило включено</value>
+  </data>
+  <data name="SvoRayRoutingRuleActions" xml:space="preserve">
+    <value>Действия с правилом</value>
+  </data>
+  <data name="SvoRayRoutingRulesKeysTip" xml:space="preserve">
+    <value>Правила применяются сверху вниз. Двойной щелчок или Enter — изменить, Delete — удалить, Ctrl+C — скопировать выбранные; T, U, D, B — в самый верх, вверх, вниз, в самый низ.</value>
+  </data>
+  <data name="SvoRayRoutingRulesReadOnlyTip" xml:space="preserve">
+    <value>Правила применяются сверху вниз. Ctrl+C копирует выбранные в буфер обмена.</value>
+  </data>
+  <data name="SvoRayRoutingRulesCaption" xml:space="preserve">
+    <value>ПРАВИЛА · {0}</value>
+  </data>
+  <data name="SvoRayRoutingRulesExported" xml:space="preserve">
+    <value>Скопировано правил: {0}</value>
+  </data>
+  <data name="SvoRayRoutingRuleRemoveQuestion" xml:space="preserve">
+    <value>Удалить правило «{0}»?</value>
+  </data>
+  <data name="SvoRayRoutingRulesRemoveQuestion" xml:space="preserve">
+    <value>Удалить выбранные правила ({0})?</value>
+  </data>
+  <data name="SvoRayRoutingImportAppend" xml:space="preserve">
+    <value>Добавить к правилам</value>
+  </data>
+  <data name="SvoRayRoutingImportReplace" xml:space="preserve">
+    <value>Заменить все правила</value>
+  </data>
+  <data name="SvoRayRoutingDownloadingRules" xml:space="preserve">
+    <value>Загружаем правила…</value>
+  </data>
+  <data name="SvoRayRoutingImportFailed" xml:space="preserve">
+    <value>Не удалось импортировать правила: данных нет или они не в формате правил v2rayN</value>
+  </data>
+  <data name="SvoRayRoutingImported" xml:space="preserve">
+    <value>Импортировано. Правил в наборе: {0}</value>
+  </data>
+  <data name="SvoRayRoutingReservedName" xml:space="preserve">
+    <value>Имя «SvoRay» занято набором, который SvoRay создаёт сам</value>
+  </data>
+  <data name="SvoRayRoutingSortInvalid" xml:space="preserve">
+    <value>Сортировка — целое число</value>
+  </data>
+  <data name="SvoRayRoutingRuleUnnamed" xml:space="preserve">
+    <value>Без названия</value>
+  </data>
+  <data name="SvoRayRoutingAutoSort" xml:space="preserve">
+    <value>Сортировать списки при сохранении</value>
+  </data>
+  <data name="SvoRayRoutingSearchProfile" xml:space="preserve">
+    <value>Поиск по имени или адресу</value>
+  </data>
+  <data name="SvoRayRoutingNoProfileFound" xml:space="preserve">
+    <value>Ничего не найдено</value>
+  </data>
+  <data name="SvoRayRoutingRuleDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="SvoRayRoutingProfileNameNotUnique" xml:space="preserve">
+    <value>имя не уникально</value>
+  </data>
+  <data name="SvoRayRoutingSetActiveUntilConnect" xml:space="preserve">
+    <value>активен временно</value>
+  </data>
+  <data name="SvoRayRoutingStrategyTip" xml:space="preserve">
+    <value>Набор правил со своей стратегией заменяет эту, пока он активен; набор «SvoRay» берёт стратегию, которую передаёт подписка, или последнюю полученную.</value>
+  </data>
+  <data name="SvoRayRoutingSetActiveTemporaryTip" xml:space="preserve">
+    <value>SvoRay снова включит свой набор при подключении, при сохранении маршрутизации и при переключении игрового режима.</value>
+  </data>
+  <data name="SvoRayRoutingRulesetExample" xml:space="preserve">
+    <value>Пример файла набора правил для sing-box</value>
+  </data>
+  <data name="SvoRayServersSearch" xml:space="preserve">
+    <value>Поиск по имени или адресу</value>
+  </data>
+  <data name="SvoRayServersAdd" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="SvoRayServersCheckAll" xml:space="preserve">
+    <value>Пинг всех</value>
+  </data>
+  <data name="SvoRayServersCheckAllTip" xml:space="preserve">
+    <value>Реальная задержка всех серверов списка. Esc останавливает проверку.</value>
+  </data>
+  <data name="SvoRayServersMore" xml:space="preserve">
+    <value>Другие действия со списком</value>
+  </data>
+  <data name="SvoRayServersEmpty" xml:space="preserve">
+    <value>Серверов пока нет. Добавьте подписку на главной или сервер кнопкой «Добавить».</value>
+  </data>
+  <data name="SvoRayServersNothingFound" xml:space="preserve">
+    <value>Ничего не найдено</value>
+  </data>
+  <data name="SvoRayServersSelected" xml:space="preserve">
+    <value>Выбрано: {0}</value>
+  </data>
+  <data name="SvoRayServersClearSelection" xml:space="preserve">
+    <value>Снять выделение</value>
+  </data>
+  <data name="SvoRayServersListWideOnly" xml:space="preserve">
+    <value>Работает во вкладке «Все» или в подписке</value>
+  </data>
+  <data name="SvoRayServersStopTest" xml:space="preserve">
+    <value>Остановить проверку</value>
+  </data>
+  <data name="SvoRayServersTestAllMixed" xml:space="preserve">
+    <value>Задержка и скорость всех серверов</value>
+  </data>
+  <data name="SvoRayServersSortByResult" xml:space="preserve">
+    <value>Сортировать по результату проверки</value>
+  </data>
+  <data name="SvoRayServersRemoveInvalid" xml:space="preserve">
+    <value>Удалить не прошедшие проверку</value>
+  </data>
+  <data name="SvoRayServerActive" xml:space="preserve">
+    <value>Активный сервер</value>
+  </data>
+  <data name="SvoRayServerActions" xml:space="preserve">
+    <value>Действия с сервером</value>
+  </data>
+  <data name="SvoRaySpeedMegabytes" xml:space="preserve">
+    <value>{0} МБ/с</value>
+  </data>
+  <data name="SvoRayDelayFailed" xml:space="preserve">
+    <value>нет ответа</value>
+  </data>
+  <data name="SvoRayServerProtocol" xml:space="preserve">
+    <value>Протокол</value>
+  </data>
+  <data name="SvoRayServerSource" xml:space="preserve">
+    <value>Источник</value>
+  </data>
+  <data name="SvoRayServerDelay" xml:space="preserve">
+    <value>Задержка</value>
+  </data>
+  <data name="SvoRayServerSpeed" xml:space="preserve">
+    <value>Скорость</value>
+  </data>
+  <data name="SvoRayServerKindCustom" xml:space="preserve">
+    <value>Свой конфиг</value>
+  </data>
+  <data name="SvoRayServerKindOutbound" xml:space="preserve">
+    <value>Свой outbound</value>
+  </data>
+  <data name="SvoRayAddFromClipboard" xml:space="preserve">
+    <value>Из буфера обмена</value>
+  </data>
+  <data name="SvoRayAddQrScreen" xml:space="preserve">
+    <value>QR-код с экрана</value>
+  </data>
+  <data name="SvoRayAddQrImage" xml:space="preserve">
+    <value>QR-код из файла</value>
+  </data>
+  <data name="SvoRayAddManually" xml:space="preserve">
+    <value>Вручную</value>
+  </data>
+  <data name="SvoRayAddCustomConfig" xml:space="preserve">
+    <value>Свой файл конфигурации</value>
+  </data>
+  <data name="SvoRayAddCustomOutbound" xml:space="preserve">
+    <value>Свой outbound</value>
+  </data>
+  <data name="SvoRayAddPolicyGroup" xml:space="preserve">
+    <value>Группа политик</value>
+  </data>
+  <data name="SvoRayAddProxyChain" xml:space="preserve">
+    <value>Цепочка прокси</value>
+  </data>
+  <data name="SvoRayServerDetails" xml:space="preserve">
+    <value>Подробнее</value>
+  </data>
+  <data name="SvoRayServerMakeActive" xml:space="preserve">
+    <value>Сделать активным</value>
+  </data>
+  <data name="SvoRayServerTests" xml:space="preserve">
+    <value>Пинг и скорость</value>
+  </data>
+  <data name="SvoRayServerShare" xml:space="preserve">
+    <value>Поделиться (QR-код)</value>
+  </data>
+  <data name="SvoRayServerCopyLink" xml:space="preserve">
+    <value>Копировать ссылку</value>
+  </data>
+  <data name="SvoRayServerEdit" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="SvoRayServerClone" xml:space="preserve">
+    <value>Клонировать</value>
+  </data>
+  <data name="SvoRayServerDelete" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="SvoRayServerMove" xml:space="preserve">
+    <value>Переместить</value>
+  </data>
+  <data name="SvoRayServerMoveToGroup" xml:space="preserve">
+    <value>Переместить в группу</value>
+  </data>
+  <data name="SvoRayServerExport" xml:space="preserve">
+    <value>Экспорт</value>
+  </data>
+  <data name="SvoRayExportConfigFile" xml:space="preserve">
+    <value>Полный конфиг в файл…</value>
+  </data>
+  <data name="SvoRayExportConfigClipboard" xml:space="preserve">
+    <value>Полный конфиг в буфер обмена</value>
+  </data>
+  <data name="SvoRayExportBase64" xml:space="preserve">
+    <value>Ссылки в Base64 в буфер обмена</value>
+  </data>
+  <data name="SvoRayExportInner" xml:space="preserve">
+    <value>Внутренняя ссылка v2rayN в буфер обмена</value>
+  </data>
+  <data name="SvoRayServerGenGroup" xml:space="preserve">
+    <value>Создать группу политик</value>
+  </data>
+  <data name="SvoRayServerDeleteOne" xml:space="preserve">
+    <value>Удалить сервер «{0}»?</value>
+  </data>
+  <data name="SvoRayServerDeleteMany" xml:space="preserve">
+    <value>Удалить выбранные серверы ({0})?</value>
+  </data>
+  <data name="SvoRayServerRemoveQuestion" xml:space="preserve">
+    <value>Удалить эти серверы? Отменить это нельзя.</value>
+  </data>
+  <data name="SvoRayShareTitle" xml:space="preserve">
+    <value>Поделиться сервером</value>
+  </data>
+  <data name="SvoRayShareHint" xml:space="preserve">
+    <value>Отсканируйте QR-код или скопируйте ссылку. В ней всё, что нужно для подключения: делитесь только с теми, кому доверяете.</value>
+  </data>
+  <data name="SvoRayLinkCopied" xml:space="preserve">
+    <value>Ссылка скопирована</value>
+  </data>
+  <data name="SvoRayEditServerTitle" xml:space="preserve">
+    <value>Изменить сервер</value>
+  </data>
+  <data name="SvoRayNewServerTitle" xml:space="preserve">
+    <value>Новый сервер · {0}</value>
+  </data>
+  <data name="SvoRayEditorMain" xml:space="preserve">
+    <value>Основное</value>
+  </data>
+  <data name="SvoRayEditorSecurity" xml:space="preserve">
+    <value>TLS / Reality</value>
+  </data>
+  <data name="SvoRayEditorExpertProtocol" xml:space="preserve">
+    <value>Дополнительно: протокол</value>
+  </data>
+  <data name="SvoRayEditorExpertTransport" xml:space="preserve">
+    <value>Дополнительно: транспорт</value>
+  </data>
+  <data name="SvoRayEditorExpertTls" xml:space="preserve">
+    <value>Дополнительно: сертификат и ECH</value>
+  </data>
+  <data name="SvoRayEditorSave" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="SvoRayEditorCancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="SvoRayNone" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="SvoRayServersSortBy" xml:space="preserve">
+    <value>Сортировать по</value>
+  </data>
+  <data name="SvoRayServersSortByTip" xml:space="preserve">
+    <value>Повторный выбор того же столбца сортирует в обратном порядке</value>
+  </data>
+  <data name="SvoRayServersGenGroupNeedsSub" xml:space="preserve">
+    <value>Сначала выберите подписку: группа собирается из её серверов</value>
+  </data>
+  <data name="SvoRayEditorDiscardQuestion" xml:space="preserve">
+    <value>Закрыть без сохранения? Изменения сервера пропадут.</value>
+  </data>
+  <data name="SvoRayEditorDiscard" xml:space="preserve">
+    <value>Не сохранять</value>
+  </data>
+  <data name="SvoRayLinksCopied" xml:space="preserve">
+    <value>Скопировано ссылок: {0}</value>
+  </data>
+  <!-- SvoRay: the Subscriptions page -->
+  <data name="SvoRaySubsAdd" xml:space="preserve">
+    <value>Добавить подписку</value>
+  </data>
+  <data name="SvoRaySubsUpdateAll" xml:space="preserve">
+    <value>Обновить все</value>
+  </data>
+  <data name="SvoRaySubsRouteTip" xml:space="preserve">
+    <value>Как скачивать подписки при обновлении отсюда.</value>
+  </data>
+  <data name="SvoRaySubsDirect" xml:space="preserve">
+    <value>Напрямую</value>
+  </data>
+  <data name="SvoRaySubsDirectTip" xml:space="preserve">
+    <value>Скачивать у провайдера напрямую, без VPN.</value>
+  </data>
+  <data name="SvoRaySubsViaVpn" xml:space="preserve">
+    <value>Через VPN</value>
+  </data>
+  <data name="SvoRaySubsViaVpnTip" xml:space="preserve">
+    <value>Скачивать через включённое подключение, если провайдер заблокирован. Когда VPN выключен — напрямую.</value>
+  </data>
+  <data name="SvoRaySubsEmpty" xml:space="preserve">
+    <value>Подписок пока нет. Добавьте ссылку, которую дал провайдер.</value>
+  </data>
+  <data name="SvoRaySubsUpdate" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="SvoRaySubsShare" xml:space="preserve">
+    <value>Поделиться</value>
+  </data>
+  <data name="SvoRaySubsEdit" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="SvoRaySubsNoLink" xml:space="preserve">
+    <value>У этой подписки нет ссылки.</value>
+  </data>
+  <data name="SvoRaySubsShareTitle" xml:space="preserve">
+    <value>Поделиться: «{0}»</value>
+  </data>
+  <data name="SvoRaySubsSaved" xml:space="preserve">
+    <value>Подписка сохранена.</value>
+  </data>
+  <data name="SvoRaySubsSaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить подписку. Проверьте поля и повторите.</value>
+  </data>
+  <data name="SvoRaySubsServers" xml:space="preserve">
+    <value>Серверов: {0}</value>
+  </data>
+  <data name="SvoRaySubsRemaining" xml:space="preserve">
+    <value>Осталось {0} из {1}</value>
+  </data>
+  <data name="SvoRaySubsExpires" xml:space="preserve">
+    <value>Действует до {0} · осталось {1} дн.</value>
+  </data>
+  <data name="SvoRaySubsExpired" xml:space="preserve">
+    <value>Срок истёк {0}</value>
+  </data>
+  <data name="SvoRaySubsUpdated" xml:space="preserve">
+    <value>Обновлена {0}</value>
+  </data>
+  <data name="SvoRaySubsAutoEvery" xml:space="preserve">
+    <value>автообновление каждые {0}</value>
+  </data>
+  <data name="SvoRaySubsAutoOff" xml:space="preserve">
+    <value>автообновление выключено</value>
+  </data>
+  <data name="SvoRaySubsUpdatesOff" xml:space="preserve">
+    <value>обновление выключено</value>
+  </data>
+  <data name="SvoRaySubsHours" xml:space="preserve">
+    <value>{0} ч</value>
+  </data>
+  <data name="SvoRaySubsMinutes" xml:space="preserve">
+    <value>{0} мин</value>
+  </data>
+  <data name="SvoRaySubsAddHint" xml:space="preserve">
+    <value>Ссылка https:// от провайдера. SvoRay сразу скачает серверы напрямую и переключится на первый из них; ссылку, по которой серверов нет, не сохранит.</value>
+  </data>
+  <data name="SvoRaySubsUrl" xml:space="preserve">
+    <value>Ссылка на подписку</value>
+  </data>
+  <data name="SvoRaySubsAddButton" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="SvoRaySubsPasteLink" xml:space="preserve">
+    <value>Сначала вставьте ссылку на подписку.</value>
+  </data>
+  <data name="SvoRaySubsNotALink" xml:space="preserve">
+    <value>Это не ссылка на подписку. Отдельные серверы и конфиги добавляются в разделе «Серверы».</value>
+  </data>
+  <data name="SvoRaySubsInsecure" xml:space="preserve">
+    <value>Ссылку http:// без шифрования SvoRay не принимает: её могут прочитать и подменить по дороге. Попросите у провайдера https://.</value>
+  </data>
+  <data name="SvoRaySubsShareNote" xml:space="preserve">
+    <value>Ссылка личная: у кого она есть, тот получит ваши серверы и ваш трафик. Отправляйте её только тем, кому доверяете.</value>
+  </data>
+  <data name="SvoRaySubsQrName" xml:space="preserve">
+    <value>QR-код ссылки на подписку</value>
+  </data>
+  <data name="SvoRaySubsCopyLink" xml:space="preserve">
+    <value>Копировать ссылку</value>
+  </data>
+  <data name="SvoRaySubsCopied" xml:space="preserve">
+    <value>Ссылка скопирована.</value>
+  </data>
+  <data name="SvoRaySubsName" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="SvoRaySubsUrlTip" xml:space="preserve">
+    <value>Пусто — для группы серверов, добавленных вручную.</value>
+  </data>
+  <data name="SvoRaySubsUpdateGroup" xml:space="preserve">
+    <value>Обновление</value>
+  </data>
+  <data name="SvoRaySubsAuto" xml:space="preserve">
+    <value>Автообновление</value>
+  </data>
+  <data name="SvoRaySubsAutoTip" xml:space="preserve">
+    <value>Список серверов и правила провайдера обновляются сами.</value>
+  </data>
+  <data name="SvoRaySubsInterval" xml:space="preserve">
+    <value>Как часто</value>
+  </data>
+  <data name="SvoRaySubsEnabled" xml:space="preserve">
+    <value>Обновлять эту подписку</value>
+  </data>
+  <data name="SvoRaySubsEnabledTip" xml:space="preserve">
+    <value>Когда выключено, подписка не обновляется совсем, даже кнопками «Обновить» и «Обновить все».</value>
+  </data>
+  <data name="SvoRaySubsMoreUrl" xml:space="preserve">
+    <value>Дополнительные ссылки</value>
+  </data>
+  <data name="SvoRaySubsMoreUrlTip" xml:space="preserve">
+    <value>Через запятую; их серверы добавляются в эту подписку. С конвертацией не работают.</value>
+  </data>
+  <data name="SvoRaySubsFilter" xml:space="preserve">
+    <value>Фильтр по имени</value>
+  </data>
+  <data name="SvoRaySubsFilterTip" xml:space="preserve">
+    <value>Регулярное выражение: остаются только серверы с подходящим именем.</value>
+  </data>
+  <data name="SvoRaySubsConvert" xml:space="preserve">
+    <value>Конвертация</value>
+  </data>
+  <data name="SvoRaySubsConvertTip" xml:space="preserve">
+    <value>Скачивать через сервис конвертации в этом формате, если провайдер отдаёт другой.</value>
+  </data>
+  <data name="SvoRaySubsUserAgent" xml:space="preserve">
+    <value>User-Agent</value>
+  </data>
+  <data name="SvoRaySubsUserAgentTip" xml:space="preserve">
+    <value>Только если провайдер просит особый; пусто — обычный.</value>
+  </data>
+  <data name="SvoRaySubsHeaders" xml:space="preserve">
+    <value>HTTP-заголовки (JSON)</value>
+  </data>
+  <data name="SvoRaySubsSort" xml:space="preserve">
+    <value>Порядок</value>
+  </data>
+  <data name="SvoRaySubsSortTip" xml:space="preserve">
+    <value>Место среди подписок: меньше — выше.</value>
+  </data>
+  <data name="SvoRaySubsSortInvalid" xml:space="preserve">
+    <value>Порядок — целое число.</value>
+  </data>
+  <data name="SvoRaySubsPrev" xml:space="preserve">
+    <value>Предыдущий прокси</value>
+  </data>
+  <data name="SvoRaySubsPrevTip" xml:space="preserve">
+    <value>Трафик серверов подписки сначала идёт через этот сервер.</value>
+  </data>
+  <data name="SvoRaySubsNext" xml:space="preserve">
+    <value>Следующий прокси</value>
+  </data>
+  <data name="SvoRaySubsNextTip" xml:space="preserve">
+    <value>После сервера подписки трафик выходит через этот сервер.</value>
+  </data>
+  <data name="SvoRaySubsCore" xml:space="preserve">
+    <value>Ядро для своих конфигов</value>
+  </data>
+  <data name="SvoRaySubsCoreTip" xml:space="preserve">
+    <value>Для серверов подписки, которые приходят целым конфиг-файлом.</value>
+  </data>
+  <data name="SvoRaySubsSocks" xml:space="preserve">
+    <value>SOCKS-порт своих конфигов</value>
+  </data>
+  <data name="SvoRaySubsSocksTip" xml:space="preserve">
+    <value>Порт, на котором слушает такой конфиг; пусто — обычный.</value>
+  </data>
+  <data name="SvoRaySubsPortInvalid" xml:space="preserve">
+    <value>Порт — число от 1 до 65535.</value>
+  </data>
+  <data name="SvoRaySubsMemo" xml:space="preserve">
+    <value>Заметка</value>
+  </data>
+  <data name="SvoRaySubsNone" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="SvoRaySubsMoreOptions" xml:space="preserve">
+    <value>Дополнительно: User-Agent, заголовки, фильтр</value>
+  </data>
+  <data name="SvoRaySubsCreateGroupLink" xml:space="preserve">
+    <value>Создать группу без ссылки</value>
+  </data>
+  <data name="SvoRaySubsGroupHint" xml:space="preserve">
+    <value>Группа для серверов, добавленных вручную. Серверы переносятся в неё в разделе «Серверы».</value>
+  </data>
+  <data name="SvoRaySubsCreateGroupButton" xml:space="preserve">
+    <value>Создать группу</value>
+  </data>
+  <data name="SvoRaySubsBackToLink" xml:space="preserve">
+    <value>Добавить по ссылке</value>
+  </data>
+  <data name="SvoRaySubsNameRequired" xml:space="preserve">
+    <value>Введите название.</value>
+  </data>
+  <data name="SvoRaySubsAdded" xml:space="preserve">
+    <value>Подписка добавлена.</value>
+  </data>
+  <data name="SvoRaySubsAlreadyRefreshed" xml:space="preserve">
+    <value>Эта подписка уже есть; список её серверов обновлён.</value>
+  </data>
+  <data name="SvoRaySubsAlreadyNotRefreshed" xml:space="preserve">
+    <value>Эта подписка уже есть, но обновить её сейчас не удалось. Проверьте соединение и повторите.</value>
+  </data>
+  <data name="SvoRaySubsNoServers" xml:space="preserve">
+    <value>По ссылке не пришло ни одного сервера, поэтому она не добавлена. Проверьте ссылку и соединение; некоторым провайдерам нужны ещё настройки из «Дополнительно».</value>
+  </data>
+  <data name="SvoRaySubsGroupCreated" xml:space="preserve">
+    <value>Группа создана.</value>
+  </data>
+  <data name="SvoRaySubsGroupFailed" xml:space="preserve">
+    <value>Не удалось создать группу.</value>
+  </data>
+  <data name="SvoRaySubsNoLinkGroup" xml:space="preserve">
+    <value>группа без ссылки</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaAddress" xml:space="preserve">
+    <value>Или откройте этот адрес в браузере:</value>
+  </data>
+  <data name="SvoRayFreeTurnCopy" xml:space="preserve">
+    <value>Копировать</value>
+  </data>
+  <data name="SvoRayFreeTurnCopied" xml:space="preserve">
+    <value>Скопировано</value>
+  </data>
+  <data name="SvoRayAppExpertGroupTitle" xml:space="preserve">
+    <value>Для опытных</value>
+  </data>
+  <data name="SvoRayAppExpertSwitch" xml:space="preserve">
+    <value>Показывать настройки для опытных</value>
+  </data>
+  <data name="SvoRayAppExpertSwitchTip" xml:space="preserve">
+    <value>Добавляет на страницы разделы «Дополнительно» и группы, которые обычно не нужны: горячие клавиши, проверки, данные, ядра.</value>
+  </data>
+  <data name="SvoRayAppLook" xml:space="preserve">
+    <value>Внешний вид</value>
+  </data>
+  <data name="SvoRayAppTheme" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="SvoRayAppThemeTip" xml:space="preserve">
+    <value>«Как в Windows» — светлая или тёмная, как Windows, и переключается вместе с ней.</value>
+  </data>
+  <data name="SvoRayAppThemeSystem" xml:space="preserve">
+    <value>Как в Windows</value>
+  </data>
+  <data name="SvoRayAppThemeDark" xml:space="preserve">
+    <value>Тёмная</value>
+  </data>
+  <data name="SvoRayAppThemeLight" xml:space="preserve">
+    <value>Светлая</value>
+  </data>
+  <data name="SvoRayAppAccent" xml:space="preserve">
+    <value>Акцентный цвет</value>
+  </data>
+  <data name="SvoRayAppFontSize" xml:space="preserve">
+    <value>Размер шрифта</value>
+  </data>
+  <data name="SvoRayAppLookAtOnce" xml:space="preserve">
+    <value>Тема, цвет и размер применяются сразу.</value>
+  </data>
+  <data name="SvoRayAppFont" xml:space="preserve">
+    <value>Шрифт</value>
+  </data>
+  <data name="SvoRayAppFontTip" xml:space="preserve">
+    <value>Шрифты из папки guiFonts; пусто — шрифт по умолчанию. Вступит в силу после перезапуска.</value>
+  </data>
+  <data name="SvoRayAppStartup" xml:space="preserve">
+    <value>Запуск</value>
+  </data>
+  <data name="SvoRayAppStartHidden" xml:space="preserve">
+    <value>Запускать свёрнутым в трей</value>
+  </data>
+  <data name="SvoRayAppStartHiddenTip" xml:space="preserve">
+    <value>Окно не открывается при запуске, SvoRay ждёт в трее.</value>
+  </data>
+  <data name="SvoRayAppHwa" xml:space="preserve">
+    <value>Аппаратное ускорение</value>
+  </data>
+  <data name="SvoRayAppNeedsRestart" xml:space="preserve">
+    <value>Вступит в силу после перезапуска.</value>
+  </data>
+  <data name="SvoRayAppRebootAsAdmin" xml:space="preserve">
+    <value>Перезапустить от имени администратора</value>
+  </data>
+  <data name="SvoRayAppUpdates" xml:space="preserve">
+    <value>Обновления</value>
+  </data>
+  <data name="SvoRayAppSvoRayUpdate" xml:space="preserve">
+    <value>Обновление SvoRay</value>
+  </data>
+  <data name="SvoRayAppGeoInterval" xml:space="preserve">
+    <value>Обновлять geo-файлы раз в, ч</value>
+  </data>
+  <data name="SvoRayAppGeoIntervalTip" xml:space="preserve">
+    <value>0 — не обновлять: нужные SvoRay диапазоны приходят с каждым его выпуском.</value>
+  </data>
+  <data name="SvoRayAppSubscriptionUpdates" xml:space="preserve">
+    <value>Обновление подписок</value>
+  </data>
+  <data name="SvoRayAppSubscriptionUpdatesTag" xml:space="preserve">
+    <value>задаётся у каждой подписки</value>
+  </data>
+  <data name="SvoRayAppGeoSource" xml:space="preserve">
+    <value>Источник geo-файлов</value>
+  </data>
+  <data name="SvoRayAppSrsSource" xml:space="preserve">
+    <value>Источник наборов правил sing-box</value>
+  </data>
+  <data name="SvoRayAppRulesSource" xml:space="preserve">
+    <value>Источник правил маршрутизации</value>
+  </data>
+  <data name="SvoRayAppSourceDefault" xml:space="preserve">
+    <value>Пусто — адрес v2rayN по умолчанию.</value>
+  </data>
+  <data name="SvoRayAppRootCert" xml:space="preserve">
+    <value>Корневые сертификаты для загрузок</value>
+  </data>
+  <data name="SvoRayAppRootCertTip" xml:space="preserve">
+    <value>Только для загрузок самого приложения; ядро проверяет сертификаты само.</value>
+  </data>
+  <data name="SvoRayCoreFolderUnprotected" xml:space="preserve">
+    <value>SvoRay не запустил {0}: «{1}» можно изменить без прав администратора, значит программу могли подменить, а SvoRay запустил бы её от имени администратора. Установите SvoRay установщиком (в Program Files) или перенесите папку SvoRay туда, где менять файлы могут только администраторы.</value>
+  </data>
+  <data name="SvoRayAppCoreUpdates" xml:space="preserve">
+    <value>Обновление geo-файлов</value>
+  </data>
+  <data name="SvoRayAppCoreUpdatesWarning" xml:space="preserve">
+    <value>Xray и sing-box здесь не обновляются: они приходят с каждым обновлением SvoRay в проверенных и протестированных версиях.</value>
+  </data>
+  <data name="SvoRayAppUpdateViaProxy" xml:space="preserve">
+    <value>Загружать через VPN</value>
+  </data>
+  <data name="SvoRayAppPreRelease" xml:space="preserve">
+    <value>Предварительные версии</value>
+  </data>
+  <data name="SvoRayAppBackup" xml:space="preserve">
+    <value>Резервная копия</value>
+  </data>
+  <data name="SvoRayAppBackupTip" xml:space="preserve">
+    <value>Настройки, серверы и подписки в одном ZIP-файле.</value>
+  </data>
+  <data name="SvoRayAppRestoreConfirm" xml:space="preserve">
+    <value>Восстановить настройки из этой копии? SvoRay сохранит копию текущих и перезапустится с восстановленными.</value>
+  </data>
+  <data name="SvoRayAppRestoreConfirmButton" xml:space="preserve">
+    <value>Восстановить</value>
+  </data>
+  <data name="SvoRayAppWebDavUrl" xml:space="preserve">
+    <value>Адрес</value>
+  </data>
+  <data name="SvoRayAppWebDavUser" xml:space="preserve">
+    <value>Пользователь</value>
+  </data>
+  <data name="SvoRayAppWebDavPassword" xml:space="preserve">
+    <value>Пароль</value>
+  </data>
+  <data name="SvoRayAppWebDavFolder" xml:space="preserve">
+    <value>Папка</value>
+  </data>
+  <data name="SvoRayAppWebDavFolderTip" xml:space="preserve">
+    <value>Необязательно</value>
+  </data>
+  <data name="SvoRayAppWebDavCheck" xml:space="preserve">
+    <value>Проверить подключение</value>
+  </data>
+  <data name="SvoRayAppWebDavBackup" xml:space="preserve">
+    <value>Сохранить на WebDAV</value>
+  </data>
+  <data name="SvoRayAppWebDavRestore" xml:space="preserve">
+    <value>Восстановить с WebDAV</value>
+  </data>
+  <data name="SvoRayAppHotkeys" xml:space="preserve">
+    <value>Горячие клавиши</value>
+  </data>
+  <data name="SvoRayAppHotkeysTip" xml:space="preserve">
+    <value>Нажмите на поле и нажмите сочетание клавиш. Сохранённые сочетания работают сразу.</value>
+  </data>
+  <data name="SvoRayAppHotkeyShowWindow" xml:space="preserve">
+    <value>Показать или скрыть окно</value>
+  </data>
+  <data name="SvoRayAppHotkeyToggleVpn" xml:space="preserve">
+    <value>Включить или выключить VPN</value>
+  </data>
+  <data name="SvoRayAppHotkeySwitchMode" xml:space="preserve">
+    <value>Переключить Прокси / TUN</value>
+  </data>
+  <data name="SvoRayAppHotkeysClear" xml:space="preserve">
+    <value>Очистить все</value>
+  </data>
+  <data name="SvoRayAppDelayTestUrl" xml:space="preserve">
+    <value>Адрес проверки задержки</value>
+  </data>
+  <data name="SvoRayAppSpeedTestUrl" xml:space="preserve">
+    <value>Адрес проверки скорости</value>
+  </data>
+  <data name="SvoRayAppUdpTestTarget" xml:space="preserve">
+    <value>Адрес проверки UDP</value>
+  </data>
+  <data name="SvoRayAppIpTestUrl" xml:space="preserve">
+    <value>Адрес проверки IP</value>
+  </data>
+  <data name="SvoRayAppTestTimeout" xml:space="preserve">
+    <value>Тайм-аут проверки скорости, с</value>
+  </data>
+  <data name="SvoRayAppTestThreads" xml:space="preserve">
+    <value>Проверок одновременно</value>
+  </data>
+  <data name="SvoRayAppOpenDataFolder" xml:space="preserve">
+    <value>Открыть папку данных</value>
+  </data>
+  <data name="SvoRayAppClearStatistics" xml:space="preserve">
+    <value>Очистить статистику трафика</value>
+  </data>
+  <data name="SvoRayAppStatisticsCleared" xml:space="preserve">
+    <value>Статистика очищена</value>
+  </data>
+  <data name="SvoRayAppStatistics" xml:space="preserve">
+    <value>Статистика трафика</value>
+  </data>
+  <data name="SvoRayAppRealTimeSpeed" xml:space="preserve">
+    <value>Показывать скорость в реальном времени</value>
+  </data>
+  <data name="SvoRayAppTrayLimit" xml:space="preserve">
+    <value>Серверов в меню трея</value>
+  </data>
+  <data name="SvoRayAppUwpLoopback" xml:space="preserve">
+    <value>Разрешить приложениям из Store прокси</value>
+  </data>
+  <data name="SvoRayAppUwpLoopbackTag" xml:space="preserve">
+    <value>UWP loopback</value>
+  </data>
+  <data name="SvoRayAppDoubleClick" xml:space="preserve">
+    <value>Двойной щелчок делает сервер активным</value>
+  </data>
+  <data name="SvoRayAppDragDrop" xml:space="preserve">
+    <value>Сортировка серверов перетаскиванием</value>
+  </data>
+  <data name="SvoRayAppKeepOlder" xml:space="preserve">
+    <value>При удалении дубликатов оставлять более старый</value>
+  </data>
+  <data name="SvoRayAppCores" xml:space="preserve">
+    <value>Ядра</value>
+  </data>
+  <data name="SvoRayAppCoresTip" xml:space="preserve">
+    <value>Какое ядро запускает каждый протокол.</value>
+  </data>
+  <data name="SvoRayAppTemplateWarning" xml:space="preserve">
+    <value>Полный шаблон заменяет конфигурацию, которую собирает SvoRay: пока он включён, маршрутизация SvoRay (правила для РФ, игровой режим, правила подписки) и её DNS не работают.</value>
+  </data>
+  <data name="SvoRayAppTemplateXray" xml:space="preserve">
+    <value>Шаблон конфигурации Xray</value>
+  </data>
+  <data name="SvoRayAppTemplateSingbox" xml:space="preserve">
+    <value>Шаблон конфигурации sing-box</value>
+  </data>
+  <data name="SvoRayAppTemplateOn" xml:space="preserve">
+    <value>включён</value>
+  </data>
+  <data name="SvoRayAppTemplateOff" xml:space="preserve">
+    <value>выключен</value>
+  </data>
+  <data name="SvoRayAppTemplateConfig" xml:space="preserve">
+    <value>Конфигурация</value>
+  </data>
+  <data name="SvoRayAppTemplateTunConfig" xml:space="preserve">
+    <value>Конфигурация для TUN</value>
+  </data>
+  <data name="SvoRayAppTemplateSaved" xml:space="preserve">
+    <value>Шаблоны сохранены</value>
+  </data>
+  <data name="SvoRayAppRestartNotice" xml:space="preserve">
+    <value>Часть сохранённых настроек вступит в силу после перезапуска SvoRay.</value>
+  </data>
+  <data name="SvoRayAppInvalidValue" xml:space="preserve">
+    <value>Некоторые числа вне допустимого: отрицательных быть не может, тайм-аут проверки скорости не меньше {1} с, лимит трея больше 0, проверок одновременно не меньше {0}.</value>
+  </data>
+  <data name="SvoRayLogTabLog" xml:space="preserve">
+    <value>Журнал</value>
+  </data>
+  <data name="SvoRayLogCopied" xml:space="preserve">
+    <value>Журнал скопирован</value>
+  </data>
+  <data name="SvoRayLogPause" xml:space="preserve">
+    <value>Обновлять</value>
+  </data>
+  <data name="SvoRayLogScroll" xml:space="preserve">
+    <value>Прокручивать в конец</value>
+  </data>
+  <data name="SvoRayLogSingboxOnly" xml:space="preserve">
+    <value>Соединения и прокси видны, пока работает sing-box.</value>
+  </data>
+  <data name="SvoRayLogGroups" xml:space="preserve">
+    <value>Группы</value>
+  </data>
+  <data name="SvoRayLogNodes" xml:space="preserve">
+    <value>Серверы группы</value>
+  </data>
+  <data name="SvoRayLogNoConnections" xml:space="preserve">
+    <value>Соединений нет</value>
+  </data>
+  <data name="SvoRaySupportBot" xml:space="preserve">
+    <value>Написать в поддержку</value>
+  </data>
+  <data name="SvoRaySupportAbout" xml:space="preserve">
+    <value>О программе</value>
+  </data>
+  <data name="SvoRaySupportVersion" xml:space="preserve">
+    <value>Версия</value>
+  </data>
+  <data name="SvoRaySupportProject" xml:space="preserve">
+    <value>SvoRay на GitHub</value>
+  </data>
+  <data name="SvoRaySupportPoweredBy" xml:space="preserve">
+    <value>Работает на v2rayN</value>
+  </data>
+  <data name="SvoRaySupportCoresTip" xml:space="preserve">
+    <value>SvoRay ставит эти ядра в закреплённых и проверенных версиях.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaBanner" xml:space="preserve">
+    <value>ВК просит капчу: пройдите её, чтобы подключиться через FreeTurn.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaCopied" xml:space="preserve">
+    <value>Адрес скопирован: {0}. Откройте его в браузере.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaNotifyTitle" xml:space="preserve">
+    <value>ВК просит капчу</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaNotifyText" xml:space="preserve">
+    <value>Нажмите, чтобы открыть её. FreeTurn подключится, когда капча будет пройдена.</value>
+  </data>
+  <data name="SvoRayValueDefault" xml:space="preserve">
+    <value>По умолчанию</value>
+  </data>
+  <data name="SvoRayFoundGamesCaption" xml:space="preserve">
+    <value>НАЙДЕНО АВТОМАТИЧЕСКИ</value>
+  </data>
+  <data name="SvoRayFoundGamesTip" xml:space="preserve">
+    <value>SvoRay нашёл эти игры и лаунчеры сам. Пока игровой режим включён (в режиме TUN), они подключаются напрямую, без VPN; когда он выключен — через VPN.</value>
+  </data>
+  <data name="SvoRayFoundGamesSearching" xml:space="preserve">
+    <value>Ищу игры…</value>
+  </data>
+  <data name="SvoRayFoundGamesEmpty" xml:space="preserve">
+    <value>Игр на этом компьютере не найдено. Добавьте их папки выше.</value>
+  </data>
+  <data name="SvoRayGameLibraryName" xml:space="preserve">
+    <value>Библиотека {0}</value>
+  </data>
+  <data name="SvoRayGameKindLibrary" xml:space="preserve">
+    <value>Все игры в этой папке</value>
+  </data>
+  <data name="SvoRayGameKindLauncher" xml:space="preserve">
+    <value>Лаунчер</value>
+  </data>
+  <data name="SvoRayGameKindAntiCheat" xml:space="preserve">
+    <value>Античит</value>
+  </data>
+  <data name="SvoRayAccentRed" xml:space="preserve">
+    <value>Красный</value>
+  </data>
+  <data name="SvoRayAccentPink" xml:space="preserve">
+    <value>Розовый</value>
+  </data>
+  <data name="SvoRayAccentPurple" xml:space="preserve">
+    <value>Фиолетовый</value>
+  </data>
+  <data name="SvoRayAccentDeepPurple" xml:space="preserve">
+    <value>Тёмно-фиолетовый</value>
+  </data>
+  <data name="SvoRayAccentIndigo" xml:space="preserve">
+    <value>Индиго</value>
+  </data>
+  <data name="SvoRayAccentBlue" xml:space="preserve">
+    <value>Синий</value>
+  </data>
+  <data name="SvoRayAccentLightBlue" xml:space="preserve">
+    <value>Голубой</value>
+  </data>
+  <data name="SvoRayAccentCyan" xml:space="preserve">
+    <value>Бирюзовый</value>
+  </data>
+  <data name="SvoRayAccentTeal" xml:space="preserve">
+    <value>Сине-зелёный</value>
+  </data>
+  <data name="SvoRayAccentGreen" xml:space="preserve">
+    <value>Зелёный</value>
+  </data>
+  <data name="SvoRayAccentLightGreen" xml:space="preserve">
+    <value>Светло-зелёный</value>
+  </data>
+  <data name="SvoRayAccentLime" xml:space="preserve">
+    <value>Лаймовый</value>
+  </data>
+  <data name="SvoRayAccentYellow" xml:space="preserve">
+    <value>Жёлтый</value>
+  </data>
+  <data name="SvoRayAccentAmber" xml:space="preserve">
+    <value>Янтарный</value>
+  </data>
+  <data name="SvoRayAccentOrange" xml:space="preserve">
+    <value>Оранжевый</value>
+  </data>
+  <data name="SvoRayAccentDeepOrange" xml:space="preserve">
+    <value>Тёмно-оранжевый</value>
+  </data>
+  <data name="SvoRayAccentBrown" xml:space="preserve">
+    <value>Коричневый</value>
+  </data>
+  <data name="SvoRayAccentGrey" xml:space="preserve">
+    <value>Серый</value>
+  </data>
+  <data name="SvoRayAccentBlueGrey" xml:space="preserve">
+    <value>Серо-голубой</value>
+  </data>
+  <data name="SvoRayMoreGroup" xml:space="preserve">
+    <value>Дополнительно</value>
+  </data>
+  <data name="SvoRayAppMoreLook" xml:space="preserve">
+    <value>Дополнительно: шрифт</value>
+  </data>
+  <data name="SvoRayAppMoreStartup" xml:space="preserve">
+    <value>Дополнительно: ускорение и запуск от администратора</value>
+  </data>
+  <data name="SvoRayAppMoreUpdates" xml:space="preserve">
+    <value>Дополнительно: источники и способ обновления</value>
+  </data>
+  <data name="SvoRayAppMoreUpdatesTip" xml:space="preserve">
+    <value>Geo-файлы, наборы правил, сертификаты, загрузка через VPN, предварительные версии</value>
+  </data>
+  <data name="SvoRayAppWebDavGroup" xml:space="preserve">
+    <value>Резервная копия на WebDAV</value>
+  </data>
+  <data name="SvoRayAppWebDavGroupTip" xml:space="preserve">
+    <value>Адрес, вход и папка; сохранить или восстановить настройки</value>
+  </data>
+  <data name="SvoRayAppHotkeysGroupTip" xml:space="preserve">
+    <value>Свои сочетания клавиш для действий приложения</value>
+  </data>
+  <data name="SvoRayAppTestsGroup" xml:space="preserve">
+    <value>Проверки серверов</value>
+  </data>
+  <data name="SvoRayAppTestsGroupTip" xml:space="preserve">
+    <value>Адреса проверок задержки, скорости, UDP и IP, тайм-аут, проверок одновременно</value>
+  </data>
+  <data name="SvoRayAppDataGroup" xml:space="preserve">
+    <value>Данные, статистика и списки</value>
+  </data>
+  <data name="SvoRayAppDataGroupTip" xml:space="preserve">
+    <value>Папка данных, статистика трафика, меню трея, сортировка и дубликаты серверов</value>
+  </data>
+  <data name="SvoRayAppCoresGroup" xml:space="preserve">
+    <value>Ядра и шаблоны конфигурации</value>
+  </data>
+  <data name="SvoRayAppCoresGroupTip" xml:space="preserve">
+    <value>Какое ядро запускает каждый протокол, свои шаблоны Xray и sing-box</value>
+  </data>
+  <data name="SvoRayNetMoreProxy" xml:space="preserve">
+    <value>Дополнительно: второй порт и строка прокси</value>
+  </data>
+  <data name="SvoRayNetMoreDns" xml:space="preserve">
+    <value>Дополнительно: DNS</value>
+  </data>
+  <data name="SvoRayNetMoreDnsTip" xml:space="preserve">
+    <value>Стратегии разрешения, параллельные запросы, FakeIP, hosts</value>
+  </data>
+  <data name="SvoRayNetCustomDnsXrayTip" xml:space="preserve">
+    <value>Свои правила DNS в формате Xray, файл hosts, исходящий DNS</value>
+  </data>
+  <data name="SvoRayNetCustomDnsSingboxTip" xml:space="preserve">
+    <value>Свои правила DNS в формате sing-box, стратегия домена, исходящий DNS</value>
+  </data>
+  <data name="SvoRayNetCoreGroupTip" xml:space="preserve">
+    <value>Запись логов в файл, уровень логов, файл кэша sing-box</value>
+  </data>
+  <data name="SvoRayBypassMoreFragment" xml:space="preserve">
+    <value>Дополнительно: фрагментация</value>
+  </data>
+  <data name="SvoRayBypassMoreFragmentTip" xml:space="preserve">
+    <value>Пакеты, длина и интервал фрагментов, финальная фрагментация</value>
+  </data>
+  <data name="SvoRayBypassMoreTls" xml:space="preserve">
+    <value>Дополнительно: User-Agent</value>
+  </data>
+  <data name="SvoRayRoutingExpertGroupTip" xml:space="preserve">
+    <value>Доменная стратегия и наборы правил, как в окне v2rayN</value>
+  </data>
+  <data name="SvoRaySubsMoreEditor" xml:space="preserve">
+    <value>Дополнительно: ссылки, фильтр, запрос и цепочка</value>
+  </data>
+  <data name="SvoRaySubsMoreEditorTip" xml:space="preserve">
+    <value>Обновление, доп. ссылки, фильтр по имени, User-Agent, заголовки, порядок, прокси до и после, заметка</value>
+  </data>
+  <data name="SvoRayEditorExpertProtocolTip" xml:space="preserve">
+    <value>Ядро, HTTP-заголовки и редкие поля протокола</value>
+  </data>
+  <data name="SvoRayEditorExpertTlsTip" xml:space="preserve">
+    <value>Проверка и привязка сертификата, ECH</value>
+  </data>
+  <data name="SvoRayFreeTurnGuide" xml:space="preserve">
+    <value>Как работает FreeTurn</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideTip" xml:space="preserve">
+    <value>Что это, по шагам, частые проблемы</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideWhatTitle" xml:space="preserve">
+    <value>Что это</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideWhat" xml:space="preserve">
+    <value>FreeTurn проводит VPN-подключение внутри звонка ВКонтакте. Он помогает, когда мобильный оператор включает белые списки: открываются только разрешённые сайты, а звонки ВК работают. Включайте его, когда обычные серверы не подключаются: он медленнее их.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideStepsTitle" xml:space="preserve">
+    <value>По шагам</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideSteps" xml:space="preserve">
+    <value>1. Вставьте ссылку FreeTurn в поле «Ссылка FreeTurn» ниже и нажмите «Добавить».
+2. Создайте звонок во ВКонтакте и не завершайте его, пока пользуетесь FreeTurn.
+3. Скопируйте ссылку на звонок, вставьте её в поле «Ссылка на звонок ВК» и нажмите «Сохранить».
+4. На Главной выберите сервер «FreeTurn · …» и подключитесь.
+5. Если ВК попросит капчу, Главная скажет об этом: нажмите «Открыть капчу» и пройдите её.</value>
+  </data>
+  <data name="SvoRayBypassMoreFreeTurn" xml:space="preserve">
+    <value>Дополнительно: FreeTurn</value>
+  </data>
+  <data name="SvoRayBypassMoreFreeTurnTip" xml:space="preserve">
+    <value>Потоки и транспорт до релея ВК поверх того, что в ссылке</value>
+  </data>
+  <data name="SvoRayFreeTurnOptionsAbout" xml:space="preserve">
+    <value>Для всех подключений FreeTurn. 0 или «не задано» — как в ссылке. Сохранение переподключает работающее подключение FreeTurn.</value>
+  </data>
+  <data name="SvoRayFreeTurnStreams" xml:space="preserve">
+    <value>Потоки</value>
+  </data>
+  <data name="SvoRayFreeTurnStreamsTip" xml:space="preserve">
+    <value>Параллельные потоки через релей ВК, от 1 до 64; 0 — как в ссылке (для ВК клиент берёт 12). Больше потоков — быстрее и устойчивее, но нужно больше входов в ВК, и капча будет чаще.</value>
+  </data>
+  <data name="SvoRayFreeTurnStreamsPerCred" xml:space="preserve">
+    <value>Потоков на один вход в ВК</value>
+  </data>
+  <data name="SvoRayFreeTurnStreamsPerCredTip" xml:space="preserve">
+    <value>Сколько потоков делят один вход в ВК, от 1 до 64; 0 — как в ссылке (клиент берёт 12). Меньше потоков на вход — больше входов и чаще капча.</value>
+  </data>
+  <data name="SvoRayFreeTurnTransport" xml:space="preserve">
+    <value>Транспорт до релея ВК</value>
+  </data>
+  <data name="SvoRayFreeTurnTransportTip" xml:space="preserve">
+    <value>TCP или UDP до релея ВК; «не задано» — как в ссылке (клиент берёт TCP). Если TCP медленный, попробуйте UDP; если UDP не подключается — TCP.</value>
+  </data>
+  <data name="SvoRayFreeTurnOptionsInvalid" xml:space="preserve">
+    <value>Потоки FreeTurn — от 0 до 64.</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideDocs" xml:space="preserve">
+    <value>Подробная инструкция</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideOwnServer" xml:space="preserve">
+    <value>Свой сервер FreeTurn — проект free-turn-proxy</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideProblemsTitle" xml:space="preserve">
+    <value>Частые проблемы</value>
+  </data>
+  <data name="SvoRayFreeTurnGuideProblems" xml:space="preserve">
+    <value>• Не подключается — звонок ВК должен идти. Если он завершился, создайте новый, вставьте его ссылку и нажмите «Сохранить».
+• ВК просит капчу — нажмите «Открыть капчу» на Главной и пройдите её; дальше подключение пойдёт само.
+• Сервер не пускает — владелец сервера должен разрешить ваш Client ID, он показан в окошке состояния ниже.
+• Медленно — с включёнными настройками для экспертов попробуйте UDP или больше потоков в разделе «Дополнительно: FreeTurn».</value>
+  </data>
+  <!-- SvoRay: automatically the fastest server of a subscription -->
+  <data name="SvoRayAutoFastest" xml:space="preserve">
+    <value>Авто (самый быстрый)</value>
+  </data>
+  <data name="SvoRayAutoFastestTip" xml:space="preserve">
+    <value>SvoRay сам время от времени измеряет пинг всех серверов подписки и переходит на заметно более быстрый. Выбор сервера вручную выключает автовыбор.</value>
+  </data>
+  <data name="SvoRaySubsAutoFastest" xml:space="preserve">
+    <value>Автоматически самый быстрый сервер</value>
+  </data>
+  <data name="SvoRaySubsAutoFastestTip" xml:space="preserve">
+    <value>Сам измеряет пинг всех серверов подписки и держит самый быстрый; выбор сервера вручную выключает автовыбор</value>
+  </data>
+  <data name="SvoRaySubsAutoFastestName" xml:space="preserve">
+    <value>Автоматически самый быстрый сервер: {0}</value>
+  </data>
+  <data name="SvoRayAutoNow" xml:space="preserve">
+    <value>Сейчас: {0} · {1} мс</value>
+  </data>
+  <data name="SvoRayAutoNowNoDelay" xml:space="preserve">
+    <value>Сейчас: {0}</value>
+  </data>
+  <data name="SvoRayAutoMeasuring" xml:space="preserve">
+    <value>Ищу самый быстрый сервер…</value>
+  </data>
+  <data name="SvoRayAutoNoneAnswers" xml:space="preserve">
+    <value>Ни один сервер подписки не ответил — остаётся {0}</value>
+  </data>
+  <data name="SvoRayAutoSwitched" xml:space="preserve">
+    <value>Переключено на {0} · {1} мс</value>
+  </data>
+  <data name="SvoRayAutoSwitchedFromDead" xml:space="preserve">
+    <value>Сервер не отвечал — теперь {0}</value>
+  </data>
+  <data name="SvoRayAutoOn" xml:space="preserve">
+    <value>Автовыбор включён</value>
+  </data>
+  <data name="SvoRayAutoOff" xml:space="preserve">
+    <value>Автовыбор выключен</value>
+  </data>
+  <data name="SvoRayAutoTurnedOffManual" xml:space="preserve">
+    <value>Автовыбор выключен: сервер выбран вручную</value>
+  </data>
+  <data name="SvoRayAutoNoneAnswered" xml:space="preserve">
+    <value>Ни один сервер не ответил</value>
+  </data>
+  <data name="SvoRayAutoFailed" xml:space="preserve">
+    <value>Не удалось изменить автовыбор</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaSolved" xml:space="preserve">
+    <value>Капча пройдена — FreeTurn подключается</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaSolvedTitle" xml:space="preserve">
+    <value>Капча пройдена</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaSolvedText" xml:space="preserve">
+    <value>FreeTurn подключается.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaWindowTitle" xml:space="preserve">
+    <value>Капча ВКонтакте</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaLoading" xml:space="preserve">
+    <value>Загружаю капчу…</value>
   </data>
 </root>

@@ -92,4 +92,63 @@ public static class SvoRayPaths
                && name.IndexOfAny(['\\', '/', ':']) < 0
                && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
     }
+
+    /// <summary>
+    /// The font files of v2rayN's font folder (guiFonts in the data folder) for the font list:
+    /// the .ttf and .ttc files directly in it. SvoRay runs elevated and the data folder is one any
+    /// program of the user can write to, so only a folder on a local drive inside
+    /// <paramref name="ownFolder"/> (SvoRay's own folder) is read, and only plain file names that
+    /// stay inside it come back, as full paths.
+    /// </summary>
+    public static IReadOnlyList<string> FontFiles(string? folder, string? ownFolder)
+    {
+        if (!IsLocalPath(folder) || !IsLocalPath(ownFolder))
+        {
+            return [];
+        }
+
+        string root;
+        string own;
+        try
+        {
+            root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder!));
+            own = Path.TrimEndingDirectorySeparator(Path.GetFullPath(ownFolder!)) + Path.DirectorySeparatorChar;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return [];
+        }
+        if (!root.StartsWith(own, StringComparison.OrdinalIgnoreCase) || !Directory.Exists(root))
+        {
+            return [];
+        }
+
+        var inside = root + Path.DirectorySeparatorChar;
+        var files = new List<string>();
+        try
+        {
+            foreach (var found in Directory.EnumerateFiles(root, "*", SearchOption.TopDirectoryOnly))
+            {
+                var name = Path.GetFileName(found);
+                var extension = Path.GetExtension(name);
+                if (!IsPlainFileName(name)
+                    || !(extension.Equals(".ttf", StringComparison.OrdinalIgnoreCase)
+                         || extension.Equals(".ttc", StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+                var file = Path.GetFullPath(Path.Combine(root, name));
+                if (file.StartsWith(inside, StringComparison.OrdinalIgnoreCase))
+                {
+                    files.Add(file);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return files;
+        }
+        files.Sort(StringComparer.OrdinalIgnoreCase);
+        return files;
+    }
 }

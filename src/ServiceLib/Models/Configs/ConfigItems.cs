@@ -404,4 +404,28 @@ public class SvoRayItem
     /// user switches it on. See <see cref="SvoRayKillSwitch"/>.
     /// </summary>
     public bool KillSwitch { get; set; }
+
+    /// <summary>
+    /// Keeps the navigation panel docked beside the page instead of sliding out over it. Only
+    /// takes effect while the window is wide enough (see <see cref="SvoRayWindowLayout"/>).
+    /// </summary>
+    public bool NavigationPinned { get; set; }
+
+    /// <summary>
+    /// "Show settings for experts": off by default, so the pages show only what an ordinary user
+    /// needs. Which setting is basic and which is for experts is in <see cref="SvoRaySettingsCatalog"/>.
+    /// </summary>
+    public bool ShowExpertSettings { get; set; }
+
+    /// <summary>
+    /// FreeTurn, for experts: parallel streams through the VK relay (the client's -n); 0 keeps
+    /// what the link says, or the client's own default. See <see cref="SvoRayFreeTurnOptions"/>.
+    /// </summary>
+    public int FreeTurnStreams { get; set; }
+
+    /// <summary>FreeTurn, for experts: streams per set of VK credentials (-streams-per-cred); 0 keeps the link's.</summary>
+    public int FreeTurnStreamsPerCred { get; set; }
+
+    /// <summary>FreeTurn, for experts: "udp" or "tcp" to the VK relay (-transport); empty keeps the link's.</summary>
+    public string? FreeTurnTransport { get; set; }
 }
