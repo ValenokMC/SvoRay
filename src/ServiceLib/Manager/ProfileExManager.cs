@@ -174,6 +174,12 @@ public class ProfileExManager
         return profileEx.Sort;
     }
 
+    /// <summary>The server's last measured delay in ms; 0 or less when none was measured or it did not answer.</summary>
+    public int GetDelay(string indexId)
+    {
+        return _lstProfileEx.FirstOrDefault(t => t.IndexId == indexId)?.Delay ?? 0;
+    }
+
     public int GetMaxSort()
     {
         if (_lstProfileEx.Count <= 0)

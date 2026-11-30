@@ -1,3 +1,4 @@
+﻿using System.Windows.Automation;
 using v2rayN.Manager;
 using v2rayN.ViewModels;
 using v2rayN.Views.SvoRay;
@@ -45,6 +46,15 @@ public partial class MainWindow : ISvoRayAppActions
     {
         _appUpdateState.PropertyChanged += (_, _) => ShowNavUpdate();
         btnRailUpdate.Click += async (_, _) => await ((ISvoRayAppActions)this).RunAppUpdateAsync();
+        btnHomeUpdate.DataContext = _appUpdateState;
+        btnHomeUpdate.Click += async (_, _) =>
+        {
+            if (!_appUpdateBusy)
+            {
+                await RunAppUpdateAsync(reportUpToDate: true);
+            }
+        };
+        AutomationProperties.SetName(btnHomeUpdate, ResUI.SvoRayCheckForUpdates);
         btnDrawerUpdate.Click += async (_, _) => await ((ISvoRayAppActions)this).RunAppUpdateAsync();
         ShowNavUpdate();
     }

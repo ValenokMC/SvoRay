@@ -35,6 +35,15 @@ public static class SvoRaySubscriptionFields
     ];
 
     /// <summary>
+    /// Switched on the subscription's card (and by choosing its "Auto" row on the home screen),
+    /// not in the editor.
+    /// </summary>
+    public static IReadOnlyList<string> OnCard { get; } =
+    [
+        nameof(SubItem.AutoFastest),
+    ];
+
+    /// <summary>
     /// Not edited by the user: the key, the scheduler's time and the time of the last download that
     /// brought servers (shown on the card), and what the provider sends with each download
     /// (support link, routing, traffic and expiry, title).

@@ -2313,6 +2313,12 @@
   <data name="SvoRayCheckForUpdates" xml:space="preserve">
     <value>Проверить обновления</value>
   </data>
+  <data name="SvoRayCheckForUpdatesTip" xml:space="preserve">
+    <value>Проверить на GitHub, нет ли новой версии SvoRay</value>
+  </data>
+  <data name="SvoRayUpToDateNotice" xml:space="preserve">
+    <value>У вас последняя версия SvoRay {0}</value>
+  </data>
   <data name="SvoRayCheckingUpdates" xml:space="preserve">
     <value>Проверка…</value>
   </data>
@@ -3835,5 +3841,54 @@
   </data>
   <data name="SvoRayEditorExpertTlsTip" xml:space="preserve">
     <value>Проверка и привязка сертификата, ECH</value>
+  </data>
+  <!-- SvoRay: automatically the fastest server of a subscription -->
+  <data name="SvoRayAutoFastest" xml:space="preserve">
+    <value>Авто (самый быстрый)</value>
+  </data>
+  <data name="SvoRayAutoFastestTip" xml:space="preserve">
+    <value>SvoRay сам время от времени измеряет пинг всех серверов подписки и переходит на заметно более быстрый. Выбор сервера вручную выключает автовыбор.</value>
+  </data>
+  <data name="SvoRaySubsAutoFastest" xml:space="preserve">
+    <value>Автоматически самый быстрый сервер</value>
+  </data>
+  <data name="SvoRaySubsAutoFastestTip" xml:space="preserve">
+    <value>Сам измеряет пинг всех серверов подписки и держит самый быстрый; выбор сервера вручную выключает автовыбор</value>
+  </data>
+  <data name="SvoRaySubsAutoFastestName" xml:space="preserve">
+    <value>Автоматически самый быстрый сервер: {0}</value>
+  </data>
+  <data name="SvoRayAutoNow" xml:space="preserve">
+    <value>Сейчас: {0} · {1} мс</value>
+  </data>
+  <data name="SvoRayAutoNowNoDelay" xml:space="preserve">
+    <value>Сейчас: {0}</value>
+  </data>
+  <data name="SvoRayAutoMeasuring" xml:space="preserve">
+    <value>Ищу самый быстрый сервер…</value>
+  </data>
+  <data name="SvoRayAutoNoneAnswers" xml:space="preserve">
+    <value>Ни один сервер подписки не ответил — остаётся {0}</value>
+  </data>
+  <data name="SvoRayAutoSwitched" xml:space="preserve">
+    <value>Переключено на {0} · {1} мс</value>
+  </data>
+  <data name="SvoRayAutoSwitchedFromDead" xml:space="preserve">
+    <value>Сервер не отвечал — теперь {0}</value>
+  </data>
+  <data name="SvoRayAutoOn" xml:space="preserve">
+    <value>Автовыбор включён</value>
+  </data>
+  <data name="SvoRayAutoOff" xml:space="preserve">
+    <value>Автовыбор выключен</value>
+  </data>
+  <data name="SvoRayAutoTurnedOffManual" xml:space="preserve">
+    <value>Автовыбор выключен: сервер выбран вручную</value>
+  </data>
+  <data name="SvoRayAutoNoneAnswered" xml:space="preserve">
+    <value>Ни один сервер не ответил</value>
+  </data>
+  <data name="SvoRayAutoFailed" xml:space="preserve">
+    <value>Не удалось изменить автовыбор</value>
   </data>
 </root>

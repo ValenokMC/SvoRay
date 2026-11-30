@@ -93,7 +93,8 @@
                 Short notices of every section, home included (ISvoRayShell.ShowStatus): a pill that
                 fades in in the middle of the title bar, over the window's title, and fades out by
                 itself. The icon says what kind of notice it is. Clicks pass through it to the bar,
-                so the window can still be dragged by it. Simple mode never shows v2rayN's shared
+                so the window can still be dragged by it; a trimmed notice takes the mouse for a
+                tooltip with its whole text and passes drags on to the window. Simple mode never shows v2rayN's shared
                 notices, which carry the running server address; only these.
                 Centred on the whole window, not on the space left of the caption buttons: it spans
                 both columns, with the same margin on each side - the three 46 px buttons and a
@@ -1238,6 +1239,19 @@
                                     </Button>
                                 </Grid>
 
+                                <!--
+                                    With a subscription's "Auto" row selected: the server its automatic
+                                    choice uses now and that server's delay (MainWindow.SvoRayAutoServer.cs)
+                                -->
+                                <TextBlock
+                                    x:Name="txtAutoServer"
+                                    Margin="4,6,4,0"
+                                    FontSize="{common:SvoRayFontSize 12}"
+                                    Foreground="{x:Static common:SvoRayPalette.TextMuted}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTip="{x:Static resx:ResUI.SvoRayAutoFastestTip}"
+                                    Visibility="Collapsed" />
+
                                 <!--  The quota of the selected server's subscription, under that server  -->
                                 <TextBlock
                                     x:Name="txtUsage"
@@ -1320,7 +1334,49 @@
                         </StackPanel>
                     </ScrollViewer>
 
-
+                    <!--
+                        A quiet footer, as the home screen had before the one-window redesign: one
+                        link of plain text with the state of SvoRay's own update. A click checks
+                        GitHub and, when a newer release is out, offers the install window; the App
+                        page's update row and the rail's update button say the same (_appUpdateState).
+                    -->
+                    <StackPanel
+                        Grid.Row="2"
+                        Margin="2,8,0,0"
+                        HorizontalAlignment="Left"
+                        Orientation="Horizontal">
+                        <Button
+                            x:Name="btnHomeUpdate"
+                            Padding="2,1"
+                            VerticalAlignment="Center"
+                            Cursor="Hand"
+                            FocusVisualStyle="{x:Null}"
+                            ToolTip="{x:Static resx:ResUI.SvoRayCheckForUpdatesTip}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="{x:Type Button}">
+                                    <Border Padding="{TemplateBinding Padding}" Background="Transparent">
+                                        <TextBlock
+                                            x:Name="Label"
+                                            FontSize="{common:SvoRayFontSize 12}"
+                                            Foreground="{x:Static common:SvoRayPalette.TextMuted}"
+                                            Text="{Binding Text}" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsNewer}" Value="True">
+                                            <Setter TargetName="Label" Property="Foreground" Value="{x:Static common:SvoRayPalette.Accent}" />
+                                        </DataTrigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Label" Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
+                                            <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Grid>
 

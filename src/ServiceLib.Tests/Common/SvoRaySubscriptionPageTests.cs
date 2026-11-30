@@ -367,6 +367,7 @@ public class SvoRaySubscriptionPageTests
     {
         var listed = SvoRaySubscriptionFields.Basic
             .Concat(SvoRaySubscriptionFields.Expert)
+            .Concat(SvoRaySubscriptionFields.OnCard)
             .Concat(SvoRaySubscriptionFields.NotEditable)
             .ToList();
         var properties = typeof(SubItem)

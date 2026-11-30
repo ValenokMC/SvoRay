@@ -2271,6 +2271,12 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayCheckForUpdates" xml:space="preserve">
     <value>Check for updates</value>
   </data>
+  <data name="SvoRayCheckForUpdatesTip" xml:space="preserve">
+    <value>Check GitHub for a newer SvoRay</value>
+  </data>
+  <data name="SvoRayUpToDateNotice" xml:space="preserve">
+    <value>SvoRay {0} is the latest version</value>
+  </data>
   <data name="SvoRayCheckingUpdates" xml:space="preserve">
     <value>Checking…</value>
   </data>
@@ -3835,5 +3841,54 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayEditorExpertTlsTip" xml:space="preserve">
     <value>Certificate check and pinning, ECH</value>
+  </data>
+  <!-- SvoRay: automatically the fastest server of a subscription -->
+  <data name="SvoRayAutoFastest" xml:space="preserve">
+    <value>Auto (fastest)</value>
+  </data>
+  <data name="SvoRayAutoFastestTip" xml:space="preserve">
+    <value>SvoRay measures every server of this subscription now and then and moves to a clearly faster one by itself. Picking a server by hand turns this off.</value>
+  </data>
+  <data name="SvoRaySubsAutoFastest" xml:space="preserve">
+    <value>Automatically the fastest server</value>
+  </data>
+  <data name="SvoRaySubsAutoFastestTip" xml:space="preserve">
+    <value>Measures all servers of the subscription and keeps to the fastest; picking a server by hand turns this off</value>
+  </data>
+  <data name="SvoRaySubsAutoFastestName" xml:space="preserve">
+    <value>Automatically the fastest server: {0}</value>
+  </data>
+  <data name="SvoRayAutoNow" xml:space="preserve">
+    <value>In use: {0} · {1} ms</value>
+  </data>
+  <data name="SvoRayAutoNowNoDelay" xml:space="preserve">
+    <value>In use: {0}</value>
+  </data>
+  <data name="SvoRayAutoMeasuring" xml:space="preserve">
+    <value>Looking for the fastest server…</value>
+  </data>
+  <data name="SvoRayAutoNoneAnswers" xml:space="preserve">
+    <value>No server of the subscription answered; staying on {0}</value>
+  </data>
+  <data name="SvoRayAutoSwitched" xml:space="preserve">
+    <value>Moved to {0} · {1} ms</value>
+  </data>
+  <data name="SvoRayAutoSwitchedFromDead" xml:space="preserve">
+    <value>No answer; moved to {0}</value>
+  </data>
+  <data name="SvoRayAutoOn" xml:space="preserve">
+    <value>Auto choice on</value>
+  </data>
+  <data name="SvoRayAutoOff" xml:space="preserve">
+    <value>Auto choice off</value>
+  </data>
+  <data name="SvoRayAutoTurnedOffManual" xml:space="preserve">
+    <value>Auto choice off: server picked by hand</value>
+  </data>
+  <data name="SvoRayAutoNoneAnswered" xml:space="preserve">
+    <value>No server answered</value>
+  </data>
+  <data name="SvoRayAutoFailed" xml:space="preserve">
+    <value>Could not change the auto choice</value>
   </data>
 </root>

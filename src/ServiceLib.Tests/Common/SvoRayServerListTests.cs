@@ -90,6 +90,62 @@ public class SvoRayServerListTests
             (ESimpleServerItemKind.Subscription, "Broken · 0"),
             (ESimpleServerItemKind.Add, Add));
     }
+
+    [Test]
+    public void Build_WithAnAutoTitleShouldPutAnAutoRowFirstUnderASubscriptionWithSeveralServers()
+    {
+        var profiles = new List<ProfileItemModel>
+        {
+            Profile("warp", "Cloudflare WARP"),
+            Profile("nl", "Netherlands", "sub-a"),
+            Profile("de", "Germany", "sub-b"),
+            Profile("fi", "Finland", "sub-a"),
+        };
+        var subs = new List<SubItem> { Sub("sub-a", "MyVPN"), Sub("sub-b", "Backup") };
+
+        var (servers, grouped) = SvoRayServerList.Build(profiles, subs, Standalone, Add, "Auto (fastest)");
+
+        grouped.Select(t => (t.Kind, t.ListText)).Should().Equal(
+            (ESimpleServerItemKind.Subscription, "MyVPN · 2"),
+            (ESimpleServerItemKind.Auto, "Auto (fastest)"),
+            (ESimpleServerItemKind.Server, "Netherlands"),
+            (ESimpleServerItemKind.Server, "Finland"),
+            (ESimpleServerItemKind.Subscription, "Backup · 1"),
+            (ESimpleServerItemKind.Server, "Germany"),
+            (ESimpleServerItemKind.Standalone, Standalone),
+            (ESimpleServerItemKind.Server, "Cloudflare WARP"),
+            (ESimpleServerItemKind.Add, Add));
+        servers.Select(t => t.ID).Should().Equal(SvoRayAutoServer.RowId("sub-a"), "nl", "fi", "de", "warp");
+        grouped.Where(t => t.IsServer).Should().Equal(servers, "both selectors must share the selected object");
+
+        var auto = servers[0];
+        auto.ShortText.Should().Be("MyVPN · Auto (fastest)", "the closed selector names the subscription");
+        auto.SubId.Should().Be("sub-a");
+        auto.Icon.Should().Be(ESvoRayServerIcon.Auto);
+        auto.CanRemove.Should().BeFalse();
+    }
+
+    [Test]
+    public void Build_ShouldNotCountServersThatCannotTakeTurnsForTheAutoRow()
+    {
+        var wireGuard = Profile("wg", "WireGuard", "sub-a");
+        wireGuard.ConfigType = EConfigType.WireGuard;
+        var profiles = new List<ProfileItemModel> { Profile("nl", "Netherlands", "sub-a"), wireGuard };
+
+        var (servers, _) = SvoRayServerList.Build(profiles, [Sub("sub-a", "MyVPN")], Standalone, Add, "Auto (fastest)");
+
+        servers.Should().NotContain(t => t.IsAuto);
+    }
+
+    [Test]
+    public void Build_WithoutAnAutoTitleShouldAddNoAutoRow()
+    {
+        var profiles = new List<ProfileItemModel> { Profile("nl", "Netherlands", "sub-a"), Profile("fi", "Finland", "sub-a") };
+
+        var (servers, grouped) = SvoRayServerList.Build(profiles, [Sub("sub-a", "MyVPN")], Standalone, Add);
+
+        servers.Concat(grouped).Should().NotContain(t => t.IsAuto);
+    }
 }
 
 [NotInParallel(nameof(SvoRayFlagTests))]

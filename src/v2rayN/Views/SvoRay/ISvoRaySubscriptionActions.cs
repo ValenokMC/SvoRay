@@ -37,4 +37,11 @@ public interface ISvoRaySubscriptionActions
     /// rebuilds the connection only when its config changed (previous or next proxy, say).
     /// </summary>
     Task ApplySubscriptionEditAsync();
+
+    /// <summary>
+    /// Turns the subscription's "Automatically the fastest server" on or off
+    /// (<see cref="SvoRayAutoServer"/>), refreshes the home screen and says so. Returns whether it
+    /// was stored.
+    /// </summary>
+    Task<bool> SetAutoFastestAsync(string subId, bool enabled);
 }

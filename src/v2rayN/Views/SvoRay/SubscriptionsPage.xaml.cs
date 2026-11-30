@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
@@ -44,7 +45,8 @@ public partial class SubscriptionsPage
                 .ToDictionary(group => group.Key, group => group.Count());
             var now = DateTimeOffset.Now;
             var cards = subs
-                .Select(sub => new SubscriptionCardModel(sub, SvoRaySubscriptionCard.For(sub, counts.GetValueOrDefault(sub.Id), now)))
+                .Select(sub => new SubscriptionCardModel(sub, SvoRaySubscriptionCard.For(sub, counts.GetValueOrDefault(sub.Id), now),
+                    canAuto: SvoRayAutoServer.Candidates(sub.Id, profiles).Count >= 2))
                 .ToList();
             lstCards.ItemsSource = cards;
             bdEmpty.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -224,14 +226,44 @@ public partial class SubscriptionsPage
     }
 
     #endregion Share, edit, remove
+
+    #region Automatically the fastest server
+
+    private async void TogAuto_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleButton toggle || CardOf(sender) is not { } card)
+        {
+            return;
+        }
+        if (_busy || Actions is not { } actions)
+        {
+            toggle.IsChecked = card.AutoFastest;
+            return;
+        }
+        toggle.IsEnabled = false;
+        try
+        {
+            // The window says what happened; the card is rebuilt from what was stored.
+            await actions.SetAutoFastestAsync(card.Id, toggle.IsChecked == true);
+        }
+        finally
+        {
+            await RefreshCardsAsync();
+        }
+    }
+
+    #endregion Automatically the fastest server
 }
 
 /// <summary>One card on the Subscriptions page: <see cref="SvoRaySubscriptionCard"/> put into words.</summary>
 public sealed class SubscriptionCardModel
 {
-    public SubscriptionCardModel(SubItem sub, SvoRaySubscriptionCard card)
+    public SubscriptionCardModel(SubItem sub, SvoRaySubscriptionCard card, bool canAuto = false)
     {
         Id = sub.Id;
+        AutoFastest = sub.AutoFastest;
+        // Shown while it is on even when the servers no longer allow it, so it can be turned off.
+        AutoVisibility = canAuto || sub.AutoFastest ? Visibility.Visible : Visibility.Collapsed;
         Url = sub.Url ?? string.Empty;
         Title = card.Title;
         ServerCount = card.ServerCount;
@@ -274,9 +306,17 @@ public sealed class SubscriptionCardModel
         ShareName = $"{ResUI.SvoRaySubsShare}: {Title}";
         EditName = $"{ResUI.SvoRaySubsEdit}: {Title}";
         RemoveName = $"{ResUI.SvoRayRemove}: {Title}";
+        AutoName = string.Format(ResUI.SvoRaySubsAutoFastestName, Title);
     }
 
     public string Id { get; }
+
+    /// <summary>"Automatically the fastest server" is on (<see cref="SubItem.AutoFastest"/>).</summary>
+    public bool AutoFastest { get; }
+
+    public Visibility AutoVisibility { get; }
+
+    public string AutoName { get; }
 
     /// <summary>The private link; only the share panel shows it.</summary>
     public string Url { get; }
