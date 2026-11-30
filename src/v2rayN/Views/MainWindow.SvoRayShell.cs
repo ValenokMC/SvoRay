@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Shell;
 using MaterialDesignThemes.Wpf;
 using v2rayN.Views.SvoRay;
 
@@ -59,6 +60,7 @@ public partial class MainWindow : ISvoRayShell
     private void InitShell(string displayVersion)
     {
         txtNavVersion.Text = string.Format(ResUI.SvoRayNavVersion, displayVersion);
+        Toast.MouseLeftButtonDown += Toast_MouseLeftButtonDown;
         TitleBar.SizeChanged += (_, _) =>
         {
             if (Toast.Visibility == Visibility.Visible)
@@ -638,6 +640,9 @@ public partial class MainWindow : ISvoRayShell
     /// <summary>The toast's margin on each side when centred: the three caption buttons and a gap.</summary>
     private const double ToastSideMargin = 148;
 
+    /// <summary>The toast's margin on the left when it is too long to stay centred.</summary>
+    private const double ToastLeftMargin = 10;
+
     /// <summary>
     /// Centres the toast on the window when its whole text fits between equal margins; otherwise
     /// lets it take the free space on the left as well, next to the caption buttons, and trims
@@ -649,7 +654,29 @@ public partial class MainWindow : ISvoRayShell
         var pill = Toast.DesiredSize.Width - Toast.Margin.Left - Toast.Margin.Right;
         var centred = SvoRayNotice.PillFitsCentred(TitleBar.ActualWidth, pill, ToastSideMargin);
         Toast.HorizontalAlignment = centred ? HorizontalAlignment.Center : HorizontalAlignment.Right;
-        Toast.Margin = centred ? new Thickness(ToastSideMargin, 0, ToastSideMargin, 0) : new Thickness(10, 0, ToastSideMargin, 0);
+        Toast.Margin = centred ? new Thickness(ToastSideMargin, 0, ToastSideMargin, 0) : new Thickness(ToastLeftMargin, 0, ToastSideMargin, 0);
+
+        // A trimmed notice can be read whole in a tooltip. Only then does the pill take the mouse
+        // (and pass a drag or a double click on to the window); otherwise clicks go through it to
+        // the title bar as before.
+        var trimmed = SvoRayNotice.PillTrimmed(TitleBar.ActualWidth, pill, ToastSideMargin, ToastLeftMargin);
+        Toast.IsHitTestVisible = trimmed;
+        WindowChrome.SetIsHitTestVisibleInChrome(Toast, trimmed);
+        Toast.ToolTip = trimmed ? txtToast.Text : null;
+    }
+
+    /// <summary>The trimmed toast takes the mouse for its tooltip; the title bar still drags and maximises by it.</summary>
+    private void Toast_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        }
+        else
+        {
+            DragMove();
+        }
+        e.Handled = true;
     }
 
     private void ToastTimer_Tick(object? sender, EventArgs e) => HideToast();

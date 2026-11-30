@@ -17,4 +17,7 @@ public enum ESvoRayServerIcon
 
     /// <summary>Any other server without a flag.</summary>
     Server,
+
+    /// <summary>A subscription's automatic choice of its fastest server.</summary>
+    Auto,
 }
