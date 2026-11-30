@@ -2,11 +2,13 @@ name: Release
 
 # Builds, checks and publishes a SvoRay release from the release branch, never from main: main
 # holds work in progress, and release holds what is meant to ship (the last release, core bumps
-# the bot landed, and main once a person merges it in to ship it).
+# and clean v2rayN updates the bots landed, and main once a person merges it in to ship it).
 # Run by hand (Actions > Release > Run workflow, "Use workflow from: main"), or by the core update
-# bot right after it landed a core bump on release.
+# or upstream sync bot right after it landed a core bump or a v2rayN update on release.
 #   - It builds exactly one commit: "sha", or the tip of release when that is empty, which has to
-#     be on release; the tag is made on that commit.
+#     be on release and bring something new since the latest release (not just its CHANGELOG
+#     record, unless a version is given); the tag is made on that commit. When a bot calls it for
+#     a commit someone already released, it does nothing and succeeds.
 #   - It owns the version: the next patch after the latest release unless one is given. The
 #     "## Unreleased" section of that commit's CHANGELOG becomes the release notes, and after
 #     publishing that section is renamed to the version on the release branch.
@@ -46,8 +48,8 @@ on:
       version:
         required: false
         type: string
-      # Set by the core update bot, which already holds the "svoray-release" lock for its whole
-      # run; taking it again here would wait for itself.
+      # Set by the core update and upstream sync bots, which already hold the "svoray-release" lock
+      # for their whole run; taking it again here would wait for itself.
       nested:
         required: false
         type: boolean
@@ -55,16 +57,84 @@ on:
 
 permissions: {}
 
-# One release pipeline at a time: the core update bot and a Release run by hand share this lock,
-# so a version number is never picked twice. GitHub keeps one waiting run per lock: a run that
-# starts while another one waits replaces the waiting one.
+# One release pipeline at a time: the core update bot, the upstream sync bot and a Release run by
+# hand share this lock, so a version number is never picked twice. GitHub keeps one waiting run
+# per lock: a run that starts while another one waits replaces the waiting one.
 concurrency:
   group: ${{ inputs.nested && format('svoray-release-nested-{0}', github.run_id) || 'svoray-release' }}
   cancel-in-progress: false
 
 jobs:
+  # From the API alone, before anything is built: which commit, and whether there is anything new
+  # in it. A commit the latest release already contains is not released again under a new number;
+  # when a bot calls this ("nested") that is not an error, since someone else shipped it first
+  # (a Release by hand, or the other bot, while the lock was free). Neither is a commit that only
+  # adds the CHANGELOG record of the last release, unless a version is given by hand.
+  target:
+    name: Check the request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.target.outputs.sha }}
+      out: ${{ steps.target.outputs.out }}
+    steps:
+      - name: Check the request
+        id: target
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF: ${{ inputs.ref }}
+          SHA: ${{ inputs.sha }}
+          VERSION: ${{ inputs.version }}
+          NESTED: ${{ inputs.nested }}
+        run: |
+          $ref = "$env:REF".Trim() -replace '^refs/heads/', ''
+          if (-not $ref) { $ref = 'release' }
+          if ($ref -eq 'main') { throw 'Releases are built from the release branch, never from main. Merge main into release first.' }
+          if ($ref -ne 'release') { throw "Not the release branch: $ref. Only release is released." }
+          $sha = "$env:SHA".Trim().ToLowerInvariant()
+          if ($sha -and $sha -notmatch '^[0-9a-f]{40}$') { throw 'sha has to be a full 40-character commit id.' }
+          # The commit (or release's tip) as the API sees it: this also proves the repository answers.
+          $read = gh api "repos/$env:GH_REPO/commits/$(if ($sha) { $sha } else { 'release' })" --jq .sha
+          if ($LASTEXITCODE -ne 0 -or $read -notmatch '^[0-9a-f]{40}$') { throw "Could not read $(if ($sha) { $sha } else { 'the release branch' })." }
+          if (-not $sha) { $sha = $read }
+          $out = $false
+          # Fails closed: only a 404, which here means there is no release yet, goes on without the
+          # comparison.
+          $latest = gh api "repos/$env:GH_REPO/releases/latest" --jq .tag_name 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            if ("$latest" -notmatch 'HTTP 404') { throw "Could not read the latest release: $latest" }
+            Write-Host 'There is no release yet.'
+          }
+          else {
+            $tag = "$latest".Trim()
+            $compare = gh api "repos/$env:GH_REPO/compare/$tag...$sha"
+            if ($LASTEXITCODE -ne 0) { throw "Could not compare $sha with $tag." }
+            $compare = ($compare | Out-String) | ConvertFrom-Json
+            if ($compare.status -in 'identical', 'behind') {
+              if ($env:NESTED -ne 'true') { throw "$sha is already in $tag, the latest release: nothing new to release." }
+              Write-Host "$sha is already in $tag, the latest release: someone shipped it first. Nothing to do."
+              $out = $true
+            }
+            elseif ($compare.status -eq 'ahead' -and -not "$env:VERSION".Trim()) {
+              $files = @($compare.files | ForEach-Object { $_.filename })
+              if ($files.Count -gt 0 -and -not @($files | Where-Object { $_ -ne 'CHANGELOG.md' })) {
+                throw "Since $tag, $sha only changes CHANGELOG.md (the record of that release): nothing new to release. Give a version to release it anyway."
+              }
+            }
+            if (-not $out) { Write-Host "$sha is not in $tag ($($compare.status), $($compare.ahead_by) commit(s) ahead)." }
+          }
+          $global:LASTEXITCODE = 0
+          "sha=$sha" >> $env:GITHUB_OUTPUT
+          "out=$($out.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
   build:
     name: Build and check
+    needs: target
+    if: needs.target.outputs.out != 'true'
     runs-on: windows-latest
     timeout-minutes: 60
     permissions:
@@ -76,26 +146,11 @@ jobs:
       sums: ${{ steps.files.outputs.sums }}
 
     steps:
-      - name: Check the request
-        id: target
-        shell: pwsh
-        env:
-          REF: ${{ inputs.ref }}
-          SHA: ${{ inputs.sha }}
-        run: |
-          $ref = "$env:REF".Trim() -replace '^refs/heads/', ''
-          if (-not $ref) { $ref = 'release' }
-          if ($ref -eq 'main') { throw 'Releases are built from the release branch, never from main. Merge main into release first.' }
-          if ($ref -ne 'release') { throw "Not the release branch: $ref. Only release is released." }
-          $sha = "$env:SHA".Trim().ToLowerInvariant()
-          if ($sha -and $sha -notmatch '^[0-9a-f]{40}$') { throw 'sha has to be a full 40-character commit id.' }
-          "sha=$sha" >> $env:GITHUB_OUTPUT
-
       # The code being released. No token stays in it: the build runs its tests and the cores.
       - name: Check out the commit
         uses: actions/checkout@v7
         with:
-          ref: ${{ steps.target.outputs.sha || 'release' }}
+          ref: ${{ needs.target.outputs.sha }}
           path: app
           fetch-depth: 0
           persist-credentials: false
@@ -115,11 +170,11 @@ jobs:
         shell: pwsh
         working-directory: app
         env:
-          SHA: ${{ steps.target.outputs.sha }}
+          SHA: ${{ needs.target.outputs.sha }}
         run: |
           $tip = git rev-parse --verify --quiet refs/remotes/origin/release
           if (-not $tip) { throw 'There is no release branch.' }
-          $sha = if ($env:SHA) { $env:SHA } else { $tip }
+          $sha = $env:SHA
           $head = git rev-parse HEAD
           if ($head -ne $sha) { throw "Checked out $head instead of $sha." }
           git merge-base --is-ancestor $sha $tip
@@ -411,7 +466,7 @@ jobs:
 
   report:
     name: Report a failed release
-    needs: [build, publish, record]
+    needs: [target, build, publish, record]
     if: failure()
     runs-on: ubuntu-latest
     permissions:
@@ -447,7 +502,7 @@ jobs:
               "and/or main did not get the pull request with the new pins and notes. Do those by hand."
           } else {
             $title = "Release workflow failed ($where)"
-            $state = 'Nothing was published. If release carries cores no release has shipped, the next core update run (every 6 hours) tries again; otherwise run Release again by hand.'
+            $state = 'Nothing was published. If release carries cores no release has shipped, the next core update run (every 6 hours) tries again, and if it carries a v2rayN no release has shipped, the next upstream sync run (weekly); otherwise run Release again by hand.'
           }
           $body = "@$env:OWNER $state`n`nFailed: $where`n`nLog: $env:RUN"
           # The same failure again comments on its open issue instead of opening another.

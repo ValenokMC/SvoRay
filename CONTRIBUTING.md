@@ -32,7 +32,7 @@ To build the installer (the components pinned in `build/cores.json` are download
 
 Before a release, run the gate the release workflow runs: `.\build\Verify-Build.ps1 -Version 0.6.5`.
 To bump a core by hand, change its version, URL and SHA-256 in `build/cores.json`; the core update
-bot does the same on its own.
+bot does the same on its own (see "Branches and releases").
 
 Do not commit anything from `dist`, local configuration, logs, databases, subscriptions, or
 assistant workspaces.
@@ -60,6 +60,32 @@ Development happens on `main`; every pull request targets `main`. Releases are c
 from `docs/RELEASE_NOTES_<version>_RU.md` when it exists, otherwise from that version's CHANGELOG
 section; the structure to follow is in [docs/release-notes-template.md](docs/release-notes-template.md).
 
+Two bots ship to `release` by themselves. Each puts its change on a bot branch from `release`, runs
+the full gate (`build/Verify-Build.ps1`) and CI there, fast-forwards `release` and releases exactly
+that commit as the next patch version; a red check releases nothing and opens an issue naming the
+step. A release that fails is retried by the next run while `release` carries a version no release
+has shipped. The same goes for a person merging `main` into `release`: that merge is the decision
+to ship, and the next bot run releases it (or run Release by hand at once). Moving `release` and
+releasing happen under one lock shared with the release workflow. Release never releases a
+commit that is already in the latest release (a bot that finds its commit shipped by someone else
+just goes on), nor one that only adds the last release's CHANGELOG record, unless you give a
+version.
+
+- `core-update.yml` (every 6 hours): a new Xray or sing-box release that has stood for 48 hours.
+- `upstream-sync.yml` (weekly): a new v2rayN release that has stood for 48 hours is replayed onto
+  `src/` of `release` and of `main` with `git apply -3`. It counts as clean when that finishes with
+  no conflicting file and no rejected hunk and changes `src/`; upstream lines merged three-way next
+  to SvoRay's own, without an overlap, are clean too, and the gate and CI still have to pass. Only a
+  replay that is clean on `release` ships by itself, with a CHANGELOG line in English and Russian.
+  Once the release is out, `main` gets the same replay (if it is clean and passes the gate there
+  too) as a pull request from `bot/upstream-<version>-follow`, which the bot merges once CI passes
+  on it and then runs CI on `main` (auto-merge is off in this repository, so the bot waits for CI
+  itself, and `main`'s protection still decides). Anything else waits for a person: a clean `main`
+  whose version did not ship goes to `bot/upstream-<version>` with an issue to review, conflicts go
+  to Claude Code on `bot/upstream-<version>-claude` with an issue for review (when the repository
+  has `CLAUDE_CODE_OAUTH_TOKEN`), and hunks that did not apply go to an issue with the patch. A merge
+  Claude resolved is never released by the bot.
+
 ## Pull requests
 
 1. Explain the user problem and the chosen behavior.
@@ -79,6 +105,7 @@ project.
 Сначала опишите задачу в issue или Discussions. Делайте небольшие изменения, добавляйте тесты,
 сохраняйте парные ресурсы RU/EN и запускайте Release-тесты перед PR. Если меняется то, что видит
 пользователь, обновите CHANGELOG и страницу руководства в `docs/guide` (RU и EN); скриншоты —
-только с вымышленными серверами. PR — в `main`, релизы выходят из ветки `release`. Комментарии в коде и сообщения
-коммитов пишутся по-английски. Не добавляйте в Git пользовательские настройки, логи, базы,
+только с вымышленными серверами. PR — в `main`, релизы выходят из ветки `release`. Новые ядра
+и чистые обновления v2rayN боты выпускают сами; обновление v2rayN с конфликтами ждёт проверки
+человеком. Комментарии в коде и сообщения коммитов пишутся по-английски. Не добавляйте в Git пользовательские настройки, логи, базы,
 подписки, собранные файлы или локальные рабочие каталоги.

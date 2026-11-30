@@ -8,9 +8,10 @@ Workflow `release.yml` вызывает `build/Get-ReleaseNotes.ps1 -Version X.Y
 
 1. Если есть **`docs/RELEASE_NOTES_X.Y.Z_RU.md`**, он публикуется **как есть** — целиком, с
    заголовком. Так выходят обычные релизы: заметки пишутся по-русски, для пользователей.
-2. Если файла нет (например, релиз бота с новыми ядрами), берётся раздел `## X.Y.Z` из
-   `CHANGELOG.md` (по-английски) и добавляется строка «SvoRay offers this update by itself.
-   Installer checksums: `SHA256SUMS.txt`.»
+2. Если файла нет (например, релиз бота с новыми ядрами или с чистым обновлением v2rayN),
+   берётся раздел `## X.Y.Z` из `CHANGELOG.md` (по-английски) и добавляется строка «SvoRay offers
+   this update by itself. Installer checksums: `SHA256SUMS.txt`.» Строку про v2rayN бот пишет сам,
+   на двух языках, под `### Upstream`.
 
 Этот файл (`docs/release-notes-template.md`) скрипт не читает: имя не совпадает с
 `RELEASE_NOTES_<версия>_RU.md`. Скопируйте блок ниже в `docs/RELEASE_NOTES_X.Y.Z_RU.md` и
