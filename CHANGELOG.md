@@ -19,6 +19,13 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   longer opened, and the classic settings window reads fonts only as the App page does. Found by
   CodeQL.
 
+### Fixed
+
+- **TUN on a network with IPv6 (a phone's hotspot, for one) no longer makes some programs hang.**
+  SvoRay takes IPv6 into the tunnel so nothing goes past the VPN, but the tunnel has no IPv6
+  address, and connections over it timed out. While that is so, DNS answers now leave IPv6
+  addresses out, and programs use IPv4 at once.
+
 ## 0.7.0 — 30 November 2026
 
 ### Added
