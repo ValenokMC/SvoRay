@@ -5,6 +5,8 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+## 0.7.2 — 2 December 2026
+
 ### Security
 
 - **Paths from subscriptions, restored backups and the data folder stay where they belong.**

@@ -142,7 +142,6 @@ public class DownloadServiceHeadersTests
         public async ValueTask DisposeAsync()
         {
             await _cancellation.CancelAsync();
-            _listener.Stop();
             try
             {
                 await _serverTask;
@@ -152,6 +151,9 @@ public class DownloadServiceHeadersTests
             }
             finally
             {
+                // Only once the server is done: closing the socket under a pending accept makes that accept
+                // fail with ObjectDisposedException instead of the cancellation.
+                _listener.Stop();
                 _cancellation.Dispose();
             }
         }
