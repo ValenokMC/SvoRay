@@ -26,6 +26,14 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   address, and connections over it timed out. While that is so, DNS answers now leave IPv6
   addresses out, and programs use IPv4 at once.
 
+## 0.7.1 — 1 December 2026
+
+### Cores
+
+Updated automatically after the generated configs passed the new cores.
+
+- **sing-box 1.14.6** (was 1.14.4): https://github.com/SagerNet/sing-box/releases/tag/v1.14.6
+
 ## 0.7.0 — 30 November 2026
 
 ### Added
