@@ -37,6 +37,9 @@ public record CoreConfigContext
     // tunnel; only a positive detection of the host having no global IPv6 address turns it off.
     public bool HasGlobalIPv6Address { get; init; } = true;
 
+    /// <summary>The server in use is known to have no IPv4 address. See <see cref="SvoRayTunIPv6"/>.</summary>
+    public bool IsServerIPv6Only { get; init; }
+
     // Generation Context
     public Dictionary<object, string> CustomOutboundMap { get; init; } = new();
 }

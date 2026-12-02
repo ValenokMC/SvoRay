@@ -13,6 +13,41 @@ Updated automatically after the generated configs passed the new cores.
 
 ## 0.7.0 — 30 November 2026
 
+### Security
+
+- **Paths from subscriptions, restored backups and the data folder stay where they belong.**
+  SvoRay runs elevated. A rule-set name in a subscription's routing rules could point sing-box at
+  a `.srs` file outside the rule-set folder; it now gets only a plain name, as the rule-set
+  download already did. A custom server's address, which a restored backup (or any program of
+  the user, through the data folder) can set, could make SvoRay delete a file anywhere when the
+  server or its subscription was removed, and "Edit" in the classic editor would have run
+  whatever it named with administrator rights. Now only v2rayN's own copy in the config folder
+  is deleted or opened, and a file that is not a config (.json, .yaml, .txt, .conf) opens in
+  Notepad. A custom config, PAC file, custom rule-set file or tray icon on a network share is no
+  longer opened, and the classic settings window reads fonts only as the App page does. Found by
+  CodeQL.
+
+### Fixed
+
+- **TUN on a network with IPv6 (a phone's hotspot, for one) no longer makes some programs hang.**
+  SvoRay takes IPv6 into the tunnel so nothing goes past the VPN, but the tunnel has no IPv6
+  address, and connections over it timed out. While that is so, DNS answers now leave IPv6
+  addresses out, and programs use IPv4 at once.
+- **TUN reconnects after a move to another network.** The VPN stayed bound to the address the
+  computer had when it connected. After a change of Wi-Fi, or a start before the network was up,
+  nothing got through, though SvoRay still showed "connected". SvoRay now notices and reconnects by
+  itself; the kill switch stays on meanwhile.
+
+## 0.7.1 — 1 December 2026
+
+### Cores
+
+Updated automatically after the generated configs passed the new cores.
+
+- **sing-box 1.14.6** (was 1.14.4): https://github.com/SagerNet/sing-box/releases/tag/v1.14.6
+
+## 0.7.0 — 30 November 2026
+
 ### Added
 
 - **Auto (fastest) for each subscription.** A subscription's card on the Subscriptions page has

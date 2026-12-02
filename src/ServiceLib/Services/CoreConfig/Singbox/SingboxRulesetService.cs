@@ -61,7 +61,8 @@ public partial class CoreConfigSingboxService
         List<Ruleset4Sbox> customRulesets = [];
 
         var routing = context.RoutingItem;
-        if (routing.CustomRulesetPath4Singbox.IsNotEmpty())
+        // SvoRay: a path a restored backup can set; a share or device path is not opened.
+        if (routing.CustomRulesetPath4Singbox.IsNotEmpty() && SvoRayPaths.IsLocalPath(routing.CustomRulesetPath4Singbox))
         {
             var result = EmbedUtils.LoadResource(routing.CustomRulesetPath4Singbox);
             if (result.IsNotEmpty())
@@ -88,7 +89,8 @@ public partial class CoreConfigSingboxService
             if (customRuleset is null)
             {
                 var pathSrs = Path.Combine(localSrss, $"{item}.srs");
-                if (File.Exists(pathSrs))
+                // SvoRay: a name from a routing rule (a subscription can send them) must not lead out of the srss folder.
+                if (SvoRayPaths.IsPlainFileName(item) && File.Exists(pathSrs))
                 {
                     customRuleset = new()
                     {

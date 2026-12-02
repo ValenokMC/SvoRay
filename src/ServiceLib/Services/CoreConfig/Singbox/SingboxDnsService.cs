@@ -277,7 +277,7 @@ public partial class CoreConfigSingboxService
             _coreConfig.dns.rules.Add(rule4Fake);
         }
 
-        if (simpleDnsItem.BlockAAAAQuery == true)
+        if (simpleDnsItem.BlockAAAAQuery == true || SvoRayTunIPv6.HideAddresses(context))
         {
             _coreConfig.dns.rules.Add(new()
             {

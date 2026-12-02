@@ -115,10 +115,13 @@ public partial class AddServer2ViewModel : MyReactiveObject, ICloseable
             return;
         }
 
-        address = Utils.GetConfigPath(address);
+        // SvoRay: only v2rayN's own copy in the config folder, and the shell gets only a config
+        // file (SvoRayPaths.OpenConfigFileCommand): it would run an .exe with admin rights.
+        address = SvoRayPaths.OwnConfigFile(address);
         if (File.Exists(address))
         {
-            ProcUtils.ProcessStart(address);
+            var (fileName, arguments) = SvoRayPaths.OpenConfigFileCommand(address);
+            ProcUtils.ProcessStart(fileName, arguments);
         }
         else
         {

@@ -32,7 +32,8 @@ public class PacManager
     private async Task<byte[]> InitText(int httpPort)
     {
         var customSystemProxyPacPath = AppManager.Instance.Config.SystemProxyItem.CustomSystemProxyPacPath;
-        var fileName = customSystemProxyPacPath.IsNotEmpty() && File.Exists(customSystemProxyPacPath)
+        // SvoRay: a path a restored backup can set; a share or device path is not opened.
+        var fileName = SvoRayPaths.IsLocalPath(customSystemProxyPacPath) && File.Exists(customSystemProxyPacPath)
             ? customSystemProxyPacPath
             : Path.Combine(Utils.GetConfigPath(), "pac.txt");
 

@@ -42,11 +42,9 @@ public class CoreConfigClashService(Config config, bool isTunEnabled)
                 ret.Msg = ResUI.FailedGetDefaultConfiguration;
                 return ret;
             }
-            if (!File.Exists(addressFileName))
-            {
-                addressFileName = Path.Combine(Utils.GetConfigPath(), addressFileName);
-            }
-            if (!File.Exists(addressFileName))
+            // SvoRay: the same lookup, but a share or device path is refused before it is touched.
+            addressFileName = SvoRayPaths.ResolveCustomServerFile(addressFileName);
+            if (addressFileName is null)
             {
                 ret.Msg = ResUI.FailedReadConfiguration + "1";
                 return ret;

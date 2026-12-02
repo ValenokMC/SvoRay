@@ -168,6 +168,8 @@ internal static class SvoRayService
             .Where(item => item.OperationalStatus == OperationalStatus.Up)
             .Where(item => item.NetworkInterfaceType is not NetworkInterfaceType.Loopback
                 and not NetworkInterfaceType.Tunnel)
+            // Wintun adapters do not report the Tunnel type; one may linger after a disconnect.
+            .Where(item => !SvoRayNetworkChange.IsTunnelAdapter(item.Name))
             .ToList();
 
         NetworkInterface? preferred = null;

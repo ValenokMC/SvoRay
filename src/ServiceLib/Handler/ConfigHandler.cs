@@ -1500,9 +1500,10 @@ public static class ConfigHandler
             {
                 return 0;
             }
-            if (item.ConfigType == EConfigType.Custom)
+            // SvoRay: delete only v2rayN's own copy in the config folder, never a path the address names.
+            if (item.ConfigType == EConfigType.Custom && SvoRayPaths.OwnConfigFile(item.Address) is { } ownFile)
             {
-                File.Delete(Utils.GetConfigPath(item.Address));
+                File.Delete(ownFile);
             }
 
             await SQLiteHelper.Instance.DeleteAsync(item);
@@ -2427,9 +2428,10 @@ public static class ConfigHandler
         {
             await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where subid = '{subid}'");
         }
-        foreach (var item in customProfile)
+        // SvoRay: delete only v2rayN's own copies in the config folder, never a path an address names.
+        foreach (var ownFile in customProfile.Select(item => SvoRayPaths.OwnConfigFile(item.Address)).OfType<string>())
         {
-            File.Delete(Utils.GetConfigPath(item.Address));
+            File.Delete(ownFile);
         }
 
         return 0;

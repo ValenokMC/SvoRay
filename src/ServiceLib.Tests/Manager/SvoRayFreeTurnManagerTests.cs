@@ -1,3 +1,4 @@
+using ServiceLib.Tests.CoreConfig;
 using ServiceLib.Tests.Fmt;
 
 namespace ServiceLib.Tests.Manager;
@@ -10,7 +11,9 @@ using AwesomeAssertions;
 /// connection stays the same (also across a subscription refresh), stopped once no config asks
 /// for them or the config that started them failed.
 /// </summary>
-[NotInParallel([nameof(SvoRayFreeTurnManagerTests), "SvoRayKillSwitch", nameof(SvoRayCoreGuard)])]
+// AppManagerConfigKey too: every generated TUN config reads the FindClientExe these tests replace, and
+// a config generated meanwhile got a rule for their made-up client.
+[NotInParallel([nameof(SvoRayFreeTurnManagerTests), CoreConfigTestFactory.AppManagerConfigKey, "SvoRayKillSwitch", nameof(SvoRayCoreGuard)])]
 public class SvoRayFreeTurnManagerTests
 {
     private const string CallLink = "https://vk.com/call/join/test-call";
