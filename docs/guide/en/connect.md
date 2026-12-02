@@ -41,6 +41,9 @@ The switch under the button. Each mode has an "i" with a tooltip.
 You can switch modes while the VPN is on; SvoRay reconnects by itself. Do not keep TUN on in
 SvoRay and in another VPN client (official v2rayN included) at the same time.
 
+When the computer moves to another network (another Wi-Fi, a phone's hotspot), SvoRay reconnects
+TUN by itself within a few seconds. If the internet does not come back, turn the VPN off and on.
+
 ## Checking that the VPN works
 
 On the right of the server row is the **"Ping"** button. It answers two different questions:
