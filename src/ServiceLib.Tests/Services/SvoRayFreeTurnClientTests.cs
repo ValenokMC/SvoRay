@@ -260,7 +260,10 @@ public class SvoRayFreeTurnClientTests
             var environment = SvoRayFreeTurnClient.BuildEnvironment(Environment.GetEnvironmentVariables(), system);
             using var limited = SvoRayLimitedProcess.Start(Path.Combine(system, "cmd.exe"), ["/c", "echo", "x>probe.txt"], folder.FullName, environment);
             limited.Resume();
-            await limited.Process.WaitForExitAsync();
+            // Not WaitForExitAsync: it also returns once the exit code is set, which is before Windows
+            // closes the child's handle on its working folder, and the folder could not be deleted.
+            // WaitForExit waits for the process itself to be gone.
+            limited.Process.WaitForExit(TimeSpan.FromSeconds(30)).Should().BeTrue("cmd only echoes one line");
 
             File.Exists(probe).Should().BeFalse("the client must not be able to write into the program folder");
             if (Utils.IsAdministrator())
