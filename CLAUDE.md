@@ -93,7 +93,8 @@ and the release with `gh workflow run`. Details: `CONTRIBUTING.md`.
    `docs/RELEASE_NOTES_<version>_RU.md` (Russian, for users; template in
    `docs/release-notes-template.md`). Merge that to `main` with green CI.
 2. Open a PR `main` → `release`, wait for CI, and merge it (a merge commit). That merge is the
-   decision to ship.
+   decision to ship. Before releasing, compare `CHANGELOG.md` on `release` with `main`'s: for 0.7.2 git
+   merged it without a conflict but replaced `## Unreleased` with a second copy of an old section.
 3. Run the Release workflow from main with `ref=release`, the merge commit as `sha`, and the
    version.
 4. Afterwards, check the release files:
