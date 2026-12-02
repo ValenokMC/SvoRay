@@ -19,6 +19,25 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   longer opened, and the classic settings window reads fonts only as the App page does. Found by
   CodeQL.
 
+### Fixed
+
+- **TUN on a network with IPv6 (a phone's hotspot, for one) no longer makes some programs hang.**
+  SvoRay takes IPv6 into the tunnel so nothing goes past the VPN, but the tunnel has no IPv6
+  address, and connections over it timed out. While that is so, DNS answers now leave IPv6
+  addresses out, and programs use IPv4 at once.
+- **TUN reconnects after a move to another network.** The VPN stayed bound to the address the
+  computer had when it connected. After a change of Wi-Fi, or a start before the network was up,
+  nothing got through, though SvoRay still showed "connected". SvoRay now notices and reconnects by
+  itself; the kill switch stays on meanwhile.
+
+## 0.7.1 — 1 December 2026
+
+### Cores
+
+Updated automatically after the generated configs passed the new cores.
+
+- **sing-box 1.14.6** (was 1.14.4): https://github.com/SagerNet/sing-box/releases/tag/v1.14.6
+
 ## 0.7.0 — 30 November 2026
 
 ### Added

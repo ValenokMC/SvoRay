@@ -82,7 +82,7 @@ public partial class CoreConfigV2rayService
             dnsItem.serveStale = simpleDnsItem?.ServeStale is true ? true : null;
             dnsItem.enableParallelQuery = simpleDnsItem?.ParallelQuery is true ? true : null;
 
-            if (simpleDnsItem.BlockAAAAQuery == true)
+            if (simpleDnsItem.BlockAAAAQuery == true || SvoRayTunIPv6.HideAddresses(context))
             {
                 dnsItem.queryStrategy = "UseIPv4";
             }
