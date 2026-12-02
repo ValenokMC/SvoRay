@@ -119,6 +119,7 @@ public partial class MainWindow
         menuTrayExit.Click += MenuTrayExit_Click;
         SvoRayService.FollowWindowChrome(this, frameCaption: true);
         InitTitleBar();
+        InitNetworkWatch();
 
         pbTheme.Content ??= new ThemeSettingView();
 
@@ -1705,7 +1706,9 @@ public partial class MainWindow
 
     private void UpdateSimpleConnectionState(ESvoRayConnectionState state)
     {
+        var previous = _lastConnectionState;
         _lastConnectionState = state;
+        UpdateNetworkWatch(previous);
         UpdateNavStatus(state);
         UpdateForwardingGuard(state);
         UpdateKillSwitch();

@@ -25,6 +25,10 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   SvoRay takes IPv6 into the tunnel so nothing goes past the VPN, but the tunnel has no IPv6
   address, and connections over it timed out. While that is so, DNS answers now leave IPv6
   addresses out, and programs use IPv4 at once.
+- **TUN reconnects after a move to another network.** The VPN stayed bound to the address the
+  computer had when it connected. After a change of Wi-Fi, or a start before the network was up,
+  nothing got through, though SvoRay still showed "connected". SvoRay now notices and reconnects by
+  itself; the kill switch stays on meanwhile.
 
 ## 0.7.1 — 1 December 2026
 
