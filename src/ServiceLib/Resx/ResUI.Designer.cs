@@ -9680,5 +9680,29 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayFreeTurnCaptchaLoading", resourceCulture);
             }
         }
+
+        public static string SvoRaySubscriptionNotUpdating {
+            get {
+                return ResourceManager.GetString("SvoRaySubscriptionNotUpdating", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubscriptionNotUpdatingNever {
+            get {
+                return ResourceManager.GetString("SvoRaySubscriptionNotUpdatingNever", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubscriptionListTooSmall {
+            get {
+                return ResourceManager.GetString("SvoRaySubscriptionListTooSmall", resourceCulture);
+            }
+        }
+
+        public static string SvoRayActiveServerReplacedNotice {
+            get {
+                return ResourceManager.GetString("SvoRayActiveServerReplacedNotice", resourceCulture);
+            }
+        }
     }
 }

@@ -5,6 +5,16 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Fixed
+
+- **A bad subscription answer no longer wipes the server list.** A page from a CDN, "expired",
+  a cut-off or empty answer used to delete the subscription's servers before the answer was read,
+  and after a restart the VPN had no profile to connect. Now the new list replaces the old one only
+  when it holds servers (and is not under a fifth of a list of ten or more), in one step. After
+  three failed refreshes in a row SvoRay says the subscription is not updating and when it last
+  did. When the server in use disappears from the list, the choice stays within that subscription
+  and a notice tells which server it moved to.
+
 ## 0.7.2 — 2 December 2026
 
 ### Security

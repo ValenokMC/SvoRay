@@ -4045,4 +4045,16 @@
   <data name="SvoRayFreeTurnCaptchaLoading" xml:space="preserve">
     <value>Загружаю капчу…</value>
   </data>
+  <data name="SvoRaySubscriptionNotUpdating" xml:space="preserve">
+    <value>Подписка «{0}» не обновляется (последний успех: {1})</value>
+  </data>
+  <data name="SvoRaySubscriptionNotUpdatingNever" xml:space="preserve">
+    <value>Подписка «{0}» не обновляется</value>
+  </data>
+  <data name="SvoRaySubscriptionListTooSmall" xml:space="preserve">
+    <value>Новый список заметно короче текущего, поэтому оставлен текущий</value>
+  </data>
+  <data name="SvoRayActiveServerReplacedNotice" xml:space="preserve">
+    <value>Используемого сервера больше нет в подписке. Переключено на {0}</value>
+  </data>
 </root>
