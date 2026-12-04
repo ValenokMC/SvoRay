@@ -73,9 +73,116 @@ public class CoreFixtureConfigTests
         }
     }
 
-    private static string Generate(ProfileItem node, ECoreType core, bool tun)
+    /// <summary>
+    /// The DNS a connect writes: the server's addresses as hosts, local names to the router, and
+    /// the direct DNS list with DNS over HTTPS by address and the network's servers.
+    /// </summary>
+    [Test]
+    public async Task GeneratedConfigs_ShouldBuildWithServerHostsAndLocalNames()
+    {
+        try
+        {
+            await SvoRayServerAddresses.ResolveAsync(
+                "example.com",
+                _ => Task.FromResult(new[] { System.Net.IPAddress.Parse("203.0.113.10") }),
+                preferKnown: false);
+            var router = System.Net.IPAddress.Parse("192.168.1.1");
+            SvoRayLocalNames.Set(router, [router]);
+
+            var node = FmtHandler.ResolveConfig(Links().Single(l => l.Name == "vless-tls-ws").Link, out _)!;
+            node.IndexId = "dns-fallbacks";
+            foreach (var tun in new[] { false, true })
+            {
+                Write($"xray-dns-fallbacks{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.Xray, tun, directDns: true));
+                Write($"singbox-dns-fallbacks{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.sing_box, tun, directDns: true));
+            }
+        }
+        finally
+        {
+            SvoRayServerAddresses.Reset();
+            SvoRayLocalNames.Set(null, []);
+        }
+    }
+
+    /// <summary>
+    /// A subscription that sends a whole config gives SvoRay its server only (SvoRayCoreJson);
+    /// a custom config saved before that runs with its files, APIs and open listeners removed.
+    /// Both must still be configs the cores accept.
+    /// </summary>
+    [Test]
+    public void GeneratedConfigs_ShouldBuildFromSubscriptionJson()
+    {
+        const string xrayOutbound = $$"""
+            { "tag": "proxy", "protocol": "vless", "sendThrough": "0.0.0.0", "proxySettings": { "tag": "fragment" },
+              "settings": { "vnext": [ { "address": "example.com", "port": 443,
+                "users": [ { "id": "{{Uuid}}", "encryption": "none", "flow": "xtls-rprx-vision" } ] } ] },
+              "streamSettings": { "network": "tcp", "security": "reality",
+                "realitySettings": { "serverName": "www.example.com", "fingerprint": "chrome", "publicKey": "{{RealityKey}}", "shortId": "ab" },
+                "sockopt": { "dialerProxy": "fragment" } } }
+            """;
+        const string singboxOutbound = """
+            { "type": "trojan", "tag": "proxy", "server": "example.com", "server_port": 443, "password": "secret",
+              "tls": { "enabled": true, "server_name": "example.com", "certificate_path": "C:/Windows/cert.pem",
+                "utls": { "enabled": true, "fingerprint": "chrome" } } }
+            """;
+        foreach (var (core, outbound) in new[] { (ECoreType.Xray, xrayOutbound), (ECoreType.sing_box, singboxOutbound) })
+        {
+            var node = CoreConfigTestFactory.CreateCustomOutboundNode(core, $"json-{core}", "json");
+            foreach (var tun in new[] { false, true })
+            {
+                var content = SvoRayCoreJson.SanitizeOutboundText(outbound, core);
+                content.Should().NotBeNull();
+                var prefix = core == ECoreType.Xray ? "xray" : "singbox";
+                Write($"{prefix}-json-subscription{(tun ? "-tun" : "")}.json", Generate(node, core, tun, content));
+            }
+        }
+
+        const string xrayLegacy = $$"""
+            { "remarks": "legacy", "log": { "loglevel": "warning", "access": "C:/Windows/a.txt", "error": "C:/Windows/e.txt" },
+              "api": { "tag": "api", "services": ["StatsService"] }, "stats": {},
+              "policy": { "system": { "statsOutboundUplink": true } },
+              "inbounds": [
+                { "tag": "socks", "listen": "0.0.0.0", "port": 10808, "protocol": "socks", "settings": { "auth": "noauth", "udp": true } },
+                { "tag": "api", "port": 10085, "protocol": "dokodemo-door", "settings": { "address": "127.0.0.1" } } ],
+              "outbounds": [
+                { "tag": "proxy", "protocol": "vless", "settings": { "vnext": [ { "address": "example.com", "port": 443,
+                  "users": [ { "id": "{{Uuid}}", "encryption": "none" } ] } ] },
+                  "streamSettings": { "network": "tcp", "security": "tls", "tlsSettings": { "serverName": "example.com", "masterKeyLog": "C:/Windows/k.txt" } } },
+                { "tag": "direct", "protocol": "freedom" }, { "tag": "block", "protocol": "blackhole" } ],
+              "routing": { "rules": [
+                { "type": "field", "inboundTag": ["api"], "outboundTag": "api" },
+                { "type": "field", "ip": ["geoip:private"], "outboundTag": "direct" } ] } }
+            """;
+        const string singboxLegacy = """
+            { "log": { "level": "info", "output": "C:/Windows/box.log" },
+              "experimental": { "clash_api": { "external_controller": "0.0.0.0:9090", "external_ui": "C:/Windows/ui",
+                "external_ui_download_url": "https://example.com/ui.zip" }, "cache_file": { "enabled": true, "path": "C:/Windows/c.db" } },
+              "inbounds": [ { "type": "mixed", "tag": "mixed-in", "listen": "0.0.0.0", "listen_port": 2080 } ],
+              "outbounds": [
+                { "type": "trojan", "tag": "proxy", "server": "example.com", "server_port": 443, "password": "secret",
+                  "tls": { "enabled": true, "server_name": "example.com" } },
+                { "type": "direct", "tag": "direct" } ],
+              "route": { "rules": [ { "ip_is_private": true, "outbound": "direct" } ], "final": "proxy" } }
+            """;
+        Write("xray-legacy-custom.json", Sanitized(xrayLegacy, ECoreType.Xray));
+        Write("singbox-legacy-custom.json", Sanitized(singboxLegacy, ECoreType.sing_box));
+
+        static string Sanitized(string text, ECoreType core)
+        {
+            var content = SvoRayCoreJson.SanitizeFullConfigText(text, core);
+            content.Should().NotBeNull();
+            content.Should().NotContain("Windows").And.NotContain("0.0.0.0");
+            return content!;
+        }
+    }
+
+    private static string Generate(ProfileItem node, ECoreType core, bool tun, string? customOutbound = null, bool directDns = false)
     {
         var config = CoreConfigTestFactory.CreateConfig(core);
+        if (directDns)
+        {
+            config.SimpleDNSItem.DirectDNS = SvoRayLocalNames.DirectDnsList();
+        }
         config.HysteriaItem = new HysteriaItem { UpMbps = 0, DownMbps = 0, HopInterval = 30 };
         config.TunModeItem.EnableTun = tun;
         config.TunModeItem.Mtu = 1500;
@@ -83,6 +190,14 @@ public class CoreFixtureConfigTests
         CoreConfigTestFactory.BindAppManagerConfig(config);
         node.CoreType = core;
         var context = CoreConfigTestFactory.CreateContext(config, node, core);
+        if (directDns)
+        {
+            context.ProtectDomainList.Add(node.Address);
+        }
+        if (customOutbound is not null)
+        {
+            context.CustomOutboundContent[node.IndexId] = customOutbound;
+        }
 
         var result = core == ECoreType.Xray
             ? new CoreConfigV2rayService(context).GenerateClientConfigContent()

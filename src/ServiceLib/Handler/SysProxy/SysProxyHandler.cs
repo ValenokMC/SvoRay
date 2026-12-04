@@ -85,7 +85,7 @@ public static class SysProxyHandler
 
     private static (string strProxy, string strExceptions) GetWindowsProxyString(Config config, int port)
     {
-        var strExceptions = config.SystemProxyItem.SystemProxyExceptions.Replace(" ", "");
+        var strExceptions = SvoRayLocalNames.Merge(config.SystemProxyItem.SystemProxyExceptions.Replace(" ", ""));
         if (config.SystemProxyItem.NotProxyLocalAddress)
         {
             strExceptions = $"<local>;{strExceptions}";

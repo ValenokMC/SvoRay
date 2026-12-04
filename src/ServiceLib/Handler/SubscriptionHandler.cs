@@ -42,10 +42,23 @@ public static class SubscriptionHandler
                 var result = await DownloadAllSubscriptions(config, item, blProxy, downloadHandle);
 
                 // Process download result
+                var activeBefore = config.IndexId.IsNotEmpty() ? await AppManager.Instance.GetProfileItem(config.IndexId) : null;
                 if (await ProcessDownloadResult(config, item.Id, result, hashCode, updateFunc))
                 {
                     successCount++;
                     await SvoRaySubscriptionRefresh.MarkSucceededAsync(item.Id, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                    // The refresh gives the servers new ids, so "same server" is judged by what it is.
+                    if (activeBefore is { Subid: var activeSub } && activeSub == item.Id
+                        && await AppManager.Instance.GetProfileItem(config.IndexId) is { } switchedTo
+                        && (switchedTo.Remarks != activeBefore.Remarks || switchedTo.Address != activeBefore.Address))
+                    {
+                        await updateFunc?.Invoke(false, string.Format(ResUI.SvoRayActiveServerReplacedNotice, switchedTo.Remarks));
+                    }
+                }
+                else if (await SvoRaySubscriptionRefresh.MarkFailedAsync(item.Id) is { } failed
+                         && SvoRaySubscriptionRefresh.ShouldNotify(failed.FailedRefreshCount))
+                {
+                    await updateFunc?.Invoke(false, SvoRaySubscriptionRefresh.NotUpdatingMessage(failed));
                 }
 
                 await updateFunc?.Invoke(false, "-------------------------------------------------------");
@@ -166,9 +179,10 @@ public static class SubscriptionHandler
         // empty download must not wipe the profile the server sent last time.
         if (download?.Content.IsNotEmpty() == true)
         {
-            var routing = SvoRayServerRouting.FromHeaders(
+            var routing = SvoRayServerRouting.FromSubscription(
                 download.GetHeaderValue(SvoRayServerRouting.HeaderName),
-                download.GetHeaderValue(SvoRayServerRouting.EnableHeaderName));
+                download.GetHeaderValue(SvoRayServerRouting.EnableHeaderName),
+                download.Content);
             changed |= !string.Equals(item.RoutingProfile, routing, StringComparison.Ordinal);
             item.RoutingProfile = routing;
 
@@ -257,6 +271,10 @@ public static class SubscriptionHandler
 
         // Add servers to configuration
         var ret = await ConfigHandler.AddBatchServers(config, result, id, true);
+        if (ret == ConfigHandler.RejectedTooSmall)
+        {
+            await updateFunc?.Invoke(false, $"{hashCode}{ResUI.SvoRaySubscriptionListTooSmall}");
+        }
         if (ret <= 0)
         {
             // Upstream wrote the whole downloaded payload here. That payload is a list of

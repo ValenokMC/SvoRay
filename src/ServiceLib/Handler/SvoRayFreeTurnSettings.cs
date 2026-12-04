@@ -115,7 +115,7 @@ public static class SvoRayFreeTurnSettings
             ESvoRayFreeTurnState.Connected => ResUI.SvoRayFreeTurnStateConnected,
             ESvoRayFreeTurnState.WaitingForCaptcha => ResUI.SvoRayFreeTurnStateCaptcha,
             ESvoRayFreeTurnState.Restarting => ResUI.SvoRayFreeTurnStateRestarting,
-            ESvoRayFreeTurnState.Failed => ResUI.SvoRayFreeTurnStateFailed,
+            ESvoRayFreeTurnState.Failed => SvoRayFreeTurnClient.DescribeFailure(status.Problem),
             _ => ResUI.SvoRayFreeTurnStateStarting,
         };
         if (status.State != ESvoRayFreeTurnState.Connected && status.LastError.IsNotEmpty())

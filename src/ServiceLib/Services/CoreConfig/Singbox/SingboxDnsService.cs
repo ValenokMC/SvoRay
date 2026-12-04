@@ -61,7 +61,14 @@ public partial class CoreConfigSingboxService
         };
         if (simpleDnsItem.AddCommonHosts == true)
         {
-            hostsDns.predefined = Global.PredefinedHosts;
+            // A copy: the entries added below must not leak into the shared table.
+            hostsDns.predefined = new(Global.PredefinedHosts);
+        }
+
+        // The server's addresses, the same the kill switch permits.
+        foreach (var kvp in SvoRayServerAddresses.HostsFor(context.ProtectDomainList))
+        {
+            hostsDns.predefined[kvp.Key] = kvp.Value;
         }
 
         if (simpleDnsItem.UseSystemHosts == true)
@@ -118,6 +125,15 @@ public partial class CoreConfigSingboxService
         _coreConfig.dns.servers.AddRange(remoteDnsList);
         _coreConfig.dns.servers.AddRange(directDnsList);
         _coreConfig.dns.servers.Add(hostsDns);
+        if (SvoRayLocalNames.LocalNamesServer is { } localServer)
+        {
+            _coreConfig.dns.servers.Add(new Server4Sbox
+            {
+                tag = SvoRayLocalNames.DnsTag,
+                type = "udp",
+                server = localServer.ToString(),
+            });
+        }
 
         // fake ip
         if (simpleDnsItem.FakeIP == true)
@@ -156,6 +172,21 @@ public partial class CoreConfigSingboxService
             preferred_by = Global.SingboxHostsDNSTag,
             server = Global.SingboxHostsDNSTag,
         });
+
+        if (SvoRayLocalNames.LocalNamesServer is not null)
+        {
+            // Local names: the router's DNS, dialled by the core (the kill switch trusts it).
+            _coreConfig.dns.rules.Add(new()
+            {
+                server = SvoRayLocalNames.DnsTag,
+                domain_suffix = SvoRayLocalNames.Suffixes.ToList(),
+            });
+            _coreConfig.dns.rules.Add(new()
+            {
+                server = SvoRayLocalNames.DnsTag,
+                domain_regex = [SvoRayLocalNames.SingleLabelRegex],
+            });
+        }
 
         if (context.ProtectDomainList.Count > 0)
         {

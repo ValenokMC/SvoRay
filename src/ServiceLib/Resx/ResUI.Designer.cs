@@ -5532,6 +5532,66 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayStartCoreMissing {
+            get {
+                return ResourceManager.GetString("SvoRayStartCoreMissing", resourceCulture);
+            }
+        }
+
+        public static string SvoRayStartPortInUse {
+            get {
+                return ResourceManager.GetString("SvoRayStartPortInUse", resourceCulture);
+            }
+        }
+
+        public static string SvoRayStartPortInUseBy {
+            get {
+                return ResourceManager.GetString("SvoRayStartPortInUseBy", resourceCulture);
+            }
+        }
+
+        public static string SvoRayStartTunAdapter {
+            get {
+                return ResourceManager.GetString("SvoRayStartTunAdapter", resourceCulture);
+            }
+        }
+
+        public static string SvoRayCoreRestarting {
+            get {
+                return ResourceManager.GetString("SvoRayCoreRestarting", resourceCulture);
+            }
+        }
+
+        public static string SvoRayCoreRestartGaveUp {
+            get {
+                return ResourceManager.GetString("SvoRayCoreRestartGaveUp", resourceCulture);
+            }
+        }
+
+        public static string SvoRayCoreRestartGaveUpTitle {
+            get {
+                return ResourceManager.GetString("SvoRayCoreRestartGaveUpTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStateFailedLink {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStateFailedLink", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStateFailedNetwork {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStateFailedNetwork", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnFailedTitle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnFailedTitle", resourceCulture);
+            }
+        }
+
         public static string SvoRayDisable {
             get {
                 return ResourceManager.GetString("SvoRayDisable", resourceCulture);
@@ -6364,6 +6424,12 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayCustomOutboundNotServer {
+            get {
+                return ResourceManager.GetString("SvoRayCustomOutboundNotServer", resourceCulture);
+            }
+        }
+
         public static string SvoRayCustomGameFoldersTip {
             get {
                 return ResourceManager.GetString("SvoRayCustomGameFoldersTip", resourceCulture);
@@ -6445,6 +6511,60 @@ namespace ServiceLib.Resx {
         public static string SvoRayKillSwitchBlockingSuffix {
             get {
                 return ResourceManager.GetString("SvoRayKillSwitchBlockingSuffix", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayKillSwitchStale {
+            get {
+                return ResourceManager.GetString("SvoRayKillSwitchStale", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayKillSwitchWorksAgain {
+            get {
+                return ResourceManager.GetString("SvoRayKillSwitchWorksAgain", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayKillSwitchProblemTitle {
+            get {
+                return ResourceManager.GetString("SvoRayKillSwitchProblemTitle", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayKillSwitchNotConnected {
+            get {
+                return ResourceManager.GetString("SvoRayKillSwitchNotConnected", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayKillSwitchFailedSuffix {
+            get {
+                return ResourceManager.GetString("SvoRayKillSwitchFailedSuffix", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayKillSwitchStaleSuffix {
+            get {
+                return ResourceManager.GetString("SvoRayKillSwitchStaleSuffix", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayConnectWithoutKillSwitch {
+            get {
+                return ResourceManager.GetString("SvoRayConnectWithoutKillSwitch", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayConnectWithoutKillSwitchTip {
+            get {
+                return ResourceManager.GetString("SvoRayConnectWithoutKillSwitchTip", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayTrayKillSwitchFailed {
+            get {
+                return ResourceManager.GetString("SvoRayTrayKillSwitchFailed", resourceCulture);
             }
         }
 
@@ -9678,6 +9798,30 @@ namespace ServiceLib.Resx {
         public static string SvoRayFreeTurnCaptchaLoading {
             get {
                 return ResourceManager.GetString("SvoRayFreeTurnCaptchaLoading", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubscriptionNotUpdating {
+            get {
+                return ResourceManager.GetString("SvoRaySubscriptionNotUpdating", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubscriptionNotUpdatingNever {
+            get {
+                return ResourceManager.GetString("SvoRaySubscriptionNotUpdatingNever", resourceCulture);
+            }
+        }
+
+        public static string SvoRaySubscriptionListTooSmall {
+            get {
+                return ResourceManager.GetString("SvoRaySubscriptionListTooSmall", resourceCulture);
+            }
+        }
+
+        public static string SvoRayActiveServerReplacedNotice {
+            get {
+                return ResourceManager.GetString("SvoRayActiveServerReplacedNotice", resourceCulture);
             }
         }
     }

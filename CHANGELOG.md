@@ -5,6 +5,73 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Security
+
+- **A subscription that sends a whole Xray or sing-box config gives SvoRay its servers only.**
+  The same goes for such a config pasted with Ctrl+V or read from a QR code. SvoRay builds the
+  config the core runs around those servers, as for any other server, and keeps only the fields
+  that describe a server in it (custom outbounds too). The routing rules inside such a config
+  still apply, like a Happ routing profile: rules with sites, addresses, ports, networks and
+  protocols go through the VPN, direct or blocked as the provider wrote them; other rules are
+  left out. A custom config (one saved earlier from a subscription, or your own) now runs without
+  log files, listens only on this PC, and leaves out management APIs, experimental features and
+  other file paths; a subscription's next refresh replaces its old configs with servers.
+- **Direct rules from a subscription are checked for width.** Rules for `0.0.0.0/0`, `::/0`,
+  very short prefixes, a whole top-level zone such as `.ru` or a pattern that matches almost any
+  site are left out, and the log says which.
+- **A subscription answer is read up to 16 MB, with a time limit.** A larger or endless answer
+  is refused instead of filling the memory.
+
+### Fixed
+
+- **A bad subscription answer no longer wipes the server list.** A page from a CDN, "expired",
+  a cut-off or empty answer used to delete the subscription's servers before the answer was read,
+  and after a restart the VPN had no profile to connect. Now the new list replaces the old one only
+  when it holds servers (and is not under a fifth of a list of ten or more), in one step. After
+  three failed refreshes in a row SvoRay says the subscription is not updating and when it last
+  did. When the server in use disappears from the list, the choice stays within that subscription
+  and a notice tells which server it moved to.
+- **A server given by a domain connects in networks that block or poison 1.1.1.1.** The name was
+  resolved only through `1.1.1.1:53`, and the kill switch learned the address from Windows' DNS,
+  so a different answer (CDN, geo-DNS, poisoning) left the core dialling an address the kill switch
+  did not permit. Now the name is resolved once: DNS over HTTPS by address (1.1.1.1, 8.8.8.8,
+  Yandex 77.88.8.8), then the network's own DNS (first for `.ru`, `.su`, `.рф`). The kill switch
+  gets those addresses and the core gets the same ones as DNS `hosts`, so it needs no lookup to
+  find its server. Direct domains use the same chain, ending with the network's DNS servers.
+- **Names of the home network resolve.** `router.lan`, `nas.home.arpa`, `*.local`, `*.internal`,
+  `*.localdomain` and single-word names go to the router's DNS from the core (the kill switch lets
+  the core through), and in proxy mode these suffixes are exceptions of the system proxy.
+- **A kill switch that cannot go up is no longer silent.** If Windows refused the firewall
+  filters, SvoRay showed one short notice and connected anyway: "VPN on", with nothing between
+  a dropped tunnel and a direct connection. Now the power button does not connect: Home says
+  why and offers "Connect without Kill Switch". A connection started at logon or restored
+  from last time still connects, since leaving it off would send everything direct, but Home
+  marks it in red, the tray tooltip says so, and a Windows notification reaches a minimised
+  window. SvoRay keeps retrying, says once when it works again, and filters that could not be
+  updated for a new tunnel are reported once after a few tries instead of being logged every
+  two seconds.
+- **The kill switch description says what it does not cover.** It promised that nothing would
+  ever go out directly. It now names the gaps: direct routes, the time SvoRay is closed,
+  updating or not yet started, a Wi-Fi hotspot and virtual machines, programs that ignore the
+  system proxy in proxy mode (they get no internet), and blocked incoming port forwards. The
+  update dialog says the kill switch is off while the installer runs.
+
+### Reliability
+
+- **A core that dies on its own is started again.** When Xray or sing-box exits while the VPN
+  should be on, SvoRay restarts it after 2, 5, 15 and then 60 seconds, at most five times in ten
+  minutes; a minute of healthy running starts the count over. When the attempts run out, the home
+  screen shows the error and a tray notification says so. The exit code and the last lines the
+  core wrote go to the log file. The kill switch keeps blocking meanwhile.
+- **FreeTurn no longer gives up for good.** After six quick failures it shows a red state and a
+  notice, then tries again after 1, 2, 5 and 10 minutes. The text tells an invalid or expired
+  VK call link from a network problem.
+- **Clear start errors.** A start that fails now says which of the common causes it was: the
+  port is taken (and by which program, when it can be told), the core file is missing (with a hint
+  about antivirus exclusions), or the TUN adapter is stuck.
+- **Windows on ARM64 is refused by the installer** instead of installing a TUN mode that cannot
+  work there; the README says so.
+
 ## 0.7.3 — 4 December 2026
 
 ### Cores

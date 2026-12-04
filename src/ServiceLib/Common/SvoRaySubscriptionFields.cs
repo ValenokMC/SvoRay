@@ -53,6 +53,7 @@ public static class SvoRaySubscriptionFields
         nameof(SubItem.Id),
         nameof(SubItem.UpdateTime),
         nameof(SubItem.LastSuccessTime),
+        nameof(SubItem.FailedRefreshCount),
         nameof(SubItem.SupportUrl),
         nameof(SubItem.RoutingProfile),
         nameof(SubItem.UsageInfo),

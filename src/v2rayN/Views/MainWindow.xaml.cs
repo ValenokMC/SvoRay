@@ -54,6 +54,18 @@ public partial class MainWindow
     /// <summary>Holds the kill switch up across a mode switch, which disconnects and reconnects.</summary>
     private bool _killSwitchHeld;
 
+    /// <summary>Holds the kill switch up while a connect is starting, before the switches say "connected".</summary>
+    private bool _killSwitchConnecting;
+
+    /// <summary>The user chose to connect without the kill switch: its failure is known, not news.</summary>
+    private bool _killSwitchWaived;
+
+    /// <summary>The last connect was refused because the kill switch could not go up.</summary>
+    private bool _killSwitchRefused;
+
+    /// <summary>What the kill switch is doing; see <see cref="SvoRayKillSwitchGuard"/>.</summary>
+    private SvoRayKillSwitchState _killSwitchState = SvoRayKillSwitchState.Initial;
+
 
     /// <summary>Profile the running check belongs to; null when no check is in flight.</summary>
     private string? _pingIndexId;
@@ -279,6 +291,12 @@ public partial class MainWindow
               .AsObservable()
               .ObserveOn(RxSchedulers.MainThreadScheduler)
               .Subscribe(async content => await DelegateSnackMsg(content))
+              .DisposeWith(disposables);
+
+            AppEvents.TrayNoticeRequested
+              .AsObservable()
+              .ObserveOn(RxSchedulers.MainThreadScheduler)
+              .Subscribe(notice => ShowTrayNotice(notice.Title, notice.Text))
               .DisposeWith(disposables);
 
             AppEvents.AppExitRequested
@@ -776,9 +794,10 @@ public partial class MainWindow
     /// Shared by the power button and the tray menu so both take the same path. What is actually
     /// switched depends on the mode: the TUN adapter, or the Windows system proxy.
     /// </summary>
-    private async Task ToggleConnectionAsync(bool enable)
+    private async Task ToggleConnectionAsync(bool enable, ESvoRayConnectStart start = ESvoRayConnectStart.User)
     {
         var statusBar = ViewModel.StatusBarViewModel;
+        _killSwitchRefused = false;
         try
         {
             if (!enable)
@@ -804,6 +823,29 @@ public partial class MainWindow
             // which routing profile is in use and would otherwise still name the previous one.
             await statusBar.RefreshRoutingsMenu();
 
+            // The kill switch goes up before the core starts, so a failure is known in time: then
+            // a user who is there decides, rather than getting a VPN that looks protected and is
+            // not. After PrepareAsync: with the filters up it would take the server's address
+            // from the cache instead of asking DNS (SvoRayServerAddresses).
+            _killSwitchConnecting = true;
+            _killSwitchWaived |= start == ESvoRayConnectStart.UserWithoutKillSwitch;
+            UpdateKillSwitch();
+            if (!SvoRayKillSwitchGuard.MayConnect(_config.SvoRayItem.KillSwitch, SvoRayKillSwitch.IsEngaged, start))
+            {
+                Logging.SaveLog("SvoRay connect: refused, the kill switch could not be put up");
+                _killSwitchConnecting = false;
+                // Not connecting: no filters and no retries while the user decides.
+                UpdateKillSwitch();
+                _killSwitchRefused = true;
+                togSvoRayConnect.IsChecked = false;
+                statusBar.SetConnectionState(
+                    ESvoRayConnectionState.Error, ResUI.SvoRayKillSwitchNotConnected);
+                // An earlier error leaves the state at Error, which raises no change: redraw after
+                // the new text has landed.
+                _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, () => ShowConnectionText(_lastConnectionState));
+                return;
+            }
+
             if (_config.SvoRayItem.Mode == ESvoRayMode.Tun)
             {
                 // The tunnel switch owns the rest of this path: it asks for administrator rights
@@ -822,9 +864,17 @@ public partial class MainWindow
         catch (Exception ex)
         {
             Logging.SaveLog("SvoRay connect", ex);
+            _killSwitchConnecting = false;
+            UpdateKillSwitch();
             togSvoRayConnect.IsChecked = MainWindowViewModel.IsSvoRayConnectionRequested(_config);
             statusBar.SetConnectionState(
                 ESvoRayConnectionState.Error, ResUI.SvoRayVpnSwitchFailed);
+        }
+        finally
+        {
+            // Not re-evaluated here: the switches the connect just wrote can take a moment to
+            // reach the config, and the next state change takes the kill switch from there.
+            _killSwitchConnecting = false;
         }
     }
 
@@ -856,7 +906,7 @@ public partial class MainWindow
 
             if (wasConnected)
             {
-                await ToggleConnectionAsync(true);
+                await ToggleConnectionAsync(true, ESvoRayConnectStart.Unattended);
             }
         }
         catch (Exception ex)
@@ -1033,30 +1083,87 @@ public partial class MainWindow
     private void UpdateKillSwitch()
     {
         var wanted = _config.SvoRayItem.KillSwitch
-            && (_killSwitchHeld || MainWindowViewModel.IsSvoRayConnectionRequested(_config));
+            && (_killSwitchHeld || _killSwitchConnecting || MainWindowViewModel.IsSvoRayConnectionRequested(_config));
         if (!wanted)
         {
             _killSwitchTimer?.Stop();
             SvoRayKillSwitch.Disengage();
+            ApplyKillSwitchResult(false, false);
             return;
         }
 
-        var wasEngaged = SvoRayKillSwitch.IsEngaged;
-        if (!SvoRayKillSwitch.Engage())
-        {
-            if (!wasEngaged)
-            {
-                ShowStatus(ResUI.SvoRayKillSwitchFailed, true);
-            }
-            return;
-        }
+        ApplyKillSwitchResult(true, SvoRayKillSwitch.Engage());
 
+        // Runs on failure too: a filter set Windows refused now may go in on a later try, and the
+        // error clears itself when it does.
         if (_killSwitchTimer is null)
         {
             _killSwitchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-            _killSwitchTimer.Tick += (_, _) => SvoRayKillSwitch.Engage();
+            _killSwitchTimer.Tick += (_, _) => ApplyKillSwitchResult(true, SvoRayKillSwitch.Engage());
         }
         _killSwitchTimer.Start();
+    }
+
+    /// <summary>
+    /// Folds one attempt into <see cref="_killSwitchState"/> and tells the user what changed: an
+    /// error once (in the window, and in the tray when the window is not on screen), a notice
+    /// when it works again, and the mark on Home and in the tray tooltip for as long as it lasts.
+    /// </summary>
+    private void ApplyKillSwitchResult(bool wanted, bool applied)
+    {
+        var previous = _killSwitchWaived ? SvoRayKillSwitchGuard.Acknowledge(_killSwitchState) : _killSwitchState;
+        var step = SvoRayKillSwitchGuard.Next(previous, wanted, applied, SvoRayKillSwitch.IsEngaged);
+        var changed = step.State.Health != _killSwitchState.Health;
+        _killSwitchState = step.State;
+        // The waiver covers the failure the user saw; once it is over, a new one is news again.
+        if (step.State.Health is ESvoRayKillSwitchHealth.Off or ESvoRayKillSwitchHealth.Protecting)
+        {
+            _killSwitchWaived = false;
+        }
+
+        if (step.Report)
+        {
+            ReportKillSwitchProblem();
+        }
+        if (step.Recovered)
+        {
+            Logging.SaveLog("SvoRay kill switch: working again");
+            ShowStatus(ResUI.SvoRayKillSwitchWorksAgain, false);
+        }
+        if (changed)
+        {
+            ShowConnectionText(_lastConnectionState);
+            ApplyTrayState(_trayState);
+        }
+    }
+
+    private void ReportKillSwitchProblem()
+    {
+        var message = _killSwitchState.Health == ESvoRayKillSwitchHealth.Stale
+            ? ResUI.SvoRayKillSwitchStale
+            : ResUI.SvoRayKillSwitchFailed;
+        Logging.SaveLog($"SvoRay kill switch: reported to the user ({_killSwitchState.Health}, {_killSwitchState.Failures} failures)");
+        ShowStatus(message, true);
+
+        // Started at logon the window is minimised, and an in-window notice would go unseen.
+        if (IsVisible && WindowState != WindowState.Minimized)
+        {
+            return;
+        }
+        try
+        {
+            tbNotify.ShowNotification(ResUI.SvoRayKillSwitchProblemTitle, message);
+            _captchaNotificationShown = false;
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog($"SvoRay kill switch notification failed: {ex.GetType().Name}");
+        }
+    }
+
+    private async void BtnConnectWithoutKillSwitch_Click(object sender, RoutedEventArgs e)
+    {
+        await ToggleConnectionAsync(true, ESvoRayConnectStart.UserWithoutKillSwitch);
     }
 
     private async void TogKillSwitch_Click(object sender, RoutedEventArgs e)
@@ -1155,7 +1262,7 @@ public partial class MainWindow
         }
 
         Logging.SaveLog("SvoRay autostart: connecting at logon");
-        await ToggleConnectionAsync(true);
+        await ToggleConnectionAsync(true, ESvoRayConnectStart.Unattended);
     }
 
     #endregion Kill switch and autostart
@@ -1243,6 +1350,18 @@ public partial class MainWindow
             Logging.SaveLog("SvoRay: Windows kept the browser in front after the captcha; the taskbar button flashes");
         }
         NoticeManager.Instance.Enqueue(ResUI.SvoRayFreeTurnCaptchaSolved);
+    }
+
+    private void ShowTrayNotice(string title, string text)
+    {
+        try
+        {
+            tbNotify.ShowNotification(title, text);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog($"SvoRay tray notification failed: {ex.GetType().Name}");
+        }
     }
 
     private void NotifyCaptcha()
@@ -1493,13 +1612,18 @@ public partial class MainWindow
     {
         _trayState = state;
 
-        menuTrayState.Header = WindowsManager.GetNotifyToolTip(state);
+        // Connected but unprotected: said in the tooltip too, for a window that stays in the tray.
+        var tip = _killSwitchState.Health == ESvoRayKillSwitchHealth.Failed
+            && state is ESvoRayConnectionState.On or ESvoRayConnectionState.Connecting
+            ? ResUI.SvoRayTrayKillSwitchFailed
+            : WindowsManager.GetNotifyToolTip(state);
+        menuTrayState.Header = tip;
         menuTrayToggle.Header = state is ESvoRayConnectionState.On or ESvoRayConnectionState.Connecting
             ? ResUI.SvoRayDisable
             : ResUI.SvoRayEnable;
         menuTrayToggle.IsEnabled = state != ESvoRayConnectionState.Connecting;
 
-        tbNotify.ToolTipText = WindowsManager.GetNotifyToolTip(state);
+        tbNotify.ToolTipText = tip;
         tbNotify.Icon = await WindowsManager.Instance.GetNotifyIcon(state, _config.SvoRayItem.GameMode);
         Icon = WindowsManager.Instance.GetAppIcon(_config);
     }
@@ -1718,13 +1842,6 @@ public partial class MainWindow
         togSvoRayConnect.IsEnabled = state != ESvoRayConnectionState.Connecting;
         // The template tells "connecting" and "error" apart from plain on/off through Tag.
         togSvoRayConnect.Tag = state.ToString();
-        txtConnectionTitle.Foreground = state switch
-        {
-            ESvoRayConnectionState.On => SvoRayPalette.Accent,
-            ESvoRayConnectionState.Connecting => SvoRayPalette.Warning,
-            ESvoRayConnectionState.Error => SvoRayPalette.Danger,
-            _ => SvoRayPalette.Text
-        };
 
         // Switching modes mid-handshake would take down a connection that is not up yet.
         rdoModeProxy.IsEnabled = rdoModeTun.IsEnabled = state != ESvoRayConnectionState.Connecting;
@@ -1742,13 +1859,50 @@ public partial class MainWindow
             _ => ResUI.SvoRayCheckUnavailableTip
         };
 
+        ShowConnectionText(state);
+    }
+
+    /// <summary>
+    /// The title and the line under the power button. A kill switch that is wanted and not
+    /// working is marked here for as long as it lasts - the one place a user who missed the
+    /// notice still sees it - and a connect it refused offers to go on without it.
+    /// </summary>
+    private void ShowConnectionText(ESvoRayConnectionState state)
+    {
+        if (state != ESvoRayConnectionState.Error)
+        {
+            _killSwitchRefused = false;
+        }
+        btnConnectWithoutKillSwitch.Visibility = state == ESvoRayConnectionState.Error && _killSwitchRefused
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        var problem = _killSwitchState.Health switch
+        {
+            ESvoRayKillSwitchHealth.Failed => ResUI.SvoRayKillSwitchFailedSuffix,
+            // Stale is marked once reported: a tick or two of it is normal while a new tunnel settles.
+            ESvoRayKillSwitchHealth.Stale when _killSwitchState.Reported => ResUI.SvoRayKillSwitchStaleSuffix,
+            _ => null
+        };
+
+        txtConnectionTitle.Foreground = state switch
+        {
+            ESvoRayConnectionState.On when problem is not null => SvoRayPalette.Warning,
+            ESvoRayConnectionState.On => SvoRayPalette.Accent,
+            ESvoRayConnectionState.Connecting => SvoRayPalette.Warning,
+            ESvoRayConnectionState.Error => SvoRayPalette.Danger,
+            _ => SvoRayPalette.Text
+        };
+
         switch (state)
         {
             case ESvoRayConnectionState.Connecting:
                 txtConnectionTitle.Text = ResUI.SvoRayConnecting;
-                txtConnectionSubtitle.Text = SvoRayKillSwitch.IsEngaged
-                    ? ResUI.SvoRayKillSwitchBlockingSuffix.TrimStart(' ', '·')
-                    : string.Empty;
+                txtConnectionSubtitle.Text = problem is not null
+                    ? problem.TrimStart(' ', '·')
+                    : SvoRayKillSwitch.IsEngaged
+                        ? ResUI.SvoRayKillSwitchBlockingSuffix.TrimStart(' ', '·')
+                        : string.Empty;
                 break;
 
             case ESvoRayConnectionState.On:
@@ -1756,7 +1910,8 @@ public partial class MainWindow
                 txtConnectionSubtitle.Text = (_config.SvoRayItem.Mode == ESvoRayMode.Proxy
                     ? ResUI.SvoRayProxyOnDescription
                     : ResUI.SvoRayTunOnDescription)
-                    + (SvoRayRoutingHandler.GamesBypassVpn(_config.SvoRayItem) ? ResUI.SvoRayGamesBypassSuffix : string.Empty);
+                    + (SvoRayRoutingHandler.GamesBypassVpn(_config.SvoRayItem) ? ResUI.SvoRayGamesBypassSuffix : string.Empty)
+                    + problem;
                 break;
 
             case ESvoRayConnectionState.Error:
@@ -1770,6 +1925,16 @@ public partial class MainWindow
                 txtConnectionTitle.Text = ResUI.SvoRayVpnOff;
                 txtConnectionSubtitle.Text = ResUI.SvoRaySelectProfileAndConnect;
                 break;
+        }
+
+        // Red only while it matters; otherwise the caption's own colour from its style.
+        if (problem is not null && state is ESvoRayConnectionState.On or ESvoRayConnectionState.Connecting)
+        {
+            txtConnectionSubtitle.Foreground = SvoRayPalette.Danger;
+        }
+        else
+        {
+            txtConnectionSubtitle.ClearValue(TextBlock.ForegroundProperty);
         }
     }
 

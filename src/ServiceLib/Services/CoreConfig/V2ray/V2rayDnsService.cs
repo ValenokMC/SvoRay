@@ -274,6 +274,24 @@ public partial class CoreConfigV2rayService
 
         dnsItem.servers ??= [];
 
+        // Local names go to the router's DNS, from the core (the "direct-dns" tag routes direct).
+        if (SvoRayLocalNames.LocalNamesServer is { } localServer)
+        {
+            var localNames = new DnsServer4Ray
+            {
+                address = localServer.ToString(),
+                tag = $"{Global.DirectDnsTag}-local",
+                skipFallback = true,
+                domains =
+                [
+                    .. SvoRayLocalNames.Suffixes.Select(suffix => $"domain:{suffix}"),
+                    $"regexp:{SvoRayLocalNames.SingleLabelRegex}",
+                ],
+            };
+            dnsItem.servers.Add(JsonUtils.SerializeToNode(localNames,
+                new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull }));
+        }
+
         var directDnsTagIndex = 1;
 
         if (dnsServerDomains.Count > 0)
@@ -397,7 +415,9 @@ public partial class CoreConfigV2rayService
     private void FillDnsHosts(Dns4Ray dnsItem)
     {
         var simpleDNSItem = context.SimpleDnsItem;
-        if (simpleDNSItem.AddCommonHosts == false && simpleDNSItem.UseSystemHosts == false && simpleDNSItem.Hosts.IsNullOrEmpty())
+        var serverHosts = SvoRayServerAddresses.HostsFor(context.ProtectDomainList);
+        if (simpleDNSItem.AddCommonHosts == false && simpleDNSItem.UseSystemHosts == false
+            && simpleDNSItem.Hosts.IsNullOrEmpty() && serverHosts.Count == 0)
         {
             return;
         }
@@ -425,6 +445,12 @@ public partial class CoreConfigV2rayService
         }
 
         foreach (var kvp in Utils.ParseHostsToDictionary(simpleDNSItem.Hosts))
+        {
+            dnsItem.hosts[kvp.Key] = kvp.Value;
+        }
+
+        // Last, so nothing overrides the addresses the kill switch permits.
+        foreach (var kvp in serverHosts)
         {
             dnsItem.hosts[kvp.Key] = kvp.Value;
         }
