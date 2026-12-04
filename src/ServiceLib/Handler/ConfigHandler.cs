@@ -2450,11 +2450,12 @@ public static class ConfigHandler
         var ids = string.Join(",", profiles.Select(t => $"'{t.IndexId.Replace("'", "''")}'"));
         await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where indexId in ({ids})");
         // SvoRay: delete only v2rayN's own copies in the config folder, never a path an address names.
-        foreach (var ownFile in profiles
-                     .Where(t => t.ConfigType is EConfigType.Custom or EConfigType.Outbound)
-                     .Select(item => SvoRayPaths.OwnConfigFile(item.Address)).OfType<string>())
+        foreach (var item in profiles.Where(t => t.ConfigType is EConfigType.Custom or EConfigType.Outbound))
         {
-            File.Delete(ownFile);
+            if (SvoRayPaths.OwnConfigFile(item.Address) is { } ownFile)
+            {
+                File.Delete(ownFile);
+            }
         }
     }
 
