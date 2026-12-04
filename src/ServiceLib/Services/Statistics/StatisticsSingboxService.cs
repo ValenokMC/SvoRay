@@ -48,6 +48,8 @@ public class StatisticsSingboxService
                     continue;
                 }
                 using var ws = new ClientWebSocket();
+                // SvoRay: the Clash API asks for its secret, see SvoRayCoreApi.
+                ws.Options.SetRequestHeader("Authorization", $"Bearer {SvoRayCoreApi.Secret}");
                 await ws.ConnectAsync(new Uri(Url), token).ConfigureAwait(false);
 
                 var buffer = new byte[1024];
