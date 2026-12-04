@@ -72,6 +72,14 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 - **Windows on ARM64 is refused by the installer** instead of installing a TUN mode that cannot
   work there; the README says so.
 
+## 0.7.3 — 4 December 2026
+
+### Cores
+
+Updated automatically after the generated configs passed the new cores.
+
+- **sing-box 1.14.7** (was 1.14.6): https://github.com/SagerNet/sing-box/releases/tag/v1.14.7
+
 ## 0.7.2 — 2 December 2026
 
 ### Security
