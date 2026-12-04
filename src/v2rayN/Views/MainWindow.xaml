@@ -771,6 +771,16 @@
                                 Style="{StaticResource SvoRay.Caption}"
                                 Text="{x:Static resx:ResUI.SvoRaySelectProfileAndConnect}"
                                 TextAlignment="Center" />
+                            <!--  Only after a connect the kill switch refused: the user's way on without it.  -->
+                            <Button
+                                x:Name="btnConnectWithoutKillSwitch"
+                                Margin="0,10,0,0"
+                                HorizontalAlignment="Center"
+                                Click="BtnConnectWithoutKillSwitch_Click"
+                                Content="{x:Static resx:ResUI.SvoRayConnectWithoutKillSwitch}"
+                                Style="{StaticResource SvoRay.GhostButton}"
+                                ToolTip="{x:Static resx:ResUI.SvoRayConnectWithoutKillSwitchTip}"
+                                Visibility="Collapsed" />
 
                             <!--
                                 Proxy on the left, TUN on the right, as in 0.4.0: the full width, two equal
