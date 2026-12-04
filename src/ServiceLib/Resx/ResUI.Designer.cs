@@ -6972,18 +6972,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayNetLanPort {
-            get {
-                return ResourceManager.GetString("SvoRayNetLanPort", resourceCulture);
-            }
-        }
-
-        public static string SvoRayNetLanPortTip {
-            get {
-                return ResourceManager.GetString("SvoRayNetLanPortTip", resourceCulture);
-            }
-        }
-
         public static string SvoRayNetLanLoginTip {
             get {
                 return ResourceManager.GetString("SvoRayNetLanLoginTip", resourceCulture);
@@ -9756,6 +9744,36 @@ namespace ServiceLib.Resx {
         public static string SvoRayActiveServerReplacedNotice {
             get {
                 return ResourceManager.GetString("SvoRayActiveServerReplacedNotice", resourceCulture);
+            }
+        }
+
+        public static string SvoRayNetLanAddress {
+            get {
+                return ResourceManager.GetString("SvoRayNetLanAddress", resourceCulture);
+            }
+        }
+
+        public static string SvoRayNetLanNewPassword {
+            get {
+                return ResourceManager.GetString("SvoRayNetLanNewPassword", resourceCulture);
+            }
+        }
+
+        public static string SvoRayNetLanNeedsLogin {
+            get {
+                return ResourceManager.GetString("SvoRayNetLanNeedsLogin", resourceCulture);
+            }
+        }
+
+        public static string SvoRayLanPausedPublic {
+            get {
+                return ResourceManager.GetString("SvoRayLanPausedPublic", resourceCulture);
+            }
+        }
+
+        public static string SvoRayLanAccessMigrated {
+            get {
+                return ResourceManager.GetString("SvoRayLanAccessMigrated", resourceCulture);
             }
         }
     }

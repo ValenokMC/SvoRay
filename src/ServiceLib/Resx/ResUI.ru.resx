@@ -2681,16 +2681,10 @@
     <value>Доступ из локальной сети</value>
   </data>
   <data name="SvoRayNetAllowLanTip" xml:space="preserve">
-    <value>Другие устройства в вашей сети смогут пользоваться прокси этого компьютера.</value>
-  </data>
-  <data name="SvoRayNetLanPort" xml:space="preserve">
-    <value>Отдельный порт с логином</value>
-  </data>
-  <data name="SvoRayNetLanPortTip" xml:space="preserve">
-    <value>Сеть получает свой порт (локальный + 2) вместо основного.</value>
+    <value>Другие устройства в вашей сети смогут пользоваться прокси этого компьютера через отдельный порт, с логином и паролем ниже. В сетях, которые Windows считает общедоступными, выключено.</value>
   </data>
   <data name="SvoRayNetLanLoginTip" xml:space="preserve">
-    <value>Заполните и пользователя, и пароль, иначе порт будет открыт без логина.</value>
+    <value>Создан автоматически. Введите его на другом устройстве: без него прокси не работает.</value>
   </data>
   <data name="SvoRayNetTunGroup" xml:space="preserve">
     <value>Режим TUN</value>
@@ -4083,5 +4077,24 @@
   </data>
   <data name="SvoRayActiveServerReplacedNotice" xml:space="preserve">
     <value>Используемого сервера больше нет в подписке. Переключено на {0}</value>
+  </data>
+  <data name="SvoRayNetLanAddress" xml:space="preserve">
+    <value>На другом устройстве: адрес этого компьютера, порт {0}, SOCKS5 или HTTP, логин и пароль ниже.</value>
+  </data>
+  <data name="SvoRayNetLanNewPassword" xml:space="preserve">
+    <value>Новый пароль</value>
+  </data>
+  <data name="SvoRayNetLanNeedsLogin" xml:space="preserve">
+    <value>Для доступа из локальной сети нужны логин и пароль.</value>
+  </data>
+  <data name="SvoRayLanPausedPublic" xml:space="preserve">
+    <value>Доступ из локальной сети в этой сети выключен: Windows считает её общедоступной. Если вы доверяете сети, сделайте её частной в параметрах сети Windows.</value>
+  </data>
+  <data name="SvoRayLanAccessMigrated" xml:space="preserve">
+    <value>Доступ из локальной сети теперь только с паролем.
+
+На других устройствах укажите прокси: адрес этого компьютера, порт {0}, логин {1}, пароль {2}.
+
+Пароль также виден в разделе «Сеть», «Доступ из локальной сети».</value>
   </data>
 </root>

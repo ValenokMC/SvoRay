@@ -73,16 +73,47 @@ public class CoreFixtureConfigTests
         }
     }
 
-    private static string Generate(ProfileItem node, ECoreType core, bool tun)
+    /// <summary>
+    /// LAN access on (SvoRayLanAccess): the password port and the rule that keeps it off this
+    /// computer, for both cores, with and without TUN.
+    /// </summary>
+    [Test]
+    public void GeneratedConfigs_ShouldBuildWithLanAccess()
+    {
+        var link = Links().Single(l => l.Name == "vless-tls-ws").Link;
+        foreach (var core in new[] { ECoreType.Xray, ECoreType.sing_box })
+        {
+            foreach (var tun in new[] { false, true })
+            {
+                var node = FmtHandler.ResolveConfig(link, out var msg);
+                node.Should().NotBeNull(msg);
+                node!.IndexId = "lan";
+                var prefix = core == ECoreType.Xray ? "xray" : "singbox";
+                Write($"{prefix}-lan-access{(tun ? "-tun" : "")}.json", Generate(node, core, tun, lan: true));
+            }
+        }
+    }
+
+    private static string Generate(ProfileItem node, ECoreType core, bool tun, bool lan = false)
     {
         var config = CoreConfigTestFactory.CreateConfig(core);
         config.HysteriaItem = new HysteriaItem { UpMbps = 0, DownMbps = 0, HopInterval = 30 };
         config.TunModeItem.EnableTun = tun;
         config.TunModeItem.Mtu = 1500;
         config.TunModeItem.Stack = "gvisor";
+        if (lan)
+        {
+            config.Inbound[0].AllowLANConn = true;
+            config.Inbound[0].NewPort4LAN = true;
+            config.Inbound[0].User = "user";
+            config.Inbound[0].Pass = "pass";
+        }
         CoreConfigTestFactory.BindAppManagerConfig(config);
         node.CoreType = core;
-        var context = CoreConfigTestFactory.CreateContext(config, node, core);
+        var context = CoreConfigTestFactory.CreateContext(config, node, core) with
+        {
+            HostAddresses = lan ? ["192.0.2.10", "fe80::1"] : [],
+        };
 
         var result = core == ECoreType.Xray
             ? new CoreConfigV2rayService(context).GenerateClientConfigContent()

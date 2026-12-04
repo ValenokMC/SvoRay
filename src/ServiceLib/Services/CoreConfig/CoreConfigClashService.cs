@@ -76,17 +76,10 @@ public class CoreConfigClashService(Config config, bool isTunEnabled)
 
             //external-controller
             fileContent["external-controller"] = $"{Global.Loopback}:{AppManager.Instance.StatePort2}";
-            fileContent.Remove("secret");
-            //allow-lan
-            if (config.Inbound.First().AllowLANConn)
-            {
-                fileContent["allow-lan"] = "true";
-                fileContent["bind-address"] = "*";
-            }
-            else
-            {
-                fileContent["allow-lan"] = "false";
-            }
+            // SvoRay: the API answers only with the secret (SvoRayCoreApi), and the mixed port
+            // never opens to the LAN here: this core would open it without a login.
+            fileContent["secret"] = SvoRayCoreApi.Secret;
+            fileContent["allow-lan"] = "false";
 
             //ipv6
             fileContent["ipv6"] = config.ClashUIItem.EnableIPv6;

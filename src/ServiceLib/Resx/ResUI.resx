@@ -2681,16 +2681,10 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Access from the local network</value>
   </data>
   <data name="SvoRayNetAllowLanTip" xml:space="preserve">
-    <value>Other devices on your network can use the proxy of this computer.</value>
-  </data>
-  <data name="SvoRayNetLanPort" xml:space="preserve">
-    <value>Separate port with a login</value>
-  </data>
-  <data name="SvoRayNetLanPortTip" xml:space="preserve">
-    <value>The network gets a port of its own (the local port + 2) instead of the main one.</value>
+    <value>Other devices on your network can use this computer's proxy on a port of their own, with the login and password below. Off on networks Windows marks as Public.</value>
   </data>
   <data name="SvoRayNetLanLoginTip" xml:space="preserve">
-    <value>Fill in both the user and the password, or the port stays open without a login.</value>
+    <value>Generated for you. Enter it on the other device; anyone without it cannot use the proxy.</value>
   </data>
   <data name="SvoRayNetTunGroup" xml:space="preserve">
     <value>TUN mode</value>
@@ -4083,5 +4077,24 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayActiveServerReplacedNotice" xml:space="preserve">
     <value>The server in use is no longer in the subscription. Switched to {0}</value>
+  </data>
+  <data name="SvoRayNetLanAddress" xml:space="preserve">
+    <value>On the other device: this computer's address, port {0}, SOCKS5 or HTTP, with the login and password below.</value>
+  </data>
+  <data name="SvoRayNetLanNewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="SvoRayNetLanNeedsLogin" xml:space="preserve">
+    <value>Access from the local network needs a login and a password.</value>
+  </data>
+  <data name="SvoRayLanPausedPublic" xml:space="preserve">
+    <value>Access from the local network is off on this network: Windows marks it as Public. Make it Private in the Windows network settings if you trust it.</value>
+  </data>
+  <data name="SvoRayLanAccessMigrated" xml:space="preserve">
+    <value>Access from the local network now needs a password.
+
+On your other devices set the proxy to this computer's address, port {0}, login {1}, password {2}.
+
+The password is also shown in Network, "Access from the local network".</value>
   </data>
 </root>

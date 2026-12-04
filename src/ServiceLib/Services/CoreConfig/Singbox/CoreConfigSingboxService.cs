@@ -51,6 +51,8 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
 
             GenRouting();
 
+            GenSvoRayLanRouting();
+
             GenDns();
 
             GenExperimental();
