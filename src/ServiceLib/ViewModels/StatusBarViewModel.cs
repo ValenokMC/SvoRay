@@ -644,9 +644,8 @@ public partial class StatusBarViewModel : MyReactiveObject
 
         if (_config.Inbound.First().AllowLANConn)
         {
-            var lan = _config.Inbound.First().NewPort4LAN
-                ? $"[{EInboundProtocol.mixed}:{AppManager.Instance.GetLocalPort(EInboundProtocol.socks3)}]"
-                : $"[{EInboundProtocol.mixed}:{AppManager.Instance.GetLocalPort(EInboundProtocol.socks)}]";
+            // SvoRay: LAN access is always the port of its own (SvoRayLanAccess).
+            var lan = $"[{EInboundProtocol.mixed}:{AppManager.Instance.GetLocalPort(EInboundProtocol.socks3)}]";
             InboundLanDisplay = $"{ResUI.LabLAN}:{lan}";
         }
         else

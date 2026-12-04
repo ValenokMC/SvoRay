@@ -40,6 +40,12 @@ public record CoreConfigContext
     /// <summary>The server in use is known to have no IPv4 address. See <see cref="SvoRayTunIPv6"/>.</summary>
     public bool IsServerIPv6Only { get; init; }
 
+    /// <summary>Windows marks a network the computer is on "Public": LAN access stays closed. See <see cref="SvoRayLanAccess"/>.</summary>
+    public bool IsPublicNetwork { get; init; }
+
+    /// <summary>This computer's own addresses, which the LAN port must not reach. Read only when LAN access is on.</summary>
+    public List<string> HostAddresses { get; init; } = [];
+
     // Generation Context
     public Dictionary<object, string> CustomOutboundMap { get; init; } = new();
 }

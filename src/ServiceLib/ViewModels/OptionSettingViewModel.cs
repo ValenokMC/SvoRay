@@ -328,6 +328,8 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
         inbound.NewPort4LAN = NewPort4LAN;
         inbound.User = User;
         inbound.Pass = Pass;
+        // SvoRay: LAN access only on a port of its own with a login; a missing password is generated.
+        SvoRayLanAccess.EnsureCredentials(inbound);
         if (_config.Inbound.Count > 1)
         {
             _config.Inbound.RemoveAt(1);

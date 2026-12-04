@@ -6,7 +6,6 @@ public partial class CoreConfigSingboxService
     {
         try
         {
-            var listen = "0.0.0.0";
             var listenPort = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
             var isUsingLocalMixedPort = _node.Address == Global.Loopback && _node.Port == listenPort;
             _coreConfig.inbounds = [];
@@ -30,24 +29,13 @@ public partial class CoreConfigSingboxService
                     _coreConfig.inbounds.Add(inbound2);
                 }
 
-                if (inboundConf.AllowLANConn)
+                // SvoRay: LAN access is only a port of its own with a login, never the main port.
+                if (SvoRayLanInboundAllowed(inboundConf))
                 {
-                    if (inboundConf.NewPort4LAN)
-                    {
-                        var inbound3 = BuildInbound(inbound, EInboundProtocol.socks3, true);
-                        inbound3.listen = listen;
-                        _coreConfig.inbounds.Add(inbound3);
-
-                        //auth
-                        if (inboundConf.User.IsNotEmpty() && inboundConf.Pass.IsNotEmpty())
-                        {
-                            inbound3.users = new() { new() { username = inboundConf.User, password = inboundConf.Pass } };
-                        }
-                    }
-                    else
-                    {
-                        inbound.listen = listen;
-                    }
+                    var inbound3 = BuildInbound(inbound, EInboundProtocol.socks3, true);
+                    inbound3.listen = SvoRayLanAccess.ListenAddress;
+                    inbound3.users = new() { new() { username = inboundConf.User, password = inboundConf.Pass } };
+                    _coreConfig.inbounds.Add(inbound3);
                 }
             }
 

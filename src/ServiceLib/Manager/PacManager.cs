@@ -8,6 +8,9 @@ public class PacManager
     private TcpListener? _tcpListener;
     private byte[] _writeContent = [];
 
+    private static readonly byte[] ForbiddenResponse =
+        Encoding.ASCII.GetBytes("HTTP/1.0 403 Forbidden\r\nConnection:close\r\nContent-Length:0\r\n\r\n");
+
     public async Task StartAsync(int httpPort, int pacPort)
     {
         var content = await InitText(httpPort);
@@ -20,7 +23,8 @@ public class PacManager
 
         Stop();
         var cts = new CancellationTokenSource();
-        var listener = TcpListener.Create(pacPort);
+        // SvoRay: the PAC file is for this computer's own proxy settings, so loopback only.
+        var listener = new TcpListener(IPAddress.Loopback, pacPort);
         listener.Start();
 
         _cts = cts;
@@ -68,8 +72,12 @@ public class PacManager
             {
                 using var client = await listener.AcceptTcpClientAsync(token).ConfigureAwait(false);
                 await using var stream = client.GetStream();
-                _ = await stream.ReadAsync(buffer, token).ConfigureAwait(false);
-                await stream.WriteAsync(_writeContent, token).ConfigureAwait(false);
+                var read = await stream.ReadAsync(buffer, token).ConfigureAwait(false);
+                // SvoRay: a request naming another host is a web page reaching in, see SvoRayCoreApi.
+                var content = SvoRayCoreApi.HasLoopbackHost(Encoding.ASCII.GetString(buffer, 0, read))
+                    ? _writeContent
+                    : ForbiddenResponse;
+                await stream.WriteAsync(content, token).ConfigureAwait(false);
                 await stream.FlushAsync(token).ConfigureAwait(false);
             }
         }

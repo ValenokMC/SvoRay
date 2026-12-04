@@ -364,6 +364,13 @@ public class SvoRayItem
     public bool SubscriptionAutoUpdateMigrated { get; set; }
 
     /// <summary>
+    /// LAN access of a config written by an earlier build was moved to a port of its own with a
+    /// generated password (<see cref="SvoRayLanAccess.EnsureCredentials"/>); the window tells the
+    /// user once, with the new port and password, then clears it.
+    /// </summary>
+    public bool LanAccessNoticePending { get; set; }
+
+    /// <summary>
     /// Unix time of the last update of v2rayN's geo files by the scheduler, for its interval
     /// in the advanced settings; 0 when it never ran.
     /// </summary>

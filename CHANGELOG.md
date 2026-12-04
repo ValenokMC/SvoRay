@@ -22,6 +22,15 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 - **A subscription answer is read up to 16 MB, with a time limit.** A larger or endless answer
   is refused instead of filling the memory.
 
+### Changed
+
+- **Access from the local network now needs a password; the cores' control APIs need a secret.**
+  "Access from the local network" always uses a port of its own (the local port + 2) with a
+  login and a generated password, which Network shows so other devices can be set up; the main
+  port stays on this computer only. It stays off on networks Windows marks as Public. If it was
+  on before, SvoRay moves it to the new port, generates a password and shows the port, login and
+  password once at start. The sing-box control API and the PAC file answer only SvoRay.
+
 ### Fixed
 
 - **A bad subscription answer no longer wipes the server list.** A page from a CDN, "expired",

@@ -243,6 +243,11 @@ public static class ConfigHandler
             }
             config.SvoRayItem.HysteriaBbrMigrated = true;
         }
+        // Not once only: LAN access without a password is never valid, whichever window set it.
+        if (SvoRayLanAccess.EnsureCredentials(config.Inbound?.FirstOrDefault()))
+        {
+            config.SvoRayItem.LanAccessNoticePending = true;
+        }
     }
 
     /// <summary>
