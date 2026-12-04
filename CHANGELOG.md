@@ -15,6 +15,22 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   did. When the server in use disappears from the list, the choice stays within that subscription
   and a notice tells which server it moved to.
 
+### Reliability
+
+- **A core that dies on its own is started again.** When Xray or sing-box exits while the VPN
+  should be on, SvoRay restarts it after 2, 5, 15 and then 60 seconds, at most five times in ten
+  minutes; a minute of healthy running starts the count over. When the attempts run out, the home
+  screen shows the error and a tray notification says so. The exit code and the last lines the
+  core wrote go to the log file. The kill switch keeps blocking meanwhile.
+- **FreeTurn no longer gives up for good.** After six quick failures it shows a red state and a
+  notice, then tries again after 1, 2, 5 and 10 minutes. The text tells an invalid or expired
+  VK call link from a network problem.
+- **Clear start errors.** A start that fails now says which of the common causes it was: the
+  port is taken (and by which program, when it can be told), the core file is missing (with a hint
+  about antivirus exclusions), or the TUN adapter is stuck.
+- **Windows on ARM64 is refused by the installer** instead of installing a TUN mode that cannot
+  work there; the README says so.
+
 ## 0.7.2 — 2 December 2026
 
 ### Security
