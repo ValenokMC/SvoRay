@@ -179,9 +179,10 @@ public static class SubscriptionHandler
         // empty download must not wipe the profile the server sent last time.
         if (download?.Content.IsNotEmpty() == true)
         {
-            var routing = SvoRayServerRouting.FromHeaders(
+            var routing = SvoRayServerRouting.FromSubscription(
                 download.GetHeaderValue(SvoRayServerRouting.HeaderName),
-                download.GetHeaderValue(SvoRayServerRouting.EnableHeaderName));
+                download.GetHeaderValue(SvoRayServerRouting.EnableHeaderName),
+                download.Content);
             changed |= !string.Equals(item.RoutingProfile, routing, StringComparison.Ordinal);
             item.RoutingProfile = routing;
 

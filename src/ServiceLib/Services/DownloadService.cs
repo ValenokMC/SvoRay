@@ -17,6 +17,9 @@ public class DownloadService
 
     private static readonly string _tag = "DownloadService";
 
+    /// <summary>SvoRay: how long the fallback download of a text may take; the first attempt has its own.</summary>
+    private static readonly TimeSpan FallbackTimeout = TimeSpan.FromSeconds(90);
+
     /// <summary>
     /// Downloads data with the specified proxy and reports progress messages.
     /// </summary>
@@ -329,7 +332,8 @@ public class DownloadService
             timeoutCts.CancelAfter(webProxy is null ? Global.DirectFetch : Global.ProxyFetch);
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
 
-            using var response = await client.GetAsync(url, HttpCompletionOption.ResponseContentRead, linkedCts.Token);
+            // SvoRay: the body is read as a stream with a size limit (DownloadStringResult), not buffered whole.
+            using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, linkedCts.Token);
             response.EnsureSuccessStatusCode();
             return await DownloadStringResult.FromHttpResponseAsync(response, linkedCts.Token);
         }
@@ -361,8 +365,10 @@ public class DownloadService
             {
                 userAgent = Utils.GetVersion(false);
             }
-            var result = await DownloaderHelper.Instance.DownloadStringAsync(webProxy, url, userAgent, RequestHeaders, AcceptHeader, cancellationToken);
-            return result;
+            // SvoRay: the fallback gets a deadline and the same size limit as the first attempt.
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(FallbackTimeout);
+            return await DownloaderHelper.Instance.DownloadStringAsync(webProxy, url, userAgent, RequestHeaders, AcceptHeader, timeoutCts.Token);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -72,7 +72,9 @@ public class SvoRayCustomOutboundPathTests
         var (_, localResult) = await CoreConfigContextBuilder.ResolveNodeAsync(localContext, local, false);
 
         localResult.Errors.Should().BeEmpty();
-        localContext.CustomOutboundContent[local.IndexId].Should().Be(Outbound);
+        // Read and passed on with its server fields (SvoRayCoreJson), which here are all of it.
+        JsonNode.DeepEquals(JsonNode.Parse(localContext.CustomOutboundContent[local.IndexId]), JsonNode.Parse(Outbound))
+            .Should().BeTrue();
     }
 
     [Test]

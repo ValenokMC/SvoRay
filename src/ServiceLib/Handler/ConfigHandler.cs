@@ -1920,6 +1920,11 @@ public static class ConfigHandler
             }
         }
 
+        // SvoRay: Xray and sing-box get only the servers of a config, never the text as it is.
+        if (customCoreType is ECoreType.Xray or ECoreType.sing_box)
+        {
+            return -1;
+        }
         return await SaveCustomRawFileServer(config, strData, subid, isSub, subItem, customCoreType);
     }
 

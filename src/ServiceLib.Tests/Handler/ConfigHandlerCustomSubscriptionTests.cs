@@ -13,7 +13,7 @@ public class ConfigHandlerCustomSubscriptionTests
         """;
 
     [Test]
-    public async Task AddBatchServers_FullConfigsFromSubscription_InheritSubscriptionPreSocksPort()
+    public async Task AddBatchServers_FullConfigsFromSubscription_GiveOnlyTheirServers()
     {
         var config = CoreConfigTestFactory.CreateConfig();
         CoreConfigTestFactory.BindAppManagerConfig(config);
@@ -34,10 +34,11 @@ public class ConfigHandlerCustomSubscriptionTests
 
         await count.Should().BeEqualTo(2);
         await profiles.Should().HaveCount(2);
+        // SvoRay: a full config gives its servers, named after the config, and nothing else.
+        await string.Join(",", profiles.Select(p => p.Remarks).Order()).Should().BeEqualTo("custom-1,custom-2");
         foreach (var profile in profiles)
         {
-            await profile.ConfigType.Should().BeEqualTo(EConfigType.Custom);
-            await profile.PreSocksPort.Should().BeEqualTo(10808);
+            await profile.ConfigType.Should().BeEqualTo(EConfigType.Outbound);
         }
     }
 }

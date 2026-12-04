@@ -5,6 +5,23 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Security
+
+- **A subscription that sends a whole Xray or sing-box config gives SvoRay its servers only.**
+  The same goes for such a config pasted with Ctrl+V or read from a QR code. SvoRay builds the
+  config the core runs around those servers, as for any other server, and keeps only the fields
+  that describe a server in it (custom outbounds too). The routing rules inside such a config
+  still apply, like a Happ routing profile: rules with sites, addresses, ports, networks and
+  protocols go through the VPN, direct or blocked as the provider wrote them; other rules are
+  left out. A custom config (one saved earlier from a subscription, or your own) now runs without
+  log files, listens only on this PC, and leaves out management APIs, experimental features and
+  other file paths; a subscription's next refresh replaces its old configs with servers.
+- **Direct rules from a subscription are checked for width.** Rules for `0.0.0.0/0`, `::/0`,
+  very short prefixes, a whole top-level zone such as `.ru` or a pattern that matches almost any
+  site are left out, and the log says which.
+- **A subscription answer is read up to 16 MB, with a time limit.** A larger or endless answer
+  is refused instead of filling the memory.
+
 ### Fixed
 
 - **A bad subscription answer no longer wipes the server list.** A page from a CDN, "expired",
