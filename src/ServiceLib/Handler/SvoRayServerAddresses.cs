@@ -29,6 +29,37 @@ public static class SvoRayServerAddresses
     }
 
     /// <summary>
+    /// The last addresses found for <paramref name="host"/>; empty when none. The core's DNS gets
+    /// them as <c>hosts</c>, so it dials exactly what the kill switch permits.
+    /// </summary>
+    public static IReadOnlyList<IPAddress> KnownFor(string host)
+    {
+        lock (_lock)
+        {
+            return _known.TryGetValue(host, out var found) ? found : [];
+        }
+    }
+
+    /// <summary>
+    /// The known addresses of those of <paramref name="domains"/> that are server names, keyed by
+    /// name, in the form the core's DNS <c>hosts</c> takes. One source of truth: the kill switch
+    /// permits these same addresses, and the core needs no lookup to find its own server.
+    /// </summary>
+    public static Dictionary<string, List<string>> HostsFor(IEnumerable<string> domains)
+    {
+        var hosts = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var domain in domains)
+        {
+            var known = KnownFor(domain);
+            if (known.Count > 0)
+            {
+                hosts[domain] = known.Select(item => item.ToString()).ToList();
+            }
+        }
+        return hosts;
+    }
+
+    /// <summary>
     /// Finds the addresses of <paramref name="host"/> and makes them <see cref="Current"/>.
     /// </summary>
     /// <param name="lookup">The DNS lookup; it may throw or time out.</param>
