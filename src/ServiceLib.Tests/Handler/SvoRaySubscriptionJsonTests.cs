@@ -276,13 +276,14 @@ public class SvoRaySubscriptionJsonTests
         CoreConfigTestFactory.BindAppManagerConfig(config);
         foreach (var (body, coreType) in new[] { (XrayConfig, ECoreType.Xray), (SingboxConfig, ECoreType.sing_box) })
         {
-            var name = $"legacy-{Guid.NewGuid():N}.json";
-            var source = Utils.GetConfigPath(name);
-            var target = Utils.GetTempPath($"legacy-out-{Guid.NewGuid():N}.json");
+            // A folder of the test's own with fixed names; a custom server's address may be a full local path.
+            var folder = Directory.CreateTempSubdirectory("svoray-legacy-");
+            var source = Path.Combine(folder.FullName, "legacy.json");
+            var target = Path.Combine(folder.FullName, "generated.json");
             await File.WriteAllTextAsync(source, body);
             try
             {
-                var node = new ProfileItem { IndexId = "legacy", ConfigType = EConfigType.Custom, CoreType = coreType, Address = name, Remarks = "legacy" };
+                var node = new ProfileItem { IndexId = "legacy", ConfigType = EConfigType.Custom, CoreType = coreType, Address = source, Remarks = "legacy" };
                 var context = CoreConfigTestFactory.CreateContext(config, node, coreType);
 
                 var result = await CoreConfigHandler.GenerateClientConfig(context, target);
@@ -297,8 +298,7 @@ public class SvoRaySubscriptionJsonTests
             }
             finally
             {
-                File.Delete(source);
-                File.Delete(target);
+                folder.Delete(recursive: true);
             }
         }
     }
@@ -308,18 +308,19 @@ public class SvoRaySubscriptionJsonTests
     {
         var config = CoreConfigTestFactory.CreateConfig();
         CoreConfigTestFactory.BindAppManagerConfig(config);
-        var name = $"outbound-{Guid.NewGuid():N}.json";
-        var file = Utils.GetConfigPath(name);
+        // A folder of the test's own with fixed names; a custom outbound's address may be a full local path.
+        var folder = Directory.CreateTempSubdirectory("svoray-outbound-");
+        var file = Path.Combine(folder.FullName, "outbound.json");
         await File.WriteAllTextAsync(file, $$"""
             { "protocol": "trojan", "tag": "{{"{{tag}}"}}", "sendThrough": "0.0.0.0",
               "settings": { "servers": [ { "address": "203.0.113.30", "port": 443, "password": "x" } ] },
               "streamSettings": { "security": "tls", "tlsSettings": { "masterKeyLog": "{{SystemFile}}" } } }
             """);
-        var freedom = Utils.GetConfigPath($"freedom-{Guid.NewGuid():N}.json");
+        var freedom = Path.Combine(folder.FullName, "freedom.json");
         await File.WriteAllTextAsync(freedom, """{ "protocol": "freedom", "settings": {} }""");
         try
         {
-            var node = CoreConfigTestFactory.CreateCustomOutboundNode(ECoreType.Xray, "custom-ob", "custom", name);
+            var node = CoreConfigTestFactory.CreateCustomOutboundNode(ECoreType.Xray, "custom-ob", "custom", file);
             var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray);
             var (_, validation) = await CoreConfigContextBuilder.ResolveNodeAsync(context, node, false);
             validation.Success.Should().BeTrue();
@@ -328,15 +329,14 @@ public class SvoRaySubscriptionJsonTests
             AssertNothingDangerous(result.Data!.ToString()!);
             result.Data!.ToString().Should().Contain("203.0.113.30").And.NotContain("sendThrough\": \"0.0.0.0");
 
-            var local = CoreConfigTestFactory.CreateCustomOutboundNode(ECoreType.Xray, "custom-free", "free", Path.GetFileName(freedom));
+            var local = CoreConfigTestFactory.CreateCustomOutboundNode(ECoreType.Xray, "custom-free", "free", freedom);
             var (_, refused) = await CoreConfigContextBuilder.ResolveNodeAsync(
                 CoreConfigTestFactory.CreateContext(config, local, ECoreType.Xray), local, false);
             refused.Success.Should().BeFalse();
         }
         finally
         {
-            File.Delete(file);
-            File.Delete(freedom);
+            folder.Delete(recursive: true);
         }
     }
 
