@@ -2452,10 +2452,7 @@ public static class ConfigHandler
         // SvoRay: delete only v2rayN's own copies in the config folder, never a path an address names.
         foreach (var item in profiles.Where(t => t.ConfigType is EConfigType.Custom or EConfigType.Outbound))
         {
-            if (SvoRayPaths.OwnConfigFile(item.Address) is { } ownFile)
-            {
-                File.Delete(ownFile);
-            }
+            SvoRayPaths.DeleteOwnConfigFile(item.Address);
         }
     }
 
