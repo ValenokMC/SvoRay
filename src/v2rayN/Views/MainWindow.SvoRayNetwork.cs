@@ -80,7 +80,7 @@ public partial class MainWindow
             // As on a mode switch: the kill switch stays up through the gap.
             _killSwitchHeld = holding = true;
             await ToggleConnectionAsync(false);
-            await ToggleConnectionAsync(true);
+            await ToggleConnectionAsync(true, ESvoRayConnectStart.Unattended);
         }
         catch (Exception ex)
         {

@@ -49,4 +49,59 @@ public class SvoRayResourceTests
             ResUI.ResourceManager.GetString(key, culture)!.Length.Should().BeLessThanOrEqualTo(42, $"{key} ({culture.Name})");
         }
     }
+
+    [Test]
+    [Arguments("SvoRayKillSwitchTip")]
+    [Arguments("SvoRayKillSwitchFailed")]
+    [Arguments("SvoRayKillSwitchStale")]
+    [Arguments("SvoRayKillSwitchWorksAgain")]
+    [Arguments("SvoRayKillSwitchProblemTitle")]
+    [Arguments("SvoRayKillSwitchNotConnected")]
+    [Arguments("SvoRayKillSwitchFailedSuffix")]
+    [Arguments("SvoRayKillSwitchStaleSuffix")]
+    [Arguments("SvoRayConnectWithoutKillSwitch")]
+    [Arguments("SvoRayConnectWithoutKillSwitchTip")]
+    [Arguments("SvoRayTrayKillSwitchFailed")]
+    [Arguments("SvoRayUpdateDetails")]
+    public void KillSwitchTexts_ShouldExistInEnglishAndRussian(string key)
+    {
+        var english = ResUI.ResourceManager.GetString(key, CultureInfo.InvariantCulture);
+        var russian = ResUI.ResourceManager.GetString(key, new CultureInfo("ru"));
+
+        english.Should().NotBeNullOrWhiteSpace(key);
+        russian.Should().NotBeNullOrWhiteSpace(key);
+        russian.Should().NotBe(english, $"{key} must be translated, not fall back to English");
+        typeof(ResUI).GetProperty(key).Should().NotBeNull($"{key} must be available to XAML and C#");
+    }
+
+    [Test]
+    public void KillSwitchTip_ShouldNotPromiseThatNothingLeaks()
+    {
+        var english = ResUI.ResourceManager.GetString("SvoRayKillSwitchTip", CultureInfo.InvariantCulture)!;
+        var russian = ResUI.ResourceManager.GetString("SvoRayKillSwitchTip", new CultureInfo("ru"))!;
+
+        // The old wording promised that nothing goes out directly, ever; direct routes, SvoRay
+        // being closed or updating, a hotspot and virtual machines all prove it wrong.
+        english.Should().NotContainEquivalentOf("nothing goes out");
+        english.Should().NotContainEquivalentOf("nothing will leak");
+        russian.Should().NotContainEquivalentOf("ничего не уйдёт");
+        russian.Should().NotContainEquivalentOf("ничего не утечёт");
+
+        // What it does not cover is said in both languages.
+        foreach (var gap in new[] { "direct", "closed", "updating", "hotspot", "virtual machines", "proxy mode", "port forward" })
+        {
+            english.Should().ContainEquivalentOf(gap);
+        }
+        foreach (var gap in new[] { "напрямую", "закрыт", "обновляется", "раздачу", "виртуальные машины", "режиме прокси", "проброс портов" })
+        {
+            russian.Should().ContainEquivalentOf(gap);
+        }
+    }
+
+    [Test]
+    public void UpdateDialog_ShouldSayKillSwitchIsOffDuringInstallation()
+    {
+        ResUI.ResourceManager.GetString("SvoRayUpdateDetails", CultureInfo.InvariantCulture).Should().Contain("Kill Switch");
+        ResUI.ResourceManager.GetString("SvoRayUpdateDetails", new CultureInfo("ru")).Should().Contain("Kill Switch");
+    }
 }

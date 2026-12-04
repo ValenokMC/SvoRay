@@ -112,6 +112,7 @@ public static class SvoRayKillSwitch
     private static readonly Lock _lock = new();
     private static IKillSwitchFirewall? _firewall;
     private static string? _appliedKey;
+    private static string? _failedKey;
 
     public static bool IsEngaged
     {
@@ -228,13 +229,19 @@ public static class SvoRayKillSwitch
                         _firewall.Dispose();
                         _firewall = null;
                     }
-                    Logging.SaveLog($"{_tag}: could not apply the filters");
+                    // Retried every 2 s: one line per filter set that fails, not one per retry.
+                    if (key != _failedKey)
+                    {
+                        Logging.SaveLog($"{_tag}: could not apply the filters");
+                        _failedKey = key;
+                    }
                     return false;
                 }
 
                 // Program names only (no paths): enough to see that, say, the FreeTurn client is in.
                 Logging.SaveLog($"{_tag}: {(fresh ? "on" : "updated")}, {apps.Count} programs ({string.Join(", ", apps.Select(Path.GetFileName))}), {tunnels.Count} tunnel adapters, {servers.Count} server addresses");
                 _appliedKey = key;
+                _failedKey = null;
                 return true;
             }
             catch (Exception ex)
@@ -250,6 +257,7 @@ public static class SvoRayKillSwitch
     {
         lock (_lock)
         {
+            _failedKey = null;
             if (_firewall is null)
             {
                 return;
