@@ -2158,11 +2158,15 @@ public static class ConfigHandler
         }
         List<ProfileItem>? lstOriSub = null;
         ProfileItem? activeProfile = null;
+        HashSet<string>? oldIds = null;
         if (isSub && subid.IsNotEmpty())
         {
-            lstOriSub = await AppManager.Instance.ProfileItems(subid);
-            activeProfile = lstOriSub?.FirstOrDefault(t => t.IndexId == config.IndexId);
-            await RemoveServersViaSubid(config, subid, true);
+            // SvoRay: the old servers stay until the new ones are in and judged usable. They are
+            // removed in one statement afterwards; an answer that brought nothing (or far too
+            // little) is dropped instead and the subscription keeps what it had.
+            lstOriSub = await AppManager.Instance.ProfileItems(subid) ?? [];
+            activeProfile = lstOriSub.FirstOrDefault(t => t.IndexId == config.IndexId);
+            oldIds = lstOriSub.Where(t => t.IsSub).Select(t => t.IndexId).ToHashSet();
         }
 
         var counter = 0;
@@ -2222,21 +2226,42 @@ public static class ConfigHandler
             counter = await AddBatchServers4Custom(config, strData, subid, isSub);
         }
 
+        List<ProfileItem>? lstNewSub = null;
+        if (oldIds != null)
+        {
+            lstNewSub = (await AppManager.Instance.ProfileItems(subid) ?? []).Where(t => !oldIds.Contains(t.IndexId)).ToList();
+            var newServerCount = lstNewSub.Count(t => t.IsSub);
+            var subFilter = (await AppManager.Instance.GetSubItem(subid))?.Filter ?? "";
+            // A filter the user just changed may legitimately shrink the list.
+            var tooSmall = subFilter.IsNullOrEmpty() && SvoRaySubscriptionRefresh.IsTooSmall(oldIds.Count, newServerCount);
+            if (counter < 1 || newServerCount < 1 || tooSmall)
+            {
+                await DeleteProfilesAsync(lstNewSub);
+                return tooSmall && counter > 0 ? RejectedTooSmall : (counter < 0 ? counter : 0);
+            }
+            await DeleteProfilesAsync(lstOriSub!.Where(t => t.IsSub).ToList());
+        }
+
         //Select active node
         if (activeProfile != null)
         {
-            var lstSub = await AppManager.Instance.ProfileItems(subid);
+            var lstSub = lstNewSub ?? await AppManager.Instance.ProfileItems(subid);
             var existItem = FindMatchedProfileItem(lstSub, activeProfile);
             if (existItem != null)
             {
                 await ConfigHandler.SetDefaultServerIndex(config, existItem.IndexId);
+            }
+            else if (lstSub?.FirstOrDefault(t => t.IsSub) is { } sameSub)
+            {
+                // Gone from the list: stay within the same subscription, not the first server of any.
+                await ConfigHandler.SetDefaultServerIndex(config, sameSub.IndexId);
             }
         }
 
         //Keep the last traffic statistics
         if (lstOriSub != null)
         {
-            var lstSub = await AppManager.Instance.ProfileItems(subid);
+            var lstSub = lstNewSub ?? await AppManager.Instance.ProfileItems(subid);
             foreach (var item in lstSub)
             {
                 var existItem = FindMatchedProfileItem(lstOriSub, item);
@@ -2403,6 +2428,33 @@ public static class ConfigHandler
         else
         {
             return -1;
+        }
+    }
+
+    /// <summary>
+    /// Returned by <see cref="AddBatchServers"/> when a subscription's answer held far fewer
+    /// servers than the list it would replace: the old list was kept.
+    /// </summary>
+    public const int RejectedTooSmall = -2;
+
+    /// <summary>
+    /// Deletes the given servers with one statement (all or none), then the config files that
+    /// SvoRay itself wrote for the custom ones.
+    /// </summary>
+    private static async Task DeleteProfilesAsync(List<ProfileItem> profiles)
+    {
+        if (profiles.Count == 0)
+        {
+            return;
+        }
+        var ids = string.Join(",", profiles.Select(t => $"'{t.IndexId.Replace("'", "''")}'"));
+        await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where indexId in ({ids})");
+        // SvoRay: delete only v2rayN's own copies in the config folder, never a path an address names.
+        foreach (var ownFile in profiles
+                     .Where(t => t.ConfigType is EConfigType.Custom or EConfigType.Outbound)
+                     .Select(item => SvoRayPaths.OwnConfigFile(item.Address)).OfType<string>())
+        {
+            File.Delete(ownFile);
         }
     }
 
