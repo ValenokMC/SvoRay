@@ -4072,4 +4072,16 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayFreeTurnCaptchaLoading" xml:space="preserve">
     <value>Loading the captcha…</value>
   </data>
+  <data name="SvoRaySubscriptionNotUpdating" xml:space="preserve">
+    <value>Subscription &quot;{0}&quot; is not updating (last success: {1})</value>
+  </data>
+  <data name="SvoRaySubscriptionNotUpdatingNever" xml:space="preserve">
+    <value>Subscription &quot;{0}&quot; is not updating</value>
+  </data>
+  <data name="SvoRaySubscriptionListTooSmall" xml:space="preserve">
+    <value>The new list is much shorter than the current one, so the current list is kept</value>
+  </data>
+  <data name="SvoRayActiveServerReplacedNotice" xml:space="preserve">
+    <value>The server in use is no longer in the subscription. Switched to {0}</value>
+  </data>
 </root>
