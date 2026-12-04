@@ -5,6 +5,23 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Fixed
+
+- **A kill switch that cannot go up is no longer silent.** If Windows refused the firewall
+  filters, SvoRay showed one short notice and connected anyway: "VPN on", with nothing between
+  a dropped tunnel and a direct connection. Now the power button does not connect: Home says
+  why and offers "Connect without Kill Switch". A connection started at logon or restored
+  from last time still connects, since leaving it off would send everything direct, but Home
+  marks it in red, the tray tooltip says so, and a Windows notification reaches a minimised
+  window. SvoRay keeps retrying, says once when it works again, and filters that could not be
+  updated for a new tunnel are reported once after a few tries instead of being logged every
+  two seconds.
+- **The kill switch description says what it does not cover.** It promised that nothing would
+  ever go out directly. It now names the gaps: direct routes, the time SvoRay is closed,
+  updating or not yet started, a Wi-Fi hotspot and virtual machines, programs that ignore the
+  system proxy in proxy mode (they get no internet), and blocked incoming port forwards. The
+  update dialog says the kill switch is off while the installer runs.
+
 ## 0.7.2 — 2 December 2026
 
 ### Security

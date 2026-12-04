@@ -6447,6 +6447,60 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayKillSwitchBlockingSuffix", resourceCulture);
             }
         }
+        
+        public static string SvoRayKillSwitchStale {
+            get {
+                return ResourceManager.GetString("SvoRayKillSwitchStale", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayKillSwitchWorksAgain {
+            get {
+                return ResourceManager.GetString("SvoRayKillSwitchWorksAgain", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayKillSwitchProblemTitle {
+            get {
+                return ResourceManager.GetString("SvoRayKillSwitchProblemTitle", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayKillSwitchNotConnected {
+            get {
+                return ResourceManager.GetString("SvoRayKillSwitchNotConnected", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayKillSwitchFailedSuffix {
+            get {
+                return ResourceManager.GetString("SvoRayKillSwitchFailedSuffix", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayKillSwitchStaleSuffix {
+            get {
+                return ResourceManager.GetString("SvoRayKillSwitchStaleSuffix", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayConnectWithoutKillSwitch {
+            get {
+                return ResourceManager.GetString("SvoRayConnectWithoutKillSwitch", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayConnectWithoutKillSwitchTip {
+            get {
+                return ResourceManager.GetString("SvoRayConnectWithoutKillSwitchTip", resourceCulture);
+            }
+        }
+        
+        public static string SvoRayTrayKillSwitchFailed {
+            get {
+                return ResourceManager.GetString("SvoRayTrayKillSwitchFailed", resourceCulture);
+            }
+        }
 
         public static string SvoRayAutoStart {
             get {
