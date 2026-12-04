@@ -8,7 +8,7 @@ using AwesomeAssertions;
 /// The server's addresses in the core's DNS (one source of truth with the kill switch), the local
 /// names' route to the router's DNS, and the resolver chain behind them.
 /// </summary>
-[NotInParallel(CoreConfigTestFactory.AppManagerConfigKey)]
+[NotInParallel([CoreConfigTestFactory.AppManagerConfigKey, "SvoRayKillSwitch"])]
 public class SvoRayDnsFallbackTests
 {
     private static readonly IPAddress ServerA = IPAddress.Parse("203.0.113.10");
