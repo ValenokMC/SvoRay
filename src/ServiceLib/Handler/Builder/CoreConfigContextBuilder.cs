@@ -357,8 +357,17 @@ public class CoreConfigContextBuilder
             {
                 try
                 {
-                    var fileContent = await File.ReadAllTextAsync(addressFileName);
-                    context.CustomOutboundContent[node.IndexId] = fileContent;
+                    // SvoRay: only the fields that describe the server reach the core.
+                    var fileContent = SvoRayCoreJson.SanitizeOutboundText(await File.ReadAllTextAsync(addressFileName),
+                        AppManager.Instance.GetCoreType(node, node.ConfigType));
+                    if (fileContent is null)
+                    {
+                        nodeValidatorResult.Errors.Add(string.Format(ResUI.SvoRayCustomOutboundNotServer, node.Remarks));
+                    }
+                    else
+                    {
+                        context.CustomOutboundContent[node.IndexId] = fileContent;
+                    }
                 }
                 catch
                 {

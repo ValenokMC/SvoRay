@@ -293,6 +293,12 @@ public partial class MainWindow
               .Subscribe(async content => await DelegateSnackMsg(content))
               .DisposeWith(disposables);
 
+            AppEvents.TrayNoticeRequested
+              .AsObservable()
+              .ObserveOn(RxSchedulers.MainThreadScheduler)
+              .Subscribe(notice => ShowTrayNotice(notice.Title, notice.Text))
+              .DisposeWith(disposables);
+
             AppEvents.AppExitRequested
               .AsObservable()
               .ObserveOn(RxSchedulers.MainThreadScheduler)
@@ -1345,6 +1351,18 @@ public partial class MainWindow
             Logging.SaveLog("SvoRay: Windows kept the browser in front after the captcha; the taskbar button flashes");
         }
         NoticeManager.Instance.Enqueue(ResUI.SvoRayFreeTurnCaptchaSolved);
+    }
+
+    private void ShowTrayNotice(string title, string text)
+    {
+        try
+        {
+            tbNotify.ShowNotification(title, text);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog($"SvoRay tray notification failed: {ex.GetType().Name}");
+        }
     }
 
     private void NotifyCaptcha()

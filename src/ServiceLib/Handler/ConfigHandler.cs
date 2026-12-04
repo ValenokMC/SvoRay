@@ -1506,7 +1506,7 @@ public static class ConfigHandler
                 return 0;
             }
             // SvoRay: delete only v2rayN's own copy in the config folder, never a path the address names.
-            if (item.ConfigType == EConfigType.Custom && SvoRayPaths.OwnConfigFile(item.Address) is { } ownFile)
+            if (item.ConfigType is EConfigType.Custom or EConfigType.Outbound && SvoRayPaths.OwnConfigFile(item.Address) is { } ownFile)
             {
                 File.Delete(ownFile);
             }
@@ -1925,6 +1925,11 @@ public static class ConfigHandler
             }
         }
 
+        // SvoRay: Xray and sing-box get only the servers of a config, never the text as it is.
+        if (customCoreType is ECoreType.Xray or ECoreType.sing_box)
+        {
+            return -1;
+        }
         return await SaveCustomRawFileServer(config, strData, subid, isSub, subItem, customCoreType);
     }
 
@@ -2444,18 +2449,19 @@ public static class ConfigHandler
 
     /// <summary>
     /// Deletes the given servers: the ordinary ones with one statement (all or none), the custom
-    /// ones (which own a config file) one by one through <see cref="RemoveProfileItem"/>, which
-    /// removes the file only when it is v2rayN's own copy.
+    /// configs and custom outbounds (which own a config file) one by one through
+    /// <see cref="RemoveProfileItem"/>, which removes the file only when it is v2rayN's own copy.
     /// </summary>
     private static async Task DeleteProfilesAsync(Config config, List<ProfileItem> profiles)
     {
-        var plain = profiles.Where(t => t.ConfigType != EConfigType.Custom).ToList();
+        static bool OwnsFile(ProfileItem t) => t.ConfigType is EConfigType.Custom or EConfigType.Outbound;
+        var plain = profiles.Where(t => !OwnsFile(t)).ToList();
         if (plain.Count > 0)
         {
             var ids = string.Join(",", plain.Select(t => $"'{t.IndexId.Replace("'", "''")}'"));
             await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where indexId in ({ids})");
         }
-        foreach (var item in profiles.Where(t => t.ConfigType == EConfigType.Custom))
+        foreach (var item in profiles.Where(OwnsFile))
         {
             await RemoveProfileItem(config, item.IndexId);
         }
