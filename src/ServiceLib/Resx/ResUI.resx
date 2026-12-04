@@ -2313,6 +2313,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayLater" xml:space="preserve">
     <value>Later</value>
   </data>
+  <data name="SvoRayCustomOutboundNotServer" xml:space="preserve">
+    <value>Custom outbound {0} is not a server SvoRay can use and was skipped</value>
+  </data>
   <data name="SvoRayCustomGameFoldersTip" xml:space="preserve">
     <value>With game mode on, applications from these folders connect directly. Add folders of games that were not detected automatically.</value>
   </data>

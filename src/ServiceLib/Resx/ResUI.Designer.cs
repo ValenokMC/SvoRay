@@ -6364,6 +6364,12 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayCustomOutboundNotServer {
+            get {
+                return ResourceManager.GetString("SvoRayCustomOutboundNotServer", resourceCulture);
+            }
+        }
+
         public static string SvoRayCustomGameFoldersTip {
             get {
                 return ResourceManager.GetString("SvoRayCustomGameFoldersTip", resourceCulture);

@@ -31,14 +31,12 @@ public class V2rayFmt : BaseFmt
         }
         // Process the individual JSON object
         var profileList = new List<ProfileItem>();
-        if (!isOutbound)
+        // SvoRay: a full config is never run as it is. Only its servers are kept, and SvoRay
+        // builds the config around them (SvoRayCoreJson); its routing becomes the subscription's
+        // routing profile (SvoRayConfigRouting).
+        if (!isOutbound && SvoRayCoreJson.IsFullConfig(jsonObject))
         {
-            var fullProfile = ResolveFull(jsonObject, subRemarks);
-            if (fullProfile is not null)
-            {
-                profileList.Add(fullProfile);
-                return profileList;
-            }
+            return SvoRayCoreJson.NameServers(ResolveFullToOutbound(jsonObject, subRemarks), jsonObject, subRemarks);
         }
         profileList.AddRange(ResolveFullToOutbound(jsonObject, subRemarks));
         if (profileList.Count != 0)
@@ -51,39 +49,6 @@ public class V2rayFmt : BaseFmt
             profileList.Add(outboundProfile);
         }
         return profileList;
-    }
-
-    private static ProfileItem? ResolveFull(JsonObject jsonObject, string? subRemarks)
-    {
-        if (jsonObject?["inbounds"] == null
-            || jsonObject["outbounds"] == null)
-        {
-            return null;
-        }
-
-        if (jsonObject["outbounds"] is JsonArray outboundsArray)
-        {
-            if (!outboundsArray.Any(IsValidV2rayOutbound))
-            {
-                return null;
-            }
-        }
-        else
-        {
-            return null;
-        }
-
-        var fileName = WriteAllText(JsonUtils.Serialize(jsonObject));
-
-        var profileItem = new ProfileItem
-        {
-            ConfigType = EConfigType.Custom,
-            CoreType = ECoreType.Xray,
-            Address = fileName,
-            Remarks = jsonObject["remarks"]?.ToString() ?? subRemarks ?? "v2ray_custom",
-        };
-
-        return profileItem;
     }
 
     public static List<ProfileItem> ResolveFullToOutbound(JsonObject jsonObject, string? subRemarks)
@@ -121,7 +86,13 @@ public class V2rayFmt : BaseFmt
         }
         var tag = jsonObject["tag"]?.ToString();
         var remarks = $"{protocol}_{tag}";
-        var fileName = WriteAllText(JsonUtils.Serialize(jsonObject));
+        // SvoRay: only the fields that describe the server are kept.
+        var sanitized = SvoRayCoreJson.SanitizeOutbound(jsonObject, ECoreType.Xray);
+        if (sanitized is null)
+        {
+            return null;
+        }
+        var fileName = WriteAllText(JsonUtils.Serialize(sanitized));
         var profileItem = new ProfileItem
         {
             ConfigType = EConfigType.Outbound,

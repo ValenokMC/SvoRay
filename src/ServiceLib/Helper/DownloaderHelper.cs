@@ -47,8 +47,21 @@ public class DownloaderHelper
                 throw value.Error;
             }
         };
+        // SvoRay: the text is kept in memory, so a body past the limit is abandoned as it arrives.
+        using var sizeCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        downloader.DownloadProgressChanged += (sender, value) =>
+        {
+            if (value.ReceivedBytesSize > DownloadStringResult.MaxContentBytes || value.TotalBytesToReceive > DownloadStringResult.MaxContentBytes)
+            {
+                sizeCts.Cancel();
+            }
+        };
 
-        await using var stream = await downloader.DownloadFileTaskAsync(address: url, cancellationToken);
+        await using var stream = await downloader.DownloadFileTaskAsync(address: url, sizeCts.Token);
+        if (sizeCts.IsCancellationRequested || stream.Length > DownloadStringResult.MaxContentBytes)
+        {
+            throw new InvalidDataException($"The response is larger than {DownloadStringResult.MaxContentBytes} bytes.");
+        }
         using StreamReader reader = new(stream);
 
         return await reader.ReadToEndAsync(cancellationToken);

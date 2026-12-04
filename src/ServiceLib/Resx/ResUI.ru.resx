@@ -2355,6 +2355,9 @@
   <data name="SvoRayLater" xml:space="preserve">
     <value>Позже</value>
   </data>
+  <data name="SvoRayCustomOutboundNotServer" xml:space="preserve">
+    <value>Пользовательский outbound {0} не является сервером, который SvoRay может использовать, и пропущен</value>
+  </data>
   <data name="SvoRayCustomGameFoldersTip" xml:space="preserve">
     <value>При включённом игровом режиме приложения из этих папок подключаются напрямую. Укажите папки игр, которые не были найдены автоматически.</value>
   </data>
