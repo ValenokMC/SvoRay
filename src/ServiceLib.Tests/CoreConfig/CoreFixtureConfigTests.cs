@@ -73,9 +73,44 @@ public class CoreFixtureConfigTests
         }
     }
 
-    private static string Generate(ProfileItem node, ECoreType core, bool tun)
+    /// <summary>
+    /// The DNS a connect writes: the server's addresses as hosts, local names to the router, and
+    /// the direct DNS list with DNS over HTTPS by address and the network's servers.
+    /// </summary>
+    [Test]
+    public async Task GeneratedConfigs_ShouldBuildWithServerHostsAndLocalNames()
+    {
+        try
+        {
+            await SvoRayServerAddresses.ResolveAsync(
+                "example.com",
+                _ => Task.FromResult(new[] { System.Net.IPAddress.Parse("203.0.113.10") }),
+                preferKnown: false);
+            var router = System.Net.IPAddress.Parse("192.168.1.1");
+            SvoRayLocalNames.Set(router, [router]);
+
+            var node = FmtHandler.ResolveConfig(Links().Single(l => l.Name == "vless-tls-ws").Link, out _)!;
+            node.IndexId = "dns-fallbacks";
+            foreach (var tun in new[] { false, true })
+            {
+                Write($"xray-dns-fallbacks{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.Xray, tun, directDns: true));
+                Write($"singbox-dns-fallbacks{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.sing_box, tun, directDns: true));
+            }
+        }
+        finally
+        {
+            SvoRayServerAddresses.Reset();
+            SvoRayLocalNames.Set(null, []);
+        }
+    }
+
+    private static string Generate(ProfileItem node, ECoreType core, bool tun, bool directDns = false)
     {
         var config = CoreConfigTestFactory.CreateConfig(core);
+        if (directDns)
+        {
+            config.SimpleDNSItem.DirectDNS = SvoRayLocalNames.DirectDnsList();
+        }
         config.HysteriaItem = new HysteriaItem { UpMbps = 0, DownMbps = 0, HopInterval = 30 };
         config.TunModeItem.EnableTun = tun;
         config.TunModeItem.Mtu = 1500;
@@ -83,6 +118,10 @@ public class CoreFixtureConfigTests
         CoreConfigTestFactory.BindAppManagerConfig(config);
         node.CoreType = core;
         var context = CoreConfigTestFactory.CreateContext(config, node, core);
+        if (directDns)
+        {
+            context.ProtectDomainList.Add(node.Address);
+        }
 
         var result = core == ECoreType.Xray
             ? new CoreConfigV2rayService(context).GenerateClientConfigContent()
