@@ -2236,10 +2236,10 @@ public static class ConfigHandler
             var tooSmall = subFilter.IsNullOrEmpty() && SvoRaySubscriptionRefresh.IsTooSmall(oldIds.Count, newServerCount);
             if (counter < 1 || newServerCount < 1 || tooSmall)
             {
-                await DeleteProfilesAsync(lstNewSub);
+                await DeleteProfilesAsync(config, lstNewSub);
                 return tooSmall && counter > 0 ? RejectedTooSmall : (counter < 0 ? counter : 0);
             }
-            await DeleteProfilesAsync(lstOriSub!.Where(t => t.IsSub).ToList());
+            await DeleteProfilesAsync(config, lstOriSub!.Where(t => t.IsSub).ToList());
         }
 
         //Select active node
@@ -2438,21 +2438,21 @@ public static class ConfigHandler
     public const int RejectedTooSmall = -2;
 
     /// <summary>
-    /// Deletes the given servers with one statement (all or none), then the config files that
-    /// SvoRay itself wrote for the custom ones.
+    /// Deletes the given servers: the ordinary ones with one statement (all or none), the custom
+    /// ones (which own a config file) one by one through <see cref="RemoveProfileItem"/>, which
+    /// removes the file only when it is v2rayN's own copy.
     /// </summary>
-    private static async Task DeleteProfilesAsync(List<ProfileItem> profiles)
+    private static async Task DeleteProfilesAsync(Config config, List<ProfileItem> profiles)
     {
-        if (profiles.Count == 0)
+        var plain = profiles.Where(t => t.ConfigType != EConfigType.Custom).ToList();
+        if (plain.Count > 0)
         {
-            return;
+            var ids = string.Join(",", plain.Select(t => $"'{t.IndexId.Replace("'", "''")}'"));
+            await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where indexId in ({ids})");
         }
-        var ids = string.Join(",", profiles.Select(t => $"'{t.IndexId.Replace("'", "''")}'"));
-        await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where indexId in ({ids})");
-        // SvoRay: delete only v2rayN's own copies in the config folder, never a path an address names.
-        foreach (var item in profiles.Where(t => t.ConfigType is EConfigType.Custom or EConfigType.Outbound))
+        foreach (var item in profiles.Where(t => t.ConfigType == EConfigType.Custom))
         {
-            SvoRayPaths.DeleteOwnConfigFile(item.Address);
+            await RemoveProfileItem(config, item.IndexId);
         }
     }
 

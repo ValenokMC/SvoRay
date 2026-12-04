@@ -113,17 +113,6 @@ public static class SvoRayPaths
         return IsPlainFileName(address) ? Utils.GetConfigPath(address!) : null;
     }
 
-    /// <summary>Deletes <see cref="OwnConfigFile"/> of <paramref name="address"/>, if it names one.</summary>
-    public static void DeleteOwnConfigFile(string? address)
-    {
-        if (!IsPlainFileName(address))
-        {
-            return;
-        }
-        // GetFileName keeps only the last segment: the file stays inside the config folder.
-        File.Delete(Utils.GetConfigPath(Path.GetFileName(address!)));
-    }
-
     private static readonly HashSet<string> ConfigFileExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".json", ".jsonc", ".yaml", ".yml", ".txt", ".conf"
