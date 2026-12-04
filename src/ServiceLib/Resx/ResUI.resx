@@ -2545,7 +2545,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>The FreeTurn client is missing from the program folder. Reinstall SvoRay.</value>
   </data>
   <data name="SvoRayFreeTurnStateFailed" xml:space="preserve">
-    <value>The FreeTurn client kept failing and stopped trying. Check the VK call link (the call must still be on), then connect again.</value>
+    <value>FreeTurn keeps failing to connect. Check the VK call link (the call must be going). SvoRay tries again every few minutes.</value>
   </data>
   <data name="SvoRayNavHome" xml:space="preserve">
     <value>Home</value>
@@ -4086,5 +4086,35 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayActiveServerReplacedNotice" xml:space="preserve">
     <value>The server in use is no longer in the subscription. Switched to {0}</value>
+  </data>
+  <data name="SvoRayStartCoreMissing" xml:space="preserve">
+    <value>The VPN core file was not found. An antivirus may have removed it: add the SvoRay folder to its exclusions and reinstall SvoRay.</value>
+  </data>
+  <data name="SvoRayStartPortInUse" xml:space="preserve">
+    <value>Port {0} is already in use by another program. Close it, or change the port in advanced mode.</value>
+  </data>
+  <data name="SvoRayStartPortInUseBy" xml:space="preserve">
+    <value>Port {0} is already in use by {1}. Close that program, or change the port in advanced mode.</value>
+  </data>
+  <data name="SvoRayStartTunAdapter" xml:space="preserve">
+    <value>The VPN core did not start, most likely because the TUN adapter is stuck. Restart the computer, or switch to the proxy mode.</value>
+  </data>
+  <data name="SvoRayCoreRestarting" xml:space="preserve">
+    <value>The VPN core stopped. Starting it again…</value>
+  </data>
+  <data name="SvoRayCoreRestartGaveUp" xml:space="preserve">
+    <value>The VPN core keeps stopping and was not restarted again. Turn the VPN off and on, and check the Log page.</value>
+  </data>
+  <data name="SvoRayCoreRestartGaveUpTitle" xml:space="preserve">
+    <value>SvoRay: the VPN core stopped</value>
+  </data>
+  <data name="SvoRayFreeTurnStateFailedLink" xml:space="preserve">
+    <value>FreeTurn keeps failing: the VK call link looks invalid or expired. Check that the call is still going, paste its link again and connect again. SvoRay tries again every few minutes.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateFailedNetwork" xml:space="preserve">
+    <value>FreeTurn keeps failing to connect: the network or VK does not answer. SvoRay tries again every few minutes.</value>
+  </data>
+  <data name="SvoRayFreeTurnFailedTitle" xml:space="preserve">
+    <value>SvoRay: FreeTurn cannot connect</value>
   </data>
 </root>

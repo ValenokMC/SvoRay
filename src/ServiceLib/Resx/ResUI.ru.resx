@@ -2545,7 +2545,7 @@
     <value>Клиент FreeTurn не найден в папке программы. Переустановите SvoRay.</value>
   </data>
   <data name="SvoRayFreeTurnStateFailed" xml:space="preserve">
-    <value>Клиент FreeTurn раз за разом не мог подключиться и перестал пробовать. Проверьте ссылку на звонок ВК (звонок должен идти) и подключитесь заново.</value>
+    <value>Клиент FreeTurn раз за разом не может подключиться. Проверьте ссылку на звонок ВК (звонок должен идти). SvoRay пробует ещё раз каждые несколько минут.</value>
   </data>
   <data name="SvoRayNavHome" xml:space="preserve">
     <value>Главная</value>
@@ -4086,5 +4086,35 @@
   </data>
   <data name="SvoRayActiveServerReplacedNotice" xml:space="preserve">
     <value>Используемого сервера больше нет в подписке. Переключено на {0}</value>
+  </data>
+  <data name="SvoRayStartCoreMissing" xml:space="preserve">
+    <value>Файл VPN-ядра не найден. Возможно, его удалил антивирус: добавьте папку SvoRay в исключения антивируса и переустановите SvoRay.</value>
+  </data>
+  <data name="SvoRayStartPortInUse" xml:space="preserve">
+    <value>Порт {0} уже занят другой программой. Закройте её или смените порт в расширенном режиме.</value>
+  </data>
+  <data name="SvoRayStartPortInUseBy" xml:space="preserve">
+    <value>Порт {0} уже занят программой {1}. Закройте её или смените порт в расширенном режиме.</value>
+  </data>
+  <data name="SvoRayStartTunAdapter" xml:space="preserve">
+    <value>VPN-ядро не запустилось, скорее всего завис сетевой адаптер TUN. Перезагрузите компьютер или перейдите в режим прокси.</value>
+  </data>
+  <data name="SvoRayCoreRestarting" xml:space="preserve">
+    <value>VPN-ядро остановилось. Запускаю его снова…</value>
+  </data>
+  <data name="SvoRayCoreRestartGaveUp" xml:space="preserve">
+    <value>VPN-ядро раз за разом останавливается, и больше его не перезапускают. Выключите и включите VPN и посмотрите страницу «Журнал».</value>
+  </data>
+  <data name="SvoRayCoreRestartGaveUpTitle" xml:space="preserve">
+    <value>SvoRay: VPN-ядро остановилось</value>
+  </data>
+  <data name="SvoRayFreeTurnStateFailedLink" xml:space="preserve">
+    <value>FreeTurn раз за разом не подключается: ссылка на звонок ВК, похоже, недействительна или устарела. Проверьте, что звонок идёт, вставьте ссылку заново и подключитесь снова. SvoRay пробует ещё раз каждые несколько минут.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateFailedNetwork" xml:space="preserve">
+    <value>FreeTurn раз за разом не может подключиться: сеть или ВК не отвечают. SvoRay пробует ещё раз каждые несколько минут.</value>
+  </data>
+  <data name="SvoRayFreeTurnFailedTitle" xml:space="preserve">
+    <value>SvoRay: FreeTurn не подключается</value>
   </data>
 </root>
