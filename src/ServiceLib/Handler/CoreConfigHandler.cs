@@ -65,8 +65,24 @@ public static class CoreConfigHandler
                 ret.Msg = ResUI.FailedGenDefaultConfiguration;
                 return ret;
             }
-            File.Copy(addressFileName, fileName);
-            File.SetAttributes(fileName, FileAttributes.Normal); //Copy will keep the attributes of addressFileName, so we need to add write permissions to fileName just in case of addressFileName is a read-only file.
+            var coreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
+            if (coreType is ECoreType.Xray or ECoreType.sing_box)
+            {
+                // SvoRay: the cores run elevated, so a custom config never reaches them as it is:
+                // no log or other file paths, no APIs, listeners on loopback only (SvoRayCoreJson).
+                var sanitized = SvoRayCoreJson.SanitizeFullConfigText(await File.ReadAllTextAsync(addressFileName), coreType);
+                if (sanitized is null)
+                {
+                    ret.Msg = ResUI.FailedGenDefaultConfiguration;
+                    return ret;
+                }
+                await File.WriteAllTextAsync(fileName, sanitized);
+            }
+            else
+            {
+                File.Copy(addressFileName, fileName);
+                File.SetAttributes(fileName, FileAttributes.Normal); //Copy will keep the attributes of addressFileName, so we need to add write permissions to fileName just in case of addressFileName is a read-only file.
+            }
 
             //check again
             if (!File.Exists(fileName))

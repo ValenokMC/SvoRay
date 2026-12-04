@@ -5532,6 +5532,66 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayStartCoreMissing {
+            get {
+                return ResourceManager.GetString("SvoRayStartCoreMissing", resourceCulture);
+            }
+        }
+
+        public static string SvoRayStartPortInUse {
+            get {
+                return ResourceManager.GetString("SvoRayStartPortInUse", resourceCulture);
+            }
+        }
+
+        public static string SvoRayStartPortInUseBy {
+            get {
+                return ResourceManager.GetString("SvoRayStartPortInUseBy", resourceCulture);
+            }
+        }
+
+        public static string SvoRayStartTunAdapter {
+            get {
+                return ResourceManager.GetString("SvoRayStartTunAdapter", resourceCulture);
+            }
+        }
+
+        public static string SvoRayCoreRestarting {
+            get {
+                return ResourceManager.GetString("SvoRayCoreRestarting", resourceCulture);
+            }
+        }
+
+        public static string SvoRayCoreRestartGaveUp {
+            get {
+                return ResourceManager.GetString("SvoRayCoreRestartGaveUp", resourceCulture);
+            }
+        }
+
+        public static string SvoRayCoreRestartGaveUpTitle {
+            get {
+                return ResourceManager.GetString("SvoRayCoreRestartGaveUpTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStateFailedLink {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStateFailedLink", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnStateFailedNetwork {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnStateFailedNetwork", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFreeTurnFailedTitle {
+            get {
+                return ResourceManager.GetString("SvoRayFreeTurnFailedTitle", resourceCulture);
+            }
+        }
+
         public static string SvoRayDisable {
             get {
                 return ResourceManager.GetString("SvoRayDisable", resourceCulture);
@@ -6361,6 +6421,12 @@ namespace ServiceLib.Resx {
         public static string SvoRayLater {
             get {
                 return ResourceManager.GetString("SvoRayLater", resourceCulture);
+            }
+        }
+
+        public static string SvoRayCustomOutboundNotServer {
+            get {
+                return ResourceManager.GetString("SvoRayCustomOutboundNotServer", resourceCulture);
             }
         }
 

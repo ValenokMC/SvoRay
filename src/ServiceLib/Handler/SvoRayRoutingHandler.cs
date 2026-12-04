@@ -415,6 +415,49 @@ public static class SvoRayRoutingHandler
             rules.Add(new RulesItem { Remarks = remarks, OutboundTag = tag, Domain = sites, Ip = ips });
         }
 
+        // Rules from the routing section of a JSON config, in the provider's order.
+        foreach (var rule in profile.Rules)
+        {
+            var sites = Sites(rule.Domain);
+            var ips = Ips(rule.Ip);
+            // Every site or address of the rule was left out: without them it would match all.
+            if (sites.Count + ips.Count == 0 && rule.Domain.Count + rule.Ip.Count > 0)
+            {
+                continue;
+            }
+
+            var remarks = rule.Outbound switch
+            {
+                Global.BlockTag => ResUI.SvoRayRuleServerBlock,
+                Global.DirectTag => ResUI.SvoRayRuleServerDirect,
+                _ => ResUI.SvoRayRuleServerViaVpn,
+            };
+            if (rule.Outbound == Global.ProxyTag && mode == ESvoRayRoutingMode.BypassListed
+                && sites.Count + ips.Count > 0 && rule.Port is null && rule.Network is null)
+            {
+                rules.Add(new RulesItem
+                {
+                    Remarks = ResUI.SvoRayRuleQuicViaVpn,
+                    OutboundTag = Global.BlockTag,
+                    Port = "443",
+                    Network = "udp",
+                    Domain = sites,
+                    Ip = ips
+                });
+            }
+            rules.Add(new RulesItem
+            {
+                Remarks = remarks,
+                OutboundTag = rule.Outbound,
+                Domain = sites.Count > 0 ? sites : null,
+                Ip = ips.Count > 0 ? ips : null,
+                Port = rule.Port,
+                Network = rule.Network,
+                Protocol = rule.Protocol.Count > 0 ? rule.Protocol : null,
+            });
+        }
+        dropped.AddRange(profile.Dropped);
+
         if (dropped.Count > 0)
         {
             Logging.SaveLog($"SvoRay server routing: left out {string.Join(", ", dropped.Distinct())}");

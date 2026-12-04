@@ -60,6 +60,9 @@ cores — one simple window in Russian and English instead of dozens of settings
 3. If Windows shows **SmartScreen** "Unknown publisher", press **"More info" → "Run anyway"**.
    SvoRay has no paid code-signing certificate; check the file against `SHA256SUMS.txt` from the
    same release.
+   Windows on ARM64 is not supported: the installer refuses it, because the TUN driver is x64 only.
+   If your antivirus quarantines `xray.exe` or `sing-box.exe` (the connection then fails to
+   start), add the SvoRay folder to its exclusions and reinstall.
 4. SvoRay goes into `Program Files` and runs **as administrator**: TUN mode and the Kill Switch
    need it.
 

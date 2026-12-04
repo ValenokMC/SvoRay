@@ -140,12 +140,68 @@ public class SvoRayFreeTurnClientTests
     }
 
     [Test]
-    public void RestartDelay_ShouldGrowAndGiveUpAfterTheLimit()
+    public void RestartDelay_ShouldGrowThenBecomeLongButNeverStop()
     {
         SvoRayFreeTurnClient.RestartDelay(0).Should().Be(TimeSpan.FromSeconds(2));
-        SvoRayFreeTurnClient.RestartDelay(SvoRayFreeTurnClient.MaxFailures - 1).Should().NotBeNull();
-        SvoRayFreeTurnClient.RestartDelay(SvoRayFreeTurnClient.MaxFailures).Should().BeNull(
-            "an ended call or a revoked Client ID must not mean VK logins all day");
+        SvoRayFreeTurnClient.RestartDelay(SvoRayFreeTurnClient.MaxFailures - 1).Should().BeLessThanOrEqualTo(TimeSpan.FromMinutes(1));
+        var max = SvoRayFreeTurnClient.MaxFailures;
+        SvoRayFreeTurnClient.RestartDelay(max).Should().Be(TimeSpan.FromMinutes(1));
+        SvoRayFreeTurnClient.RestartDelay(max + 1).Should().Be(TimeSpan.FromMinutes(2));
+        SvoRayFreeTurnClient.RestartDelay(max + 2).Should().Be(TimeSpan.FromMinutes(5));
+        SvoRayFreeTurnClient.RestartDelay(max + 50).Should().Be(TimeSpan.FromMinutes(10));
+        SvoRayFreeTurnClient.RestartDelay(max, ESvoRayFreeTurnProblem.LinkInvalid).Should().Be(TimeSpan.FromMinutes(10),
+            "an ended call must not mean VK logins all day");
+    }
+
+    // Lines in the shape of the client's Go log, one session: a dead call link, then a network failure.
+    private const string DeadLinkLog = """
+        2026/11/28 12:00:00 [INFO] Client ID: laptop-01
+        2026/11/28 12:00:01 [ERROR] [STREAM 0] get TURN creds: call is over
+        2026/11/28 12:00:03 [ERROR] [STREAM 1] get TURN creds: join conference: invalid link
+        """;
+
+    private const string NetworkLog = """
+        2026/11/28 12:10:00 [INFO] Client ID: laptop-01
+        2026/11/28 12:10:05 [ERROR] [STREAM 0] dial tcp: lookup vk.com: no such host
+        2026/11/28 12:10:10 [ERROR] [STREAM 0] read udp 192.0.2.1:5000: i/o timeout
+        """;
+
+    private static ESvoRayFreeTurnProblem ProblemAfter(string log)
+    {
+        var status = Starting;
+        foreach (var line in log.Split('\n'))
+        {
+            status = SvoRayFreeTurnClient.ReadLogLine(status, line.Trim());
+        }
+        return status.Problem;
+    }
+
+    [Test]
+    public void ReadLogLine_TellsADeadLinkFromANetworkFailure()
+    {
+        ProblemAfter(DeadLinkLog).Should().Be(ESvoRayFreeTurnProblem.LinkInvalid);
+        ProblemAfter(NetworkLog).Should().Be(ESvoRayFreeTurnProblem.Network);
+        ProblemAfter(DeadLinkLog + "\n" + NetworkLog).Should().Be(ESvoRayFreeTurnProblem.LinkInvalid,
+            "the link is the one the user can fix");
+    }
+
+    [Test]
+    public void ReadLogLine_AllocationUp_ShouldClearTheProblem()
+    {
+        var failed = SvoRayFreeTurnClient.ReadLogLine(Starting, "2026/11/28 12:00:01 [ERROR] [STREAM 0] i/o timeout");
+        var up = SvoRayFreeTurnClient.ReadLogLine(failed, "2026/11/28 12:00:09 [INFO] [STREAM 0] TURN allocation up");
+
+        up.Problem.Should().Be(ESvoRayFreeTurnProblem.Unknown);
+    }
+
+    [Test]
+    public void DescribeFailure_ShouldDifferByCause()
+    {
+        var link = SvoRayFreeTurnClient.DescribeFailure(ESvoRayFreeTurnProblem.LinkInvalid);
+        var network = SvoRayFreeTurnClient.DescribeFailure(ESvoRayFreeTurnProblem.Network);
+
+        link.Should().NotBe(network);
+        link.Should().NotBe(SvoRayFreeTurnClient.DescribeFailure(ESvoRayFreeTurnProblem.Unknown));
     }
 
     [Test]

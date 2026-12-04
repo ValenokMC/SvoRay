@@ -5,6 +5,23 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Security
+
+- **A subscription that sends a whole Xray or sing-box config gives SvoRay its servers only.**
+  The same goes for such a config pasted with Ctrl+V or read from a QR code. SvoRay builds the
+  config the core runs around those servers, as for any other server, and keeps only the fields
+  that describe a server in it (custom outbounds too). The routing rules inside such a config
+  still apply, like a Happ routing profile: rules with sites, addresses, ports, networks and
+  protocols go through the VPN, direct or blocked as the provider wrote them; other rules are
+  left out. A custom config (one saved earlier from a subscription, or your own) now runs without
+  log files, listens only on this PC, and leaves out management APIs, experimental features and
+  other file paths; a subscription's next refresh replaces its old configs with servers.
+- **Direct rules from a subscription are checked for width.** Rules for `0.0.0.0/0`, `::/0`,
+  very short prefixes, a whole top-level zone such as `.ru` or a pattern that matches almost any
+  site are left out, and the log says which.
+- **A subscription answer is read up to 16 MB, with a time limit.** A larger or endless answer
+  is refused instead of filling the memory.
+
 ### Fixed
 
 - **A bad subscription answer no longer wipes the server list.** A page from a CDN, "expired",
@@ -38,6 +55,22 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   updating or not yet started, a Wi-Fi hotspot and virtual machines, programs that ignore the
   system proxy in proxy mode (they get no internet), and blocked incoming port forwards. The
   update dialog says the kill switch is off while the installer runs.
+
+### Reliability
+
+- **A core that dies on its own is started again.** When Xray or sing-box exits while the VPN
+  should be on, SvoRay restarts it after 2, 5, 15 and then 60 seconds, at most five times in ten
+  minutes; a minute of healthy running starts the count over. When the attempts run out, the home
+  screen shows the error and a tray notification says so. The exit code and the last lines the
+  core wrote go to the log file. The kill switch keeps blocking meanwhile.
+- **FreeTurn no longer gives up for good.** After six quick failures it shows a red state and a
+  notice, then tries again after 1, 2, 5 and 10 minutes. The text tells an invalid or expired
+  VK call link from a network problem.
+- **Clear start errors.** A start that fails now says which of the common causes it was: the
+  port is taken (and by which program, when it can be told), the core file is missing (with a hint
+  about antivirus exclusions), or the TUN adapter is stuck.
+- **Windows on ARM64 is refused by the installer** instead of installing a TUN mode that cannot
+  work there; the README says so.
 
 ## 0.7.2 — 2 December 2026
 
