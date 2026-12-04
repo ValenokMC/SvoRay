@@ -40,6 +40,16 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   three failed refreshes in a row SvoRay says the subscription is not updating and when it last
   did. When the server in use disappears from the list, the choice stays within that subscription
   and a notice tells which server it moved to.
+- **A server given by a domain connects in networks that block or poison 1.1.1.1.** The name was
+  resolved only through `1.1.1.1:53`, and the kill switch learned the address from Windows' DNS,
+  so a different answer (CDN, geo-DNS, poisoning) left the core dialling an address the kill switch
+  did not permit. Now the name is resolved once: DNS over HTTPS by address (1.1.1.1, 8.8.8.8,
+  Yandex 77.88.8.8), then the network's own DNS (first for `.ru`, `.su`, `.рф`). The kill switch
+  gets those addresses and the core gets the same ones as DNS `hosts`, so it needs no lookup to
+  find its server. Direct domains use the same chain, ending with the network's DNS servers.
+- **Names of the home network resolve.** `router.lan`, `nas.home.arpa`, `*.local`, `*.internal`,
+  `*.localdomain` and single-word names go to the router's DNS from the core (the kill switch lets
+  the core through), and in proxy mode these suffixes are exceptions of the system proxy.
 - **A kill switch that cannot go up is no longer silent.** If Windows refused the firewall
   filters, SvoRay showed one short notice and connected anyway: "VPN on", with nothing between
   a dropped tunnel and a direct connection. Now the power button does not connect: Home says
