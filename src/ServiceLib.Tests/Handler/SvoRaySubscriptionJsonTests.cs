@@ -104,6 +104,35 @@ public class SvoRaySubscriptionJsonTests
     }
 
     [Test]
+    public async Task Refresh_ShouldReplaceASavedCustomConfigAndLeaveNoOldFiles()
+    {
+        var (config, subId) = await SetUpAsync();
+        // A server saved as a whole config before this change: refreshing replaces it.
+        await SQLiteHelper.Instance.ReplaceAsync(new ProfileItem
+        {
+            IndexId = $"legacy-{Guid.NewGuid():N}",
+            ConfigType = EConfigType.Custom,
+            CoreType = ECoreType.Xray,
+            Address = $"legacy-{Guid.NewGuid():N}.json",
+            Remarks = "legacy",
+            Subid = subId,
+            IsSub = true,
+        });
+
+        (await ConfigHandler.AddBatchServers(config, XrayConfig, subId, true)).Should().Be(1);
+        var first = await AppManager.Instance.ProfileItems(subId) ?? [];
+        first.Should().ContainSingle().Which.ConfigType.Should().Be(EConfigType.Outbound);
+        // Null once the file is gone.
+        SvoRayPaths.ResolveCustomOutboundFile(first[0].Address).Should().NotBeNull();
+
+        (await ConfigHandler.AddBatchServers(config, XrayConfig, subId, true)).Should().Be(1);
+        var second = await AppManager.Instance.ProfileItems(subId) ?? [];
+        second.Should().ContainSingle().Which.IndexId.Should().NotBe(first[0].IndexId);
+        // The replaced server's own copy goes with it.
+        SvoRayPaths.ResolveCustomOutboundFile(first[0].Address).Should().BeNull();
+    }
+
+    [Test]
     [Arguments(XrayConfig, ECoreType.Xray)]
     [Arguments(SingboxConfig, ECoreType.sing_box)]
     public async Task Clipboard_FullConfig_ShouldGiveOnlyItsServers(string text, ECoreType coreType)
