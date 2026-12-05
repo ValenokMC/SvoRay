@@ -23,7 +23,9 @@ public class SvoRayKillSwitchTests : IDisposable
     private readonly Func<string, ulong?> _find = SvoRayKillSwitch.FindInterfaceLuid;
     private readonly Func<IReadOnlyList<string>> _apps = SvoRayKillSwitch.FindTrustedApps;
     private readonly Func<IReadOnlyList<(IPAddress Address, byte Prefix)>> _servers = SvoRayKillSwitch.FindServerNetworks;
+    private readonly Func<IReadOnlyDictionary<IPAddress, IReadOnlyList<KillSwitchPort>>> _ports = SvoRayKillSwitch.FindServerPorts;
     private readonly List<(IPAddress Address, byte Prefix)> _serverNetworks = [];
+    private readonly Dictionary<IPAddress, IReadOnlyList<KillSwitchPort>> _serverPorts = [];
     private readonly List<FakeFirewall> _firewalls = [];
     private readonly Dictionary<string, ulong> _adapters = [];
     private bool _refuse;
@@ -40,6 +42,7 @@ public class SvoRayKillSwitchTests : IDisposable
         SvoRayKillSwitch.FindInterfaceLuid = name => _adapters.TryGetValue(name, out var luid) ? luid : null;
         SvoRayKillSwitch.FindTrustedApps = () => [App, Core];
         SvoRayKillSwitch.FindServerNetworks = () => _serverNetworks.ToList();
+        SvoRayKillSwitch.FindServerPorts = () => new Dictionary<IPAddress, IReadOnlyList<KillSwitchPort>>(_serverPorts);
     }
 
     public void Dispose()
@@ -49,6 +52,7 @@ public class SvoRayKillSwitchTests : IDisposable
         SvoRayKillSwitch.FindInterfaceLuid = _find;
         SvoRayKillSwitch.FindTrustedApps = _apps;
         SvoRayKillSwitch.FindServerNetworks = _servers;
+        SvoRayKillSwitch.FindServerPorts = _ports;
     }
 
     [Test]
@@ -106,6 +110,25 @@ public class SvoRayKillSwitchTests : IDisposable
         var applied = _firewalls.Single().Applied;
         applied.Should().HaveCount(2);
         applied[1].Should().Contain(f => f.Name == "VPN server");
+    }
+
+    [Test]
+    public void Engage_ShouldNarrowTheServerToItsPortsOnceTheyAreKnown()
+    {
+        var server = IPAddress.Parse("203.0.113.10");
+        _serverNetworks.Add((server, 32));
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+        _serverPorts[server] = [new KillSwitchPort(KillSwitchPort.Tcp, 8443)];
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+
+        var applied = _firewalls.Single().Applied;
+        applied.Should().HaveCount(2, "known ports change the plan once");
+        applied[0].Where(f => f is { Name: "VPN server", Layer: KillSwitchLayer.ConnectV4 })
+            .Should().ContainSingle().Which.Conditions.Should().Equal(new KillSwitchCondition.RemoteNetwork(server, 32));
+        applied[1].Where(f => f is { Name: "VPN server", Layer: KillSwitchLayer.ConnectV4 })
+            .Select(f => f.Conditions.OfType<KillSwitchCondition.RemotePort>().Single().Port)
+            .Should().BeEquivalentTo(new ushort[] { 80, 443, 443, 8443 });
     }
 
     [Test]
@@ -182,13 +205,14 @@ public class SvoRayKillSwitchTests : IDisposable
             (network.Address.AddressFamily == AddressFamily.InterNetworkV6).Should().Be(v6Layer);
         }
 
-        string[] publicAddresses = ["1.1.1.1", "8.8.8.8", "77.88.8.8", "100.64.0.1", "2606:4700:4700::1111"];
+        string[] publicAddresses = ["1.1.1.1", "8.8.8.8", "77.88.8.8", "100.63.255.255", "100.128.0.0", "192.0.1.1", "2606:4700:4700::1111"];
         foreach (var address in publicAddresses.Select(IPAddress.Parse))
         {
             networks.Should().NotContain(n => Contains(n, address), $"{address} is on the internet");
         }
 
-        string[] localAddresses = ["192.168.1.1", "10.0.0.138", "172.20.1.2", "169.254.10.1", "239.255.255.250", "fe80::1", "fd00::1"];
+        string[] localAddresses = ["192.168.1.1", "10.0.0.138", "172.20.1.2", "169.254.10.1", "239.255.255.250", "fe80::1", "fd00::1",
+            "100.64.0.1", "100.100.100.100", "100.127.255.254", "192.0.0.2", "192.0.0.170"];
         foreach (var address in localAddresses.Select(IPAddress.Parse))
         {
             networks.Should().Contain(n => Contains(n, address), $"{address} is on the local network");
@@ -200,15 +224,21 @@ public class SvoRayKillSwitchTests : IDisposable
     {
         var plan = SvoRayKillSwitch.Plan([], []);
 
+        // The client's ports on every layer, as before; the addresses are narrowed per layer
+        // (see SvoRayKillSwitchAllowanceTests).
         var dhcp = plan.Where(f => f.Name == "DHCP").ToList();
-        dhcp.Should().HaveCount(4).And.OnlyContain(f => f.Permit);
-        var v4 = dhcp.Single(f => f.Layer == KillSwitchLayer.ConnectV4).Conditions;
-        v4.Should().HaveCount(3);
-        v4.Should().Contain(new KillSwitchCondition.Protocol(17));
-        v4.Should().Contain(new KillSwitchCondition.LocalPort(68));
-        v4.Should().Contain(new KillSwitchCondition.RemotePort(67));
-        dhcp.Single(f => f.Layer == KillSwitchLayer.AcceptV6).Conditions.Should()
-            .Contain(new KillSwitchCondition.LocalPort(546)).And.Contain(new KillSwitchCondition.RemotePort(547));
+        dhcp.Should().OnlyContain(f => f.Permit);
+        foreach (var layer in Enum.GetValues<KillSwitchLayer>())
+        {
+            var v6 = layer is KillSwitchLayer.ConnectV6 or KillSwitchLayer.AcceptV6;
+            dhcp.Where(f => f.Layer == layer).Should().NotBeEmpty().And.OnlyContain(f =>
+                f.Conditions.Contains(new KillSwitchCondition.Protocol(17))
+                && f.Conditions.Contains(new KillSwitchCondition.LocalPort((ushort)(v6 ? 546 : 68)))
+                && f.Conditions.Contains(new KillSwitchCondition.RemotePort((ushort)(v6 ? 547 : 67))));
+        }
+        dhcp.Single(f => f.Layer == KillSwitchLayer.AcceptV4).Conditions.Should().HaveCount(3);
+        dhcp.Where(f => f.Layer == KillSwitchLayer.ConnectV4).Should()
+            .Contain(f => f.Conditions.Contains(new KillSwitchCondition.RemoteNetwork(IPAddress.Broadcast, 32)));
     }
 
     [Test]
