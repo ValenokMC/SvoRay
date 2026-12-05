@@ -249,7 +249,7 @@ public class CoreFixtureConfigTests
         var profile = SvoRayServerRouting.Parse("""
             {"RouteOrder":"block-proxy-direct",
              "BlockSites":["domain:ads.example"],"ProxySites":["domain:video.example","keyword:stream"],
-             "ProxyIp":["198.51.100.0/24"],"DirectSites":["domain:bank.example","full:shop.example.ru"],
+             "ProxyIp":["198.51.100.0/24"],"DirectSites":["domain:bank.example","full:shop.example.ru","regexp:\\.ru$"],
              "DirectIp":["203.0.113.0/24","geoip:private"],
              "Rules":[
                {"Outbound":"block","Protocol":["bittorrent"]},
@@ -279,8 +279,13 @@ public class CoreFixtureConfigTests
                 RuleDomains = ["mine.example"],
             };
             var rules = JsonUtils.Serialize(SvoRayRoutingHandler.BuildRules(settings, inputs), false);
-            Write($"xray-server-routing{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.Xray, tun, ruleSet: rules));
-            Write($"singbox-server-routing{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.sing_box, tun, ruleSet: rules));
+            var xray = Generate(node, ECoreType.Xray, tun, ruleSet: rules);
+            var singbox = Generate(node, ECoreType.sing_box, tun, ruleSet: rules);
+            // A Happ regexp with a backslash reaches both cores, escaped by the JSON serializer.
+            xray.Should().Contain("regexp:\\\\.ru$");
+            singbox.Should().Contain("\\\\.ru$");
+            Write($"xray-server-routing{(tun ? "-tun" : "")}.json", xray);
+            Write($"singbox-server-routing{(tun ? "-tun" : "")}.json", singbox);
         }
     }
 
