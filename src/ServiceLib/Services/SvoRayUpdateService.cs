@@ -85,6 +85,8 @@ public sealed class SvoRayUpdateService
             ?? throw new SvoRayUpdateException(ESvoRayUpdateFailure.HashMismatch, "installer not listed in checksums");
 
         Directory.CreateDirectory(_downloadFolder);
+        // Only this version's installer is kept; the ones of earlier updates are of no use.
+        SvoRayInstallerCleanup.Clean(_downloadFolder, release.SetupName);
         var path = System.IO.Path.Combine(_downloadFolder, release.SetupName);
         if (!await DownloadFileAsync(release.SetupUrl, path, progress, token))
         {

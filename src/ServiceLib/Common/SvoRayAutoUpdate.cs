@@ -41,7 +41,7 @@ public static class SvoRayAutoUpdate
     {
         return sub.Enabled
                && sub.AutoUpdateInterval > 0
-               && now - sub.UpdateTime >= sub.AutoUpdateInterval * 60L;
+               && SvoRayClock.IsExpired(sub.UpdateTime, now, sub.AutoUpdateInterval * 60L);
     }
 
     /// <summary>
@@ -62,7 +62,7 @@ public static class SvoRayAutoUpdate
     /// <summary>
     /// Whether v2rayN's geo files are due, for a user who turned their update on: from the time
     /// of the last update (Unix seconds, 0 for none), not from hours of uptime, which a PC
-    /// switched off every night never brought to 24. A time far in the future (a wrong clock) is
+    /// switched off every night never brought to 24. A time in the future (a wrong clock) is
     /// due too, or it would hold the update back for as long.
     /// </summary>
     public static bool IsGeoUpdateDue(int intervalHours, long lastUpdate, long now)
@@ -75,8 +75,6 @@ public static class SvoRayAutoUpdate
         {
             return true;
         }
-        var interval = intervalHours * 3600L;
-        var age = now - lastUpdate;
-        return age >= interval || age <= -interval;
+        return SvoRayClock.IsExpired(lastUpdate, now, intervalHours * 3600L);
     }
 }

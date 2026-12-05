@@ -1988,6 +1988,7 @@ public partial class MainWindow
     private async void Current_SessionEnding(object sender, SessionEndingCancelEventArgs e)
     {
         Logging.SaveLog("Current_SessionEnding");
+        AppManager.Instance.ExitUrgently();
         StorageUI();
         await AppManager.Instance.AppExitAsync(false);
     }

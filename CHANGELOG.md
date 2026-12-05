@@ -80,6 +80,21 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   about antivirus exclusions), or the TUN adapter is stuck.
 - **Windows on ARM64 is refused by the installer** instead of installing a TUN mode that cannot
   work there; the README says so.
+- **Settings survive a crash or a power loss.** `guiNConfig.json` is written to a temp file that
+  is flushed to disk and then swapped in, the previous version stays as `guiNConfig.json.bak`,
+  and saves no longer overlap. If the file is missing, empty or damaged at start, SvoRay restores
+  it from the backup and logs it.
+- **A damaged database no longer stops SvoRay from starting.** The broken file is kept aside
+  (`guiNDB.db.broken-<date>`) and a new one is created; a good one is copied once a day, the last
+  three copies kept.
+- **Old update installers are cleaned up.** Only the installer of the version being downloaded
+  stays, in every sub-folder of SvoRay's own download folder, and links to other folders are not
+  followed.
+- **Windows logoff and shutdown reset the system proxy and save the settings first.** At start,
+  SvoRay also clears a system proxy that still points at its port when it is not in proxy mode
+  (after a crash). A saved time in the future (a wrong clock) no longer holds back subscription
+  refreshes, geo updates or the app's update offer. A single day's log file is archived past
+  10 MB.
 
 ## 0.7.3 — 4 December 2026
 

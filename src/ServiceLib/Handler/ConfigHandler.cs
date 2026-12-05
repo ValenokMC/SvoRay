@@ -19,19 +19,11 @@ public static class ConfigHandler
     /// <returns>Config object containing application settings or null if there's an error</returns>
     public static Config? LoadConfig()
     {
-        Config? config = null;
-        var result = EmbedUtils.LoadResource(Utils.GetConfigPath(_configRes));
-        if (result.IsNotEmpty())
+        var (config, state, _) = SvoRayConfigFile.Read(Utils.GetConfigPath(_configRes));
+        if (state == SvoRayConfigFile.EReadState.Failed)
         {
-            config = JsonUtils.Deserialize<Config>(result);
-        }
-        else
-        {
-            if (File.Exists(Utils.GetConfigPath(_configRes)))
-            {
-                Logging.SaveLog("LoadConfig Exception");
-                return null;
-            }
+            Logging.SaveLog("LoadConfig Exception");
+            return null;
         }
 
         config ??= new Config();
@@ -288,29 +280,41 @@ public static class ConfigHandler
     /// <returns>0 if successful, -1 if failed</returns>
     public static async Task<int> SaveConfig(Config config)
     {
+        return await SaveConfigTo(config, Utils.GetConfigPath(_configRes));
+    }
+
+    // One save at a time: two interleaved writes would otherwise fight over the temp file.
+    private static readonly SemaphoreSlim _saveLock = new(1, 1);
+
+    internal static async Task<int> SaveConfigTo(Config config, string resPath)
+    {
+        await _saveLock.WaitAsync();
         try
         {
-            //save temp file
-            var resPath = Utils.GetConfigPath(_configRes);
-            var tempPath = $"{resPath}_temp";
-
             var content = JsonUtils.Serialize(config, true, true);
             if (content.IsNullOrEmpty())
             {
                 return -1;
             }
-            await File.WriteAllTextAsync(tempPath, content);
-
-            //rename
-            File.Move(tempPath, resPath, true);
+            SvoRayConfigFile.WriteAtomic(resPath, content);
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
             return -1;
         }
+        finally
+        {
+            _saveLock.Release();
+        }
 
         return 0;
+    }
+
+    /// <summary>The same save, finished before it returns: for Windows shutdown, where nothing may be left pending.</summary>
+    public static int SaveConfigBlocking(Config config)
+    {
+        return Task.Run(() => SaveConfig(config)).GetAwaiter().GetResult();
     }
 
     #endregion ConfigHandler
