@@ -87,8 +87,10 @@ public class TaskManager
     private async Task UpdateTaskRunSubscription()
     {
         var updateTime = ((DateTimeOffset)DateTime.Now).ToUnixTimeSeconds();
+        // A metered connection (a phone's hotspot) refreshes less often; the refresh button still works.
+        var metered = SvoRayMetered.IsMetered;
         var lstSubs = (await AppManager.Instance.SubItems())?
-            .Where(t => SvoRayAutoUpdate.IsSubscriptionDue(t, updateTime))
+            .Where(t => SvoRayAutoUpdate.IsSubscriptionDue(t, updateTime, metered))
             .ToList();
 
         if (lstSubs is not { Count: > 0 })
@@ -114,8 +116,11 @@ public class TaskManager
             {
                 Logging.SaveLog($"Update subscription failed, retrying in {SvoRayAutoUpdate.FailedRetryMinutes} min");
             }
-            item.UpdateTime = SvoRayAutoUpdate.UpdateTimeAfterAttempt(item, updateTime, updated);
-            await ConfigHandler.AddSubItem(_config, item);
+            // Not "item": that copy is from before the refresh and would roll back what it wrote
+            // (title, usage, routing) and what the user edited meanwhile.
+            await SvoRayAutoUpdate.RecordAttemptAsync(item.Id, updateTime, updated,
+                id => AppManager.Instance.GetSubItem(id),
+                fresh => ConfigHandler.AddSubItem(_config, fresh));
             await Task.Delay(1000);
         }
     }
@@ -125,7 +130,8 @@ public class TaskManager
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         // No reload follows (the handler is told "not a success"): a running core keeps the
         // files it loaded, and the new ones are used from the next connect.
-        if (SvoRayAutoUpdate.IsGeoUpdateDue(_config.GuiItem.AutoUpdateInterval, _config.SvoRayItem.LastGeoUpdate, now))
+        if (!SvoRayMetered.IsMetered
+            && SvoRayAutoUpdate.IsGeoUpdateDue(_config.GuiItem.AutoUpdateInterval, _config.SvoRayItem.LastGeoUpdate, now))
         {
             Logging.SaveLog("Execute update geo files");
 

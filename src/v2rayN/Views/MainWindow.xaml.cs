@@ -1096,6 +1096,7 @@ public partial class MainWindow
     {
         var wanted = _config.SvoRayItem.KillSwitch
             && (_killSwitchHeld || _killSwitchConnecting || MainWindowViewModel.IsSvoRayConnectionRequested(_config));
+        _killSwitchWantedNow = wanted;
         if (!wanted)
         {
             _killSwitchTimer?.Stop();
@@ -1111,9 +1112,44 @@ public partial class MainWindow
         if (_killSwitchTimer is null)
         {
             _killSwitchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-            _killSwitchTimer.Tick += (_, _) => ApplyKillSwitchResult(true, SvoRayKillSwitch.Engage());
+            _killSwitchTimer.Tick += async (_, _) => await TickKillSwitchAsync();
         }
         _killSwitchTimer.Start();
+    }
+
+    /// <summary>Whether the kill switch is wanted now; read by the background tick, written on the UI thread.</summary>
+    private volatile bool _killSwitchWantedNow;
+
+    private bool _killSwitchTickRunning;
+
+    /// <summary>
+    /// The two-second refresh, off the UI thread: finding the programs to trust lists the bin
+    /// folder and checks access rights, and applying the filters talks to the firewall. The
+    /// result is folded in on the UI thread, unless the switch was taken down meanwhile.
+    /// </summary>
+    private async Task TickKillSwitchAsync()
+    {
+        if (_killSwitchTickRunning)
+        {
+            return;
+        }
+        _killSwitchTickRunning = true;
+        try
+        {
+            var applied = await Task.Run(() => SvoRayKillSwitch.Engage(() => _killSwitchWantedNow));
+            if (_killSwitchWantedNow)
+            {
+                ApplyKillSwitchResult(true, applied);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay kill switch tick", ex);
+        }
+        finally
+        {
+            _killSwitchTickRunning = false;
+        }
     }
 
     /// <summary>
@@ -1257,9 +1293,13 @@ public partial class MainWindow
     private async Task ConnectAtLogonAsync()
     {
         var deadline = DateTime.UtcNow.AddSeconds(60);
-        while (DateTime.UtcNow < deadline && !System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable())
+        // A default gateway, not just any adapter that is up: a virtual one counts as "a network"
+        // from the first second, long before the real one has an address.
+        if (!await SvoRayNetworkChange.WaitForGatewayAsync(
+                () => SvoRayNetworkChange.ReadLocalAddresses().Any(a => a.HasGateway),
+                TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(2), Task.Delay))
         {
-            await Task.Delay(TimeSpan.FromSeconds(2));
+            Logging.SaveLog("SvoRay autostart: no default gateway after a minute, connecting anyway");
         }
         while (DateTime.UtcNow < deadline && ViewModel?.StatusBarViewModel.HasProfiles != true)
         {
@@ -1399,6 +1439,12 @@ public partial class MainWindow
 
     private async Task CheckAppUpdateIfDueAsync()
     {
+        // The background check is skipped on a metered connection (a phone's hotspot); the
+        // "check for updates" button still works.
+        if (SvoRayMetered.IsMetered)
+        {
+            return;
+        }
         var last = DateTimeOffset.FromUnixTimeSeconds(Math.Max(0, _config.SvoRayItem.LastUpdateCheck));
         if (DateTimeOffset.UtcNow - last >= SvoRayAppUpdate.CheckInterval
             && await CheckAppUpdateAsync(manual: false))

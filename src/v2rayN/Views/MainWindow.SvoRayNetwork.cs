@@ -1,4 +1,6 @@
 using System.Net.NetworkInformation;
+using Microsoft.Win32;
+using v2rayN.Manager;
 
 namespace v2rayN.Views;
 
@@ -58,10 +60,37 @@ public partial class MainWindow
         _networkTimer.Tick += async (_, _) =>
         {
             _networkTimer.Stop();
+            await RefreshServerAddressesAsync();
             await ReconnectIfNetworkChangedAsync();
         };
         NetworkChange.NetworkAddressChanged += OnNetworkAddressChanged;
-        Closed += (_, _) => NetworkChange.NetworkAddressChanged -= OnNetworkAddressChanged;
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        Closed += (_, _) =>
+        {
+            NetworkChange.NetworkAddressChanged -= OnNetworkAddressChanged;
+            SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        };
+    }
+
+    /// <summary>
+    /// After sleep the network comes back some seconds late, often with another address, and the
+    /// core's sockets are dead. Looked at again once Windows has had time to bring it up: the
+    /// same check as for a change of network, which reconnects only when the core's address is gone.
+    /// </summary>
+    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode != PowerModes.Resume)
+        {
+            return;
+        }
+        Dispatcher.BeginInvoke(async () =>
+        {
+            Logging.SaveLog("SvoRay power: resumed from sleep, checking the network");
+            await Task.Delay(SvoRayNetworkChange.ResumeSettleDelay);
+            _networkTried = null;
+            RestartNetworkTimer();
+            await RefreshServerAddressesAsync();
+        });
     }
 
     private void OnNetworkAddressChanged(object? sender, EventArgs e) =>
@@ -71,6 +100,42 @@ public partial class MainWindow
     {
         _networkTimer?.Stop();
         _networkTimer?.Start();
+    }
+
+    private bool _addressesRefreshing;
+
+    /// <summary>
+    /// After a change of network the server's name may lead to other addresses than the ones the
+    /// kill switch was given, and the lookup at connect may have found none. Looked up again
+    /// (the same resolver chain, the last answer kept when nothing is found); the kill switch's
+    /// timer then picks the result up. Only while the kill switch or TUN needs the addresses.
+    /// </summary>
+    private async Task RefreshServerAddressesAsync()
+    {
+        if (_addressesRefreshing
+            || !MainWindowViewModel.IsSvoRayConnectionRequested(_config)
+            || !(_config.SvoRayItem.KillSwitch || _config.SvoRayItem.Mode == ESvoRayMode.Tun))
+        {
+            return;
+        }
+        _addressesRefreshing = true;
+        try
+        {
+            var before = SvoRayServerAddresses.Current;
+            var after = await Task.Run(() => SvoRayService.ResolveServerAddressesAsync(_config, refresh: true));
+            if (!before.Order().SequenceEqual(after.Order()))
+            {
+                Logging.SaveLog($"SvoRay network: the server's addresses changed ({before.Count} before, {after.Count} now)");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay network: refreshing the server's addresses", ex);
+        }
+        finally
+        {
+            _addressesRefreshing = false;
+        }
     }
 
     private bool IsTunConnected => _lastConnectionState == ESvoRayConnectionState.On
