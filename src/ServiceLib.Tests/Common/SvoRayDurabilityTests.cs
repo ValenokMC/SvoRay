@@ -11,7 +11,7 @@ public class SvoRayDurabilityTests
 
     private static string NewFolder()
     {
-        var folder = Path.Combine(Path.GetTempPath(), "svoray-durability-" + Guid.NewGuid().ToString("N"));
+        var folder = Path.Combine(AppContext.BaseDirectory, "svoray-durability-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         return folder;
     }
