@@ -143,7 +143,7 @@ internal static class SvoRayService
     }
 
     /// <summary>
-    /// The addresses of the server in use, made current for the kill switch
+    /// The addresses of the server in use and its ports, made current for the kill switch
     /// (<see cref="SvoRayServerAddresses"/>). Called on connect, and again after the automatic
     /// choice of the fastest server moved to another one, so the allowance follows the server.
     /// </summary>
@@ -156,7 +156,8 @@ internal static class SvoRayService
                 host,
                 name => Dns.GetHostAddressesAsync(name).WaitAsync(TimeSpan.FromSeconds(5)),
                 SvoRayDnsResolver.QueryDohAsync),
-            preferKnown: SvoRayKillSwitch.IsEngaged);
+            preferKnown: SvoRayKillSwitch.IsEngaged,
+            ports: SvoRayKillSwitchServerPorts.For(server));
     }
 
     /// <summary>Host routes for the server's IPv4 addresses; TUN here carries IPv4 only.</summary>

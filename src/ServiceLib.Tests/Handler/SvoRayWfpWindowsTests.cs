@@ -60,6 +60,40 @@ public class SvoRayWfpWindowsTests
     }
 
     [Test]
+    public void FullPlan_WithServersOnKnownPorts_ShouldBeAcceptedByWindows()
+    {
+        RequireWindowsAdministrator();
+
+        // Documentation addresses: the filters are added disabled and never touch real traffic.
+        var server4 = IPAddress.Parse("203.0.113.10");
+        var server6 = IPAddress.Parse("2001:db8::10");
+        var plan = SvoRayKillSwitch.Plan(
+            [Environment.ProcessPath!],
+            [],
+            [(server4, 32), (server6, 128), (IPAddress.Parse("203.0.113.20"), 32)],
+            new Dictionary<IPAddress, IReadOnlyList<KillSwitchPort>>
+            {
+                [server4] = [new(KillSwitchPort.Tcp, 8443), new(KillSwitchPort.Udp, 8443)],
+                [server6] = [new(KillSwitchPort.Udp, 51820)],
+            });
+
+        var refused = new List<string>();
+        foreach (var filter in plan)
+        {
+            using var single = new SvoRayWfp(enforce: false);
+            if (!single.Apply([filter]))
+            {
+                refused.Add($"{filter.Name} on {filter.Layer}: {single.LastError}");
+            }
+        }
+        refused.Should().BeEmpty();
+
+        using var firewall = new SvoRayWfp(enforce: false);
+        firewall.Apply(plan).Should().BeTrue(firewall.LastError);
+        firewall.FilterCount.Should().Be(plan.Count);
+    }
+
+    [Test]
     public async Task EnforcedFilters_ShouldBlockAndLetProgramsThrough()
     {
         RequireWindowsAdministrator();
