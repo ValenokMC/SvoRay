@@ -48,6 +48,9 @@ public class Global
 
     public const string DefaultSecurity = "auto";
     public const string DefaultNetwork = "raw";
+
+    /// <summary>The TLS fingerprint a config starts with (an empty one is migrated to it).</summary>
+    public const string DefaultFingerprint = "chrome";
     public const string RawHeaderHttp = "http";
     public const string None = "none";
     public const string RawNetworkAlias = "tcp";

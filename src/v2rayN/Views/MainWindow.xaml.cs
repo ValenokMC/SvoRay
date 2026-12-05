@@ -333,6 +333,8 @@ public partial class MainWindow
         ShowAppUpdateState();
         Loaded += async (_, _) => await CheckAppUpdateOnStartupAsync();
         Loaded += (_, _) => ShowLanAccessNoticeWhenVisible();
+        InitLiveness();
+        Loaded += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, async () => await OfferRussiaSetAsync());
         // Undo a change a crash left behind; a TUN that reconnects applies it again.
         _ = SvoRayForwarding.RestoreAsync(_config);
         // A connection kept from the last session comes back before the first state change, and

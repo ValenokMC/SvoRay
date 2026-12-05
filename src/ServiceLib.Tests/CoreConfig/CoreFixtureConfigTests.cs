@@ -35,6 +35,8 @@ public class CoreFixtureConfigTests
     [
         ("vless-reality-xhttp", $"vless://{Uuid}@example.com:443?encryption=none&security=reality&sni=www.example.com&fp=chrome&pbk={RealityKey}&sid=ab&type=xhttp&path=%2F&mode=auto&extra=%7B%22xPaddingBytes%22%3A%22100-1000%22%7D#x", true, false),
         ("vless-reality-vision", $"vless://{Uuid}@example.com:443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=www.example.com&fp=firefox&pbk={RealityKey}&sid=ab&type=tcp#x", true, true),
+        // No fp in the link: the default fingerprint fills in (xray) and Reality still gets uTLS (sing-box).
+        ("vless-reality-nofp", $"vless://{Uuid}@example.com:443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=www.example.com&pbk={RealityKey}&sid=ab&type=tcp#x", true, true),
         ("vless-tls-ws", $"vless://{Uuid}@example.com:443?encryption=none&security=tls&sni=example.com&fp=chrome&alpn=http%2F1.1&type=ws&host=example.com&path=%2Fws#x", true, true),
         ("vless-tls-grpc", $"vless://{Uuid}@example.com:443?encryption=none&security=tls&sni=example.com&type=grpc&serviceName=svc&mode=gun#x", true, true),
         ("trojan-tls", "trojan://secret@example.com:443?security=tls&sni=example.com&type=tcp#x", true, true),
@@ -294,6 +296,8 @@ public class CoreFixtureConfigTests
         {
             config.SimpleDNSItem.DirectDNS = SvoRayLocalNames.DirectDnsList();
         }
+        // What a config starts with now (ConfigHandler.MigrateSvoRayItem fills an empty one).
+        config.CoreBasicItem.DefFingerprint = Global.DefaultFingerprint;
         config.HysteriaItem = new HysteriaItem { UpMbps = 0, DownMbps = 0, HopInterval = 30 };
         config.TunModeItem.EnableTun = tun;
         config.TunModeItem.Mtu = 1500;

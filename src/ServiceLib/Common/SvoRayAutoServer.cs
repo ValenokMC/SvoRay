@@ -52,6 +52,12 @@ public enum ESvoRayAutoReason
 
     /// <summary>No server answered.</summary>
     NoneAnswers,
+
+    /// <summary>
+    /// Keep: a move was due but is held back - the server in use has not failed twice in a row
+    /// yet, or the last automatic move was too recent (<see cref="SvoRayAutoServer.MayMove"/>).
+    /// </summary>
+    MoveHeld,
 }
 
 /// <param name="Decision">What to do.</param>
@@ -98,7 +104,59 @@ public static class SvoRayAutoServer
     public static readonly TimeSpan LiveCheckInterval = TimeSpan.FromMinutes(1);
 
     /// <summary>Failed live checks in a row after which a round runs at once.</summary>
-    public const int LiveFailuresBeforeRound = 2;
+    public const int LiveFailuresBeforeRound = SvoRayLiveness.FailuresForNoResponse;
+
+    /// <summary>
+    /// The least time between two automatic moves for speed: a server that is only a little
+    /// better now may not be in a minute, and every move closes the open connections.
+    /// </summary>
+    public static readonly TimeSpan MinSwitchInterval = TimeSpan.FromMinutes(10);
+
+    /// <summary>The same for a move away from a server that does not answer.</summary>
+    public static readonly TimeSpan MinDeadSwitchInterval = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// Whether an automatic move may happen now: a move away from a server that does not answer
+    /// needs <see cref="SvoRayLiveness.FailuresForNoResponse"/> failed live checks in a row (one
+    /// noisy probe must not switch the server), and any move waits out the minimum time since the
+    /// last automatic one. Not a move at all: always allowed.
+    /// </summary>
+    public static bool MayMove(SvoRayAutoChoice choice, int liveFailures, DateTime? lastMoveUtc, DateTime nowUtc,
+        out string? why)
+    {
+        why = null;
+        if (choice.Decision != ESvoRayAutoDecision.Switch)
+        {
+            return true;
+        }
+        var dead = choice.Reason == ESvoRayAutoReason.CurrentDead;
+        if (dead && liveFailures < SvoRayLiveness.FailuresForNoResponse)
+        {
+            why = $"the server in use failed {liveFailures} of {SvoRayLiveness.FailuresForNoResponse} checks, waiting for the next";
+            return false;
+        }
+        var minimum = dead ? MinDeadSwitchInterval : MinSwitchInterval;
+        if (lastMoveUtc is { } last && nowUtc - last < minimum)
+        {
+            why = $"the last automatic move was less than {minimum.TotalMinutes:0} min ago";
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Whether failing live checks start a round that may move the server: only for a
+    /// subscription with the automatic choice on - without it the connection is only reported
+    /// on, never switched - after <see cref="SvoRayLiveness.FailuresForNoResponse"/> failures in a
+    /// row, and when the backoff of failed rounds allows it.
+    /// </summary>
+    public static bool ShouldRunDeadRound(bool autoOn, int liveFailures, int roundFailures, DateTime? lastRoundUtc,
+        DateTime nowUtc, bool hasGateway)
+    {
+        return autoOn
+            && liveFailures >= SvoRayLiveness.FailuresForNoResponse
+            && SvoRayProbeBackoff.IsDue(roundFailures, lastRoundUtc, nowUtc, hasGateway);
+    }
 
     /// <summary>
     /// The first round waits this long after the connection comes up, so it does not compete

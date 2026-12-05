@@ -82,6 +82,25 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   about antivirus exclusions), or the TUN adapter is stuck.
 - **Windows on ARM64 is refused by the installer** instead of installing a TUN mode that cannot
   work there; the README says so.
+- **"No response from the server" is now shown.** While connected, SvoRay checks every minute
+  whether anything comes through the server in use, with or without "Auto (fastest)". After two
+  failed checks the home screen says so, with "Reconnect" and "Pick a server"; the notice goes
+  when the server answers again. Without "Auto" it only reports and never switches the server.
+  When the network has a gateway but Windows reports no internet, it suggests a sign-in page
+  instead: turn off the VPN, sign in, and turn it on again.
+- **"Auto (fastest)" is harder to fool.** A move away from a server that does not answer needs
+  two failed checks in a row, not one; moves keep a minimum distance (10 minutes for speed, 2
+  for a dead server). While rounds keep failing, they are repeated after 2, 4, 8 and then 15
+  minutes, and not at all while the network has no gateway.
+
+### Network
+
+- **The default TLS fingerprint is "chrome".** A config that had none gets it once; a fingerprint
+  you choose is kept, and sing-box now uses it for servers whose link names none (Reality in
+  sing-box always runs with uTLS).
+- **The home screen offers once to send Russian sites directly.** When the routing list is empty,
+  a notice asks whether to add the RU set; nothing changes unless you accept. Lists that already
+  have rules, and subscriptions that bring their own routing, are left alone.
 
 ## 0.7.3 — 4 December 2026
 
