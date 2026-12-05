@@ -5,6 +5,8 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+## 0.8.0 — 5 December 2026
+
 ### Security
 
 - **A subscription that sends a whole Xray or sing-box config gives SvoRay its servers only.**
