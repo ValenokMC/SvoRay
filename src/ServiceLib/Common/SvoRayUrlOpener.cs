@@ -14,10 +14,10 @@ public static class SvoRayUrlOpener
     private const string _tag = "SvoRayUrlOpener";
 
     /// <summary>
-    /// Explorer in the Windows folder as the system reports it (not from an environment variable
-    /// a user could change).
+    /// A fixed path, like pnputil's in WindowsUtils: nothing an environment or a setting can
+    /// redirect. Without Explorer there, links are not opened.
     /// </summary>
-    public static string ExplorerPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+    public const string ExplorerPath = @"C:\Windows\explorer.exe";
 
     /// <summary>Whether a page can be opened here at all: Explorer is where Windows keeps it.</summary>
     public static bool CanOpen => OperatingSystem.IsWindows() && File.Exists(ExplorerPath);

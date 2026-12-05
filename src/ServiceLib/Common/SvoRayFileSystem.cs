@@ -9,10 +9,16 @@ public static class SvoRayFileSystem
 {
     /// <summary>
     /// Whether <paramref name="path"/> is a junction, a symbolic link or another reparse point.
-    /// The attributes are those of the entry itself, not of what it points to.
+    /// The attributes are those of the entry itself, not of what it points to. A path that is not
+    /// on a local drive (a share or a device path) is not looked at and counts as one too: nothing
+    /// is cleaned through it either.
     /// </summary>
     public static bool IsReparsePoint(string path)
     {
+        if (!SvoRayPaths.IsLocalPath(path))
+        {
+            return true;
+        }
         return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
     }
 
@@ -20,10 +26,14 @@ public static class SvoRayFileSystem
     /// Deletes the folder <paramref name="path"/> and everything in it without leaving it. A
     /// junction or symbolic link inside (a folder or a file) is deleted as a link and its target
     /// is left alone; when <paramref name="path"/> is itself a link, only the link goes. Nothing
-    /// happens when the folder does not exist.
+    /// happens when the folder does not exist or is not on a local drive.
     /// </summary>
     public static void DeleteDirectory(string path)
     {
+        if (!SvoRayPaths.IsLocalPath(path))
+        {
+            return;
+        }
         var info = new DirectoryInfo(path);
         if (!info.Exists)
         {

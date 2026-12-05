@@ -77,15 +77,9 @@ public class SvoRayUrlOpenerTests
     }
 
     [Test]
-    public void ExplorerPath_IsInTheWindowsFolder()
+    public void ExplorerPath_IsAFixedFullPath()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        Path.GetDirectoryName(SvoRayUrlOpener.ExplorerPath).Should()
-            .BeEquivalentTo(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+        SvoRayUrlOpener.ExplorerPath.Should().Be(@"C:\Windows\explorer.exe");
     }
 
     [Test]

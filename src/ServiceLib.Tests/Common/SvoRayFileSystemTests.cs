@@ -207,6 +207,17 @@ public class SvoRayFileSystemTests
         }
     }
 
+    [Test]
+    [Arguments(@"\\server\share\guiTemps")]
+    [Arguments(@"\\?\C:\guiTemps")]
+    [Arguments("guiTemps")]
+    public void APathNotOnALocalDrive_IsNeitherLookedAtNorDeleted(string path)
+    {
+        SvoRayFileSystem.IsReparsePoint(path).Should().BeTrue("nothing is cleaned through it");
+        var act = () => SvoRayFileSystem.DeleteDirectory(path);
+        act.Should().NotThrow();
+    }
+
     private static bool MakeJunction(string link, string target)
     {
         try
