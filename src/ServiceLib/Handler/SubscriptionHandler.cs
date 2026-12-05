@@ -68,8 +68,10 @@ public static class SubscriptionHandler
             catch (Exception ex)
             {
                 var hashCode = $"{item.Remarks}->";
-                Logging.SaveLog("UpdateSubscription", ex);
-                await updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgFailedImportSubscription}: {ex.Message}");
+                // SvoRay: an error here can name the subscription's host; the log keeps its type.
+                var error = SvoRayLogRedact.Describe(ex);
+                Logging.SaveLog($"UpdateSubscription: {error}");
+                await updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgFailedImportSubscription}: {error}");
                 await updateFunc?.Invoke(false, "-------------------------------------------------------");
             }
         }
@@ -115,7 +117,8 @@ public static class SubscriptionHandler
         };
         downloadHandle.Error += (sender2, args) =>
         {
-            updateFunc?.Invoke(false, $"{hashCode}{args.GetException().Message}");
+            // SvoRay: the inner exception comes as an event of its own; neither names the host.
+            updateFunc?.Invoke(false, $"{hashCode}{SvoRayLogRedact.Describe(args.GetException(), depth: 1)}");
         };
         return downloadHandle;
     }

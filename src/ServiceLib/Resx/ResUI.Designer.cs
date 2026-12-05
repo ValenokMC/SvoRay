@@ -6598,6 +6598,12 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayAutoStartUnprotected {
+            get {
+                return ResourceManager.GetString("SvoRayAutoStartUnprotected", resourceCulture);
+            }
+        }
+
         public static string SvoRayFreeTurnLinkInvalid {
             get {
                 return ResourceManager.GetString("SvoRayFreeTurnLinkInvalid", resourceCulture);

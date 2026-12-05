@@ -23,7 +23,9 @@ public class PacManager
 
         Stop();
         var cts = new CancellationTokenSource();
-        // SvoRay: the PAC file is for this computer's own proxy settings, so loopback only.
+        // SvoRay: the PAC file is for this computer's own proxy settings, so loopback only, also
+        // with access from the local network on: the file names 127.0.0.1 as the proxy, which on
+        // another device is that device itself.
         var listener = new TcpListener(IPAddress.Loopback, pacPort);
         listener.Start();
 
@@ -63,22 +65,41 @@ public class PacManager
         return Encoding.UTF8.GetBytes(sb.ToString());
     }
 
-    private async Task ListenLoopAsync(TcpListener listener, CancellationToken token)
+    /// <summary>SvoRay: how long one client may take to send its request and read the answer.</summary>
+    internal static readonly TimeSpan ClientTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>SvoRay: requests served at once; more wait in the listen backlog.</summary>
+    internal const int MaxClients = 16;
+
+    private Task ListenLoopAsync(TcpListener listener, CancellationToken token)
     {
-        var buffer = new byte[1024];
+        return ListenLoopAsync(listener, () => _writeContent, ClientTimeout, token);
+    }
+
+    /// <summary>
+    /// SvoRay: accepts the clients of <paramref name="listener"/> and answers each on its own, with
+    /// <paramref name="timeout"/> for the whole exchange, so a client that connects and sends
+    /// nothing (or never reads) holds one slot for a few seconds instead of the whole server.
+    /// </summary>
+    internal static async Task ListenLoopAsync(TcpListener listener, Func<byte[]> content, TimeSpan timeout, CancellationToken token)
+    {
+        var slots = new SemaphoreSlim(MaxClients);
         try
         {
             while (!token.IsCancellationRequested)
             {
-                using var client = await listener.AcceptTcpClientAsync(token).ConfigureAwait(false);
-                await using var stream = client.GetStream();
-                var read = await stream.ReadAsync(buffer, token).ConfigureAwait(false);
-                // SvoRay: a request naming another host is a web page reaching in, see SvoRayCoreApi.
-                var content = SvoRayCoreApi.HasLoopbackHost(Encoding.ASCII.GetString(buffer, 0, read))
-                    ? _writeContent
-                    : ForbiddenResponse;
-                await stream.WriteAsync(content, token).ConfigureAwait(false);
-                await stream.FlushAsync(token).ConfigureAwait(false);
+                await slots.WaitAsync(token).ConfigureAwait(false);
+                TcpClient client;
+                try
+                {
+                    client = await listener.AcceptTcpClientAsync(token).ConfigureAwait(false);
+                }
+                catch
+                {
+                    slots.Release();
+                    throw;
+                }
+                _ = ServeAsync(client, content(), timeout, slots, token);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -92,6 +113,40 @@ public class PacManager
         {
             listener.Stop();
         }
+    }
+
+    private static async Task ServeAsync(TcpClient client, byte[] content, TimeSpan timeout, SemaphoreSlim slots, CancellationToken token)
+    {
+        try
+        {
+            using (client)
+            {
+                await ServeClientAsync(client.GetStream(), content, timeout, token).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
+        {
+            // A client that hung up, or ran out of time: nothing to answer.
+        }
+        finally
+        {
+            slots.Release();
+        }
+    }
+
+    /// <summary>SvoRay: reads one request from <paramref name="stream"/> and writes the answer, within <paramref name="timeout"/>.</summary>
+    internal static async Task ServeClientAsync(Stream stream, byte[] content, TimeSpan timeout, CancellationToken token)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
+        cts.CancelAfter(timeout);
+        var buffer = new byte[1024];
+        var read = await stream.ReadAsync(buffer, cts.Token).ConfigureAwait(false);
+        // SvoRay: a request naming another host is a web page reaching in, see SvoRayCoreApi.
+        var answer = SvoRayCoreApi.HasLoopbackHost(Encoding.ASCII.GetString(buffer, 0, read))
+            ? content
+            : ForbiddenResponse;
+        await stream.WriteAsync(answer, cts.Token).ConfigureAwait(false);
+        await stream.FlushAsync(cts.Token).ConfigureAwait(false);
     }
 
     public void Stop()

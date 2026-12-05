@@ -57,6 +57,13 @@ public interface IKillSwitchFirewall : IDisposable
     /// once. On failure the previous filters stay in force.
     /// </summary>
     bool Apply(IReadOnlyList<KillSwitchFilter> filters);
+
+    /// <summary>
+    /// False only when the filters applied last are known to be gone: Windows dropped them, as it
+    /// does with every dynamic filter when the firewall service (BFE) restarts. A check that
+    /// cannot tell says true, so a passing error never takes the filters down to rebuild them.
+    /// </summary>
+    bool IsIntact() => true;
 }
 
 /// <summary>
@@ -419,6 +426,21 @@ public static class SvoRayKillSwitch
                 var key = string.Join('|', apps) + "#" + string.Join(',', tunnels)
                     + "#" + string.Join(',', servers.Select(n => $"{n.Address}/{n.Prefix}"
                         + (ports.TryGetValue(n.Address, out var p) && p is not null ? ":" + string.Join('+', p) : "")));
+                if (_firewall is not null && !_firewall.IsIntact())
+                {
+                    // The filters are gone, so the old session is dropped and the filters put up again.
+                    Logging.SaveLog($"{_tag}: the filters were removed by Windows (the firewall service restarted?); putting them back");
+                    try
+                    {
+                        _firewall.Dispose();
+                    }
+                    catch (Exception ex)
+                    {
+                        Logging.SaveLog(_tag, ex);
+                    }
+                    _firewall = null;
+                    _appliedKey = null;
+                }
                 if (_firewall is not null && key == _appliedKey)
                 {
                     return true;
@@ -614,7 +636,16 @@ public static class SvoRayKillSwitch
         var exe = Utils.GetExePath();
         if (exe.IsNotEmpty() && File.Exists(exe))
         {
-            apps.Add(exe);
+            // The same rule for SvoRay itself: a copy in a folder the user's programs can change
+            // (a ZIP unpacked into Downloads) could be swapped, and the swap would get through.
+            if (SvoRayCoreGuard.FindProblem(exe) is { } problem)
+            {
+                messages.Add($"not trusting {Path.GetFileName(exe)}: {problem} can be changed without admin rights");
+            }
+            else
+            {
+                apps.Add(exe);
+            }
         }
 
         try

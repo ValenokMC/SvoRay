@@ -332,10 +332,77 @@ public class SvoRayKillSwitchTests : IDisposable
         return true;
     }
 
+    [Test]
+    public void Engage_FiltersLost_ShouldPutThemBackInANewSession()
+    {
+        // A restart of the firewall service (BFE) deletes the dynamic filters; the plan is the same.
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+        _firewalls.Single().Intact = false;
+
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+
+        _firewalls.Should().HaveCount(2);
+        _firewalls[0].Disposed.Should().BeTrue("the dead session is closed");
+        _firewalls[1].Applied.Should().ContainSingle();
+        _firewalls[1].Applied[0].Should().BeEquivalentTo(_firewalls[0].Applied[0]);
+        SvoRayKillSwitch.IsEngaged.Should().BeTrue();
+    }
+
+    [Test]
+    public void Engage_FiltersIntact_ShouldNotTouchThem()
+    {
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+
+        _firewalls.Should().ContainSingle().Which.Applied.Should().ContainSingle();
+        _firewalls[0].Disposed.Should().BeFalse();
+    }
+
+    [Test]
+    public void Engage_FiltersLostAndNotBackYet_ShouldRetry()
+    {
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+        _firewalls.Single().Intact = false;
+        _refuse = true;
+
+        // The service is still starting: the new session cannot add the filters yet.
+        SvoRayKillSwitch.Engage().Should().BeFalse();
+        SvoRayKillSwitch.IsEngaged.Should().BeFalse();
+
+        _refuse = false;
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+        _firewalls.Last().Applied.Should().ContainSingle();
+    }
+
+    [Test]
+    [Arguments(SvoRayWfp.Probe.Present, SvoRayWfp.Probe.Present, SvoRayWfp.Probe.Missing, false)]
+    [Arguments(SvoRayWfp.Probe.Present, SvoRayWfp.Probe.Unknown, SvoRayWfp.Probe.Missing, false)]
+    [Arguments(SvoRayWfp.Probe.Missing, SvoRayWfp.Probe.Unknown, SvoRayWfp.Probe.Present, true)]
+    [Arguments(SvoRayWfp.Probe.Present, SvoRayWfp.Probe.Missing, SvoRayWfp.Probe.Present, true)]
+    [Arguments(SvoRayWfp.Probe.Unknown, SvoRayWfp.Probe.Unknown, SvoRayWfp.Probe.Missing, true)]
+    [Arguments(SvoRayWfp.Probe.Unknown, SvoRayWfp.Probe.Unknown, SvoRayWfp.Probe.Present, false)]
+    [Arguments(SvoRayWfp.Probe.Unknown, SvoRayWfp.Probe.Unknown, SvoRayWfp.Probe.Unknown, false)]
+    public void IsLost_ShouldTrustOnlyAPlainNotFound(SvoRayWfp.Probe ownSubLayer, SvoRayWfp.Probe ownFilter, SvoRayWfp.Probe fresh, bool lost)
+    {
+        // A dead handle alone proves nothing; a new session that finds no sublayer does.
+        SvoRayWfp.IsLost(ownSubLayer, ownFilter, () => fresh).Should().Be(lost);
+    }
+
+    [Test]
+    public void IsLost_OwnHandleAnswers_ShouldNotOpenANewSession()
+    {
+        Func<SvoRayWfp.Probe> fail = () => throw new InvalidOperationException("opened");
+
+        SvoRayWfp.IsLost(SvoRayWfp.Probe.Present, SvoRayWfp.Probe.Present, fail).Should().BeFalse();
+        SvoRayWfp.IsLost(SvoRayWfp.Probe.Missing, SvoRayWfp.Probe.Unknown, fail).Should().BeTrue();
+    }
     private sealed class FakeFirewall(SvoRayKillSwitchTests owner) : IKillSwitchFirewall
     {
         public List<IReadOnlyList<KillSwitchFilter>> Applied { get; } = [];
         public bool Disposed { get; private set; }
+        public bool Intact { get; set; } = true;
+
+        public bool IsIntact() => Intact;
 
         public bool Apply(IReadOnlyList<KillSwitchFilter> filters)
         {

@@ -167,4 +167,16 @@ public class SvoRayWfpWindowsTests
             return false;
         }
     }
+
+    [Test]
+    public void IsIntact_LiveSession_ShouldBeTrue()
+    {
+        RequireWindowsAdministrator();
+
+        using var firewall = new SvoRayWfp(enforce: false);
+        firewall.IsIntact().Should().BeTrue("nothing applied yet, nothing to lose");
+
+        firewall.Apply(SvoRayKillSwitch.Plan([Environment.ProcessPath!], [])).Should().BeTrue(firewall.LastError);
+        firewall.IsIntact().Should().BeTrue("the session, its sublayer and its filters are all there");
+    }
 }

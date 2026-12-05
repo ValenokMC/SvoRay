@@ -38,6 +38,8 @@ public class Logging
             return;
         }
 
+        // SvoRay: the account name in the user's folders stays out of the log file.
+        strContent = SvoRayLogRedact.Paths(strContent);
         _logger1.Info(strContent);
     }
 
@@ -48,12 +50,12 @@ public class Logging
             return;
         }
 
-        _logger2.Debug($"{strTitle},{ex.Message}");
-        _logger2.Debug(ex.StackTrace);
+        _logger2.Debug(SvoRayLogRedact.Paths($"{strTitle},{ex.Message}"));
+        _logger2.Debug(SvoRayLogRedact.Paths(ex.StackTrace));
         if (ex?.InnerException != null)
         {
             // ToString keeps the whole chain: a XAML failure hides its real cause two levels down.
-            _logger2.Error(ex.InnerException.ToString());
+            _logger2.Error(SvoRayLogRedact.Paths(ex.InnerException.ToString()));
         }
     }
 }

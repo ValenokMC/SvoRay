@@ -5,6 +5,25 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Security
+
+- **The installer stops only SvoRay's own programs.** Before installing or uninstalling it used
+  to close every `xray.exe` and `sing-box.exe` on the PC, including other programs' cores; now it
+  closes only the programs inside the SvoRay folder. Removing settings on uninstall still asks
+  first, and skips a data folder that is a link.
+- **Starting with Windows and the kill switch check where SvoRay runs from.** A copy of SvoRay
+  in a folder that programs without administrator rights can change (a ZIP unpacked into
+  Downloads) is not set up to start with Windows, and the kill switch does not let it through;
+  the log and the Log page say why. The installed SvoRay is not affected.
+- **The kill switch comes back after the Windows firewall service restarts.** Such a restart
+  removes the kill switch's filters; SvoRay now notices it within a few seconds and puts them
+  back, instead of showing the kill switch as on.
+- **The PAC file server answers each request on its own, with a time limit,** so a program that
+  connects and sends nothing can no longer stop the system proxy's PAC file from loading.
+- **Logs leave out the account name and subscription addresses.** Paths in the user's folders
+  are written as `%LOCALAPPDATA%` and `%USERPROFILE%`, and a failed subscription refresh is
+  logged with the kind of error, without the server's address.
+
 ### Changed
 
 - **FreeTurn moves to free-turn-proxy 5.1.0 and signs in to VK instead of solving a captcha.**
