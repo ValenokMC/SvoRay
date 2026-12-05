@@ -28,6 +28,16 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   applying to its port or network alone.
 - **A subscription answer is read up to 16 MB, with a time limit.** A larger or endless answer
   is refused instead of filling the memory.
+- **Links open in your browser with your own rights.** Support, release notes, help and
+  documentation links (and the captcha page without WebView2) now open through Windows
+  Explorer, and only `http`/`https` addresses are opened (a provider's support link may also be
+  a `tg://` one). Before, the browser could start with SvoRay's administrator rights.
+- **Cleanup in the data folder no longer follows links.** Removing old logs, temporary files
+  and test configs skips a folder that is a junction or symbolic link, and deleting a temporary
+  folder removes links inside it without entering them.
+- **SvoRay ignores inherited `WEBVIEW2_*` and `DOTNET_STARTUP_HOOKS` variables.** They are
+  removed at start, so the captcha window always uses the installed WebView2 Runtime and
+  SvoRay's own profile folder, and the cores and the FreeTurn client never get them.
 
 ### Changed
 

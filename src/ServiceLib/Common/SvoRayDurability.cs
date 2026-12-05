@@ -136,7 +136,7 @@ public static class SvoRayInstallerCleanup
     {
         try
         {
-            if (!Directory.Exists(folder) || IsReparsePoint(folder))
+            if (!Directory.Exists(folder) || SvoRayFileSystem.IsReparsePoint(folder))
             {
                 return;
             }
@@ -153,7 +153,7 @@ public static class SvoRayInstallerCleanup
         foreach (var file in Directory.EnumerateFiles(folder, "SvoRay-*-setup.exe"))
         {
             if (string.Equals(Path.GetFileName(file), keepName, StringComparison.OrdinalIgnoreCase)
-                || IsReparsePoint(file))
+                || SvoRayFileSystem.IsReparsePoint(file))
             {
                 continue;
             }
@@ -170,16 +170,11 @@ public static class SvoRayInstallerCleanup
 
         foreach (var sub in Directory.EnumerateDirectories(folder))
         {
-            if (!IsReparsePoint(sub))
+            if (!SvoRayFileSystem.IsReparsePoint(sub))
             {
                 CleanFolder(sub, keepName);
             }
         }
-    }
-
-    private static bool IsReparsePoint(string path)
-    {
-        return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
     }
 }
 

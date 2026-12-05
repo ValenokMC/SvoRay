@@ -119,8 +119,8 @@ public partial class NetworkPage
         btnLanNewPassword.Click += (_, _) => Settings[PassKey] = SvoRayLanAccess.GeneratePassword();
 
         btnBrowsePac.Click += BtnBrowsePac_Click;
-        btnXrayDnsDocs.Click += (_, _) => ProcUtils.ProcessStart(XrayDnsDocs);
-        btnSingboxDnsDocs.Click += (_, _) => ProcUtils.ProcessStart(SingboxDnsDocs);
+        btnXrayDnsDocs.Click += (_, _) => SvoRayUrlOpener.Open(XrayDnsDocs);
+        btnSingboxDnsDocs.Click += (_, _) => SvoRayUrlOpener.Open(SingboxDnsDocs);
         btnXrayDnsImport.Click += (_, _) => XrayDns.ImportDefaults();
         btnSingboxDnsImport.Click += (_, _) => SingboxDns.ImportDefaults();
         togKillSwitch.Click += TogKillSwitch_Click;

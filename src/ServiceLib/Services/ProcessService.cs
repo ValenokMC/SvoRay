@@ -64,6 +64,8 @@ public class ProcessService : IDisposable
                 _process.StartInfo.Environment[kv.Key] = kv.Value;
             }
         }
+        // SvoRay: the cores run without the variables SvoRay does not pass on.
+        SvoRayProcessEnvironment.Scrub(_process.StartInfo);
 
         if (displayLog)
         {

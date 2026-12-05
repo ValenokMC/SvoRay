@@ -83,12 +83,15 @@ public partial class SvoRayCaptchaWindow : Window
     }
 
     private static string UserDataFolder()
-        => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Global.AppName, "WebView2");
+        => SvoRayCaptchaView.UserDataFolder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
 
     private async Task StartAsync()
     {
         try
         {
+            // WEBVIEW2_* variables would override the profile and the runtime chosen here; they
+            // are gone since startup, and this keeps it so whatever ran since.
+            SvoRayProcessEnvironment.ScrubCurrentProcess();
             var environment = await CoreWebView2Environment.CreateAsync(null, UserDataFolder());
             await webView.EnsureCoreWebView2Async(environment);
             var core = webView.CoreWebView2;

@@ -297,14 +297,15 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
 
     /// <summary>
     /// The client's environment: SvoRay's own, with PATH cut down to the client's folder, so the
-    /// client finds no program to open a browser with.
+    /// client finds no program to open a browser with, and without the variables SvoRay does not
+    /// pass on (<see cref="SvoRayProcessEnvironment"/>).
     /// </summary>
     public static Dictionary<string, string> BuildEnvironment(System.Collections.IDictionary current, string exeFolder)
     {
         var environment = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (System.Collections.DictionaryEntry entry in current)
         {
-            if (entry.Key is string name && entry.Value is string value)
+            if (entry.Key is string name && entry.Value is string value && !SvoRayProcessEnvironment.IsUnsafe(name))
             {
                 environment[name] = value;
             }

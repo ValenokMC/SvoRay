@@ -785,7 +785,7 @@ public partial class MainWindow
         }
 
         // A provider URL is opened only after this explicit click and only after validation.
-        ProcUtils.ProcessStart(SvoRaySupportUrl.Resolve(supportUrl));
+        SvoRayUrlOpener.OpenSupport(supportUrl);
     }
 
     private async void TogSvoRayConnect_Click(object sender, RoutedEventArgs e)
@@ -2037,7 +2037,7 @@ public partial class MainWindow
 
     private void MenuPromotion_Click(object sender, RoutedEventArgs e)
     {
-        ProcUtils.ProcessStart($"{Utils.Base64Decode(Global.PromotionUrl)}?t={DateTime.Now.Ticks}");
+        SvoRayUrlOpener.Open($"{Utils.Base64Decode(Global.PromotionUrl)}?t={DateTime.Now.Ticks}");
     }
 
     private void MenuSettingsSetUWP_Click(object sender, RoutedEventArgs e)
@@ -2244,7 +2244,7 @@ public partial class MainWindow
     {
         if (sender is MenuItem item)
         {
-            ProcUtils.ProcessStart(item.Tag.ToString());
+            SvoRayUrlOpener.Open(item.Tag.ToString());
         }
     }
 
