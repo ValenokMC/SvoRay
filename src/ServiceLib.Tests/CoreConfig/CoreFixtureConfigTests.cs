@@ -73,6 +73,34 @@ public class CoreFixtureConfigTests
         }
     }
 
+    /// <summary>Server port and local SOCKS port the smoke configs carry; Test-CoreSmoke.ps1 swaps them for free ones.</summary>
+    public const int SmokeServerPort = 41001;
+
+    public const int SmokeLocalPort = 41808;
+
+    public const string SmokeMethod = "aes-128-gcm";
+
+    /// <summary>
+    /// The client configs Test-CoreSmoke.ps1 starts for real: a Shadowsocks server on loopback,
+    /// proxy mode (no TUN), for both cores. The script swaps the two marker ports above for
+    /// free ones and runs a matching server core.
+    /// </summary>
+    [Test]
+    public void GeneratedConfigs_ShouldBuildForCoreSmokeTest()
+    {
+        // A fresh value each run: the script reads it back from the generated client config.
+        var userInfo = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{SmokeMethod}:{Guid.NewGuid():N}"));
+        foreach (var core in new[] { ECoreType.Xray, ECoreType.sing_box })
+        {
+            var node = FmtHandler.ResolveConfig($"ss://{userInfo}@127.0.0.1:{SmokeServerPort}#smoke", out var msg);
+            node.Should().NotBeNull(msg);
+            node!.IndexId = "smoke";
+            var content = Generate(node, core, false, localPort: SmokeLocalPort);
+            content.Should().Contain(SmokeServerPort.ToString()).And.Contain(SmokeLocalPort.ToString());
+            Write($"{(core == ECoreType.Xray ? "xray" : "singbox")}-smoke.json", content);
+        }
+    }
+
     /// <summary>
     /// LAN access on (SvoRayLanAccess): the password port and the rule that keeps it off this
     /// computer, for both cores, with and without TUN.
@@ -255,9 +283,13 @@ public class CoreFixtureConfigTests
     }
 
     private static string Generate(ProfileItem node, ECoreType core, bool tun, string? customOutbound = null, bool directDns = false, bool lan = false,
-        string? ruleSet = null)
+        int? localPort = null, string? ruleSet = null)
     {
         var config = CoreConfigTestFactory.CreateConfig(core);
+        if (localPort is { } port)
+        {
+            config.Inbound[0].LocalPort = port;
+        }
         if (directDns)
         {
             config.SimpleDNSItem.DirectDNS = SvoRayLocalNames.DirectDnsList();
