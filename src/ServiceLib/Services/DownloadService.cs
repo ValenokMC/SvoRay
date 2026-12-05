@@ -387,6 +387,19 @@ public class DownloadService
     }
 
     /// <summary>
+    /// SvoRay: the local proxy of the running core, or null when no core runs or its port does
+    /// not answer. Unlike <see cref="GetWebProxy"/> it does not wait for a core that is not there.
+    /// </summary>
+    public async Task<IWebProxy?> GetRunningCoreProxyAsync(CancellationToken cancellationToken = default)
+    {
+        if (!CoreManager.Instance.IsCoreRunning)
+        {
+            return null;
+        }
+        return await GetWebProxy(true, cancellationToken);
+    }
+
+    /// <summary>
     /// Creates local SOCKS proxy when proxy switch is enabled.
     /// </summary>
     private async Task<WebProxy?> GetWebProxy(bool blProxy, CancellationToken cancellationToken = default)

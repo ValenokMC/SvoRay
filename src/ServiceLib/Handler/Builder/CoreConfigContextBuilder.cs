@@ -48,6 +48,7 @@ public class CoreConfigContextBuilder
             ProtectDomainList = [],
             RawDnsItem = await AppManager.Instance.GetDNSItem(coreType),
             RoutingItem = await ConfigHandler.GetDefaultRouting(config),
+            SubscriptionProxyHosts = SvoRaySubscriptionFetch.HostMatchers(await AppManager.Instance.SubItems()),
             IsWindows = Utils.IsWindows(),
             IsMacOS = Utils.IsMacOS(),
             IsLinux = Utils.IsLinux(),
