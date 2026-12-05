@@ -50,7 +50,7 @@ public static class SvoRayAppUpdate
         {
             return true;
         }
-        return now - DateTimeOffset.FromUnixTimeSeconds(Math.Max(0, offeredAt)) >= OfferSnooze;
+        return SvoRayClock.IsExpired(Math.Max(0, offeredAt), now.ToUnixTimeSeconds(), (long)OfferSnooze.TotalSeconds);
     }
 
     private const string DownloadPrefix = $"https://github.com/{Repository}/releases/download/";
