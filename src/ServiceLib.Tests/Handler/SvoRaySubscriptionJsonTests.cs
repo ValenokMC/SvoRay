@@ -279,23 +279,24 @@ public class SvoRaySubscriptionJsonTests
     }
 
     [Test]
-    public void HappProfile_ShouldDropOverWideDirectEntries()
+    public void HappProfile_ShouldDropOnlyEntriesThatTakeTheWholeInternetOut()
     {
         var profile = SvoRayServerRouting.Parse(JsonUtils.Serialize(new SvoRayServerRoutingProfile
         {
             DirectIp = ["0.0.0.0/0", "::/0", "0.0.0.0/1", "10.0.0.0/7", "::ffff:0:0/96", "2000::/3", "geoip:!ru",
                 "geoip:ru", "10.0.0.0/8", "2001:db8::/32", "198.51.100.7"],
-            DirectSites = ["domain:ru", ".com", "regexp:.", "regexp:.*", "regexp:\\.ru$", "keyword:com", "ru",
+            DirectSites = ["domain:ru", ".com", "regexp:.", "regexp:.*", "regexp:[.]ru$", "keyword:com", "ru",
                 "#comment", "geosite:category-ru", "domain:bank.example", "full:shop.example.ru", "yandex"],
             ProxyIp = ["0.0.0.0/0"],
         }));
 
         profile.Should().NotBeNull();
         profile!.DirectIp.Should().Equal("geoip:ru", "10.0.0.0/8", "2001:db8::/32", "198.51.100.7");
-        profile.DirectSites.Should().Equal("geosite:category-ru", "domain:bank.example", "full:shop.example.ru", "yandex");
+        profile.DirectSites.Should().Equal("domain:ru", ".com", "regexp:[.]ru$", "keyword:com", "ru", "geosite:category-ru",
+            "domain:bank.example", "full:shop.example.ru", "yandex");
         // Sending everything through the VPN is not a leak.
         profile.ProxyIp.Should().Equal("0.0.0.0/0");
-        profile.Dropped.Should().Contain("direct 0.0.0.0/0").And.Contain("direct domain:ru");
+        profile.Dropped.Should().Contain("direct 0.0.0.0/0").And.Contain("direct regexp:.").And.NotContain("direct domain:ru");
     }
 
     [Test]

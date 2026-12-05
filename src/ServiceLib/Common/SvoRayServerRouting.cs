@@ -208,9 +208,10 @@ public static class SvoRayServerRouting
             profile.Name = profile.Name[..MaxEntryLength];
         }
 
-        // A server may send its own sites direct, not the whole internet or a whole zone.
-        profile.DirectSites = Narrow(profile.DirectSites, SvoRayRuleWidth.IsTooWideDomain, profile.Dropped);
-        profile.DirectIp = Narrow(profile.DirectIp, SvoRayRuleWidth.IsTooWideIp, profile.Dropped);
+        // Happ lists work as in Happ itself, zones such as domain:ru included; only a matcher that
+        // takes the whole internet out of the tunnel is refused.
+        profile.DirectSites = Narrow(profile.DirectSites, e => SvoRayRuleWidth.IsTooWideDomain(e, SvoRayRuleWidth.RuleSource.HappProfile), profile.Dropped);
+        profile.DirectIp = Narrow(profile.DirectIp, e => SvoRayRuleWidth.IsTooWideIp(e, SvoRayRuleWidth.RuleSource.HappProfile), profile.Dropped);
         profile.Rules = Rules(root, profile.Dropped);
 
         return profile.HasRules ? profile : null;
@@ -256,8 +257,8 @@ public static class SvoRayServerRouting
             {
                 var sites = rule.Domain.Count;
                 var ips = rule.Ip.Count;
-                rule.Domain = Narrow(rule.Domain, SvoRayRuleWidth.IsTooWideDomain, dropped);
-                rule.Ip = Narrow(rule.Ip, SvoRayRuleWidth.IsTooWideIp, dropped);
+                rule.Domain = Narrow(rule.Domain, e => SvoRayRuleWidth.IsTooWideDomain(e), dropped);
+                rule.Ip = Narrow(rule.Ip, e => SvoRayRuleWidth.IsTooWideIp(e), dropped);
                 // Direct needs a site or an address of its own: a port, network or protocol alone
                 // covers every destination, and a rule whose every entry was too wide is gone.
                 if (rule.Domain.Count + rule.Ip.Count == 0)
