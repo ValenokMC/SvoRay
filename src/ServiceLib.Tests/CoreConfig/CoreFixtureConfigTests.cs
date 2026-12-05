@@ -208,7 +208,54 @@ public class CoreFixtureConfigTests
         }
     }
 
-    private static string Generate(ProfileItem node, ECoreType core, bool tun, string? customOutbound = null, bool directDns = false, bool lan = false)
+    /// <summary>
+    /// The simple screen's whole rule set as a connect builds it: game mode, the user's list, a
+    /// subscription's Happ lists and the rules of a full config it sent (ports, networks,
+    /// protocols), and the tail. Both cores must accept every matcher it produces, in both modes.
+    /// </summary>
+    [Test]
+    public void GeneratedConfigs_ShouldBuildWithServerRoutingAndGameMode()
+    {
+        var profile = SvoRayServerRouting.Parse("""
+            {"RouteOrder":"block-proxy-direct",
+             "BlockSites":["domain:ads.example"],"ProxySites":["domain:video.example","keyword:stream"],
+             "ProxyIp":["198.51.100.0/24"],"DirectSites":["domain:bank.example","full:shop.example.ru"],
+             "DirectIp":["203.0.113.0/24","geoip:private"],
+             "Rules":[
+               {"Outbound":"block","Protocol":["bittorrent"]},
+               {"Outbound":"block","Network":"udp","Port":"443"},
+               {"Outbound":"direct","Domain":["domain:pay.example"],"Port":"443,8443"},
+               {"Outbound":"direct","Ip":["192.0.2.0/24"],"Network":"tcp,udp"},
+               {"Outbound":"proxy","Domain":["domain:chat.example"],"Port":"1000-2000"}
+             ]}
+            """);
+        profile.Should().NotBeNull();
+        profile!.Rules.Should().HaveCount(5);
+        var inputs = new SvoRayRoutingInputs
+        {
+            ServerProfile = profile,
+            GeoSiteTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            GeoIpTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "private" },
+            GameFolders = ["C:/Games/Library/"],
+        };
+        var node = FmtHandler.ResolveConfig(Links().Single(l => l.Name == "vless-tls-ws").Link, out _)!;
+        node.IndexId = "server-routing";
+        foreach (var tun in new[] { false, true })
+        {
+            var settings = new SvoRayItem
+            {
+                Mode = tun ? ESvoRayMode.Tun : ESvoRayMode.Proxy,
+                GameMode = true,
+                RuleDomains = ["mine.example"],
+            };
+            var rules = JsonUtils.Serialize(SvoRayRoutingHandler.BuildRules(settings, inputs), false);
+            Write($"xray-server-routing{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.Xray, tun, ruleSet: rules));
+            Write($"singbox-server-routing{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.sing_box, tun, ruleSet: rules));
+        }
+    }
+
+    private static string Generate(ProfileItem node, ECoreType core, bool tun, string? customOutbound = null, bool directDns = false, bool lan = false,
+        string? ruleSet = null)
     {
         var config = CoreConfigTestFactory.CreateConfig(core);
         if (directDns)
@@ -239,6 +286,10 @@ public class CoreFixtureConfigTests
         if (customOutbound is not null)
         {
             context.CustomOutboundContent[node.IndexId] = customOutbound;
+        }
+        if (ruleSet is not null)
+        {
+            context.RoutingItem.RuleSet = ruleSet;
         }
 
         var result = core == ECoreType.Xray
