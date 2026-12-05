@@ -254,6 +254,15 @@ public partial class MainWindow
                 interaction.SetOutput(RxVoid.Default);
             }).DisposeWith(disposables);
 
+            // Fallback for the server list refresh. ProfilesView (classic v2rayN) and ServersPage
+            // register the real handlers, but until one of them exists the interaction had none,
+            // and every start and subscription refresh logged an UnhandledInteractionException.
+            // Registered first, so the views' handlers (invoked in reverse order) run before it.
+            ViewModel.ProfilesViewModel.DispatcherRefreshServersBizInteraction.RegisterHandler(interaction =>
+            {
+                interaction.SetOutput(RxVoid.Default);
+            }).DisposeWith(disposables);
+
             ViewModel.ReadTextFromClipboardInteraction.RegisterHandler(interaction =>
             {
                 var clipboardData = WindowsUtils.GetClipboardData();

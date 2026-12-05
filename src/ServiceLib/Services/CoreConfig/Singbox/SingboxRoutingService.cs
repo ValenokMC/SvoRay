@@ -252,6 +252,16 @@ public partial class CoreConfigSingboxService
             {
                 domainStrategy = routing.DomainStrategy4Singbox;
             }
+            // Before every user and provider rule, direct ones included: the refresh of a
+            // subscription whose domain is blocked has to go through the VPN.
+            if (context.SubscriptionProxyHosts.Count > 0)
+            {
+                GenRoutingUserRule(new RulesItem
+                {
+                    OutboundTag = Global.ProxyTag,
+                    Domain = [.. context.SubscriptionProxyHosts],
+                });
+            }
             var resolveRule = new Rule4Sbox
             {
                 action = "resolve",

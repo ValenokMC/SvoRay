@@ -77,9 +77,46 @@ public class SvoRayUrlOpenerTests
     }
 
     [Test]
-    public void ExplorerPath_IsAFixedFullPath()
+    public void ExplorerPath_IsAFullLocalPath()
     {
-        SvoRayUrlOpener.ExplorerPath.Should().Be(@"C:\Windows\explorer.exe");
+        SvoRayPaths.IsLocalPath(SvoRayUrlOpener.ExplorerPath).Should().BeTrue();
+        Path.GetFileName(SvoRayUrlOpener.ExplorerPath).Should().Be("explorer.exe");
+    }
+
+    [Test]
+    [Arguments(@"D:\Windows", @"D:\Windows\explorer.exe")]
+    [Arguments(@"d:\windows\", @"D:\Windows\explorer.exe")]
+    [Arguments(@"C:\Windows", @"C:\Windows\explorer.exe")]
+    public void ResolveExplorerPath_UsesTheWindowsFolderOnADriveWhenExplorerIsThere(string reported, string expected)
+    {
+        SvoRayUrlOpener.ResolveExplorerPath(reported, _ => true).Should().Be(expected);
+    }
+
+    [Test]
+    [Arguments(@"D:\Windows")]
+    [Arguments(null)]
+    [Arguments("")]
+    [Arguments(@"D:\Other")]
+    [Arguments(@"D:\Windows\..\Temp")]
+    [Arguments(@"D:\Windows\System32")]
+    [Arguments(@"\\server\share\Windows")]
+    [Arguments(@"Windows")]
+    public void ResolveExplorerPath_FallsBackWhenExplorerIsMissing(string? reported)
+    {
+        SvoRayUrlOpener.ResolveExplorerPath(reported, _ => false).Should().Be(SvoRayUrlOpener.FallbackExplorerPath);
+    }
+
+    [Test]
+    [Arguments(null)]
+    [Arguments("")]
+    [Arguments(@"D:\Other")]
+    [Arguments(@"D:\Windows\..\Temp")]
+    [Arguments(@"D:\Windows\System32")]
+    [Arguments(@"\\server\share\Windows")]
+    [Arguments(@"Windows")]
+    public void ResolveExplorerPath_NeverReturnsAnythingButAWindowsFolder(string? reported)
+    {
+        SvoRayUrlOpener.ResolveExplorerPath(reported, _ => true).Should().Be(SvoRayUrlOpener.FallbackExplorerPath);
     }
 
     [Test]
