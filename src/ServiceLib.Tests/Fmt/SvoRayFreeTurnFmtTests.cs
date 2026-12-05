@@ -239,4 +239,98 @@ public class SvoRayFreeTurnFmtTests
     {
         SvoRayFreeTurnLink.IsCallLink(text).Should().Be(expected);
     }
+
+    private const string SessionFile = @"C:\placeholder\SvoRay\freeturn\vk_session.json";
+
+    [Test]
+    public void BuildArguments_VkCall_ShouldPointAtTheSessionFile()
+    {
+        SvoRayFreeTurnLink.TryParse(Encode(Payload()), out var link, out _).Should().BeTrue();
+
+        var args = link!.BuildArguments(41234, "https://vk.com/call/join/test-call", SessionFile);
+
+        link.NeedsVkSession("https://vk.com/call/join/test-call").Should().BeTrue();
+        args.Should().Contain("-provider=vk").And.Contain($"-vk-cookies-file={SessionFile}");
+        args.Should().HaveCount(12, "the eleven flags of a VK call and the session file, no more");
+    }
+
+    [Test]
+    public void TryParse_LinkWithTheOldManualCaptcha_ShouldStillReadButNeverPassTheFlag()
+    {
+        // Links made for free-turn-proxy 4 may carry "mcap"; its client 5 refuses -manual-captcha.
+        var payload = Payload();
+        payload["mcap"] = true;
+        SvoRayFreeTurnLink.TryParse(Encode(payload), out var link, out _).Should().BeTrue();
+
+        link!.BuildArguments(41234, "https://vk.com/call/join/test-call", SessionFile)
+            .Should().NotContain(a => a.Contains("captcha", StringComparison.OrdinalIgnoreCase));
+        SvoRayFreeTurnLink.TryParse(link.ToLink(), out var again, out _).Should().BeTrue();
+        again.Should().Be(link with { WireGuardConfig = null }, "the link SvoRay keeps (without the WireGuard config, kept apart) loses nothing but the dead flag");
+        Encoding.UTF8.GetString(Convert.FromBase64String(Pad(link.ToLink()["freeturn://".Length..]))).Should().NotContain("mcap");
+    }
+
+    private static string Pad(string payload)
+    {
+        var text = payload.Replace('-', '+').Replace('_', '/');
+        return text.PadRight(text.Length + ((4 - (text.Length % 4)) % 4), '=');
+    }
+
+    [Test]
+    public void BuildArguments_WorkspaceGuestLink_ShouldUseTheWorkspaceProviderWithoutASession()
+    {
+        var payload = Payload();
+        payload["spc"] = 4;
+        SvoRayFreeTurnLink.TryParse(Encode(payload), out var link, out _).Should().BeTrue();
+        const string Guest = "https://calls.myteam.mail.ru/join/Guest-Code_1";
+
+        var args = link!.BuildArguments(41234, Guest, SessionFile);
+
+        link.NeedsVkSession(Guest).Should().BeFalse();
+        args.Should().Contain(["-provider=workspace", $"-links={Guest}"]);
+        args.Should().NotContain(a => a.StartsWith("-vk-cookies-file", StringComparison.Ordinal)
+                                      || a.StartsWith("-streams-per-cred", StringComparison.Ordinal),
+            "both are for VK calls only");
+    }
+
+    [Test]
+    public void BuildArguments_DirectProvider_ShouldNeedNoSession()
+    {
+        var payload = Payload();
+        payload["provider"] = "direct";
+        SvoRayFreeTurnLink.TryParse(Encode(payload), out var link, out _).Should().BeTrue();
+
+        link!.NeedsVkSession("https://vk.com/call/join/test-call").Should().BeFalse();
+        link.BuildArguments(41234, null, SessionFile).Should().NotContain(a => a.StartsWith("-vk-cookies-file", StringComparison.Ordinal));
+    }
+
+    [Test]
+    [Arguments("https://calls.myteam.mail.ru/join/AbC-12_x", true)]
+    [Arguments("https://CALLS.MYTEAM.MAIL.RU/join/abc", true)]
+    [Arguments("https://calls.myteam.mail.ru/join/abc?lang=ru", true)]
+    [Arguments("https://calls.myteam.mail.ru/join/", false)]
+    [Arguments("https://calls.myteam.mail.ru/join/a/b", false)]
+    [Arguments("https://calls.myteam.mail.ru/call/abc", false)]
+    [Arguments("https://calls.myteam.mail.ru:8443/join/abc", false)]
+    [Arguments("https://user@calls.myteam.mail.ru/join/abc", false)]
+    [Arguments("http://calls.myteam.mail.ru/join/abc", false)]
+    [Arguments("https://calls.myteam.mail.ru.example.com/join/abc", false)]
+    [Arguments("https://vk.com/call/join/abc", false)]
+    [Arguments(null, false)]
+    public void IsWorkspaceLink_ShouldMatchWhatTheClientTakesForAGuestLink(string? text, bool expected)
+    {
+        SvoRayFreeTurnLink.IsWorkspaceLink(text).Should().Be(expected);
+    }
+
+    [Test]
+    public void NeedsVkSession_ShouldFollowTheCallLinkAsTypedOrSaved()
+    {
+        var item = SvoRayFreeTurnFmt.Resolve(Encode(Payload()), out _)!;
+
+        SvoRayFreeTurnSettings.NeedsVkSession(item).Should().BeTrue("without a call link yet, a VK call is the usual one");
+        SvoRayFreeTurnSettings.NeedsVkSession(item, "https://calls.myteam.mail.ru/join/abc").Should().BeFalse();
+        item.SetProtocolExtra(item.GetProtocolExtra() with { FreeTurnCallLink = "https://calls.myteam.mail.ru/join/abc" });
+        SvoRayFreeTurnSettings.NeedsVkSession(item).Should().BeFalse();
+        SvoRayFreeTurnSettings.NeedsVkSession(item, "  ").Should().BeFalse("an empty field keeps the saved link");
+        SvoRayFreeTurnSettings.NeedsVkSession(item, "https://vk.com/call/join/test-call").Should().BeTrue();
+    }
 }

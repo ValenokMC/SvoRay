@@ -5,6 +5,20 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Changed
+
+- **FreeTurn moves to free-turn-proxy 5.1.0 and signs in to VK instead of solving a captcha.**
+  Client 5 no longer joins a VK call anonymously: it joins from your VK account. The first time a
+  FreeTurn connection needs it (or when you press "Sign in to VK" in the FreeTurn section or on
+  Home), SvoRay opens a "Sign in to VK" window that shows only VK's own pages; it closes by itself
+  once you are signed in, or with "Done". SvoRay keeps only the VK session, in its data folder,
+  and passes the client the path to that file, never the cookies on the command line or in the
+  log. When VK ends the session, FreeTurn stops trying and SvoRay asks you to sign in again;
+  "Sign out of VK" deletes the saved session. The captcha window and its "Open captcha" button
+  are gone, and the old "manual captcha" flag in `freeturn://` links is ignored.
+- **FreeTurn takes VK WorkSpace guest links** (`https://calls.myteam.mail.ru/join/…`) as the call
+  link. They need no VK account.
+
 ## 0.8.0 — 5 December 2026
 
 ### Security

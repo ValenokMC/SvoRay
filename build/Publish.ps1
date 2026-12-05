@@ -177,7 +177,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses\free-turn-proxy-LICENS
 foreach ($document in @('LICENSE', 'README.md', 'README_RU.md', 'THIRD_PARTY_NOTICES.md')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $document) -Destination (Join-Path $appDirectory $document) -Force
 }
-# The WebView2 SDK (FreeTurn's captcha window) is in SvoRay.exe and WebView2Loader.dll; its
+# The WebView2 SDK (FreeTurn's VK sign-in window) is in SvoRay.exe and WebView2Loader.dll; its
 # BSD license travels with it. The SDK's XML docs are of no use in a release.
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses\WebView2-LICENSE.txt') -Destination (Join-Path $appDirectory 'WebView2-LICENSE.txt') -Force
 Get-ChildItem -LiteralPath $appDirectory -Filter 'Microsoft.Web.WebView2.*.xml' | Remove-Item -Force

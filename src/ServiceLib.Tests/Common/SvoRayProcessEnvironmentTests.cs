@@ -77,11 +77,11 @@ public class SvoRayProcessEnvironmentTests
     }
 
     [Test]
-    public void CaptchaProfile_IsSvoRaysOwnFolderInLocalAppData()
+    public void VkLoginProfile_IsSvoRaysOwnFolderInLocalAppData()
     {
         var localAppData = Path.Combine(AppContext.BaseDirectory, "svoray-env-tests", "Local");
 
-        SvoRayCaptchaView.UserDataFolder(localAppData).Should()
+        SvoRayVkLogin.UserDataFolder(localAppData).Should()
             .Be(Path.Combine(localAppData, Global.AppName, "WebView2"));
     }
 
