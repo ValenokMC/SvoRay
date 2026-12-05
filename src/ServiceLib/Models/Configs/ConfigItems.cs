@@ -357,6 +357,18 @@ public class SvoRayItem
     public bool HysteriaBbrMigrated { get; set; }
 
     /// <summary>
+    /// Set once an empty default TLS fingerprint of a config written by an earlier build has been
+    /// filled with "chrome". A fingerprint the user picks afterwards, empty included, is kept.
+    /// </summary>
+    public bool DefFingerprintMigrated { get; set; }
+
+    /// <summary>
+    /// Set once the home screen has offered the "RU set" (Russian domains go direct) to a user with
+    /// an empty routing list, whatever the answer: it is asked once.
+    /// </summary>
+    public bool RussiaSetOffered { get; set; }
+
+    /// <summary>
     /// Set once the subscriptions of a config written by an earlier build, all at v2rayN's
     /// "never", have been moved to a refresh every few hours. See <see cref="SvoRayAutoUpdate"/>.
     /// An interval the user sets afterwards, 0 included, is kept.

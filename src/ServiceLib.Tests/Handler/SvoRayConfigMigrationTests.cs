@@ -76,4 +76,43 @@ public class SvoRayConfigMigrationTests
         config.HysteriaItem.UpMbps.Should().Be(50);
         config.HysteriaItem.DownMbps.Should().Be(500);
     }
+
+    [Test]
+    public void MigrateSvoRayItem_ShouldFillAnEmptyFingerprintOnce()
+    {
+        var config = new Config { GuiItem = new(), CoreBasicItem = new() { DefFingerprint = string.Empty }, SvoRayItem = new() };
+
+        ConfigHandler.MigrateSvoRayItem(config);
+
+        config.CoreBasicItem.DefFingerprint.Should().Be("chrome");
+        config.SvoRayItem.DefFingerprintMigrated.Should().BeTrue();
+
+        // Cleared again by the user afterwards: kept empty on the next start.
+        config.CoreBasicItem.DefFingerprint = string.Empty;
+        ConfigHandler.MigrateSvoRayItem(config);
+        config.CoreBasicItem.DefFingerprint.Should().BeEmpty();
+    }
+
+    [Test]
+    public void MigrateSvoRayItem_ShouldFillAMissingFingerprint()
+    {
+        var config = new Config { GuiItem = new(), CoreBasicItem = new(), SvoRayItem = new() };
+
+        ConfigHandler.MigrateSvoRayItem(config);
+
+        config.CoreBasicItem.DefFingerprint.Should().Be("chrome");
+    }
+
+    [Test]
+    [Arguments("firefox")]
+    [Arguments("random")]
+    public void MigrateSvoRayItem_ShouldNeverOverwriteAChosenFingerprint(string chosen)
+    {
+        var config = new Config { GuiItem = new(), CoreBasicItem = new() { DefFingerprint = chosen }, SvoRayItem = new() };
+
+        ConfigHandler.MigrateSvoRayItem(config);
+
+        config.CoreBasicItem.DefFingerprint.Should().Be(chosen);
+        config.SvoRayItem.DefFingerprintMigrated.Should().BeTrue();
+    }
 }

@@ -1282,6 +1282,13 @@
                                 -->
                                 <view:SvoRayFreeTurnCaptchaBanner Margin="0,10,0,0" />
 
+                                <!--
+                                    The connection is up but the server does not answer (MainWindow.SvoRayLiveness.cs),
+                                    and the one-time offer of the RU set (MainWindow.SvoRayRussiaOffer.cs).
+                                -->
+                                <view:SvoRayActionBanner x:Name="bnrLiveness" Margin="0,10,0,0" />
+                                <view:SvoRayActionBanner x:Name="bnrRussiaOffer" Margin="0,10,0,0" />
+
                                 <ToggleButton
                                     x:Name="togGameMode"
                                     Margin="0,10,0,0"

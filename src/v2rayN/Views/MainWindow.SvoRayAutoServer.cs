@@ -19,7 +19,14 @@ public partial class MainWindow
     private CancellationTokenSource? _autoRoundCts;
     private bool _autoRoundRunning;
     private bool _autoFirstRoundDone;
-    private int _autoLiveFailures;
+
+    /// <summary>When the last automatic move happened (UTC), for <see cref="SvoRayAutoServer.MayMove"/>; reset on connect.</summary>
+    private DateTime? _autoLastMoveUtc;
+
+    /// <summary>Rounds in a row that found the server in use not answering and did not end in a move; they back off.</summary>
+    private int _autoProbeFailures;
+
+    private DateTime? _autoLastProbeUtc;
     private ESvoRayConnectionState _autoLastState = ESvoRayConnectionState.Off;
 
     /// <summary>The last delays measured, by server: the rounds' and the live checks' of the server in use.</summary>
@@ -59,7 +66,10 @@ public partial class MainWindow
             if (!wasOn)
             {
                 _autoFirstRoundDone = false;
-                _autoLiveFailures = 0;
+                _autoLastMoveUtc = null;
+                _autoProbeFailures = 0;
+                _autoLastProbeUtc = null;
+                ResetLiveness();
                 _ = RunAutoRoundLaterAsync(SvoRayAutoServer.FirstRoundDelay, AutoTrigger.Connect);
             }
             StartAutoTimers();
@@ -68,6 +78,7 @@ public partial class MainWindow
         {
             _autoRoundTimer?.Stop();
             _autoLiveTimer?.Stop();
+            ResetLiveness();
             if (state is ESvoRayConnectionState.Off or ESvoRayConnectionState.Error)
             {
                 _autoRoundCts?.Cancel();
@@ -200,6 +211,14 @@ public partial class MainWindow
                 }
                 return 0;
             }
+            if (connected && trigger is AutoTrigger.Timer or AutoTrigger.Dead
+                && !SvoRayProbeBackoff.IsDue(_autoProbeFailures, _autoLastProbeUtc, DateTime.UtcNow,
+                    await Task.Run(SvoRayConnectivity.HasGateway)))
+            {
+                // Failing probes back off (2, 4, 8, 15 min), and nothing is probed without a network.
+                LogAuto($"round ({trigger}) skipped: backing off after {_autoProbeFailures} failed round(s), or no network gateway");
+                return 0;
+            }
             var currentId = context.Server.IndexId;
             if (context.Candidates.All(p => p.IndexId != currentId))
             {
@@ -217,6 +236,7 @@ public partial class MainWindow
             cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
             _autoRoundCts = cts;
             var token = cts.Token;
+            _autoLastProbeUtc = DateTime.UtcNow;
             var delays = await Task.Run(() => SvoRayAutoServerProbe.MeasureAsync(_config, context.Candidates, token));
             if (delays is null)
             {
@@ -232,11 +252,20 @@ public partial class MainWindow
             // say) reports every server of its batch as silent. The server in use is not dead
             // while the running connection still answers through it, and a switch would cut
             // every open connection for nothing.
-            if (connected && delays.GetValueOrDefault(currentId, -1) <= 0
-                && await MeasureLiveAsync() is > 0 and var live)
+            if (connected && delays.GetValueOrDefault(currentId, -1) <= 0)
             {
-                delays[currentId] = live;
-                _autoDelays[currentId] = live;
+                var live = await MeasureLiveAsync();
+                // The live result is also a liveness check: two failures in a row, this one
+                // included, are what lets a move away from the server in use happen.
+                if (LivenessCheckAllowed())
+                {
+                    RecordLiveness(live > 0);
+                }
+                if (live > 0)
+                {
+                    delays[currentId] = live;
+                    _autoDelays[currentId] = live;
+                }
             }
 
             var ids = context.Candidates.Select(p => p.IndexId).ToList();
@@ -248,6 +277,15 @@ public partial class MainWindow
                 && await Task.Run(() => SvoRayRunningGames.IsAnyRunning(_config.SvoRayItem.CustomGameFolders, DateTime.UtcNow)))
             {
                 choice = SvoRayAutoServer.Decide(currentId, ids, delays, gameRunning: true, firstRound);
+            }
+            // One noisy measurement must not move the server, and moves keep a minimum distance.
+            var heldBack = false;
+            if (connected && !SvoRayAutoServer.MayMove(choice, _liveness.Failures, _autoLastMoveUtc, DateTime.UtcNow, out var heldWhy))
+            {
+                LogAuto($"round ({trigger}): move to a better server held: {heldWhy}");
+                choice = new SvoRayAutoChoice(ESvoRayAutoDecision.Keep, currentId, choice.CurrentDelay, choice.CurrentDelay,
+                    ESvoRayAutoReason.MoveHeld);
+                heldBack = true;
             }
             _autoFirstRoundDone = true;
             _autoNoneAnswered = choice.Decision == ESvoRayAutoDecision.NoneAnswers;
@@ -282,6 +320,10 @@ public partial class MainWindow
                 LogAuto(summary + $"switched to {name} ({choice.Delay} ms): "
                     + (choice.Reason == ESvoRayAutoReason.CurrentDead ? "the server in use did not answer" : "clearly faster"));
                 await ViewModel!.ProfilesViewModel.SetDefaultServer(target, automatic: true);
+                _autoLastMoveUtc = DateTime.UtcNow;
+                _autoProbeFailures = 0;
+                _liveness.Reset();
+                bnrLiveness.Hide();
                 if (connected && _config.SvoRayItem.KillSwitch)
                 {
                     // The kill switch's allowance for "the VPN server" follows the server in use.
@@ -293,6 +335,13 @@ public partial class MainWindow
                 return choice.Delay;
             }
 
+            if (connected && !heldBack)
+            {
+                // A round that found the server in use answering ends the backoff; one that
+                // found it silent and moved nowhere makes the next probe wait longer.
+                _autoProbeFailures = choice.CurrentDelay > 0 ? 0 : _autoProbeFailures + 1;
+            }
+
             var gainShare = firstRound ? SvoRayAutoServer.FirstRoundMinGainShare : SvoRayAutoServer.MinGainShare;
             var gainMs = firstRound ? SvoRayAutoServer.FirstRoundMinGainMs : SvoRayAutoServer.MinGainMs;
             LogAuto(summary + choice.Reason switch
@@ -301,6 +350,7 @@ public partial class MainWindow
                 ESvoRayAutoReason.GameRunning => "kept: a game is running",
                 ESvoRayAutoReason.NoneAnswers => "kept: no server answered",
                 ESvoRayAutoReason.NotTakingPart => "kept: the server in use does not take part",
+                ESvoRayAutoReason.MoveHeld => "kept: a move is held back (see above)",
                 _ => $"kept: margin not reached (needs {gainShare * 100:0}% and {gainMs} ms faster)",
             });
             if (_autoNoneAnswered && trigger == AutoTrigger.Check)
@@ -328,7 +378,6 @@ public partial class MainWindow
                     _autoRoundCts = null;
                 }
                 cts.Dispose();
-                _autoLiveFailures = 0;
             }
             _autoRoundRunning = false;
             UpdateAutoServerLine();
@@ -351,31 +400,40 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Between rounds, one request through the running connection a minute. When it fails
-    /// <see cref="SvoRayAutoServer.LiveFailuresBeforeRound"/> times in a row, the server in use
-    /// has most likely stopped answering, and a round runs at once instead of in up to 15 minutes.
+    /// Once a minute while connected, one request through the running connection
+    /// (<see cref="RunLivenessCheckAsync"/>), whether or not the automatic choice is on; the
+    /// result feeds the "no response" notice. For a subscription with the automatic choice on, when
+    /// it fails <see cref="SvoRayLiveness.FailuresForNoResponse"/> times in a row, the server in
+    /// use has most likely stopped answering, and a round runs at once instead of in up to
+    /// 15 minutes (subject to <see cref="SvoRayProbeBackoff"/>). Without the automatic choice
+    /// nothing is ever switched: the notice is all there is.
     /// </summary>
     private async Task CheckAutoLiveAsync()
     {
-        if (_autoRoundRunning || _lastConnectionState != ESvoRayConnectionState.On
-            || await GetAutoServerContextAsync() is not { } context)
+        if (_autoRoundRunning)
         {
-            _autoLiveFailures = 0;
             return;
         }
         try
         {
-            var delay = await MeasureLiveAsync();
-            if (delay > 0)
+            if (await RunLivenessCheckAsync() is not { } delay)
             {
-                _autoLiveFailures = 0;
-                _autoDelays[context.Server.IndexId] = delay;
-                UpdateAutoServerLine();
                 return;
             }
-            if (++_autoLiveFailures >= SvoRayAutoServer.LiveFailuresBeforeRound)
+            var context = await GetAutoServerContextAsync();
+            if (delay > 0)
             {
-                LogAuto($"the running connection did not answer {_autoLiveFailures} times in a row");
+                if (context is not null)
+                {
+                    _autoDelays[context.Server.IndexId] = delay;
+                    UpdateAutoServerLine();
+                }
+                return;
+            }
+            if (SvoRayAutoServer.ShouldRunDeadRound(context is not null, _liveness.Failures, _autoProbeFailures,
+                _autoLastProbeUtc, DateTime.UtcNow, await Task.Run(SvoRayConnectivity.HasGateway)))
+            {
+                LogAuto($"the running connection did not answer {_liveness.Failures} times in a row");
                 await RunAutoRoundAsync(AutoTrigger.Dead);
             }
         }

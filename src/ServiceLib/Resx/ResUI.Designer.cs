@@ -9842,5 +9842,59 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("SvoRayLanAccessMigrated", resourceCulture);
             }
         }
+        public static string SvoRayLivenessNoResponse {
+            get {
+                return ResourceManager.GetString("SvoRayLivenessNoResponse", resourceCulture);
+            }
+        }
+
+        public static string SvoRayLivenessNoResponseHint {
+            get {
+                return ResourceManager.GetString("SvoRayLivenessNoResponseHint", resourceCulture);
+            }
+        }
+
+        public static string SvoRayLivenessReconnect {
+            get {
+                return ResourceManager.GetString("SvoRayLivenessReconnect", resourceCulture);
+            }
+        }
+
+        public static string SvoRayLivenessPickServer {
+            get {
+                return ResourceManager.GetString("SvoRayLivenessPickServer", resourceCulture);
+            }
+        }
+
+        public static string SvoRayLivenessCaptivePortal {
+            get {
+                return ResourceManager.GetString("SvoRayLivenessCaptivePortal", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRussiaOfferText {
+            get {
+                return ResourceManager.GetString("SvoRayRussiaOfferText", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRussiaOfferAccept {
+            get {
+                return ResourceManager.GetString("SvoRayRussiaOfferAccept", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRussiaOfferDismiss {
+            get {
+                return ResourceManager.GetString("SvoRayRussiaOfferDismiss", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRussiaOfferDone {
+            get {
+                return ResourceManager.GetString("SvoRayRussiaOfferDone", resourceCulture);
+            }
+        }
+
     }
 }

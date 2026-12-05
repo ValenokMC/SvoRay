@@ -4130,4 +4130,31 @@
   <data name="SvoRayFreeTurnFailedTitle" xml:space="preserve">
     <value>SvoRay: FreeTurn не подключается</value>
   </data>
+  <data name="SvoRayLivenessNoResponse" xml:space="preserve">
+    <value>Нет ответа от сервера</value>
+  </data>
+  <data name="SvoRayLivenessNoResponseHint" xml:space="preserve">
+    <value>Подключение есть, но через сервер ничего не проходит. Переподключитесь или выберите другой сервер.</value>
+  </data>
+  <data name="SvoRayLivenessReconnect" xml:space="preserve">
+    <value>Переподключить</value>
+  </data>
+  <data name="SvoRayLivenessPickServer" xml:space="preserve">
+    <value>Выбрать сервер</value>
+  </data>
+  <data name="SvoRayLivenessCaptivePortal" xml:space="preserve">
+    <value>Похоже, сеть просит войти на своей странице: выключите VPN, войдите в сеть и включите VPN снова</value>
+  </data>
+  <data name="SvoRayRussiaOfferText" xml:space="preserve">
+    <value>Открывать российские сайты напрямую, а не через VPN? Банки, госуслуги и другие российские сайты часто не пускают с иностранных адресов.</value>
+  </data>
+  <data name="SvoRayRussiaOfferAccept" xml:space="preserve">
+    <value>Напрямую</value>
+  </data>
+  <data name="SvoRayRussiaOfferDismiss" xml:space="preserve">
+    <value>Не нужно</value>
+  </data>
+  <data name="SvoRayRussiaOfferDone" xml:space="preserve">
+    <value>Российские сайты теперь идут напрямую (добавлено: {0})</value>
+  </data>
 </root>
