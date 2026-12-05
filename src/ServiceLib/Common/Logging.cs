@@ -39,7 +39,8 @@ public class Logging
         }
 
         // SvoRay: the account name in the user's folders stays out of the log file.
-        _logger1.Info(SvoRayLogRedact.Paths(strContent));
+        strContent = SvoRayLogRedact.Paths(strContent);
+        _logger1.Info(strContent);
     }
 
     public static void SaveLog(string strTitle, Exception ex)

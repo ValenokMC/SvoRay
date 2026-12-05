@@ -190,7 +190,7 @@ public static class SvoRayKillSwitch
     private static IKillSwitchFirewall? _firewall;
     private static string? _appliedKey;
     private static string? _failedKey;
-    private static string? _lastDistrusted;
+    private static string? _lastLeftOut;
 
     public static bool IsEngaged
     {
@@ -576,7 +576,7 @@ public static class SvoRayKillSwitch
     internal static IReadOnlyList<string> DefaultTrustedApps()
     {
         var apps = new List<string>();
-        var distrusted = new List<string>();
+        var leftOut = new List<string>();
         var exe = Utils.GetExePath();
         if (exe.IsNotEmpty() && File.Exists(exe))
         {
@@ -584,7 +584,7 @@ public static class SvoRayKillSwitch
             // (a ZIP unpacked into Downloads) could be swapped, and the swap would get through.
             if (SvoRayCoreGuard.FindProblem(exe) is { } problem)
             {
-                distrusted.Add($"{Path.GetFileName(exe)}: {problem}");
+                leftOut.Add($"{Path.GetFileName(exe)}: {problem}");
             }
             else
             {
@@ -601,7 +601,7 @@ public static class SvoRayKillSwitch
                 {
                     if (SvoRayCoreGuard.FindProblem(core) is { } problem)
                     {
-                        distrusted.Add($"{Path.GetFileName(core)}: {problem}");
+                        leftOut.Add($"{Path.GetFileName(core)}: {problem}");
                         continue;
                     }
                     apps.Add(core);
@@ -614,14 +614,14 @@ public static class SvoRayKillSwitch
         }
 
         // Called every 2 s: one line when the programs left out change, not one per call.
-        var refused = string.Join("; ", distrusted);
-        if (refused.IsNotEmpty() && Interlocked.Exchange(ref _lastDistrusted, refused) != refused)
+        var refused = string.Join("; ", leftOut);
+        if (refused.IsNotEmpty() && Interlocked.Exchange(ref _lastLeftOut, refused) != refused)
         {
             Logging.SaveLog($"{_tag}: not trusting {refused} (can be changed without admin rights)");
         }
         else if (refused.IsNullOrEmpty())
         {
-            _lastDistrusted = null;
+            _lastLeftOut = null;
         }
 
         // The FreeTurn client (bin\freeturn\freeturn-client.exe) is one of the programs above.
