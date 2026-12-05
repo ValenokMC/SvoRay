@@ -155,6 +155,46 @@ public class SvoRaySubscriptionRefreshFlowTests
         (await AppManager.Instance.GetSubItem(subB))!.FailedRefreshCount.Should().Be(0);
     }
 
+    [Test]
+    public async Task Refresh_WithExpiredAnswer_ShouldKeepRoutingTitleAndUsage()
+    {
+        var (config, messages) = await SetUpAsync();
+        await using var server = new SubscriptionServer();
+        var subId = await AddSubscriptionAsync(server.UrlFor("a"));
+
+        var good = RoutingHeaders();
+        good[SvoRaySubscriptionUsage.HeaderName] = "upload=1; download=2; total=1000";
+        server.Set("a", 200, Body("a0", "a1"), good);
+        (await RefreshAsync(config, subId, messages)).Should().BeTrue();
+        var before = (await AppManager.Instance.GetSubItem(subId))!;
+        before.RoutingProfile.Should().NotBeNull();
+        before.UsageInfo.Should().NotBeNull();
+        before.ProfileTitle.Should().Be("Provider");
+
+        // An "expired" text with HTTP 200 and different headers: no servers, so no new metadata.
+        var other = new Dictionary<string, string>
+        {
+            [SvoRaySubscriptionLabel.HeaderName] = "Expired page",
+            [SvoRaySubscriptionUsage.HeaderName] = "upload=0; download=0; total=1",
+        };
+        server.Set("a", 200, "expired", other);
+        (await RefreshAsync(config, subId, messages)).Should().BeFalse();
+
+        var after = (await AppManager.Instance.GetSubItem(subId))!;
+        after.RoutingProfile.Should().Be(before.RoutingProfile);
+        after.UsageInfo.Should().Be(before.UsageInfo);
+        after.ProfileTitle.Should().Be("Provider");
+        after.FailedRefreshCount.Should().Be(1);
+        (await ServersAsync(subId)).Select(p => p.Remarks).Should().Equal("a0", "a1");
+
+        // A real list takes the new values again.
+        server.Set("a", 200, Body("a0", "a1"), other);
+        (await RefreshAsync(config, subId, messages)).Should().BeTrue();
+        var renewed = (await AppManager.Instance.GetSubItem(subId))!;
+        renewed.ProfileTitle.Should().Be("Expired page");
+        renewed.RoutingProfile.Should().BeNull();
+    }
+
     /// <summary>
     /// Answers HTTP requests on loopback with what the test set for the path's first segment;
     /// one connection per request, as the downloaders here use them.

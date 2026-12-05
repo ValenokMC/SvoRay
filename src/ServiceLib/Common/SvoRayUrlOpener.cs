@@ -13,11 +13,42 @@ public static class SvoRayUrlOpener
     public const int MaxLength = 2048;
     private const string _tag = "SvoRayUrlOpener";
 
+    /// <summary>Where Explorer is when Windows is on the C: drive; the fallback of <see cref="ExplorerPath"/>.</summary>
+    public const string FallbackExplorerPath = @"C:\Windows\explorer.exe";
+
     /// <summary>
-    /// A fixed path, like pnputil's in WindowsUtils: nothing an environment or a setting can
-    /// redirect. Without Explorer there, links are not opened.
+    /// Explorer in the real Windows folder, as Windows itself reports it (Windows may be on
+    /// another drive), checked to be a local path with the file there; otherwise the fixed C:
+    /// path. Never taken from an environment variable or a setting, so nothing can redirect it.
     /// </summary>
-    public const string ExplorerPath = @"C:\Windows\explorer.exe";
+    public static readonly string ExplorerPath = ResolveExplorerPath(
+        OperatingSystem.IsWindows() ? Environment.GetFolderPath(Environment.SpecialFolder.Windows) : null);
+
+    /// <summary>
+    /// <c>X:\Windows\explorer.exe</c> for the drive letter X whose <c>Windows</c> folder is
+    /// <paramref name="windowsDirectory"/>, when <paramref name="fileExists"/> finds it there;
+    /// otherwise <see cref="FallbackExplorerPath"/>. The result is built from a drive letter and
+    /// constants, never from the reported text itself, so only that one shape can be returned.
+    /// </summary>
+    public static string ResolveExplorerPath(string? windowsDirectory, Func<string, bool> fileExists)
+    {
+        if (SvoRayPaths.IsLocalPath(windowsDirectory))
+        {
+            var reported = windowsDirectory!.TrimEnd('\\', '/');
+            for (var letter = 'A'; letter <= 'Z'; letter++)
+            {
+                if (string.Equals(reported, $@"{letter}:\Windows", StringComparison.OrdinalIgnoreCase))
+                {
+                    var candidate = $@"{letter}:\Windows\explorer.exe";
+                    return fileExists(candidate) ? candidate : FallbackExplorerPath;
+                }
+            }
+        }
+        return FallbackExplorerPath;
+    }
+
+    private static string ResolveExplorerPath(string? windowsDirectory) =>
+        ResolveExplorerPath(windowsDirectory, File.Exists);
 
     /// <summary>Whether a page can be opened here at all: Explorer is where Windows keeps it.</summary>
     public static bool CanOpen => OperatingSystem.IsWindows() && File.Exists(ExplorerPath);
