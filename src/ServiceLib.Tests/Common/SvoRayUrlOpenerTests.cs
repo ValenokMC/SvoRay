@@ -84,26 +84,39 @@ public class SvoRayUrlOpenerTests
     }
 
     [Test]
-    public void ResolveExplorerPath_UsesTheWindowsFolderOnlyWhenExplorerIsThere()
+    [Arguments(@"D:\Windows", @"D:\Windows\explorer.exe")]
+    [Arguments(@"d:\windows\", @"d:\Windows\explorer.exe")]
+    [Arguments(@"C:\Windows", @"C:\Windows\explorer.exe")]
+    public void ResolveExplorerPath_UsesTheWindowsFolderOnADriveWhenExplorerIsThere(string reported, string expected)
     {
-        var folder = Path.Combine(Path.GetTempPath(), "svoray-explorer-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
-        try
-        {
-            SvoRayUrlOpener.ResolveExplorerPath(folder).Should().Be(SvoRayUrlOpener.FallbackExplorerPath, "no explorer.exe in it");
+        SvoRayUrlOpener.ResolveExplorerPath(reported, _ => true).Should().Be(expected);
+    }
 
-            var fake = Path.Combine(folder, "explorer.exe");
-            File.WriteAllBytes(fake, []);
-            SvoRayUrlOpener.ResolveExplorerPath(folder).Should().Be(fake);
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
+    [Test]
+    [Arguments(@"D:\Windows")]
+    [Arguments(null)]
+    [Arguments("")]
+    [Arguments(@"D:\Other")]
+    [Arguments(@"D:\Windows\..\Temp")]
+    [Arguments(@"D:\Windows\System32")]
+    [Arguments(@"\\server\share\Windows")]
+    [Arguments(@"Windows")]
+    public void ResolveExplorerPath_FallsBackWhenExplorerIsMissing(string? reported)
+    {
+        SvoRayUrlOpener.ResolveExplorerPath(reported, _ => false).Should().Be(SvoRayUrlOpener.FallbackExplorerPath);
+    }
 
-        SvoRayUrlOpener.ResolveExplorerPath(null).Should().Be(SvoRayUrlOpener.FallbackExplorerPath);
-        SvoRayUrlOpener.ResolveExplorerPath(@"\server\share\Windows").Should().Be(SvoRayUrlOpener.FallbackExplorerPath);
-        SvoRayUrlOpener.ResolveExplorerPath(@"Windows").Should().Be(SvoRayUrlOpener.FallbackExplorerPath);
+    [Test]
+    [Arguments(null)]
+    [Arguments("")]
+    [Arguments(@"D:\Other")]
+    [Arguments(@"D:\Windows\..\Temp")]
+    [Arguments(@"D:\Windows\System32")]
+    [Arguments(@"\\server\share\Windows")]
+    [Arguments(@"Windows")]
+    public void ResolveExplorerPath_NeverReturnsAnythingButAWindowsFolder(string? reported)
+    {
+        SvoRayUrlOpener.ResolveExplorerPath(reported, _ => true).Should().Be(SvoRayUrlOpener.FallbackExplorerPath);
     }
 
     [Test]

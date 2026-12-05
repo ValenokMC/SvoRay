@@ -25,21 +25,30 @@ public static class SvoRayUrlOpener
         OperatingSystem.IsWindows() ? Environment.GetFolderPath(Environment.SpecialFolder.Windows) : null);
 
     /// <summary>
-    /// <c>explorer.exe</c> inside <paramref name="windowsDirectory"/> when that is a local
-    /// absolute path and the file exists there, else <see cref="FallbackExplorerPath"/>.
+    /// <c>X:\Windows\explorer.exe</c> for the drive letter X whose <c>Windows</c> folder is
+    /// <paramref name="windowsDirectory"/>, when <paramref name="fileExists"/> finds it there;
+    /// otherwise <see cref="FallbackExplorerPath"/>. The result is built from a drive letter and
+    /// constants, never from the reported text itself, so only that one shape can be returned.
     /// </summary>
-    public static string ResolveExplorerPath(string? windowsDirectory)
+    public static string ResolveExplorerPath(string? windowsDirectory, Func<string, bool> fileExists)
     {
         if (SvoRayPaths.IsLocalPath(windowsDirectory))
         {
-            var candidate = Path.Combine(windowsDirectory!, "explorer.exe");
-            if (SvoRayPaths.IsLocalPath(candidate) && File.Exists(candidate))
+            var reported = windowsDirectory!.TrimEnd('\\', '/');
+            for (var letter = 'A'; letter <= 'Z'; letter++)
             {
-                return candidate;
+                if (string.Equals(reported, $@"{letter}:\Windows", StringComparison.OrdinalIgnoreCase))
+                {
+                    var candidate = $@"{letter}:\Windows\explorer.exe";
+                    return fileExists(candidate) ? candidate : FallbackExplorerPath;
+                }
             }
         }
         return FallbackExplorerPath;
     }
+
+    private static string ResolveExplorerPath(string? windowsDirectory) =>
+        ResolveExplorerPath(windowsDirectory, File.Exists);
 
     /// <summary>Whether a page can be opened here at all: Explorer is where Windows keeps it.</summary>
     public static bool CanOpen => OperatingSystem.IsWindows() && File.Exists(ExplorerPath);
