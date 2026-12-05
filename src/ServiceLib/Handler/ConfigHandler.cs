@@ -19,19 +19,11 @@ public static class ConfigHandler
     /// <returns>Config object containing application settings or null if there's an error</returns>
     public static Config? LoadConfig()
     {
-        Config? config = null;
-        var result = EmbedUtils.LoadResource(Utils.GetConfigPath(_configRes));
-        if (result.IsNotEmpty())
+        var (config, state, _) = SvoRayConfigFile.Read(Utils.GetConfigPath(_configRes));
+        if (state == SvoRayConfigFile.EReadState.Failed)
         {
-            config = JsonUtils.Deserialize<Config>(result);
-        }
-        else
-        {
-            if (File.Exists(Utils.GetConfigPath(_configRes)))
-            {
-                Logging.SaveLog("LoadConfig Exception");
-                return null;
-            }
+            Logging.SaveLog("LoadConfig Exception");
+            return null;
         }
 
         config ??= new Config();
@@ -243,6 +235,21 @@ public static class ConfigHandler
             }
             config.SvoRayItem.HysteriaBbrMigrated = true;
         }
+        if (!config.SvoRayItem.DefFingerprintMigrated)
+        {
+            // Without a fingerprint the core's TLS hello is easy to tell from a browser's, which
+            // is what censors look for. Only an empty value is filled; any choice is kept.
+            if (config.CoreBasicItem is not null && config.CoreBasicItem.DefFingerprint.IsNullOrEmpty())
+            {
+                config.CoreBasicItem.DefFingerprint = Global.DefaultFingerprint;
+            }
+            config.SvoRayItem.DefFingerprintMigrated = true;
+        }
+        // Not once only: LAN access without a password is never valid, whichever window set it.
+        if (SvoRayLanAccess.EnsureCredentials(config.Inbound?.FirstOrDefault()))
+        {
+            config.SvoRayItem.LanAccessNoticePending = true;
+        }
     }
 
     /// <summary>
@@ -283,29 +290,41 @@ public static class ConfigHandler
     /// <returns>0 if successful, -1 if failed</returns>
     public static async Task<int> SaveConfig(Config config)
     {
+        return await SaveConfigTo(config, Utils.GetConfigPath(_configRes));
+    }
+
+    // One save at a time: two interleaved writes would otherwise fight over the temp file.
+    private static readonly SemaphoreSlim _saveLock = new(1, 1);
+
+    internal static async Task<int> SaveConfigTo(Config config, string resPath)
+    {
+        await _saveLock.WaitAsync();
         try
         {
-            //save temp file
-            var resPath = Utils.GetConfigPath(_configRes);
-            var tempPath = $"{resPath}_temp";
-
             var content = JsonUtils.Serialize(config, true, true);
             if (content.IsNullOrEmpty())
             {
                 return -1;
             }
-            await File.WriteAllTextAsync(tempPath, content);
-
-            //rename
-            File.Move(tempPath, resPath, true);
+            SvoRayConfigFile.WriteAtomic(resPath, content);
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
             return -1;
         }
+        finally
+        {
+            _saveLock.Release();
+        }
 
         return 0;
+    }
+
+    /// <summary>The same save, finished before it returns: for Windows shutdown, where nothing may be left pending.</summary>
+    public static int SaveConfigBlocking(Config config)
+    {
+        return Task.Run(() => SaveConfig(config)).GetAwaiter().GetResult();
     }
 
     #endregion ConfigHandler
@@ -1501,7 +1520,7 @@ public static class ConfigHandler
                 return 0;
             }
             // SvoRay: delete only v2rayN's own copy in the config folder, never a path the address names.
-            if (item.ConfigType == EConfigType.Custom && SvoRayPaths.OwnConfigFile(item.Address) is { } ownFile)
+            if (item.ConfigType is EConfigType.Custom or EConfigType.Outbound && SvoRayPaths.OwnConfigFile(item.Address) is { } ownFile)
             {
                 File.Delete(ownFile);
             }
@@ -1920,6 +1939,11 @@ public static class ConfigHandler
             }
         }
 
+        // SvoRay: Xray and sing-box get only the servers of a config, never the text as it is.
+        if (customCoreType is ECoreType.Xray or ECoreType.sing_box)
+        {
+            return -1;
+        }
         return await SaveCustomRawFileServer(config, strData, subid, isSub, subItem, customCoreType);
     }
 
@@ -2158,11 +2182,15 @@ public static class ConfigHandler
         }
         List<ProfileItem>? lstOriSub = null;
         ProfileItem? activeProfile = null;
+        HashSet<string>? oldIds = null;
         if (isSub && subid.IsNotEmpty())
         {
-            lstOriSub = await AppManager.Instance.ProfileItems(subid);
-            activeProfile = lstOriSub?.FirstOrDefault(t => t.IndexId == config.IndexId);
-            await RemoveServersViaSubid(config, subid, true);
+            // SvoRay: the old servers stay until the new ones are in and judged usable. They are
+            // removed in one statement afterwards; an answer that brought nothing (or far too
+            // little) is dropped instead and the subscription keeps what it had.
+            lstOriSub = await AppManager.Instance.ProfileItems(subid) ?? [];
+            activeProfile = lstOriSub.FirstOrDefault(t => t.IndexId == config.IndexId);
+            oldIds = lstOriSub.Where(t => t.IsSub).Select(t => t.IndexId).ToHashSet();
         }
 
         var counter = 0;
@@ -2222,21 +2250,42 @@ public static class ConfigHandler
             counter = await AddBatchServers4Custom(config, strData, subid, isSub);
         }
 
+        List<ProfileItem>? lstNewSub = null;
+        if (oldIds != null)
+        {
+            lstNewSub = (await AppManager.Instance.ProfileItems(subid) ?? []).Where(t => !oldIds.Contains(t.IndexId)).ToList();
+            var newServerCount = lstNewSub.Count(t => t.IsSub);
+            var subFilter = (await AppManager.Instance.GetSubItem(subid))?.Filter ?? "";
+            // A filter the user just changed may legitimately shrink the list.
+            var tooSmall = subFilter.IsNullOrEmpty() && SvoRaySubscriptionRefresh.IsTooSmall(oldIds.Count, newServerCount);
+            if (counter < 1 || newServerCount < 1 || tooSmall)
+            {
+                await DeleteProfilesAsync(config, lstNewSub);
+                return tooSmall && counter > 0 ? RejectedTooSmall : (counter < 0 ? counter : 0);
+            }
+            await DeleteProfilesAsync(config, lstOriSub!.Where(t => t.IsSub).ToList());
+        }
+
         //Select active node
         if (activeProfile != null)
         {
-            var lstSub = await AppManager.Instance.ProfileItems(subid);
+            var lstSub = lstNewSub ?? await AppManager.Instance.ProfileItems(subid);
             var existItem = FindMatchedProfileItem(lstSub, activeProfile);
             if (existItem != null)
             {
                 await ConfigHandler.SetDefaultServerIndex(config, existItem.IndexId);
+            }
+            else if (lstSub?.FirstOrDefault(t => t.IsSub) is { } sameSub)
+            {
+                // Gone from the list: stay within the same subscription, not the first server of any.
+                await ConfigHandler.SetDefaultServerIndex(config, sameSub.IndexId);
             }
         }
 
         //Keep the last traffic statistics
         if (lstOriSub != null)
         {
-            var lstSub = await AppManager.Instance.ProfileItems(subid);
+            var lstSub = lstNewSub ?? await AppManager.Instance.ProfileItems(subid);
             foreach (var item in lstSub)
             {
                 var existItem = FindMatchedProfileItem(lstOriSub, item);
@@ -2403,6 +2452,32 @@ public static class ConfigHandler
         else
         {
             return -1;
+        }
+    }
+
+    /// <summary>
+    /// Returned by <see cref="AddBatchServers"/> when a subscription's answer held far fewer
+    /// servers than the list it would replace: the old list was kept.
+    /// </summary>
+    public const int RejectedTooSmall = -2;
+
+    /// <summary>
+    /// Deletes the given servers: the ordinary ones with one statement (all or none), the custom
+    /// configs and custom outbounds (which own a config file) one by one through
+    /// <see cref="RemoveProfileItem"/>, which removes the file only when it is v2rayN's own copy.
+    /// </summary>
+    private static async Task DeleteProfilesAsync(Config config, List<ProfileItem> profiles)
+    {
+        static bool OwnsFile(ProfileItem t) => t.ConfigType is EConfigType.Custom or EConfigType.Outbound;
+        var plain = profiles.Where(t => !OwnsFile(t)).ToList();
+        if (plain.Count > 0)
+        {
+            var ids = string.Join(",", plain.Select(t => $"'{t.IndexId.Replace("'", "''")}'"));
+            await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where indexId in ({ids})");
+        }
+        foreach (var item in profiles.Where(OwnsFile))
+        {
+            await RemoveProfileItem(config, item.IndexId);
         }
     }
 

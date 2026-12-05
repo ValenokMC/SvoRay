@@ -96,4 +96,37 @@ public class SvoRayServerAddressesTests : IDisposable
         found.Should().BeEmpty();
         SvoRayServerAddresses.Current.Should().BeEmpty();
     }
+
+    [Test]
+    public async Task ResolveAsync_ShouldKeepThePortsWithTheAddresses()
+    {
+        KillSwitchPort[] ports = [new(KillSwitchPort.Tcp, 8443)];
+
+        await SvoRayServerAddresses.ResolveAsync("vpn.example.com", Answer(First), preferKnown: false, ports);
+
+        SvoRayServerAddresses.CurrentWithPorts.Addresses.Should().Equal(First);
+        SvoRayServerAddresses.CurrentWithPorts.Ports.Should().Equal(ports);
+        SvoRayServerAddresses.CurrentPorts.Should().Equal(ports);
+
+        // A server whose ports are unknown leaves none behind from the one before.
+        await SvoRayServerAddresses.ResolveAsync("other.example.com", Answer(Second), preferKnown: false);
+
+        SvoRayServerAddresses.CurrentWithPorts.Addresses.Should().Equal(Second);
+        SvoRayServerAddresses.CurrentPorts.Should().BeNull();
+    }
+
+    [Test]
+    public async Task ResolveAsync_WithoutAServer_ShouldForgetThePorts()
+    {
+        await SvoRayServerAddresses.ResolveAsync("vpn.example.com", Answer(First), preferKnown: false, [new(KillSwitchPort.Udp, 443)]);
+
+        await SvoRayServerAddresses.ResolveAsync("", Fail(), preferKnown: false, [new(KillSwitchPort.Udp, 443)]);
+
+        SvoRayServerAddresses.CurrentWithPorts.Addresses.Should().BeEmpty();
+        SvoRayServerAddresses.CurrentPorts.Should().BeNull();
+
+        await SvoRayServerAddresses.ResolveAsync("vpn.example.com", Answer(First), preferKnown: false, [new(KillSwitchPort.Udp, 443)]);
+        SvoRayServerAddresses.Reset();
+        SvoRayServerAddresses.CurrentPorts.Should().BeNull();
+    }
 }

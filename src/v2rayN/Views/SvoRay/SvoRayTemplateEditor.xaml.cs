@@ -25,7 +25,7 @@ public partial class SvoRayTemplateEditor
         Bind(txtTunConfig, TextBox.TextProperty, xray ? nameof(_viewModel.FullTunConfigTemplate4Ray) : nameof(_viewModel.FullTunConfigTemplate4Singbox));
         txtDescription.Text = xray ? ResUI.TbRayFullConfigTemplateDesc : ResUI.TbSBFullConfigTemplateDesc;
 
-        btnDocs.Click += (_, _) => ProcUtils.ProcessStart(DocsUrl);
+        btnDocs.Click += (_, _) => SvoRayUrlOpener.Open(DocsUrl);
         btnSave.Command = _viewModel.SaveCmd;
         _viewModel.RequestClose += (_, _) => Saved?.Invoke(this, EventArgs.Empty);
     }

@@ -3,6 +3,143 @@
 All notable changes to SvoRay. Dates are the release dates of the installer published under
 [Releases](../../releases). Detailed Russian notes live in [`docs/`](docs).
 
+## Unreleased
+
+### Security
+
+- **A subscription that sends a whole Xray or sing-box config gives SvoRay its servers only.**
+  The same goes for such a config pasted with Ctrl+V or read from a QR code. SvoRay builds the
+  config the core runs around those servers, as for any other server, and keeps only the fields
+  that describe a server in it (custom outbounds too). The routing rules inside such a config
+  still apply, like a Happ routing profile: rules with sites, addresses, ports, networks and
+  protocols go through the VPN, direct or blocked as the provider wrote them; other rules are
+  left out. A custom config (one saved earlier from a subscription, or your own) now runs without
+  log files, listens only on this PC, and leaves out management APIs, experimental features and
+  other file paths; a subscription's next refresh replaces its old configs with servers.
+- **Direct rules from a subscription are checked for width.** In the Happ routing profile (the
+  `routing` header and `happ://routing` links) everything works as in Happ, including whole zones
+  such as `domain:ru`; only `0.0.0.0/0`, `::/0`, prefixes shorter than /8 (IPv4) or /16 (IPv6),
+  empty or negated geo lists and patterns that match almost any site (`regexp:.`) are left out.
+  Direct rules taken from a full Xray or sing-box config are stricter: a whole zone such as
+  `.ru` or a pattern that matches a zone is left out too. Local ranges that never leave your
+  network (`224.0.0.0/4`, `fe80::/10`, `fc00::/7` and the like) are always kept. The log says
+  what was left out. With sing-box, a rule whose sites or addresses all
+  come from the provider's own geo file (which sing-box cannot read) is left out too, instead of
+  applying to its port or network alone.
+- **A subscription answer is read up to 16 MB, with a time limit.** A larger or endless answer
+  is refused instead of filling the memory.
+- **Links open in your browser with your own rights.** Support, release notes, help and
+  documentation links (and the captcha page without WebView2) now open through Windows
+  Explorer, and only `http`/`https` addresses are opened (a provider's support link may also be
+  a `tg://` one). Before, the browser could start with SvoRay's administrator rights.
+- **Cleanup in the data folder no longer follows links.** Removing old logs, temporary files
+  and test configs skips a folder that is a junction or symbolic link, and deleting a temporary
+  folder removes links inside it without entering them.
+- **SvoRay ignores inherited `WEBVIEW2_*` and `DOTNET_STARTUP_HOOKS` variables.** They are
+  removed at start, so the captcha window always uses the installed WebView2 Runtime and
+  SvoRay's own profile folder, and the cores and the FreeTurn client never get them.
+- **The kill switch's exceptions are narrower and complete.** Other programs reach the VPN
+  server's address only on the server's own port and protocol and on the web ports (80, 443),
+  where the server's type tells them for sure; SOCKS, Hysteria2 with port hopping or a realm,
+  WireGuard through FreeTurn, XHTTP with separate download settings, custom configs and groups
+  keep every port. DHCP is allowed only to the broadcast address and the local ranges (DHCPv6 on
+  the link), and Windows' Mobile Hotspot can now hand out addresses while the kill switch is on.
+  `100.64.0.0/10` (carrier-grade NAT, Tailscale, ZeroTier) and `192.0.0.0/24` count as the local
+  network.
+
+### Changed
+
+- **Access from the local network now needs a password; the cores' control APIs need a secret.**
+  "Access from the local network" always uses a port of its own (the local port + 2) with a
+  login and a generated password, which Network shows so other devices can be set up; the main
+  port stays on this computer only. It stays off on networks Windows marks as Public. If it was
+  on before, SvoRay moves it to the new port, generates a password and shows the port, login and
+  password once at start. The sing-box control API and the PAC file answer only SvoRay.
+
+### Fixed
+
+- **A bad subscription answer no longer wipes the server list.** A page from a CDN, "expired",
+  a cut-off or empty answer used to delete the subscription's servers before the answer was read,
+  and after a restart the VPN had no profile to connect. Now the new list replaces the old one only
+  when it holds servers (and is not under a fifth of a list of ten or more), in one step. After
+  three failed refreshes in a row SvoRay says the subscription is not updating and when it last
+  did. When the server in use disappears from the list, the choice stays within that subscription
+  and a notice tells which server it moved to.
+- **A server given by a domain connects in networks that block or poison 1.1.1.1.** The name was
+  resolved only through `1.1.1.1:53`, and the kill switch learned the address from Windows' DNS,
+  so a different answer (CDN, geo-DNS, poisoning) left the core dialling an address the kill switch
+  did not permit. Now the name is resolved once: DNS over HTTPS by address (1.1.1.1, 8.8.8.8,
+  Yandex 77.88.8.8), then the network's own DNS (first for `.ru`, `.su`, `.рф`). The kill switch
+  gets those addresses and the core gets the same ones as DNS `hosts`, so it needs no lookup to
+  find its server. Direct domains use the same chain, ending with the network's DNS servers.
+- **Names of the home network resolve.** `router.lan`, `nas.home.arpa`, `*.local`, `*.internal`,
+  `*.localdomain` and single-word names go to the router's DNS from the core (the kill switch lets
+  the core through), and in proxy mode these suffixes are exceptions of the system proxy.
+- **A kill switch that cannot go up is no longer silent.** If Windows refused the firewall
+  filters, SvoRay showed one short notice and connected anyway: "VPN on", with nothing between
+  a dropped tunnel and a direct connection. Now the power button does not connect: Home says
+  why and offers "Connect without Kill Switch". A connection started at logon or restored
+  from last time still connects, since leaving it off would send everything direct, but Home
+  marks it in red, the tray tooltip says so, and a Windows notification reaches a minimised
+  window. SvoRay keeps retrying, says once when it works again, and filters that could not be
+  updated for a new tunnel are reported once after a few tries instead of being logged every
+  two seconds.
+- **The kill switch description says what it does not cover.** It promised that nothing would
+  ever go out directly. It now names the gaps: direct routes, the time SvoRay is closed,
+  updating or not yet started, a Wi-Fi hotspot and virtual machines, programs that ignore the
+  system proxy in proxy mode (they get no internet), and blocked incoming port forwards. The
+  update dialog says the kill switch is off while the installer runs.
+
+### Reliability
+
+- **A core that dies on its own is started again.** When Xray or sing-box exits while the VPN
+  should be on, SvoRay restarts it after 2, 5, 15 and then 60 seconds, at most five times in ten
+  minutes; a minute of healthy running starts the count over. When the attempts run out, the home
+  screen shows the error and a tray notification says so. The exit code and the last lines the
+  core wrote go to the log file. The kill switch keeps blocking meanwhile.
+- **FreeTurn no longer gives up for good.** After six quick failures it shows a red state and a
+  notice, then tries again after 1, 2, 5 and 10 minutes. The text tells an invalid or expired
+  VK call link from a network problem.
+- **Clear start errors.** A start that fails now says which of the common causes it was: the
+  port is taken (and by which program, when it can be told), the core file is missing (with a hint
+  about antivirus exclusions), or the TUN adapter is stuck.
+- **Windows on ARM64 is refused by the installer** instead of installing a TUN mode that cannot
+  work there; the README says so.
+- **Settings survive a crash or a power loss.** `guiNConfig.json` is written to a temp file that
+  is flushed to disk and then swapped in, the previous version stays as `guiNConfig.json.bak`,
+  and saves no longer overlap. If the file is missing, empty or damaged at start, SvoRay restores
+  it from the backup and logs it.
+- **A damaged database no longer stops SvoRay from starting.** The broken file is kept aside
+  (`guiNDB.db.broken-<date>`) and a new one is created; a good one is copied once a day, the last
+  three copies kept.
+- **Old update installers are cleaned up.** Only the installer of the version being downloaded
+  stays, in every sub-folder of SvoRay's own download folder, and links to other folders are not
+  followed.
+- **Windows logoff and shutdown reset the system proxy and save the settings first.** At start,
+  SvoRay also clears a system proxy that still points at its port when it is not in proxy mode
+  (after a crash). A saved time in the future (a wrong clock) no longer holds back subscription
+  refreshes, geo updates or the app's update offer. A single day's log file is archived past
+  10 MB.
+- **"No response from the server" is now shown.** While connected, SvoRay checks every minute
+  whether anything comes through the server in use, with or without "Auto (fastest)". After two
+  failed checks the home screen says so, with "Reconnect" and "Pick a server"; the notice goes
+  when the server answers again. Without "Auto" it only reports and never switches the server.
+  When the network has a gateway but Windows reports no internet, it suggests a sign-in page
+  instead: turn off the VPN, sign in, and turn it on again.
+- **"Auto (fastest)" is harder to fool.** A move away from a server that does not answer needs
+  two failed checks in a row, not one; moves keep a minimum distance (10 minutes for speed, 2
+  for a dead server). While rounds keep failing, they are repeated after 2, 4, 8 and then 15
+  minutes, and not at all while the network has no gateway.
+
+### Network
+
+- **The default TLS fingerprint is "chrome".** A config that had none gets it once; a fingerprint
+  you choose is kept, and sing-box now uses it for servers whose link names none (Reality in
+  sing-box always runs with uTLS).
+- **The home screen offers once to send Russian sites directly.** When the routing list is empty,
+  a notice asks whether to add the RU set; nothing changes unless you accept. Lists that already
+  have rules, and subscriptions that bring their own routing, are left alone.
+
 ## 0.7.3 — 4 December 2026
 
 ### Cores

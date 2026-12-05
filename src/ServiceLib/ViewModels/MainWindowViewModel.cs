@@ -994,26 +994,114 @@ public partial class MainWindowViewModel : MyReactiveObject
             return;
         }
 
-        StatusBarViewModel.SetConnectionState(CoreManager.Instance.IsCoreRunning
-            ? ESvoRayConnectionState.On
-            : ESvoRayConnectionState.Error);
+        if (CoreManager.Instance.IsCoreRunning)
+        {
+            StatusBarViewModel.SetConnectionState(ESvoRayConnectionState.On);
+            return;
+        }
+        // A restart after a crash has its own states; do not overwrite them with a start error.
+        if (_coreRestarting)
+        {
+            return;
+        }
+        StatusBarViewModel.SetConnectionState(ESvoRayConnectionState.Error, DescribeStartFailure());
     }
+
+    /// <summary>The sentence for a core that is not running after a start: the cause, when it can be told.</summary>
+    private string DescribeStartFailure()
+    {
+        var coreMissing = CoreManager.Instance.CoreFileMissing;
+        var port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
+        var held = !coreMissing && SvoRayStartError.IsPortListening(port);
+        var failure = SvoRayStartError.Classify(coreMissing, held, _config.SvoRayItem.Mode == ESvoRayMode.Tun);
+        var holder = failure == ESvoRayStartFailure.PortInUse ? SvoRayStartError.FindPortHolder(port) : null;
+        Logging.SaveLog($"SvoRay: the core did not start ({failure}){CoreExitSuffix()}");
+        return SvoRayStartError.TextFor(failure, port, holder);
+    }
+
+    private static string CoreExitSuffix()
+    {
+        var exit = CoreManager.Instance.DescribeExit();
+        return exit.IsNullOrEmpty() ? string.Empty : $": {exit}";
+    }
+
+    private readonly SvoRayCoreRestartPolicy _coreRestartPolicy = new();
+    private DateTime? _coreUpSince;
+    private volatile bool _coreRestarting;
 
     /// <summary>
     /// Catches a core that exited on its own while the screen says "connected": nothing else
     /// notices, and the user is left with no internet (or, with the kill switch, a blocked one)
-    /// under a green "VPN on". Called on a timer by the window.
+    /// under a green "VPN on". The core is started again after a growing pause, a few times; when
+    /// that does not help, the error state and a tray notice say so. The kill switch keeps
+    /// blocking meanwhile. Called on a timer by the window.
     /// </summary>
     public void CheckCoreAlive()
     {
+        if (CoreManager.Instance.IsCoreRunning)
+        {
+            _coreUpSince ??= DateTime.UtcNow;
+            _coreRestartPolicy.ReportRunning(DateTime.UtcNow - _coreUpSince.Value);
+            return;
+        }
+        _coreUpSince = null;
+
         var reloading = _reloadSemaphore.CurrentCount == 0;
-        if (!ShouldReportCoreStopped(reloading, IsSvoRayConnectionRequested(_config),
+        if (_coreRestarting || !ShouldReportCoreStopped(reloading, IsSvoRayConnectionRequested(_config),
                 CoreManager.Instance.IsCoreRunning, StatusBarViewModel.ConnectionState))
         {
             return;
         }
-        Logging.SaveLog("SvoRay: the core exited on its own");
-        StatusBarViewModel.SetConnectionState(ESvoRayConnectionState.Error, ResUI.SvoRayCoreStopped);
+        Logging.SaveLog($"SvoRay: the core exited on its own{CoreExitSuffix()}");
+        _coreRestarting = true;
+        _ = Task.Run(RestartCoreAsync);
+    }
+
+    private async Task RestartCoreAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                var delay = _coreRestartPolicy.NextAttempt(DateTime.UtcNow);
+                if (delay is null)
+                {
+                    Logging.SaveLog("SvoRay: the core keeps exiting; not restarting it again");
+                    StatusBarViewModel.SetConnectionState(ESvoRayConnectionState.Error, ResUI.SvoRayCoreRestartGaveUp);
+                    AppEvents.TrayNoticeRequested.Publish((ResUI.SvoRayCoreRestartGaveUpTitle, ResUI.SvoRayCoreRestartGaveUp));
+                    return;
+                }
+
+                Logging.SaveLog($"SvoRay: restarting the core in {delay.Value.TotalSeconds:0} s (attempt {_coreRestartPolicy.Attempts})");
+                StatusBarViewModel.SetConnectionState(ESvoRayConnectionState.Connecting);
+                await Task.Delay(delay.Value);
+                if (!IsSvoRayConnectionRequested(_config) || CoreManager.Instance.IsCoreRunning)
+                {
+                    // Turned off meanwhile, or something else already brought it back.
+                    UpdateSvoRayConnectionState();
+                    return;
+                }
+
+                await Reload();
+                while (_reloadSemaphore.CurrentCount == 0)
+                {
+                    await Task.Delay(500);
+                }
+                if (!IsSvoRayConnectionRequested(_config) || CoreManager.Instance.IsCoreRunning)
+                {
+                    _coreUpSince = DateTime.UtcNow;
+                    return;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay core restart", ex);
+        }
+        finally
+        {
+            _coreRestarting = false;
+        }
     }
 
     /// <summary>

@@ -525,7 +525,12 @@ public partial class CoreConfigSingboxService
                 }
             }
 
-            if (!hasDomainIp
+            // SvoRay: a rule that names sites, addresses or programs, none of which sing-box can
+            // read (ext: files), is left out. Kept with only its port, network or protocol it
+            // would match all such traffic: a "direct" rule from a subscription would send every
+            // HTTPS connection past the VPN.
+            var namesTargets = item.Domain?.Count > 0 || item.Ip?.Count > 0 || item.Process?.Count > 0;
+            if (!hasDomainIp && !namesTargets
                 && (rule.port != null || rule.port_range != null || rule.protocol != null || rule.inbound != null || rule.network != null))
             {
                 rules.Add(rule);

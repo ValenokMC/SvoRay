@@ -20,6 +20,25 @@ public class CoreManager
     /// </summary>
     public bool IsCoreRunning => _processService is { HasExited: false };
     private ProcessService? _processPreService;
+
+    /// <summary>True when the last start failed because the core's program is not in its folder.</summary>
+    public bool CoreFileMissing { get; private set; }
+
+    /// <summary>
+    /// The exit code and the last lines of output of the core process when it is gone, for the
+    /// log: what a core that stopped on its own said before it died. Empty while it runs.
+    /// </summary>
+    public string DescribeExit()
+    {
+        var process = _processService;
+        if (process is not { HasExited: true })
+        {
+            return string.Empty;
+        }
+        var text = $"exit code {process.ExitCode}";
+        var recent = process.RecentOutput;
+        return recent.IsNullOrEmpty() ? text : $"{text}; last output:{Environment.NewLine}{recent}";
+    }
     private bool _linuxSudo = false;
 
     /// <summary>The running core and the config it runs, for deciding on a hot switch.</summary>
@@ -418,6 +437,7 @@ public class CoreManager
         var coreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
         var coreInfo = CoreInfoManager.Instance.GetCoreInfo(coreType);
 
+        CoreFileMissing = false;
         var displayLog = node.ConfigType != EConfigType.Custom || node.DisplayLog;
         var proc = await RunProcess(coreInfo, Global.CoreConfigFileName, displayLog, true, context.IsTunEnabled);
         if (proc is null)
@@ -575,6 +595,7 @@ public class CoreManager
         if (fileName.IsNullOrEmpty())
         {
             await UpdateFunc(false, msg);
+            CoreFileMissing = !refused;
             if (refused)
             {
                 // Not only in the log: the connection fails and the user has to act (SvoRayCoreGuard).

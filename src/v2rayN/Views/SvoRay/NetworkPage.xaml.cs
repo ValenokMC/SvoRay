@@ -19,12 +19,16 @@ public partial class NetworkPage
     private const string XrayDnsDocs = "https://xtls.github.io/config/dns.html#dnsobject";
     private const string SingboxDnsDocs = "https://sing-box.sagernet.org/configuration/dns/";
 
+    private const string AllowLanKey = "Inbound.AllowLANConn";
+    private const string NewPort4LanKey = "Inbound.NewPort4LAN";
+    private const string UserKey = "Inbound.User";
     private const string PassKey = "Inbound.Pass";
     private const string LocalPortKey = "Inbound.LocalPort";
     private const string DestOverrideKey = "Inbound.DestOverride";
 
     private readonly Dictionary<string, ToggleButton> _sniffingSwitches = [];
     private bool _syncing;
+    private bool _lanWasOn = true;
 
     public NetworkPage()
     {
@@ -37,9 +41,9 @@ public partial class NetworkPage
             "SystemProxyItem.CustomSystemProxyPacPath",
             "SystemProxyItem.SystemProxyAdvancedProtocol",
             // LAN access
-            "Inbound.AllowLANConn",
-            "Inbound.NewPort4LAN",
-            "Inbound.User",
+            AllowLanKey,
+            NewPort4LanKey,
+            UserKey,
             PassKey,
             // TUN: three for experts, the rest set by SvoRay and shown read-only
             "TunModeItem.IcmpRouting",
@@ -112,17 +116,11 @@ public partial class NetworkPage
         }
 
         Settings.PropertyChanged += (_, _) => SyncFromSettings();
-        pwdLan.PasswordChanged += (_, _) =>
-        {
-            if (!_syncing)
-            {
-                Settings[PassKey] = pwdLan.Password;
-            }
-        };
+        btnLanNewPassword.Click += (_, _) => Settings[PassKey] = SvoRayLanAccess.GeneratePassword();
 
         btnBrowsePac.Click += BtnBrowsePac_Click;
-        btnXrayDnsDocs.Click += (_, _) => ProcUtils.ProcessStart(XrayDnsDocs);
-        btnSingboxDnsDocs.Click += (_, _) => ProcUtils.ProcessStart(SingboxDnsDocs);
+        btnXrayDnsDocs.Click += (_, _) => SvoRayUrlOpener.Open(XrayDnsDocs);
+        btnSingboxDnsDocs.Click += (_, _) => SvoRayUrlOpener.Open(SingboxDnsDocs);
         btnXrayDnsImport.Click += (_, _) => XrayDns.ImportDefaults();
         btnSingboxDnsImport.Click += (_, _) => SingboxDns.ImportDefaults();
         togKillSwitch.Click += TogKillSwitch_Click;
@@ -161,6 +159,12 @@ public partial class NetworkPage
         if (Settings[LocalPortKey] is not int port || !SvoRayNetworkOptions.IsValidLocalPort(port))
         {
             Shell?.ShowStatus(ResUI.FillLocalListeningPort, true);
+            return false;
+        }
+        if (Settings[AllowLanKey] is true
+            && ((Settings[UserKey] as string).IsNullOrEmpty() || (Settings[PassKey] as string).IsNullOrEmpty()))
+        {
+            Shell?.ShowStatus(ResUI.SvoRayNetLanNeedsLogin, true);
             return false;
         }
         if ((XrayDns.HasChanges && !XrayDns.IsValid()) || (SingboxDns.HasChanges && !SingboxDns.IsValid()))
@@ -214,17 +218,41 @@ public partial class NetworkPage
         bdCustomDnsOn.Visibility = XrayDns.Enabled && SingboxDns.Enabled ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>What bindings cannot do: the masked password and the switch per sniffing type.</summary>
+    /// <summary>
+    /// What bindings cannot do: LAN access switched on gets its own port and a login (a password
+    /// is generated, so it is never open without one), the address other devices use, and the
+    /// switch per sniffing type.
+    /// </summary>
     private void SyncFromSettings()
     {
+        if (_syncing)
+        {
+            return;
+        }
         _syncing = true;
         try
         {
-            var pass = Settings[PassKey] as string ?? string.Empty;
-            if (pwdLan.Password != pass)
+            var lanOn = Settings[AllowLanKey] is true;
+            if (lanOn && !_lanWasOn)
             {
-                pwdLan.Password = pass;
+                var inbound = new InItem
+                {
+                    AllowLANConn = true,
+                    NewPort4LAN = Settings[NewPort4LanKey] is true,
+                    User = Settings[UserKey] as string ?? string.Empty,
+                    Pass = Settings[PassKey] as string ?? string.Empty,
+                };
+                if (SvoRayLanAccess.EnsureCredentials(inbound))
+                {
+                    Settings[NewPort4LanKey] = inbound.NewPort4LAN;
+                    Settings[UserKey] = inbound.User;
+                    Settings[PassKey] = inbound.Pass;
+                }
             }
+            _lanWasOn = lanOn;
+            var port = Settings[LocalPortKey] is int local ? local + (int)EInboundProtocol.socks3 : 0;
+            txtLanAddress.Text = string.Format(ResUI.SvoRayNetLanAddress, port);
+
             var types = Settings[DestOverrideKey] as IEnumerable<string> ?? [];
             foreach (var (protocol, row) in _sniffingSwitches)
             {

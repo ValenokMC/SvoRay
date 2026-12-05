@@ -100,6 +100,7 @@ public static class XrayApiService
                 StandardInputEncoding = new UTF8Encoding(false),
             },
         };
+        SvoRayProcessEnvironment.Scrub(process.StartInfo);
         process.Start();
         return process;
     }

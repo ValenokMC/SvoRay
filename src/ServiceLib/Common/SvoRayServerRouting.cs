@@ -31,8 +31,42 @@ public sealed class SvoRayServerRoutingProfile
     public string? GeositeUrl { get; set; }
     public string? GeoipUrl { get; set; }
 
+    /// <summary>
+    /// Rules in their own order, taken from the routing section of a JSON config the subscription
+    /// sent (Happ's header has only the six lists above). Matched after those lists.
+    /// </summary>
+    public List<SvoRayServerRule> Rules { get; set; } = [];
+
+    /// <summary>What validation left out, for the log; never stored.</summary>
+    [JsonIgnore]
+    public List<string> Dropped { get; } = [];
+
     public bool HasRules =>
-        DirectSites.Count + DirectIp.Count + ProxySites.Count + ProxyIp.Count + BlockSites.Count + BlockIp.Count > 0;
+        DirectSites.Count + DirectIp.Count + ProxySites.Count + ProxyIp.Count + BlockSites.Count + BlockIp.Count
+        + Rules.Count > 0;
+}
+
+/// <summary>
+/// One rule of a server's routing: matchers that all have to match, and where the traffic goes.
+/// Only domain, IP, port, network and protocol matchers; nothing that names a local file, an
+/// inbound or a process.
+/// </summary>
+public sealed class SvoRayServerRule
+{
+    /// <summary><see cref="Global.ProxyTag"/>, <see cref="Global.DirectTag"/> or <see cref="Global.BlockTag"/>.</summary>
+    public string Outbound { get; set; } = Global.ProxyTag;
+
+    public List<string> Domain { get; set; } = [];
+    public List<string> Ip { get; set; } = [];
+
+    /// <summary>Xray syntax: <c>443</c>, <c>80,443</c>, <c>1000-2000</c>.</summary>
+    public string? Port { get; set; }
+
+    /// <summary><c>tcp</c>, <c>udp</c> or <c>tcp,udp</c>.</summary>
+    public string? Network { get; set; }
+
+    /// <summary>Sniffed protocols: http, tls, quic, bittorrent.</summary>
+    public List<string> Protocol { get; set; } = [];
 }
 
 public static class SvoRayServerRouting
@@ -53,6 +87,12 @@ public static class SvoRayServerRouting
     private const int MaxEntries = 5000;
     private const int MaxEntryLength = 256;
     private const long MaxGeoFileBytes = 64L * 1024 * 1024;
+    private const int MaxRules = 1000;
+
+    private static readonly string[] RuleOutbounds = [Global.ProxyTag, Global.DirectTag, Global.BlockTag];
+    private static readonly string[] Networks = ["tcp", "udp", "tcp,udp"];
+    private static readonly string[] Protocols = ["http", "tls", "quic", "bittorrent"];
+    private static readonly Regex PortPattern = new(@"^\d{1,5}(-\d{1,5})?(,\d{1,5}(-\d{1,5})?)*$", RegexOptions.CultureInvariant);
 
     /// <summary>
     /// A provider's geo file this old is downloaded again: providers update the file behind the
@@ -84,6 +124,28 @@ public static class SvoRayServerRouting
 
         var profile = ParseHeader(routing);
         return profile is null ? null : JsonUtils.Serialize(profile, false);
+    }
+
+    /// <summary>
+    /// <see cref="FromHeaders"/>, and when the server sent no profile there, the routing rules of
+    /// a JSON config in the subscription body, converted to a profile and checked the same way.
+    /// </summary>
+    public static string? FromSubscription(string? routing, string? enable, string? body)
+    {
+        var flag = enable?.Trim();
+        if (flag.IsNotEmpty() && (flag!.Equals("false", StringComparison.OrdinalIgnoreCase) || flag == "0"))
+        {
+            return null;
+        }
+
+        var profile = ParseHeader(routing) ?? FromConfig(SvoRayConfigRouting.FromConfigBody(body));
+        return profile is null ? null : JsonUtils.Serialize(profile, false);
+    }
+
+    /// <summary>A converted profile through the same checks as one from the header.</summary>
+    public static SvoRayServerRoutingProfile? FromConfig(SvoRayServerRoutingProfile? converted)
+    {
+        return converted is null ? null : Parse(JsonUtils.Serialize(converted, false));
     }
 
     public static SvoRayServerRoutingProfile? ParseHeader(string? value)
@@ -146,7 +208,93 @@ public static class SvoRayServerRouting
             profile.Name = profile.Name[..MaxEntryLength];
         }
 
+        // Happ lists work as in Happ itself, zones such as domain:ru included; only a matcher that
+        // takes the whole internet out of the tunnel is refused.
+        profile.DirectSites = Narrow(profile.DirectSites, e => SvoRayRuleWidth.IsTooWideDomain(e, SvoRayRuleWidth.RuleSource.HappProfile), profile.Dropped);
+        profile.DirectIp = Narrow(profile.DirectIp, e => SvoRayRuleWidth.IsTooWideIp(e, SvoRayRuleWidth.RuleSource.HappProfile), profile.Dropped);
+        profile.Rules = Rules(root, profile.Dropped);
+
         return profile.HasRules ? profile : null;
+    }
+
+    private static List<SvoRayServerRule> Rules(JsonObject root, List<string> dropped)
+    {
+        var rules = new List<SvoRayServerRule>();
+        if (Field(root, "Rules") is not JsonArray array)
+        {
+            return rules;
+        }
+
+        foreach (var item in array.OfType<JsonObject>().Take(MaxRules))
+        {
+            var outbound = RuleOutbounds.FirstOrDefault(o => o.Equals(Text(item, "Outbound"), StringComparison.OrdinalIgnoreCase));
+            var port = Text(item, "Port");
+            var network = Text(item, "Network") is { } networkText
+                ? string.Join(",", networkText.ToLowerInvariant().Split(',', StringSplitOptions.TrimEntries).Order())
+                : null;
+            var rule = new SvoRayServerRule
+            {
+                Outbound = outbound ?? Global.ProxyTag,
+                Domain = Entries(item, "Domain"),
+                Ip = Entries(item, "Ip"),
+                Port = port.IsNotEmpty() && port!.Length <= MaxEntryLength && PortPattern.IsMatch(port) ? port : null,
+                Network = Networks.FirstOrDefault(n => n == network),
+                Protocol = Entries(item, "Protocol").Where(p => Protocols.Contains(p.ToLowerInvariant()))
+                    .Select(p => p.ToLowerInvariant()).ToList(),
+            };
+            // A matcher that was sent but could not be read would make the rule wider; leave it out.
+            var unreadable = outbound is null
+                             || (port.IsNotEmpty() && rule.Port is null)
+                             || (network.IsNotEmpty() && rule.Network is null)
+                             || (Field(item, "Protocol") is JsonArray { Count: > 0 } && rule.Protocol.Count == 0);
+            if (unreadable)
+            {
+                dropped.Add($"rule {JsonUtils.Serialize(item, false)}");
+                continue;
+            }
+
+            if (rule.Outbound == Global.DirectTag)
+            {
+                var sites = rule.Domain.Count;
+                var ips = rule.Ip.Count;
+                rule.Domain = Narrow(rule.Domain, e => SvoRayRuleWidth.IsTooWideDomain(e), dropped);
+                rule.Ip = Narrow(rule.Ip, e => SvoRayRuleWidth.IsTooWideIp(e), dropped);
+                // Direct needs a site or an address of its own: a port, network or protocol alone
+                // covers every destination, and a rule whose every entry was too wide is gone.
+                if (rule.Domain.Count + rule.Ip.Count == 0)
+                {
+                    if (sites + ips == 0)
+                    {
+                        dropped.Add($"direct rule without sites or addresses ({rule.Port} {rule.Network} {string.Join(",", rule.Protocol)})".Trim());
+                    }
+                    continue;
+                }
+            }
+            else if (rule.Domain.Count + rule.Ip.Count + rule.Protocol.Count == 0 && rule.Port is null && rule.Network is null)
+            {
+                dropped.Add($"{rule.Outbound} rule without matchers");
+                continue;
+            }
+            rules.Add(rule);
+        }
+        return rules;
+    }
+
+    private static List<string> Narrow(List<string> entries, Func<string, bool> tooWide, List<string> dropped)
+    {
+        var kept = new List<string>(entries.Count);
+        foreach (var entry in entries)
+        {
+            if (tooWide(entry))
+            {
+                dropped.Add($"direct {entry}");
+            }
+            else
+            {
+                kept.Add(entry);
+            }
+        }
+        return kept;
     }
 
     /// <summary>
@@ -505,8 +653,10 @@ public static class SvoRayServerRouting
     /// </summary>
     private static bool IsAcceptableEntry(string? entry)
     {
+        // '#' marks a comment the generators skip; a rule left with only its port would match all.
         return entry.IsNotEmpty()
-               && entry!.Length <= MaxEntryLength
+               && entry![0] != '#'
+               && entry.Length <= MaxEntryLength
                && entry.All(c => c is > ' ' and < '\u007F' and not ('"' or '\'' or '\\' or '`' or ','));
     }
 

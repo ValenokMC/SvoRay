@@ -2302,7 +2302,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Install SvoRay {0}? You have {1}.</value>
   </data>
   <data name="SvoRayUpdateDetails" xml:space="preserve">
-    <value>SvoRay will download the installer from GitHub and verify its SHA-256 checksum. The VPN is disconnected during installation; the app restarts after the update.</value>
+    <value>SvoRay will download the installer from GitHub and verify its SHA-256 checksum. During installation the VPN is disconnected and Kill Switch does not work: programs go out to the internet directly. The app restarts after the update.</value>
   </data>
   <data name="SvoRayWhatsNew" xml:space="preserve">
     <value>What's new in {0}</value>
@@ -2312,6 +2312,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayLater" xml:space="preserve">
     <value>Later</value>
+  </data>
+  <data name="SvoRayCustomOutboundNotServer" xml:space="preserve">
+    <value>Custom outbound {0} is not a server SvoRay can use and was skipped</value>
   </data>
   <data name="SvoRayCustomGameFoldersTip" xml:space="preserve">
     <value>With game mode on, applications from these folders connect directly. Add folders of games that were not detected automatically.</value>
@@ -2365,7 +2368,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Kill Switch</value>
   </data>
   <data name="SvoRayKillSwitchTip" xml:space="preserve">
-    <value>While the VPN is on, the internet works only through it: nothing goes out directly while it connects or after it drops. The local network (router, printer) stays reachable. Turning the VPN off with the button brings the normal internet back.</value>
+    <value>If the VPN drops or is still connecting, programs cannot reach the internet around it. The local network (router, printer) stays reachable, and turning the VPN off with the button brings the normal internet back. Not covered: what goes direct by your rules or the server's (game mode, the direct list); the time SvoRay is closed, updating, or not yet started after the PC boots; a Wi-Fi hotspot and virtual machines. In proxy mode, programs that ignore the system proxy (games, Windows Update) have no internet: choose TUN for them. Incoming connections from the internet (port forwards on the router) are blocked.</value>
   </data>
   <data name="SvoRayKillSwitchOn" xml:space="preserve">
     <value>Kill Switch is on: without the VPN the internet is blocked</value>
@@ -2378,6 +2381,33 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayKillSwitchBlockingSuffix" xml:space="preserve">
     <value> · Kill Switch blocks the internet until the VPN connects</value>
+  </data>
+  <data name="SvoRayKillSwitchStale" xml:space="preserve">
+    <value>Kill Switch could not update its filters: the VPN may have no internet</value>
+  </data>
+  <data name="SvoRayKillSwitchWorksAgain" xml:space="preserve">
+    <value>Kill Switch works again</value>
+  </data>
+  <data name="SvoRayKillSwitchProblemTitle" xml:space="preserve">
+    <value>SvoRay: Kill Switch is not working</value>
+  </data>
+  <data name="SvoRayKillSwitchNotConnected" xml:space="preserve">
+    <value>Kill Switch could not be turned on, so the VPN did not connect: Windows refused the firewall filters. Try again, or connect without Kill Switch.</value>
+  </data>
+  <data name="SvoRayKillSwitchFailedSuffix" xml:space="preserve">
+    <value> · Kill Switch is not working: if the VPN drops, programs go out directly</value>
+  </data>
+  <data name="SvoRayKillSwitchStaleSuffix" xml:space="preserve">
+    <value> · Kill Switch could not update its filters; the internet may not work</value>
+  </data>
+  <data name="SvoRayConnectWithoutKillSwitch" xml:space="preserve">
+    <value>Connect without Kill Switch</value>
+  </data>
+  <data name="SvoRayConnectWithoutKillSwitchTip" xml:space="preserve">
+    <value>For this connection only: if the VPN drops, programs go out directly. SvoRay keeps trying to turn Kill Switch on and tells you when it works.</value>
+  </data>
+  <data name="SvoRayTrayKillSwitchFailed" xml:space="preserve">
+    <value>SvoRay — on, Kill Switch is not working</value>
   </data>
   <data name="SvoRayAutoStart" xml:space="preserve">
     <value>Start with Windows</value>
@@ -2515,7 +2545,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>The FreeTurn client is missing from the program folder. Reinstall SvoRay.</value>
   </data>
   <data name="SvoRayFreeTurnStateFailed" xml:space="preserve">
-    <value>The FreeTurn client kept failing and stopped trying. Check the VK call link (the call must still be on), then connect again.</value>
+    <value>FreeTurn keeps failing to connect. Check the VK call link (the call must be going). SvoRay tries again every few minutes.</value>
   </data>
   <data name="SvoRayNavHome" xml:space="preserve">
     <value>Home</value>
@@ -2654,16 +2684,10 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Access from the local network</value>
   </data>
   <data name="SvoRayNetAllowLanTip" xml:space="preserve">
-    <value>Other devices on your network can use the proxy of this computer.</value>
-  </data>
-  <data name="SvoRayNetLanPort" xml:space="preserve">
-    <value>Separate port with a login</value>
-  </data>
-  <data name="SvoRayNetLanPortTip" xml:space="preserve">
-    <value>The network gets a port of its own (the local port + 2) instead of the main one.</value>
+    <value>Other devices on your network can use this computer's proxy on a port of their own, with the login and password below. Off on networks Windows marks as Public.</value>
   </data>
   <data name="SvoRayNetLanLoginTip" xml:space="preserve">
-    <value>Fill in both the user and the password, or the port stays open without a login.</value>
+    <value>Generated for you. Enter it on the other device; anyone without it cannot use the proxy.</value>
   </data>
   <data name="SvoRayNetTunGroup" xml:space="preserve">
     <value>TUN mode</value>
@@ -4044,5 +4068,93 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayFreeTurnCaptchaLoading" xml:space="preserve">
     <value>Loading the captcha…</value>
+  </data>
+  <data name="SvoRaySubscriptionNotUpdating" xml:space="preserve">
+    <value>Subscription &quot;{0}&quot; is not updating (last success: {1})</value>
+  </data>
+  <data name="SvoRaySubscriptionNotUpdatingNever" xml:space="preserve">
+    <value>Subscription &quot;{0}&quot; is not updating</value>
+  </data>
+  <data name="SvoRaySubscriptionListTooSmall" xml:space="preserve">
+    <value>The new list is much shorter than the current one, so the current list is kept</value>
+  </data>
+  <data name="SvoRayActiveServerReplacedNotice" xml:space="preserve">
+    <value>The server in use is no longer in the subscription. Switched to {0}</value>
+  </data>
+  <data name="SvoRayNetLanAddress" xml:space="preserve">
+    <value>On the other device: this computer's address, port {0}, SOCKS5 or HTTP, with the login and password below.</value>
+  </data>
+  <data name="SvoRayNetLanNewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="SvoRayNetLanNeedsLogin" xml:space="preserve">
+    <value>Access from the local network needs a login and a password.</value>
+  </data>
+  <data name="SvoRayLanPausedPublic" xml:space="preserve">
+    <value>Access from the local network is off on this network: Windows marks it as Public. Make it Private in the Windows network settings if you trust it.</value>
+  </data>
+  <data name="SvoRayLanAccessMigrated" xml:space="preserve">
+    <value>Access from the local network now needs a password.
+
+On your other devices set the proxy to this computer's address, port {0}, login {1}, password {2}.
+
+The password is also shown in Network, "Access from the local network".</value>
+  </data>
+  <data name="SvoRayStartCoreMissing" xml:space="preserve">
+    <value>The VPN core file was not found. An antivirus may have removed it: add the SvoRay folder to its exclusions and reinstall SvoRay.</value>
+  </data>
+  <data name="SvoRayStartPortInUse" xml:space="preserve">
+    <value>Port {0} is already in use by another program. Close it, or change the port in advanced mode.</value>
+  </data>
+  <data name="SvoRayStartPortInUseBy" xml:space="preserve">
+    <value>Port {0} is already in use by {1}. Close that program, or change the port in advanced mode.</value>
+  </data>
+  <data name="SvoRayStartTunAdapter" xml:space="preserve">
+    <value>The VPN core did not start, most likely because the TUN adapter is stuck. Restart the computer, or switch to the proxy mode.</value>
+  </data>
+  <data name="SvoRayCoreRestarting" xml:space="preserve">
+    <value>The VPN core stopped. Starting it again…</value>
+  </data>
+  <data name="SvoRayCoreRestartGaveUp" xml:space="preserve">
+    <value>The VPN core keeps stopping and was not restarted again. Turn the VPN off and on, and check the Log page.</value>
+  </data>
+  <data name="SvoRayCoreRestartGaveUpTitle" xml:space="preserve">
+    <value>SvoRay: the VPN core stopped</value>
+  </data>
+  <data name="SvoRayFreeTurnStateFailedLink" xml:space="preserve">
+    <value>FreeTurn keeps failing: the VK call link looks invalid or expired. Check that the call is still going, paste its link again and connect again. SvoRay tries again every few minutes.</value>
+  </data>
+  <data name="SvoRayFreeTurnStateFailedNetwork" xml:space="preserve">
+    <value>FreeTurn keeps failing to connect: the network or VK does not answer. SvoRay tries again every few minutes.</value>
+  </data>
+  <data name="SvoRayFreeTurnFailedTitle" xml:space="preserve">
+    <value>SvoRay: FreeTurn cannot connect</value>
+  </data>
+  <data name="SvoRayLivenessNoResponse" xml:space="preserve">
+    <value>No response from the server</value>
+  </data>
+  <data name="SvoRayLivenessNoResponseHint" xml:space="preserve">
+    <value>The connection is up, but nothing comes through the server. Reconnect or pick another server.</value>
+  </data>
+  <data name="SvoRayLivenessReconnect" xml:space="preserve">
+    <value>Reconnect</value>
+  </data>
+  <data name="SvoRayLivenessPickServer" xml:space="preserve">
+    <value>Pick a server</value>
+  </data>
+  <data name="SvoRayLivenessCaptivePortal" xml:space="preserve">
+    <value>Looks like the network&apos;s sign-in page: turn off the VPN, sign in, then turn it on again</value>
+  </data>
+  <data name="SvoRayRussiaOfferText" xml:space="preserve">
+    <value>Send Russian sites directly, not through the VPN? Banks, government services and other Russian sites often refuse foreign addresses.</value>
+  </data>
+  <data name="SvoRayRussiaOfferAccept" xml:space="preserve">
+    <value>Send directly</value>
+  </data>
+  <data name="SvoRayRussiaOfferDismiss" xml:space="preserve">
+    <value>No, thanks</value>
+  </data>
+  <data name="SvoRayRussiaOfferDone" xml:space="preserve">
+    <value>Russian sites now go directly ({0} added)</value>
   </data>
 </root>

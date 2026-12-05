@@ -15,6 +15,7 @@ public static class SvoRayServerAddresses
     private static readonly Lock _lock = new();
     private static readonly Dictionary<string, IReadOnlyList<IPAddress>> _known = new(StringComparer.OrdinalIgnoreCase);
     private static IReadOnlyList<IPAddress> _current = [];
+    private static IReadOnlyList<KillSwitchPort>? _currentPorts;
 
     /// <summary>The addresses of the server SvoRay connects to now; empty when unknown.</summary>
     public static IReadOnlyList<IPAddress> Current
@@ -29,25 +30,87 @@ public static class SvoRayServerAddresses
     }
 
     /// <summary>
+    /// The ports of the server SvoRay connects to now (<see cref="SvoRayKillSwitchServerPorts"/>);
+    /// null when unknown, and then the kill switch allows its addresses on every port.
+    /// </summary>
+    public static IReadOnlyList<KillSwitchPort>? CurrentPorts
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _currentPorts;
+            }
+        }
+    }
+
+    /// <summary><see cref="Current"/> and <see cref="CurrentPorts"/>, read at once: always one server's.</summary>
+    public static (IReadOnlyList<IPAddress> Addresses, IReadOnlyList<KillSwitchPort>? Ports) CurrentWithPorts
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return (_current, _currentPorts);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The last addresses found for <paramref name="host"/>; empty when none. The core's DNS gets
+    /// them as <c>hosts</c>, so it dials exactly what the kill switch permits.
+    /// </summary>
+    public static IReadOnlyList<IPAddress> KnownFor(string host)
+    {
+        lock (_lock)
+        {
+            return _known.TryGetValue(host, out var found) ? found : [];
+        }
+    }
+
+    /// <summary>
+    /// The known addresses of those of <paramref name="domains"/> that are server names, keyed by
+    /// name, in the form the core's DNS <c>hosts</c> takes. One source of truth: the kill switch
+    /// permits these same addresses, and the core needs no lookup to find its own server.
+    /// </summary>
+    public static Dictionary<string, List<string>> HostsFor(IEnumerable<string> domains)
+    {
+        var hosts = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var domain in domains)
+        {
+            var known = KnownFor(domain);
+            if (known.Count > 0)
+            {
+                hosts[domain] = known.Select(item => item.ToString()).ToList();
+            }
+        }
+        return hosts;
+    }
+
+    /// <summary>
     /// Finds the addresses of <paramref name="host"/> and makes them <see cref="Current"/>.
     /// </summary>
     /// <param name="lookup">The DNS lookup; it may throw or time out.</param>
     /// <param name="preferKnown">
     /// Use a remembered answer without asking - true while the kill switch blocks the lookup.
     /// </param>
+    /// <param name="ports">
+    /// The server's ports, made <see cref="CurrentPorts"/> with the addresses; null when unknown.
+    /// </param>
     public static async Task<IReadOnlyList<IPAddress>> ResolveAsync(
         string? host,
         Func<string, Task<IPAddress[]>> lookup,
-        bool preferKnown)
+        bool preferKnown,
+        IReadOnlyList<KillSwitchPort>? ports = null)
     {
         host = host?.Trim();
         if (host.IsNullOrEmpty())
         {
-            return SetCurrent([]);
+            return SetCurrent([], null);
         }
         if (IPAddress.TryParse(host, out var literal))
         {
-            return SetCurrent([literal]);
+            return SetCurrent([literal], ports);
         }
 
         IReadOnlyList<IPAddress>? known;
@@ -57,7 +120,7 @@ public static class SvoRayServerAddresses
         }
         if (preferKnown && known is { Count: > 0 })
         {
-            return SetCurrent(known);
+            return SetCurrent(known, ports);
         }
 
         try
@@ -72,7 +135,7 @@ public static class SvoRayServerAddresses
                 {
                     _known[host!] = found;
                 }
-                return SetCurrent(found);
+                return SetCurrent(found, ports);
             }
         }
         catch (Exception ex)
@@ -80,7 +143,7 @@ public static class SvoRayServerAddresses
             Logging.SaveLog($"SvoRay server address: lookup failed, {ex.GetType().Name}");
         }
 
-        return SetCurrent(known ?? []);
+        return SetCurrent(known ?? [], ports);
     }
 
     /// <summary>Forgets everything; for tests.</summary>
@@ -90,14 +153,16 @@ public static class SvoRayServerAddresses
         {
             _known.Clear();
             _current = [];
+            _currentPorts = null;
         }
     }
 
-    private static IReadOnlyList<IPAddress> SetCurrent(IReadOnlyList<IPAddress> addresses)
+    private static IReadOnlyList<IPAddress> SetCurrent(IReadOnlyList<IPAddress> addresses, IReadOnlyList<KillSwitchPort>? ports)
     {
         lock (_lock)
         {
             _current = addresses;
+            _currentPorts = ports;
         }
         return addresses;
     }

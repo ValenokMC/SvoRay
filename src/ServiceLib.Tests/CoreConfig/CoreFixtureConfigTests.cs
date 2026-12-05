@@ -35,6 +35,8 @@ public class CoreFixtureConfigTests
     [
         ("vless-reality-xhttp", $"vless://{Uuid}@example.com:443?encryption=none&security=reality&sni=www.example.com&fp=chrome&pbk={RealityKey}&sid=ab&type=xhttp&path=%2F&mode=auto&extra=%7B%22xPaddingBytes%22%3A%22100-1000%22%7D#x", true, false),
         ("vless-reality-vision", $"vless://{Uuid}@example.com:443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=www.example.com&fp=firefox&pbk={RealityKey}&sid=ab&type=tcp#x", true, true),
+        // No fp in the link: the default fingerprint fills in (xray) and Reality still gets uTLS (sing-box).
+        ("vless-reality-nofp", $"vless://{Uuid}@example.com:443?encryption=none&flow=xtls-rprx-vision&security=reality&sni=www.example.com&pbk={RealityKey}&sid=ab&type=tcp#x", true, true),
         ("vless-tls-ws", $"vless://{Uuid}@example.com:443?encryption=none&security=tls&sni=example.com&fp=chrome&alpn=http%2F1.1&type=ws&host=example.com&path=%2Fws#x", true, true),
         ("vless-tls-grpc", $"vless://{Uuid}@example.com:443?encryption=none&security=tls&sni=example.com&type=grpc&serviceName=svc&mode=gun#x", true, true),
         ("trojan-tls", "trojan://secret@example.com:443?security=tls&sni=example.com&type=tcp#x", true, true),
@@ -73,16 +75,258 @@ public class CoreFixtureConfigTests
         }
     }
 
-    private static string Generate(ProfileItem node, ECoreType core, bool tun)
+    /// <summary>Server port and local SOCKS port the smoke configs carry; Test-CoreSmoke.ps1 swaps them for free ones.</summary>
+    public const int SmokeServerPort = 41001;
+
+    public const int SmokeLocalPort = 41808;
+
+    public const string SmokeMethod = "aes-128-gcm";
+
+    /// <summary>
+    /// The client configs Test-CoreSmoke.ps1 starts for real: a Shadowsocks server on loopback,
+    /// proxy mode (no TUN), for both cores. The script swaps the two marker ports above for
+    /// free ones and runs a matching server core.
+    /// </summary>
+    [Test]
+    public void GeneratedConfigs_ShouldBuildForCoreSmokeTest()
+    {
+        // A fresh value each run: the script reads it back from the generated client config.
+        var userInfo = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{SmokeMethod}:{Guid.NewGuid():N}"));
+        foreach (var core in new[] { ECoreType.Xray, ECoreType.sing_box })
+        {
+            var node = FmtHandler.ResolveConfig($"ss://{userInfo}@127.0.0.1:{SmokeServerPort}#smoke", out var msg);
+            node.Should().NotBeNull(msg);
+            node!.IndexId = "smoke";
+            var content = Generate(node, core, false, localPort: SmokeLocalPort);
+            content.Should().Contain(SmokeServerPort.ToString()).And.Contain(SmokeLocalPort.ToString());
+            Write($"{(core == ECoreType.Xray ? "xray" : "singbox")}-smoke.json", content);
+        }
+    }
+
+    /// <summary>
+    /// LAN access on (SvoRayLanAccess): the password port and the rule that keeps it off this
+    /// computer, for both cores, with and without TUN.
+    /// </summary>
+    [Test]
+    public void GeneratedConfigs_ShouldBuildWithLanAccess()
+    {
+        var link = Links().Single(l => l.Name == "vless-tls-ws").Link;
+        foreach (var core in new[] { ECoreType.Xray, ECoreType.sing_box })
+        {
+            foreach (var tun in new[] { false, true })
+            {
+                var node = FmtHandler.ResolveConfig(link, out var msg);
+                node.Should().NotBeNull(msg);
+                node!.IndexId = "lan";
+                var prefix = core == ECoreType.Xray ? "xray" : "singbox";
+                Write($"{prefix}-lan-access{(tun ? "-tun" : "")}.json", Generate(node, core, tun, lan: true));
+            }
+        }
+    }
+
+    /// <summary>
+    /// The DNS a connect writes: the server's addresses as hosts, local names to the router, and
+    /// the direct DNS list with DNS over HTTPS by address and the network's servers.
+    /// </summary>
+    [Test]
+    public async Task GeneratedConfigs_ShouldBuildWithServerHostsAndLocalNames()
+    {
+        try
+        {
+            await SvoRayServerAddresses.ResolveAsync(
+                "example.com",
+                _ => Task.FromResult(new[] { System.Net.IPAddress.Parse("203.0.113.10") }),
+                preferKnown: false);
+            var router = System.Net.IPAddress.Parse("192.168.1.1");
+            SvoRayLocalNames.Set(router, [router]);
+
+            var node = FmtHandler.ResolveConfig(Links().Single(l => l.Name == "vless-tls-ws").Link, out _)!;
+            node.IndexId = "dns-fallbacks";
+            foreach (var tun in new[] { false, true })
+            {
+                Write($"xray-dns-fallbacks{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.Xray, tun, directDns: true));
+                Write($"singbox-dns-fallbacks{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.sing_box, tun, directDns: true));
+            }
+            // LAN access on top: the LAN block rule and the API secret beside the DNS hosts.
+            foreach (var core in new[] { ECoreType.Xray, ECoreType.sing_box })
+            {
+                var content = Generate(node, core, true, directDns: true, lan: true);
+                content.Should().Contain("203.0.113.10").And.Contain("\"socks3\"").And.Contain("127.0.0.0/8");
+                if (core == ECoreType.sing_box)
+                {
+                    content.Should().Contain(SvoRayCoreApi.Secret);
+                }
+                Write($"{(core == ECoreType.Xray ? "xray" : "singbox")}-dns-fallbacks-lan-tun.json", content);
+            }
+        }
+        finally
+        {
+            SvoRayServerAddresses.Reset();
+            SvoRayLocalNames.Set(null, []);
+        }
+    }
+
+    /// <summary>
+    /// A subscription that sends a whole config gives SvoRay its server only (SvoRayCoreJson);
+    /// a custom config saved before that runs with its files, APIs and open listeners removed.
+    /// Both must still be configs the cores accept.
+    /// </summary>
+    [Test]
+    public void GeneratedConfigs_ShouldBuildFromSubscriptionJson()
+    {
+        const string xrayOutbound = $$"""
+            { "tag": "proxy", "protocol": "vless", "sendThrough": "0.0.0.0", "proxySettings": { "tag": "fragment" },
+              "settings": { "vnext": [ { "address": "example.com", "port": 443,
+                "users": [ { "id": "{{Uuid}}", "encryption": "none", "flow": "xtls-rprx-vision" } ] } ] },
+              "streamSettings": { "network": "tcp", "security": "reality",
+                "realitySettings": { "serverName": "www.example.com", "fingerprint": "chrome", "publicKey": "{{RealityKey}}", "shortId": "ab" },
+                "sockopt": { "dialerProxy": "fragment" } } }
+            """;
+        const string singboxOutbound = """
+            { "type": "trojan", "tag": "proxy", "server": "example.com", "server_port": 443, "password": "secret",
+              "tls": { "enabled": true, "server_name": "example.com", "certificate_path": "C:/Windows/cert.pem",
+                "utls": { "enabled": true, "fingerprint": "chrome" } } }
+            """;
+        foreach (var (core, outbound) in new[] { (ECoreType.Xray, xrayOutbound), (ECoreType.sing_box, singboxOutbound) })
+        {
+            var node = CoreConfigTestFactory.CreateCustomOutboundNode(core, $"json-{core}", "json");
+            foreach (var tun in new[] { false, true })
+            {
+                var content = SvoRayCoreJson.SanitizeOutboundText(outbound, core);
+                content.Should().NotBeNull();
+                var prefix = core == ECoreType.Xray ? "xray" : "singbox";
+                Write($"{prefix}-json-subscription{(tun ? "-tun" : "")}.json", Generate(node, core, tun, content));
+            }
+        }
+
+        const string xrayLegacy = $$"""
+            { "remarks": "legacy", "log": { "loglevel": "warning", "access": "C:/Windows/a.txt", "error": "C:/Windows/e.txt" },
+              "api": { "tag": "api", "services": ["StatsService"] }, "stats": {},
+              "policy": { "system": { "statsOutboundUplink": true } },
+              "inbounds": [
+                { "tag": "socks", "listen": "0.0.0.0", "port": 10808, "protocol": "socks", "settings": { "auth": "noauth", "udp": true } },
+                { "tag": "api", "port": 10085, "protocol": "dokodemo-door", "settings": { "address": "127.0.0.1" } } ],
+              "outbounds": [
+                { "tag": "proxy", "protocol": "vless", "settings": { "vnext": [ { "address": "example.com", "port": 443,
+                  "users": [ { "id": "{{Uuid}}", "encryption": "none" } ] } ] },
+                  "streamSettings": { "network": "tcp", "security": "tls", "tlsSettings": { "serverName": "example.com", "masterKeyLog": "C:/Windows/k.txt" } } },
+                { "tag": "direct", "protocol": "freedom" }, { "tag": "block", "protocol": "blackhole" } ],
+              "routing": { "rules": [
+                { "type": "field", "inboundTag": ["api"], "outboundTag": "api" },
+                { "type": "field", "ip": ["geoip:private"], "outboundTag": "direct" } ] } }
+            """;
+        const string singboxLegacy = """
+            { "log": { "level": "info", "output": "C:/Windows/box.log" },
+              "experimental": { "clash_api": { "external_controller": "0.0.0.0:9090", "external_ui": "C:/Windows/ui",
+                "external_ui_download_url": "https://example.com/ui.zip" }, "cache_file": { "enabled": true, "path": "C:/Windows/c.db" } },
+              "inbounds": [ { "type": "mixed", "tag": "mixed-in", "listen": "0.0.0.0", "listen_port": 2080 } ],
+              "outbounds": [
+                { "type": "trojan", "tag": "proxy", "server": "example.com", "server_port": 443, "password": "secret",
+                  "tls": { "enabled": true, "server_name": "example.com" } },
+                { "type": "direct", "tag": "direct" } ],
+              "route": { "rules": [ { "ip_is_private": true, "outbound": "direct" } ], "final": "proxy" } }
+            """;
+        Write("xray-legacy-custom.json", Sanitized(xrayLegacy, ECoreType.Xray));
+        Write("singbox-legacy-custom.json", Sanitized(singboxLegacy, ECoreType.sing_box));
+
+        static string Sanitized(string text, ECoreType core)
+        {
+            var content = SvoRayCoreJson.SanitizeFullConfigText(text, core);
+            content.Should().NotBeNull();
+            content.Should().NotContain("Windows").And.NotContain("0.0.0.0");
+            return content!;
+        }
+    }
+
+    /// <summary>
+    /// The simple screen's whole rule set as a connect builds it: game mode, the user's list, a
+    /// subscription's Happ lists and the rules of a full config it sent (ports, networks,
+    /// protocols), and the tail. Both cores must accept every matcher it produces, in both modes.
+    /// </summary>
+    [Test]
+    public void GeneratedConfigs_ShouldBuildWithServerRoutingAndGameMode()
+    {
+        var profile = SvoRayServerRouting.Parse("""
+            {"RouteOrder":"block-proxy-direct",
+             "BlockSites":["domain:ads.example"],"ProxySites":["domain:video.example","keyword:stream"],
+             "ProxyIp":["198.51.100.0/24"],"DirectSites":["domain:bank.example","full:shop.example.ru"],
+             "DirectIp":["203.0.113.0/24","geoip:private"],
+             "Rules":[
+               {"Outbound":"block","Protocol":["bittorrent"]},
+               {"Outbound":"block","Network":"udp","Port":"443"},
+               {"Outbound":"direct","Domain":["domain:pay.example"],"Port":"443,8443"},
+               {"Outbound":"direct","Ip":["192.0.2.0/24"],"Network":"tcp,udp"},
+               {"Outbound":"proxy","Domain":["domain:chat.example"],"Port":"1000-2000"}
+             ]}
+            """);
+        profile.Should().NotBeNull();
+        profile!.Rules.Should().HaveCount(5);
+        var inputs = new SvoRayRoutingInputs
+        {
+            ServerProfile = profile,
+            GeoSiteTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            GeoIpTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "private" },
+            GameFolders = ["C:/Games/Library/"],
+        };
+        var node = FmtHandler.ResolveConfig(Links().Single(l => l.Name == "vless-tls-ws").Link, out _)!;
+        node.IndexId = "server-routing";
+        foreach (var tun in new[] { false, true })
+        {
+            var settings = new SvoRayItem
+            {
+                Mode = tun ? ESvoRayMode.Tun : ESvoRayMode.Proxy,
+                GameMode = true,
+                RuleDomains = ["mine.example"],
+            };
+            var rules = JsonUtils.Serialize(SvoRayRoutingHandler.BuildRules(settings, inputs), false);
+            Write($"xray-server-routing{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.Xray, tun, ruleSet: rules));
+            Write($"singbox-server-routing{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.sing_box, tun, ruleSet: rules));
+        }
+    }
+
+    private static string Generate(ProfileItem node, ECoreType core, bool tun, string? customOutbound = null, bool directDns = false, bool lan = false,
+        int? localPort = null, string? ruleSet = null)
     {
         var config = CoreConfigTestFactory.CreateConfig(core);
+        if (localPort is { } port)
+        {
+            config.Inbound[0].LocalPort = port;
+        }
+        if (directDns)
+        {
+            config.SimpleDNSItem.DirectDNS = SvoRayLocalNames.DirectDnsList();
+        }
+        // What a config starts with now (ConfigHandler.MigrateSvoRayItem fills an empty one).
+        config.CoreBasicItem.DefFingerprint = Global.DefaultFingerprint;
         config.HysteriaItem = new HysteriaItem { UpMbps = 0, DownMbps = 0, HopInterval = 30 };
         config.TunModeItem.EnableTun = tun;
         config.TunModeItem.Mtu = 1500;
         config.TunModeItem.Stack = "gvisor";
+        if (lan)
+        {
+            config.Inbound[0].AllowLANConn = true;
+            config.Inbound[0].NewPort4LAN = true;
+            config.Inbound[0].User = "user";
+            config.Inbound[0].Pass = "pass";
+        }
         CoreConfigTestFactory.BindAppManagerConfig(config);
         node.CoreType = core;
-        var context = CoreConfigTestFactory.CreateContext(config, node, core);
+        var context = CoreConfigTestFactory.CreateContext(config, node, core) with
+        {
+            HostAddresses = lan ? ["192.0.2.10", "fe80::1"] : [],
+        };
+        if (directDns)
+        {
+            context.ProtectDomainList.Add(node.Address);
+        }
+        if (customOutbound is not null)
+        {
+            context.CustomOutboundContent[node.IndexId] = customOutbound;
+        }
+        if (ruleSet is not null)
+        {
+            context.RoutingItem.RuleSet = ruleSet;
+        }
 
         var result = core == ECoreType.Xray
             ? new CoreConfigV2rayService(context).GenerateClientConfigContent()

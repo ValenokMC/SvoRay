@@ -16,6 +16,9 @@ public class Logging
         config.AddTarget("file", fileTarget);
         fileTarget.Layout = "${longdate}-${level:uppercase=true} ${message}";
         fileTarget.FileName = Utils.GetLogPath("${shortdate}.txt");
+        // A runaway log must not fill the disk: past this size the day's file is archived.
+        fileTarget.ArchiveAboveSize = 10 * 1024 * 1024;
+        fileTarget.MaxArchiveFiles = 5;
         config.LoggingRules.Add(new LoggingRule("*", LogLevel.Debug, fileTarget));
         LogManager.Configuration = config;
     }

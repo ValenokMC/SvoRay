@@ -90,7 +90,12 @@ internal static class SvoRayService
     /// </summary>
     public static async Task PrepareAsync(Config config)
     {
-        config.SimpleDNSItem.DirectDNS = "1.1.1.1";
+        // The network's own addresses first: the direct DNS list ends with its servers, and local
+        // names go to the router.
+        var network = GetPreferredNetwork();
+        SvoRayLocalNames.Set(network?.Gateway, network?.Dns ?? []);
+
+        config.SimpleDNSItem.DirectDNS = SvoRayLocalNames.DirectDnsList();
         config.SimpleDNSItem.RemoteDNS = "https://1.1.1.1/dns-query";
         config.SimpleDNSItem.BootstrapDNS = "1.1.1.1";
 
@@ -107,7 +112,6 @@ internal static class SvoRayService
 
         if (config.SvoRayItem.Mode == ESvoRayMode.Tun)
         {
-            var network = GetPreferredNetwork();
             if (network is not null)
             {
                 config.CoreBasicItem.BindInterface = network.Value.InterfaceName;
@@ -139,7 +143,7 @@ internal static class SvoRayService
     }
 
     /// <summary>
-    /// The addresses of the server in use, made current for the kill switch
+    /// The addresses of the server in use and its ports, made current for the kill switch
     /// (<see cref="SvoRayServerAddresses"/>). Called on connect, and again after the automatic
     /// choice of the fastest server moved to another one, so the allowance follows the server.
     /// </summary>
@@ -148,8 +152,12 @@ internal static class SvoRayService
         var server = await ConfigHandler.GetDefaultServer(config);
         return await SvoRayServerAddresses.ResolveAsync(
             server?.Address,
-            host => Dns.GetHostAddressesAsync(host).WaitAsync(TimeSpan.FromSeconds(5)),
-            preferKnown: SvoRayKillSwitch.IsEngaged);
+            host => SvoRayDnsResolver.ResolveAsync(
+                host,
+                name => Dns.GetHostAddressesAsync(name).WaitAsync(TimeSpan.FromSeconds(5)),
+                SvoRayDnsResolver.QueryDohAsync),
+            preferKnown: SvoRayKillSwitch.IsEngaged,
+            ports: SvoRayKillSwitchServerPorts.For(server));
     }
 
     /// <summary>Host routes for the server's IPv4 addresses; TUN here carries IPv4 only.</summary>
@@ -162,7 +170,7 @@ internal static class SvoRayService
             .ToList();
     }
 
-    private static (string InterfaceName, string LocalAddress)? GetPreferredNetwork()
+    private static (string InterfaceName, string LocalAddress, IPAddress? Gateway, List<IPAddress> Dns)? GetPreferredNetwork()
     {
         var interfaces = NetworkInterface.GetAllNetworkInterfaces()
             .Where(item => item.OperationalStatus == OperationalStatus.Up)
@@ -202,6 +210,16 @@ internal static class SvoRayService
             .FirstOrDefault(item => item.AddressFamily == AddressFamily.InterNetwork
                 && !IPAddress.IsLoopback(item));
 
-        return localAddress is null ? null : (preferred.Name, localAddress.ToString());
+        if (localAddress is null)
+        {
+            return null;
+        }
+
+        var properties = preferred.GetIPProperties();
+        var gateway = properties.GatewayAddresses
+            .Select(item => item.Address)
+            .FirstOrDefault(item => item.AddressFamily == AddressFamily.InterNetwork && !item.Equals(IPAddress.Any));
+        var dns = SvoRayLocalNames.UsableDns(properties.DnsAddresses);
+        return (preferred.Name, localAddress.ToString(), gateway, dns);
     }
 }

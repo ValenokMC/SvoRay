@@ -33,6 +33,15 @@ public abstract record KillSwitchCondition
     public sealed record RemoteNetwork(IPAddress Address, byte PrefixLength) : KillSwitchCondition;
 }
 
+/// <summary>A port of the VPN server and the transport protocol it is reached over.</summary>
+public readonly record struct KillSwitchPort(byte Protocol, ushort Port)
+{
+    public const byte Tcp = 6;
+    public const byte Udp = 17;
+
+    public override string ToString() => $"{(Protocol == Tcp ? "tcp" : Protocol == Udp ? "udp" : Protocol.ToString())}/{Port}";
+}
+
 public sealed record KillSwitchFilter(
     string Name,
     KillSwitchLayer Layer,
@@ -57,8 +66,9 @@ public interface IKillSwitchFirewall : IDisposable
 /// Built on the Windows Filtering Platform, like the kill switches of WireGuard and Mullvad. A
 /// block-all filter sits under a few exceptions: the tunnel adapter, the cores and SvoRay itself
 /// (they carry the VPN and the "direct" routes: game mode, the domain list, the server's rules),
-/// loopback (the local proxy port), DHCP and the local network. DNS to the local network is not an
-/// exception - a router forwards it to the provider, which would show every site the PC opens.
+/// loopback (the local proxy port), the VPN server on its own and web ports, DHCP as client and as
+/// Mobile Hotspot server, and the local network. DNS to the local network is not an exception - a
+/// router forwards it to the provider, which would show every site the PC opens.
 /// <para>
 /// The filters live in a dynamic WFP session: Windows deletes them when SvoRay closes or crashes,
 /// or when an update kills it. A kill switch that outlived its program would leave the PC without
@@ -80,13 +90,25 @@ public static class SvoRayKillSwitch
     /// <summary>The adapters sing-box and Xray create for TUN on Windows.</summary>
     public static readonly string[] TunnelAdapterNames = ["singbox_tun", "xray_tun"];
 
-    /// <summary>Private, link-local and multicast ranges: printers, the router's page, a NAS.</summary>
-    public static readonly (IPAddress Address, byte Prefix)[] LocalNetworksV4 =
+    /// <summary>
+    /// Private, shared (carrier-grade NAT, also used by Tailscale and ZeroTier), IETF protocol
+    /// assignment (DS-Lite, 464XLAT) and link-local unicast ranges: the router's page, a NAS, a
+    /// printer, a tailnet peer.
+    /// </summary>
+    public static readonly (IPAddress Address, byte Prefix)[] LocalUnicastV4 =
     [
         (IPAddress.Parse("10.0.0.0"), 8),
         (IPAddress.Parse("172.16.0.0"), 12),
         (IPAddress.Parse("192.168.0.0"), 16),
+        (IPAddress.Parse("100.64.0.0"), 10),
+        (IPAddress.Parse("192.0.0.0"), 24),
         (IPAddress.Parse("169.254.0.0"), 16),
+    ];
+
+    /// <summary>The local unicast ranges, multicast and the limited broadcast.</summary>
+    public static readonly (IPAddress Address, byte Prefix)[] LocalNetworksV4 =
+    [
+        .. LocalUnicastV4,
         (IPAddress.Parse("224.0.0.0"), 4),
         (IPAddress.Parse("255.255.255.255"), 32),
     ];
@@ -97,6 +119,48 @@ public static class SvoRayKillSwitch
         (IPAddress.Parse("fc00::"), 7),
         (IPAddress.Parse("ff00::"), 8),
     ];
+
+    /// <summary>
+    /// Where DHCP talks over IPv4 apart from the answer to the PC's own request: the limited
+    /// broadcast and the local unicast ranges (a lease is renewed with the server that gave it).
+    /// </summary>
+    public static readonly (IPAddress Address, byte Prefix)[] DhcpNetworksV4 =
+    [
+        (IPAddress.Broadcast, 32),
+        .. LocalUnicastV4,
+    ];
+
+    /// <summary>DHCPv6 runs on the link: its answers and a hotspot's come from link-local addresses.</summary>
+    public static readonly (IPAddress Address, byte Prefix)[] DhcpNetworksV6 =
+    [
+        (IPAddress.Parse("fe80::"), 10),
+    ];
+
+    /// <summary>All_DHCP_Relay_Agents_and_Servers, where a DHCPv6 client asks.</summary>
+    private static readonly (IPAddress Address, byte Prefix) DhcpServersV6 = (IPAddress.Parse("ff02::1:2"), 128);
+
+    /// <summary>
+    /// Ports on the VPN server any program may use besides the server's own: some providers answer a
+    /// blocked service's name with the server's address and serve the site there, over HTTP(S).
+    /// </summary>
+    public static readonly KillSwitchPort[] ServerWebPorts =
+    [
+        new(KillSwitchPort.Tcp, 80),
+        new(KillSwitchPort.Tcp, 443),
+        new(KillSwitchPort.Udp, 443),
+    ];
+
+    /// <summary>
+    /// At most this many server addresses get an allowance; a name with more addresses than that
+    /// is not a VPN server, and the plan must stay small enough for Windows to take in one go.
+    /// </summary>
+    public const int MaxServerAddresses = 64;
+
+    /// <summary>
+    /// At most this many own ports per server address; more than that is a range, and the server
+    /// keeps the allowance on every port.
+    /// </summary>
+    public const int MaxServerPorts = 8;
 
     public static Func<IKillSwitchFirewall> CreateFirewall { get; set; } = CreateDefaultFirewall;
 
@@ -109,9 +173,16 @@ public static class SvoRayKillSwitch
     /// <summary>The VPN server's own addresses, which TUN keeps out of the tunnel.</summary>
     public static Func<IReadOnlyList<(IPAddress Address, byte Prefix)>> FindServerNetworks { get; set; } = DefaultServerNetworks;
 
+    /// <summary>
+    /// The ports of the server in use, per address (<see cref="SvoRayServerAddresses.CurrentPorts"/>).
+    /// An address without an entry is allowed on every port.
+    /// </summary>
+    public static Func<IReadOnlyDictionary<IPAddress, IReadOnlyList<KillSwitchPort>>> FindServerPorts { get; set; } = DefaultServerPorts;
+
     private static readonly Lock _lock = new();
     private static IKillSwitchFirewall? _firewall;
     private static string? _appliedKey;
+    private static string? _failedKey;
 
     public static bool IsEngaged
     {
@@ -126,22 +197,32 @@ public static class SvoRayKillSwitch
 
     /// <summary>
     /// The filters for the given trusted programs and tunnel adapters, the same on all four layers
-    /// apart from DHCP's ports and DNS, which only outgoing traffic needs.
+    /// apart from DHCP's ports and addresses and DNS, which only outgoing traffic needs.
     /// </summary>
     /// <param name="serverNetworks">
-    /// The VPN server's addresses. TUN routes them past the tunnel, or the core would send its
-    /// own connection into itself, so any program that connects to the server - some providers
-    /// answer a blocked service's name with the server's address and serve it there - goes out
-    /// directly. That reveals nothing the core's own connection does not, so it is let through.
+    /// The VPN server's addresses; only single hosts are taken. TUN routes them past the tunnel, or
+    /// the core would send its own connection into itself, so any program that connects to the
+    /// server - some providers answer a blocked service's name with the server's address and serve
+    /// it there - goes out directly. That reveals nothing the core's own connection does not, so it
+    /// is let through.
+    /// </param>
+    /// <param name="serverPorts">
+    /// The server's ports per address. An address listed here is allowed on those ports and on
+    /// <see cref="ServerWebPorts"/> only; any other address on every port, as before ports were
+    /// known - for a server type whose ports SvoRay cannot tell for sure, a narrower allowance could
+    /// cut off a connection that works.
     /// </param>
     public static IReadOnlyList<KillSwitchFilter> Plan(
         IEnumerable<string> trustedApps,
         IEnumerable<ulong> tunnelInterfaces,
-        IEnumerable<(IPAddress Address, byte Prefix)>? serverNetworks = null)
+        IEnumerable<(IPAddress Address, byte Prefix)>? serverNetworks = null,
+        IReadOnlyDictionary<IPAddress, IReadOnlyList<KillSwitchPort>>? serverPorts = null)
     {
         var apps = trustedApps.ToList();
         var tunnels = tunnelInterfaces.ToList();
-        var servers = (serverNetworks ?? []).ToList();
+        var servers = ServerHosts(serverNetworks)
+            .Select(address => (Address: address, Ports: AllowedServerPorts(address, serverPorts)))
+            .ToList();
         var filters = new List<KillSwitchFilter>();
 
         foreach (var layer in Enum.GetValues<KillSwitchLayer>())
@@ -158,16 +239,23 @@ public static class SvoRayKillSwitch
             {
                 filters.Add(Permit("VPN program", layer, PermitWeight, new KillSwitchCondition.Application(app)));
             }
-            foreach (var (address, prefix) in servers.Where(n => (n.Address.AddressFamily == AddressFamily.InterNetworkV6) == v6))
+            foreach (var (address, ports) in servers.Where(s => (s.Address.AddressFamily == AddressFamily.InterNetworkV6) == v6))
             {
-                filters.Add(Permit("VPN server", layer, PermitWeight, new KillSwitchCondition.RemoteNetwork(address, prefix)));
+                var host = new KillSwitchCondition.RemoteNetwork(address, (byte)(v6 ? 128 : 32));
+                if (ports is null)
+                {
+                    filters.Add(Permit("VPN server", layer, PermitWeight, host));
+                    continue;
+                }
+                foreach (var port in ports)
+                {
+                    filters.Add(Permit("VPN server", layer, PermitWeight, host,
+                        new KillSwitchCondition.Protocol(port.Protocol),
+                        new KillSwitchCondition.RemotePort(port.Port)));
+                }
             }
 
-            // The address lease: without it the PC drops off its own network a few hours in.
-            filters.Add(Permit("DHCP", layer, PermitWeight,
-                new KillSwitchCondition.Protocol(Udp),
-                new KillSwitchCondition.LocalPort((ushort)(v6 ? 546 : 68)),
-                new KillSwitchCondition.RemotePort((ushort)(v6 ? 547 : 67))));
+            AddDhcp(filters, layer, v6, outgoing);
 
             if (outgoing)
             {
@@ -187,6 +275,112 @@ public static class SvoRayKillSwitch
         }
 
         return filters;
+    }
+
+    /// <summary>
+    /// Single hosts only (a range is never the server), without the unspecified and broadcast
+    /// addresses, each once, and at most <see cref="MaxServerAddresses"/> of them.
+    /// </summary>
+    private static List<IPAddress> ServerHosts(IEnumerable<(IPAddress Address, byte Prefix)>? networks)
+    {
+        return (networks ?? [])
+            .Where(n => n.Address.AddressFamily is AddressFamily.InterNetwork or AddressFamily.InterNetworkV6)
+            .Where(n => n.Prefix == (n.Address.AddressFamily == AddressFamily.InterNetworkV6 ? 128 : 32))
+            .Select(n => n.Address)
+            .Where(a => !a.Equals(IPAddress.Any) && !a.Equals(IPAddress.IPv6Any) && !a.Equals(IPAddress.Broadcast))
+            .Distinct()
+            .Take(MaxServerAddresses)
+            .ToList();
+    }
+
+    /// <summary>
+    /// The ports a server address is allowed on: its own and <see cref="ServerWebPorts"/>, or null
+    /// for every port when its own are unknown, empty, invalid or too many.
+    /// </summary>
+    private static List<KillSwitchPort>? AllowedServerPorts(
+        IPAddress address,
+        IReadOnlyDictionary<IPAddress, IReadOnlyList<KillSwitchPort>>? serverPorts)
+    {
+        if (serverPorts is null || !serverPorts.TryGetValue(address, out var own) || own is null || own.Count == 0)
+        {
+            return null;
+        }
+        var valid = own.Distinct().ToList();
+        if (valid.Count > MaxServerPorts
+            || valid.Any(p => p.Port == 0 || p.Protocol is not (KillSwitchPort.Tcp or KillSwitchPort.Udp)))
+        {
+            return null;
+        }
+        return valid
+            .Concat(ServerWebPorts)
+            .Distinct()
+            .OrderBy(p => p.Protocol)
+            .ThenBy(p => p.Port)
+            .ToList();
+    }
+
+    /// <summary>
+    /// The address lease, and the addresses Windows' Mobile Hotspot hands out. Without the first
+    /// the PC drops off its own network a few hours in; without the second, phones connected to
+    /// the hotspot get no address.
+    /// </summary>
+    /// <remarks>
+    /// Every allowance names the addresses DHCP uses but one: the answer to the PC's own IPv4
+    /// request. It comes from the DHCP server or the ISP's relay, whose address can be public and
+    /// is not known before the PC has an address of its own; its ports alone (from 67 to 68) are
+    /// the condition, as in WireGuard's and Mullvad's kill switches. DHCPv6 answers come from
+    /// link-local addresses.
+    /// </remarks>
+    private static void AddDhcp(List<KillSwitchFilter> filters, KillSwitchLayer layer, bool v6, bool outgoing)
+    {
+        var clientPort = (ushort)(v6 ? 546 : 68);
+        var serverPort = (ushort)(v6 ? 547 : 67);
+
+        // The PC as a client: local 68 (546) with remote 67 (547).
+        IEnumerable<(IPAddress Address, byte Prefix)>? clientRemotes = (v6, outgoing) switch
+        {
+            (false, true) => DhcpNetworksV4,
+            (false, false) => null,
+            (true, true) => [DhcpServersV6, .. DhcpNetworksV6],
+            (true, false) => DhcpNetworksV6,
+        };
+        AddDhcpRole("DHCP", filters, layer, clientPort, serverPort, clientRemotes);
+
+        // The PC as a server (Mobile Hotspot): local 67 (547) with remote 68 (546). A client asks
+        // from 0.0.0.0 before it has an address.
+        IEnumerable<(IPAddress Address, byte Prefix)> serverRemotes = (v6, outgoing) switch
+        {
+            (false, true) => DhcpNetworksV4,
+            (false, false) => [(IPAddress.Any, 32), .. LocalUnicastV4],
+            _ => DhcpNetworksV6,
+        };
+        AddDhcpRole("DHCP server", filters, layer, serverPort, clientPort, serverRemotes);
+    }
+
+    private static void AddDhcpRole(
+        string name,
+        List<KillSwitchFilter> filters,
+        KillSwitchLayer layer,
+        ushort localPort,
+        ushort remotePort,
+        IEnumerable<(IPAddress Address, byte Prefix)>? remotes)
+    {
+        KillSwitchCondition[] ports =
+        [
+            new KillSwitchCondition.Protocol(Udp),
+            new KillSwitchCondition.LocalPort(localPort),
+            new KillSwitchCondition.RemotePort(remotePort),
+        ];
+        if (remotes is null)
+        {
+            filters.Add(Permit(name, layer, PermitWeight, ports));
+            return;
+        }
+        foreach (var (address, prefix) in remotes)
+        {
+            filters.Add(Permit(name, layer, PermitWeight,
+                [.. ports, new KillSwitchCondition.RemoteNetwork(address, prefix)]));
+        }
     }
 
     /// <summary>
@@ -212,8 +406,10 @@ public static class SvoRayKillSwitch
                     .DistinctBy(n => (n.Address.ToString(), n.Prefix))
                     .OrderBy(n => n.Address.ToString(), StringComparer.Ordinal)
                     .ToList();
+                var ports = FindServerPorts();
                 var key = string.Join('|', apps) + "#" + string.Join(',', tunnels)
-                    + "#" + string.Join(',', servers.Select(n => $"{n.Address}/{n.Prefix}"));
+                    + "#" + string.Join(',', servers.Select(n => $"{n.Address}/{n.Prefix}"
+                        + (ports.TryGetValue(n.Address, out var p) && p is not null ? ":" + string.Join('+', p) : "")));
                 if (_firewall is not null && key == _appliedKey)
                 {
                     return true;
@@ -221,20 +417,26 @@ public static class SvoRayKillSwitch
 
                 var fresh = _firewall is null;
                 _firewall ??= CreateFirewall();
-                if (!_firewall.Apply(Plan(apps, tunnels, servers)))
+                if (!_firewall.Apply(Plan(apps, tunnels, servers, ports)))
                 {
                     if (fresh)
                     {
                         _firewall.Dispose();
                         _firewall = null;
                     }
-                    Logging.SaveLog($"{_tag}: could not apply the filters");
+                    // Retried every 2 s: one line per filter set that fails, not one per retry.
+                    if (key != _failedKey)
+                    {
+                        Logging.SaveLog($"{_tag}: could not apply the filters");
+                        _failedKey = key;
+                    }
                     return false;
                 }
 
                 // Program names only (no paths): enough to see that, say, the FreeTurn client is in.
-                Logging.SaveLog($"{_tag}: {(fresh ? "on" : "updated")}, {apps.Count} programs ({string.Join(", ", apps.Select(Path.GetFileName))}), {tunnels.Count} tunnel adapters, {servers.Count} server addresses");
+                Logging.SaveLog($"{_tag}: {(fresh ? "on" : "updated")}, {apps.Count} programs ({string.Join(", ", apps.Select(Path.GetFileName))}), {tunnels.Count} tunnel adapters, {servers.Count} server addresses ({servers.Count(n => ports.ContainsKey(n.Address))} on known ports)");
                 _appliedKey = key;
+                _failedKey = null;
                 return true;
             }
             catch (Exception ex)
@@ -250,6 +452,7 @@ public static class SvoRayKillSwitch
     {
         lock (_lock)
         {
+            _failedKey = null;
             if (_firewall is null)
             {
                 return;
@@ -298,6 +501,25 @@ public static class SvoRayKillSwitch
         var current = SvoRayServerAddresses.Current
             .Select(a => (a, (byte)(a.AddressFamily == AddressFamily.InterNetworkV6 ? 128 : 32)));
         return excluded.Concat(current).Distinct().ToList();
+    }
+
+    /// <summary>
+    /// The current server's ports for each of its current addresses, read together so the two
+    /// always belong to the same server; none while the ports are unknown. An address kept past
+    /// TUN for an earlier server is not among them and stays allowed on every port.
+    /// </summary>
+    private static IReadOnlyDictionary<IPAddress, IReadOnlyList<KillSwitchPort>> DefaultServerPorts()
+    {
+        var (addresses, ports) = SvoRayServerAddresses.CurrentWithPorts;
+        var map = new Dictionary<IPAddress, IReadOnlyList<KillSwitchPort>>();
+        if (ports is { Count: > 0 })
+        {
+            foreach (var address in addresses)
+            {
+                map[address] = ports;
+            }
+        }
+        return map;
     }
 
     public static IReadOnlyList<(IPAddress Address, byte Prefix)> ParseServerNetworks(IEnumerable<string>? routes)

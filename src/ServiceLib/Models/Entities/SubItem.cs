@@ -69,6 +69,9 @@ public class SubItem
     /// </summary>
     public long LastSuccessTime { get; set; }
 
+    /// <summary>Refreshes in a row that brought no usable list; 0 after a success. See <see cref="SvoRaySubscriptionRefresh"/>.</summary>
+    public int FailedRefreshCount { get; set; }
+
     /// <summary>
     /// "Automatically the fastest server": while a server of this subscription is in use, SvoRay
     /// measures all of them now and then and moves to a clearly faster one by itself. Turned off

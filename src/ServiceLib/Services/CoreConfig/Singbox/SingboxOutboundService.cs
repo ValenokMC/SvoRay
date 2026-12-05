@@ -529,12 +529,21 @@ public partial class CoreConfigSingboxService
                 tls.fragment = true;
                 tls.record_fragment = true;
             }
-            if (_node.Fingerprint.IsNotEmpty())
+            // The default fingerprint applies when the node names none (the old check on the node's
+            // own value made that fallback unreachable). Reality needs uTLS in sing-box whatever
+            // the fingerprint says. The QUIC protocols keep what the node names: uTLS is not
+            // made for them.
+            var isQuic = _node.ConfigType is EConfigType.Hysteria2 or EConfigType.TUIC;
+            var fingerprint = _node.Fingerprint.IsNotEmpty() ? _node.Fingerprint
+                : isQuic ? string.Empty
+                : _config.CoreBasicItem.DefFingerprint;
+            var isReality = _node.StreamSecurity == Global.StreamSecurityReality;
+            if (fingerprint.IsNotEmpty() || isReality)
             {
                 tls.utls = new Utls4Sbox()
                 {
                     enabled = true,
-                    fingerprint = _node.Fingerprint.IsNullOrEmpty() ? _config.CoreBasicItem.DefFingerprint : _node.Fingerprint
+                    fingerprint = fingerprint.IsNullOrEmpty() ? Global.DefaultFingerprint : fingerprint
                 };
             }
             if (_node.StreamSecurity == Global.StreamSecurity)

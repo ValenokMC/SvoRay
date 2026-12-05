@@ -52,6 +52,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
 
             GenRouting();
 
+            GenSvoRayLanRouting();
+
             GenDns();
 
             GenStatistic();

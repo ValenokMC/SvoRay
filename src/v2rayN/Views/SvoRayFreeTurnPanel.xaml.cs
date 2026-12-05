@@ -27,9 +27,9 @@ public partial class SvoRayFreeTurnPanel : UserControl
         cmbProfiles.SelectionChanged += (_, _) => ShowSelected();
         // Fixed addresses only, as on the Support page; the guide in the language of the UI.
         btnGuideDocs.Click += (_, _) =>
-            ProcUtils.ProcessStart(SvoRaySupportLinks.FreeTurnGuide(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName));
+            SvoRayUrlOpener.Open(SvoRaySupportLinks.FreeTurnGuide(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName));
         btnGuideOwnServer.Tag = SvoRaySupportLinks.FreeTurnProject.Replace("https://", string.Empty);
-        btnGuideOwnServer.Click += (_, _) => ProcUtils.ProcessStart(SvoRaySupportLinks.FreeTurnProject);
+        btnGuideOwnServer.Click += (_, _) => SvoRayUrlOpener.Open(SvoRaySupportLinks.FreeTurnProject);
         Loaded += async (_, _) =>
         {
             SvoRayFreeTurnManager.Instance.Changed += OnClientsChanged;
@@ -147,7 +147,12 @@ public partial class SvoRayFreeTurnPanel : UserControl
         }
         var status = SvoRayFreeTurnManager.Instance.GetStatus(profile);
         txtStatus.Text = SvoRayFreeTurnSettings.DescribeState(profile, status);
-        txtStatus.Foreground = status?.State == ESvoRayFreeTurnState.Connected ? SvoRayPalette.Accent : SvoRayPalette.Text;
+        txtStatus.Foreground = status?.State switch
+        {
+            ESvoRayFreeTurnState.Connected => SvoRayPalette.Accent,
+            ESvoRayFreeTurnState.Failed => SvoRayPalette.Danger,
+            _ => SvoRayPalette.Text,
+        };
         _captchaUrl = status?.State == ESvoRayFreeTurnState.WaitingForCaptcha ? status.CaptchaUrl : null;
         var showCaptcha = _captchaUrl == SvoRayFreeTurnClient.CaptchaPageUrl;
         panelCaptcha.Visibility = showCaptcha ? Visibility.Visible : Visibility.Collapsed;

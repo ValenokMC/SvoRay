@@ -34,6 +34,13 @@ public static class SvoRayCaptchaView
     public static IReadOnlyList<string> VkHosts { get; } = ["vk.com", "vk.ru"];
 
     /// <summary>
+    /// The captcha window's WebView2 profile: SvoRay's own folder in the user's local app data
+    /// (<paramref name="localAppData"/>), never the program folder and never one named by an
+    /// environment variable (those are removed at startup, <see cref="SvoRayProcessEnvironment"/>).
+    /// </summary>
+    public static string UserDataFolder(string localAppData) => Path.Combine(localAppData, Global.AppName, "WebView2");
+
+    /// <summary>
     /// Whether the captcha opens by itself when it is asked for: only in SvoRay's window and only
     /// while SvoRay is on screen (minimised counts). From the tray, or without WebView2, the home
     /// screen and the tray notification offer it as before, and nothing pops up unasked.

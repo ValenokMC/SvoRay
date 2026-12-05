@@ -10,6 +10,24 @@ public class ProcessService : IDisposable
     public IntPtr Handle => _process.Handle;
     public bool HasExited => _process.HasExited;
 
+    /// <summary>The exit code, or null while the process runs.</summary>
+    public int? ExitCode => _process.HasExited ? _process.ExitCode : null;
+
+    private const int RecentLines = 15;
+    private readonly Queue<string> _recent = new();
+
+    /// <summary>The last lines the process wrote to its output and error streams (when they are read at all).</summary>
+    public string RecentOutput
+    {
+        get
+        {
+            lock (_recent)
+            {
+                return string.Join(Environment.NewLine, _recent);
+            }
+        }
+    }
+
     public ProcessService(
         string fileName,
         string arguments,
@@ -46,6 +64,8 @@ public class ProcessService : IDisposable
                 _process.StartInfo.Environment[kv.Key] = kv.Value;
             }
         }
+        // SvoRay: the cores run without the variables SvoRay does not pass on.
+        SvoRayProcessEnvironment.Scrub(_process.StartInfo);
 
         if (displayLog)
         {
@@ -129,6 +149,14 @@ public class ProcessService : IDisposable
         {
             if (e.Data.IsNotEmpty())
             {
+                lock (_recent)
+                {
+                    _recent.Enqueue(e.Data);
+                    while (_recent.Count > RecentLines)
+                    {
+                        _recent.Dequeue();
+                    }
+                }
                 _ = _updateFunc?.Invoke(false, e.Data + Environment.NewLine);
             }
         }

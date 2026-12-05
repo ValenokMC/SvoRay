@@ -14,6 +14,44 @@ public partial class MainWindow
     private string? _networkTried;
     private bool _networkReconnecting;
 
+    /// <summary>
+    /// Once after an upgrade moved LAN access to a port of its own with a password
+    /// (<see cref="SvoRayItem.LanAccessNoticePending"/>): the other devices need the new port and
+    /// password, so they are shown in a dialog that waits to be read, not a passing notice.
+    /// </summary>
+    private void ShowLanAccessNoticeWhenVisible()
+    {
+        if (!_config.SvoRayItem.LanAccessNoticePending)
+        {
+            return;
+        }
+        if (!IsVisible)
+        {
+            DependencyPropertyChangedEventHandler? shown = null;
+            shown = (_, _) =>
+            {
+                if (IsVisible)
+                {
+                    IsVisibleChanged -= shown;
+                    ShowLanAccessNoticeWhenVisible();
+                }
+            };
+            IsVisibleChanged += shown;
+            return;
+        }
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, async () =>
+        {
+            if (!_config.SvoRayItem.LanAccessNoticePending)
+            {
+                return;
+            }
+            _config.SvoRayItem.LanAccessNoticePending = false;
+            var inbound = _config.Inbound.First();
+            UI.Show(string.Format(ResUI.SvoRayLanAccessMigrated, SvoRayLanAccess.Port(inbound), inbound.User, inbound.Pass));
+            await ConfigHandler.SaveConfig(_config);
+        });
+    }
+
     private void InitNetworkWatch()
     {
         _networkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
@@ -80,7 +118,7 @@ public partial class MainWindow
             // As on a mode switch: the kill switch stays up through the gap.
             _killSwitchHeld = holding = true;
             await ToggleConnectionAsync(false);
-            await ToggleConnectionAsync(true);
+            await ToggleConnectionAsync(true, ESvoRayConnectStart.Unattended);
         }
         catch (Exception ex)
         {

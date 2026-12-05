@@ -168,7 +168,7 @@ public partial class BackupAndRestoreViewModel : MyReactiveObject
 
         FileUtils.CopyDirectory(configDir, configDirTemp, false, true, "");
         var ret = FileUtils.CreateFromDirectory(configDirZipTemp, fileName);
-        Directory.Delete(configDirZipTemp, true);
+        SvoRayFileSystem.DeleteDirectory(configDirZipTemp);
         return await Task.FromResult(ret);
     }
 }

@@ -10,6 +10,8 @@ public partial class CoreConfigSingboxService
             _coreConfig.experimental.clash_api = new Clash_Api4Sbox()
             {
                 external_controller = $"{Global.Loopback}:{AppManager.Instance.StatePort2}",
+                // SvoRay: the API answers only with the secret, see SvoRayCoreApi.
+                secret = SvoRayCoreApi.Secret,
             };
         }
 

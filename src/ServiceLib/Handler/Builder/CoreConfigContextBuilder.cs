@@ -35,6 +35,7 @@ public class CoreConfigContextBuilder
     {
         var runCoreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
         var coreType = runCoreType == ECoreType.sing_box ? ECoreType.sing_box : ECoreType.Xray;
+        var lanAccess = config.Inbound.FirstOrDefault()?.AllowLANConn == true;
         var context = new CoreConfigContext
         {
             Node = node,
@@ -52,6 +53,8 @@ public class CoreConfigContextBuilder
             IsLinux = Utils.IsLinux(),
             HasGlobalIPv6Address = Utils.HasGlobalIPv6Address(),
             IsServerIPv6Only = SvoRayTunIPv6.IsIPv6Only(SvoRayServerAddresses.Current),
+            IsPublicNetwork = lanAccess && SvoRayLanAccess.IsOnPublicNetwork(),
+            HostAddresses = lanAccess ? SvoRayLanAccess.ReadHostAddresses() : [],
             ProtectCoreTypeList = config.TunModeItem.EnableTun ? [ECoreType.Xray, ECoreType.sing_box] : []
         };
         var validatorResult = NodeValidatorResult.Empty();
@@ -354,8 +357,17 @@ public class CoreConfigContextBuilder
             {
                 try
                 {
-                    var fileContent = await File.ReadAllTextAsync(addressFileName);
-                    context.CustomOutboundContent[node.IndexId] = fileContent;
+                    // SvoRay: only the fields that describe the server reach the core.
+                    var fileContent = SvoRayCoreJson.SanitizeOutboundText(await File.ReadAllTextAsync(addressFileName),
+                        AppManager.Instance.GetCoreType(node, node.ConfigType));
+                    if (fileContent is null)
+                    {
+                        nodeValidatorResult.Errors.Add(string.Format(ResUI.SvoRayCustomOutboundNotServer, node.Remarks));
+                    }
+                    else
+                    {
+                        context.CustomOutboundContent[node.IndexId] = fileContent;
+                    }
                 }
                 catch
                 {

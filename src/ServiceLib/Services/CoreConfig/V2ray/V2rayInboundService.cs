@@ -6,7 +6,6 @@ public partial class CoreConfigV2rayService
     {
         try
         {
-            var listen = "0.0.0.0";
             var listenPort = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
             _coreConfig.inbounds = [];
             var inboundConf = _config.Inbound.First();
@@ -23,33 +22,21 @@ public partial class CoreConfigV2rayService
                     _coreConfig.inbounds.Add(inbound2);
                 }
 
-                if (inboundConf.AllowLANConn)
+                // SvoRay: LAN access is only a port of its own with a login, never the main port.
+                if (SvoRayLanInboundAllowed(inboundConf))
                 {
-                    if (inboundConf.NewPort4LAN)
-                    {
-                        var inbound3 = BuildInbound(inboundConf, EInboundProtocol.socks3, true);
-                        inbound3.listen = listen;
-                        _coreConfig.inbounds.Add(inbound3);
-
-                        // auth
-                        if (inboundConf.User.IsNotEmpty() && inboundConf.Pass.IsNotEmpty())
+                    var inbound3 = BuildInbound(inboundConf, EInboundProtocol.socks3, true);
+                    inbound3.listen = SvoRayLanAccess.ListenAddress;
+                    inbound3.settings.auth = "password";
+                    inbound3.settings.accounts =
+                    [
+                        new()
                         {
-                            inbound3.settings.auth = "password";
-                            inbound3.settings.accounts =
-                            [
-                                new()
-                                {
-                                    user = inboundConf.User,
-                                    pass = inboundConf.Pass,
-                                },
-
-                            ];
-                        }
-                    }
-                    else
-                    {
-                        inbound.listen = listen;
-                    }
+                            user = inboundConf.User,
+                            pass = inboundConf.Pass,
+                        },
+                    ];
+                    _coreConfig.inbounds.Add(inbound3);
                 }
             }
 

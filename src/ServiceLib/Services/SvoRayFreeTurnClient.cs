@@ -14,8 +14,20 @@ public enum ESvoRayFreeTurnState
     /// <summary>The client stopped; it is started again after a pause.</summary>
     Restarting,
 
-    /// <summary>The client failed too often in a row; it waits for the next connect.</summary>
+    /// <summary>The client failed too often in a row; it goes on trying, but only every few minutes.</summary>
     Failed,
+}
+
+/// <summary>What the client's errors point at, as far as its log tells.</summary>
+public enum ESvoRayFreeTurnProblem
+{
+    Unknown,
+
+    /// <summary>The VK call link is invalid, expired or the call is over: only a new link helps.</summary>
+    LinkInvalid,
+
+    /// <summary>The network, VK or the relay did not answer: waiting may help.</summary>
+    Network,
 }
 
 /// <summary>What one FreeTurn client is doing, for the FreeTurn panel.</summary>
@@ -31,6 +43,9 @@ public sealed record SvoRayFreeTurnStatus
 
     /// <summary>The last error the client reported, without its log prefix.</summary>
     public string? LastError { get; init; }
+
+    /// <summary>What <see cref="LastError"/> points at; cleared once the relay is up.</summary>
+    public ESvoRayFreeTurnProblem Problem { get; init; } = ESvoRayFreeTurnProblem.Unknown;
 }
 
 /// <summary>A running FreeTurn client, as <see cref="SvoRayFreeTurnManager"/> sees it.</summary>
@@ -58,9 +73,10 @@ public sealed record SvoRayFreeTurnClientSettings(
 /// Runs the FreeTurn client (free-turn-proxy's <c>client.exe</c>) as a hidden child process: it
 /// listens on a loopback UDP port and carries what arrives there to the FreeTurn server through
 /// the TURN relay of a VK call. The port is picked once and kept, because the core config points
-/// at it; when the client exits it is started again after a growing pause, and after
-/// <see cref="MaxFailures"/> short runs in a row it stops trying (an ended call or a revoked
-/// Client ID would otherwise mean VK logins and captchas all day).
+/// at it; when the client exits it is started again after a growing pause. After
+/// <see cref="MaxFailures"/> short runs in a row the state turns to <see cref="ESvoRayFreeTurnState.Failed"/>
+/// (with a notice) and the pauses become minutes, longest when the link is invalid (an ended call
+/// or a revoked Client ID would otherwise mean VK logins and captchas all day).
 /// <para>
 /// On Windows the client runs without SvoRay's administrator rights
 /// (<see cref="SvoRayLimitedProcess"/>), so its state lands in the user's own profile and not in
@@ -73,13 +89,18 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
 {
     private const string _tag = "SvoRayFreeTurnClient";
 
-    /// <summary>Short runs in a row before the client is given up until the next connect.</summary>
+    /// <summary>Short runs in a row before the state turns to Failed and the pauses become long.</summary>
     public const int MaxFailures = 6;
 
     /// <summary>Pauses before each restart; a client that ran for a while starts from the first again.</summary>
     private static readonly TimeSpan[] _restartDelays =
     [
         TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(60),
+    ];
+
+    private static readonly TimeSpan[] _failedDelays =
+    [
+        TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(10),
     ];
 
     private static readonly TimeSpan _healthyRun = TimeSpan.FromMinutes(1);
@@ -129,7 +150,7 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
 
         if (line!.Contains("TURN allocation up", StringComparison.Ordinal))
         {
-            return status with { State = ESvoRayFreeTurnState.Connected, CaptchaUrl = null, LastError = null };
+            return status with { State = ESvoRayFreeTurnState.Connected, CaptchaUrl = null, LastError = null, Problem = ESvoRayFreeTurnProblem.Unknown };
         }
         if (line.Contains("manual captcha solving needed", StringComparison.OrdinalIgnoreCase))
         {
@@ -159,9 +180,43 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         if (error >= 0)
         {
             var text = line[(error + "[ERROR]".Length)..].Trim();
-            return status with { LastError = text.Length > 300 ? text[..300] : text };
+            return status with
+            {
+                LastError = text.Length > 300 ? text[..300] : text,
+                Problem = ClassifyError(text, status.Problem),
+            };
         }
         return status;
+    }
+
+    private static readonly string[] _linkMarkers =
+    [
+        "call is over", "call has ended", "call ended", "call not found", "conference not found",
+        "invalid call", "invalid link", "link expired", "link is expired", "expired",
+        "forbidden", "unauthorized", "access denied", "client id", "not allowed",
+    ];
+
+    private static readonly string[] _networkMarkers =
+    [
+        "timeout", "timed out", "no such host", "connection refused", "connection reset", "network is unreachable",
+        "unreachable", "i/o", "dial", "eof", "broken pipe", "tls", "lookup",
+    ];
+
+    /// <summary>
+    /// What an [ERROR] line of the client points at. A link problem outranks a network one
+    /// (it is the one the user can fix), and an earlier verdict is kept when a line says nothing.
+    /// </summary>
+    public static ESvoRayFreeTurnProblem ClassifyError(string text, ESvoRayFreeTurnProblem previous)
+    {
+        if (_linkMarkers.Any(m => text.Contains(m, StringComparison.OrdinalIgnoreCase)))
+        {
+            return ESvoRayFreeTurnProblem.LinkInvalid;
+        }
+        if (previous != ESvoRayFreeTurnProblem.LinkInvalid && _networkMarkers.Any(m => text.Contains(m, StringComparison.OrdinalIgnoreCase)))
+        {
+            return ESvoRayFreeTurnProblem.Network;
+        }
+        return previous;
     }
 
     /// <summary>The prefix the Log page knows FreeTurn lines by.</summary>
@@ -210,6 +265,17 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         return _longHex.Replace(masked, "<hidden>");
     }
 
+    /// <summary>The sentence for a Failed client: a bad link and a bad network need different things from the user.</summary>
+    public static string DescribeFailure(ESvoRayFreeTurnProblem problem)
+    {
+        return problem switch
+        {
+            ESvoRayFreeTurnProblem.LinkInvalid => ResUI.SvoRayFreeTurnStateFailedLink,
+            ESvoRayFreeTurnProblem.Network => ResUI.SvoRayFreeTurnStateFailedNetwork,
+            _ => ResUI.SvoRayFreeTurnStateFailed,
+        };
+    }
+
     /// <summary>The port the FreeTurn client serves its manual captcha page on (captchaListenPort in free-turn-proxy).</summary>
     public const int CaptchaPagePort = 8765;
 
@@ -231,14 +297,15 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
 
     /// <summary>
     /// The client's environment: SvoRay's own, with PATH cut down to the client's folder, so the
-    /// client finds no program to open a browser with.
+    /// client finds no program to open a browser with, and without the variables SvoRay does not
+    /// pass on (<see cref="SvoRayProcessEnvironment"/>).
     /// </summary>
     public static Dictionary<string, string> BuildEnvironment(System.Collections.IDictionary current, string exeFolder)
     {
         var environment = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (System.Collections.DictionaryEntry entry in current)
         {
-            if (entry.Key is string name && entry.Value is string value)
+            if (entry.Key is string name && entry.Value is string value && !SvoRayProcessEnvironment.IsUnsafe(name))
             {
                 environment[name] = value;
             }
@@ -247,10 +314,19 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         return environment;
     }
 
-    /// <summary>The pause before restart number <paramref name="failures"/>; null once it is time to give up.</summary>
-    public static TimeSpan? RestartDelay(int failures)
+    /// <summary>
+    /// The pause before restart number <paramref name="failures"/>: seconds at first, then (from
+    /// <see cref="MaxFailures"/> on) 1, 2, 5 and 10 minutes; always 10 when the link is invalid.
+    /// </summary>
+    public static TimeSpan RestartDelay(int failures, ESvoRayFreeTurnProblem problem = ESvoRayFreeTurnProblem.Unknown)
     {
-        return failures >= MaxFailures ? null : _restartDelays[Math.Min(failures, _restartDelays.Length - 1)];
+        if (failures < MaxFailures)
+        {
+            return _restartDelays[Math.Min(failures, _restartDelays.Length - 1)];
+        }
+        return problem == ESvoRayFreeTurnProblem.LinkInvalid
+            ? _failedDelays[^1]
+            : _failedDelays[Math.Min(failures - MaxFailures, _failedDelays.Length - 1)];
     }
 
     private async Task RunAsync(CancellationToken token)
@@ -286,17 +362,25 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             }
 
             failures = DateTime.UtcNow - started >= _healthyRun ? 0 : failures + 1;
-            var delay = RestartDelay(failures);
-            if (delay is null)
+            var delay = RestartDelay(failures, Status.Problem);
+            if (failures >= MaxFailures)
             {
-                Logging.SaveLog($"{_tag}: the FreeTurn client for {_settings.Remarks} failed {failures} times in a row; giving up until the next connect");
                 Update(s => s with { State = ESvoRayFreeTurnState.Failed, CaptchaUrl = null });
-                return;
+                if (failures == MaxFailures)
+                {
+                    Logging.SaveLog($"{_tag}: the FreeTurn client for {_settings.Remarks} failed {failures} times in a row; trying again every {delay.TotalMinutes:0} min or so");
+                    var text = DescribeFailure(Status.Problem);
+                    NoticeManager.Instance.Enqueue(text);
+                    AppEvents.TrayNoticeRequested.Publish((ResUI.SvoRayFreeTurnFailedTitle, text));
+                }
             }
-            Update(s => s with { State = ESvoRayFreeTurnState.Restarting, CaptchaUrl = null });
+            else
+            {
+                Update(s => s with { State = ESvoRayFreeTurnState.Restarting, CaptchaUrl = null });
+            }
             try
             {
-                await Task.Delay(delay.Value, token);
+                await Task.Delay(delay, token);
             }
             catch (OperationCanceledException)
             {

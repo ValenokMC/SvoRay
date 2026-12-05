@@ -6,7 +6,8 @@
 # The gate every automatic release goes through, and the one to run by hand before a release:
 #   1. all tests, writing the configs SvoRay generates for each protocol (CoreFixtureConfigTests);
 #   2. a release publish with the cores pinned in build\cores.json (downloaded, SHA-256 checked);
-#   3. those configs through the very cores that publish ships (Test-Cores.ps1).
+#   3. those configs through the very cores that publish ships (Test-Cores.ps1), and started for
+#      real with traffic carried over loopback (Test-CoreSmoke.ps1).
 # Leaves dist\SvoRay-<version>-<runtime> ready for BuildInstaller.ps1 -SkipPublish.
 
 $ErrorActionPreference = 'Stop'
@@ -63,7 +64,12 @@ foreach ($name in @('WebView2Loader.dll', 'WebView2-LICENSE.txt')) {
     }
 }
 
-& (Join-Path $PSScriptRoot 'Test-Cores.ps1') -BinDir (Join-Path $distRoot "SvoRay-$Version-$Runtime\bin") -Fixtures $fixtures
+$binDir = Join-Path $distRoot "SvoRay-$Version-$Runtime\bin"
+& (Join-Path $PSScriptRoot 'Test-Cores.ps1') -BinDir $binDir -Fixtures $fixtures
+
+# The same cores started for real: a client core with SvoRay's config carries a request to a local
+# target through a server core, on loopback only.
+& (Join-Path $PSScriptRoot 'Test-CoreSmoke.ps1') -BinDir $binDir -Fixtures $fixtures
 
 # Every failure above throws. Without this, the exit code of the last program a script ran (a
 # core's "version", say) becomes the step's, which once failed a release whose checks had passed.
