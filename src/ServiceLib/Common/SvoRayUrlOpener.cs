@@ -13,11 +13,33 @@ public static class SvoRayUrlOpener
     public const int MaxLength = 2048;
     private const string _tag = "SvoRayUrlOpener";
 
+    /// <summary>Where Explorer is when Windows is on the C: drive; the fallback of <see cref="ExplorerPath"/>.</summary>
+    public const string FallbackExplorerPath = @"C:\Windows\explorer.exe";
+
     /// <summary>
-    /// A fixed path, like pnputil's in WindowsUtils: nothing an environment or a setting can
-    /// redirect. Without Explorer there, links are not opened.
+    /// Explorer in the real Windows folder, as Windows itself reports it (Windows may be on
+    /// another drive), checked to be a local path with the file there; otherwise the fixed C:
+    /// path. Never taken from an environment variable or a setting, so nothing can redirect it.
     /// </summary>
-    public const string ExplorerPath = @"C:\Windows\explorer.exe";
+    public static readonly string ExplorerPath = ResolveExplorerPath(
+        OperatingSystem.IsWindows() ? Environment.GetFolderPath(Environment.SpecialFolder.Windows) : null);
+
+    /// <summary>
+    /// <c>explorer.exe</c> inside <paramref name="windowsDirectory"/> when that is a local
+    /// absolute path and the file exists there, else <see cref="FallbackExplorerPath"/>.
+    /// </summary>
+    public static string ResolveExplorerPath(string? windowsDirectory)
+    {
+        if (SvoRayPaths.IsLocalPath(windowsDirectory))
+        {
+            var candidate = Path.Combine(windowsDirectory!, "explorer.exe");
+            if (SvoRayPaths.IsLocalPath(candidate) && File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+        return FallbackExplorerPath;
+    }
 
     /// <summary>Whether a page can be opened here at all: Explorer is where Windows keeps it.</summary>
     public static bool CanOpen => OperatingSystem.IsWindows() && File.Exists(ExplorerPath);

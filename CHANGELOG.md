@@ -5,6 +5,17 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Fixed
+
+- **Links open when Windows is installed on a drive other than C:.** SvoRay now looks for
+  Explorer in the real Windows folder.
+- **Happ routing entries with a backslash now apply.** A pattern such as `regexp:\.ru$` from a
+  subscription's routing profile was left out because of the backslash; it is accepted in
+  `regexp:` entries only (quotes, commas and control characters are still refused).
+- **Fewer errors in the log.** Measuring servers for "Auto (fastest)" no longer fails now and
+  then when many servers answer at once, and the start and every subscription refresh no longer
+  log an unhandled interaction.
+
 ## 0.8.0 — 5 December 2026
 
 ### Security

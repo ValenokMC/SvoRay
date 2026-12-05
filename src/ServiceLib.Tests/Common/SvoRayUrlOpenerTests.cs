@@ -77,9 +77,33 @@ public class SvoRayUrlOpenerTests
     }
 
     [Test]
-    public void ExplorerPath_IsAFixedFullPath()
+    public void ExplorerPath_IsAFullLocalPath()
     {
-        SvoRayUrlOpener.ExplorerPath.Should().Be(@"C:\Windows\explorer.exe");
+        SvoRayPaths.IsLocalPath(SvoRayUrlOpener.ExplorerPath).Should().BeTrue();
+        Path.GetFileName(SvoRayUrlOpener.ExplorerPath).Should().Be("explorer.exe");
+    }
+
+    [Test]
+    public void ResolveExplorerPath_UsesTheWindowsFolderOnlyWhenExplorerIsThere()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "svoray-explorer-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            SvoRayUrlOpener.ResolveExplorerPath(folder).Should().Be(SvoRayUrlOpener.FallbackExplorerPath, "no explorer.exe in it");
+
+            var fake = Path.Combine(folder, "explorer.exe");
+            File.WriteAllBytes(fake, []);
+            SvoRayUrlOpener.ResolveExplorerPath(folder).Should().Be(fake);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+
+        SvoRayUrlOpener.ResolveExplorerPath(null).Should().Be(SvoRayUrlOpener.FallbackExplorerPath);
+        SvoRayUrlOpener.ResolveExplorerPath(@"\server\share\Windows").Should().Be(SvoRayUrlOpener.FallbackExplorerPath);
+        SvoRayUrlOpener.ResolveExplorerPath(@"Windows").Should().Be(SvoRayUrlOpener.FallbackExplorerPath);
     }
 
     [Test]
