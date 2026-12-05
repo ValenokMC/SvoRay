@@ -56,8 +56,8 @@ foreach ($name in @('freeturn-client.exe', 'LICENSE.txt')) {
     }
 }
 
-# FreeTurn's captcha window loads WebView2 through this native loader next to SvoRay.exe; the
-# managed part is inside the single-file exe. Without it the captcha falls back to the browser.
+# FreeTurn's VK sign-in window loads WebView2 through this native loader next to SvoRay.exe; the
+# managed part is inside the single-file exe. Without it FreeTurn cannot sign in to VK.
 foreach ($name in @('WebView2Loader.dll', 'WebView2-LICENSE.txt')) {
     if (-not (Test-Path -LiteralPath (Join-Path $distRoot "SvoRay-$Version-$Runtime\$name") -PathType Leaf)) {
         throw "The release lacks $name."

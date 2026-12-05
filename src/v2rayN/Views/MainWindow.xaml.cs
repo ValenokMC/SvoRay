@@ -1096,6 +1096,7 @@ public partial class MainWindow
     {
         var wanted = _config.SvoRayItem.KillSwitch
             && (_killSwitchHeld || _killSwitchConnecting || MainWindowViewModel.IsSvoRayConnectionRequested(_config));
+        _killSwitchWantedNow = wanted;
         if (!wanted)
         {
             _killSwitchTimer?.Stop();
@@ -1111,9 +1112,44 @@ public partial class MainWindow
         if (_killSwitchTimer is null)
         {
             _killSwitchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-            _killSwitchTimer.Tick += (_, _) => ApplyKillSwitchResult(true, SvoRayKillSwitch.Engage());
+            _killSwitchTimer.Tick += async (_, _) => await TickKillSwitchAsync();
         }
         _killSwitchTimer.Start();
+    }
+
+    /// <summary>Whether the kill switch is wanted now; read by the background tick, written on the UI thread.</summary>
+    private volatile bool _killSwitchWantedNow;
+
+    private bool _killSwitchTickRunning;
+
+    /// <summary>
+    /// The two-second refresh, off the UI thread: finding the programs to trust lists the bin
+    /// folder and checks access rights, and applying the filters talks to the firewall. The
+    /// result is folded in on the UI thread, unless the switch was taken down meanwhile.
+    /// </summary>
+    private async Task TickKillSwitchAsync()
+    {
+        if (_killSwitchTickRunning)
+        {
+            return;
+        }
+        _killSwitchTickRunning = true;
+        try
+        {
+            var applied = await Task.Run(() => SvoRayKillSwitch.Engage(() => _killSwitchWantedNow));
+            if (_killSwitchWantedNow)
+            {
+                ApplyKillSwitchResult(true, applied);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay kill switch tick", ex);
+        }
+        finally
+        {
+            _killSwitchTickRunning = false;
+        }
     }
 
     /// <summary>
@@ -1165,7 +1201,7 @@ public partial class MainWindow
         try
         {
             tbNotify.ShowNotification(ResUI.SvoRayKillSwitchProblemTitle, message);
-            _captchaNotificationShown = false;
+            _loginNotificationShown = false;
         }
         catch (Exception ex)
         {
@@ -1257,9 +1293,13 @@ public partial class MainWindow
     private async Task ConnectAtLogonAsync()
     {
         var deadline = DateTime.UtcNow.AddSeconds(60);
-        while (DateTime.UtcNow < deadline && !System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable())
+        // A default gateway, not just any adapter that is up: a virtual one counts as "a network"
+        // from the first second, long before the real one has an address.
+        if (!await SvoRayNetworkChange.WaitForGatewayAsync(
+                () => SvoRayNetworkChange.ReadLocalAddresses().Any(a => a.HasGateway),
+                TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(2), Task.Delay))
         {
-            await Task.Delay(TimeSpan.FromSeconds(2));
+            Logging.SaveLog("SvoRay autostart: no default gateway after a minute, connecting anyway");
         }
         while (DateTime.UtcNow < deadline && ViewModel?.StatusBarViewModel.HasProfiles != true)
         {
@@ -1310,59 +1350,22 @@ public partial class MainWindow
         tbNotify.TrayBalloonTipClicked += (_, _) =>
         {
             ShowHideWindow(true);
-            // The captcha notification opens the page itself; the update one only the window.
-            if (_captchaNotificationShown && SvoRayFreeTurnCaptcha.IsWaiting())
+            // The sign-in notification opens the sign-in itself; the update one only the window.
+            if (_loginNotificationShown && SvoRayFreeTurnLogin.IsWaiting())
             {
-                SvoRayFreeTurnCaptcha.Open();
+                SvoRayFreeTurnLogin.Open();
             }
-            _captchaNotificationShown = false;
+            _loginNotificationShown = false;
         };
 
-        // FreeTurn waits for a captcha: one Windows notification from the tray per captcha.
-        SvoRayFreeTurnManager.CaptchaRequested
+        // FreeTurn waits for the VK sign-in: offered once per wait.
+        SvoRayFreeTurnManager.LoginRequested
             .AsObservable()
             .ObserveOn(RxSchedulers.MainThreadScheduler)
-            .Subscribe(_ => NotifyCaptcha());
-
-        // Solved in the browser: back to SvoRay, where it was (SvoRayCaptchaReturn).
-        SvoRayFreeTurnManager.CaptchaSolved
-            .AsObservable()
-            .ObserveOn(RxSchedulers.MainThreadScheduler)
-            .Subscribe(_ => ReturnAfterCaptcha());
+            .Subscribe(_ => NotifyLogin());
     }
 
-    private bool _captchaNotificationShown;
-
-    /// <summary>Whether the window was on screen (minimised counts) when the last captcha was asked for.</summary>
-    private bool _visibleAtCaptcha;
-
-    private void ReturnAfterCaptcha()
-    {
-        // SvoRay's captcha window has done its job; with the browser this is where SvoRay comes back.
-        SvoRayCaptchaWindow.CloseIfOpen();
-        var decision = SvoRayCaptchaReturn.Decide(_visibleAtCaptcha, IsVisible);
-        _visibleAtCaptcha = false;
-        if (decision == ESvoRayCaptchaReturn.TrayNotice)
-        {
-            try
-            {
-                tbNotify.ShowNotification(ResUI.SvoRayFreeTurnCaptchaSolvedTitle, ResUI.SvoRayFreeTurnCaptchaSolvedText);
-                _captchaNotificationShown = false;
-            }
-            catch (Exception ex)
-            {
-                Logging.SaveLog($"SvoRay captcha notification failed: {ex.GetType().Name}");
-            }
-            return;
-        }
-
-        ShowHideWindow(true);
-        if (!SvoRayForeground.BringToFront(this))
-        {
-            Logging.SaveLog("SvoRay: Windows kept the browser in front after the captcha; the taskbar button flashes");
-        }
-        NoticeManager.Instance.Enqueue(ResUI.SvoRayFreeTurnCaptchaSolved);
-    }
+    private bool _loginNotificationShown;
 
     private void ShowTrayNotice(string title, string text)
     {
@@ -1376,29 +1379,39 @@ public partial class MainWindow
         }
     }
 
-    private void NotifyCaptcha()
+    private void NotifyLogin()
     {
-        _visibleAtCaptcha = IsVisible;
-        // On screen: the captcha opens in SvoRay's own window by itself. From the tray, or without
-        // WebView2, the home screen and this notification offer it, and nothing pops up unasked.
-        if (SvoRayCaptchaView.OpensByItself(IsVisible, SvoRayCaptchaWindow.IsUsable))
+        // On screen: the sign-in opens in SvoRay's own window by itself. From the tray the home
+        // screen and this notification offer it, and nothing pops up unasked.
+        if (SvoRayVkLogin.OpensByItself(IsVisible, SvoRayFreeTurnLogin.CanOpen))
         {
-            SvoRayFreeTurnCaptcha.Open();
+            SvoRayFreeTurnLogin.Open();
+            return;
+        }
+        if (IsVisible && WindowState != WindowState.Minimized)
+        {
+            // On screen without WebView2: the home screen's notice says what is missing.
             return;
         }
         try
         {
-            tbNotify.ShowNotification(ResUI.SvoRayFreeTurnCaptchaNotifyTitle, ResUI.SvoRayFreeTurnCaptchaNotifyText);
-            _captchaNotificationShown = true;
+            tbNotify.ShowNotification(ResUI.SvoRayFreeTurnVkLoginNotifyTitle, ResUI.SvoRayFreeTurnVkLoginNotifyText);
+            _loginNotificationShown = true;
         }
         catch (Exception ex)
         {
-            Logging.SaveLog($"SvoRay captcha notification failed: {ex.GetType().Name}");
+            Logging.SaveLog($"SvoRay sign-in notification failed: {ex.GetType().Name}");
         }
     }
 
     private async Task CheckAppUpdateIfDueAsync()
     {
+        // The background check is skipped on a metered connection (a phone's hotspot); the
+        // "check for updates" button still works.
+        if (SvoRayMetered.IsMetered)
+        {
+            return;
+        }
         var last = DateTimeOffset.FromUnixTimeSeconds(Math.Max(0, _config.SvoRayItem.LastUpdateCheck));
         if (DateTimeOffset.UtcNow - last >= SvoRayAppUpdate.CheckInterval
             && await CheckAppUpdateAsync(manual: false))
@@ -1434,7 +1447,7 @@ public partial class MainWindow
             tbNotify.ShowNotification(
                 string.Format(ResUI.SvoRayUpdateNotifyTitle, release.Version.ToString(3)),
                 ResUI.SvoRayUpdateNotifyText);
-            _captchaNotificationShown = false;
+            _loginNotificationShown = false;
         }
         catch (Exception ex)
         {

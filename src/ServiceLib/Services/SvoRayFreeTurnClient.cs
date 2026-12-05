@@ -5,8 +5,11 @@ public enum ESvoRayFreeTurnState
     /// <summary>The client is starting or getting the relay credentials.</summary>
     Starting,
 
-    /// <summary>VK asked for a captcha the client could not solve on its own.</summary>
-    WaitingForCaptcha,
+    /// <summary>
+    /// The connection needs the user's VK account and no session is saved (or VK turned the saved
+    /// one down): the client waits, not started, until the user signs in to VK.
+    /// </summary>
+    WaitingForVkLogin,
 
     /// <summary>At least one stream reached the server through the relay.</summary>
     Connected,
@@ -28,6 +31,9 @@ public enum ESvoRayFreeTurnProblem
 
     /// <summary>The network, VK or the relay did not answer: waiting may help.</summary>
     Network,
+
+    /// <summary>VK turned the saved web session down (or there was none): only a new sign-in helps.</summary>
+    VkSession,
 }
 
 /// <summary>What one FreeTurn client is doing, for the FreeTurn panel.</summary>
@@ -37,9 +43,6 @@ public sealed record SvoRayFreeTurnStatus
     public required string Key { get; init; }
     public string Remarks { get; init; } = string.Empty;
     public ESvoRayFreeTurnState State { get; init; } = ESvoRayFreeTurnState.Starting;
-
-    /// <summary>The local page with the captcha, once the client has offered one.</summary>
-    public string? CaptchaUrl { get; init; }
 
     /// <summary>The last error the client reported, without its log prefix.</summary>
     public string? LastError { get; init; }
@@ -62,12 +65,18 @@ public interface ISvoRayFreeTurnClient : IDisposable
 
 /// <summary>Everything needed to start one FreeTurn client.</summary>
 /// <param name="Secrets">Values masked in the client's log before SvoRay keeps or shows it: the call link, the key, the Client ID.</param>
+/// <param name="VkSession">
+/// The VK web session the client's arguments point at, for a connection through a VK call; null
+/// for one that needs none (a WorkSpace guest link, the direct provider). Without a saved session
+/// the client is not started but waits for the sign-in.
+/// </param>
 public sealed record SvoRayFreeTurnClientSettings(
     string Key,
     string Remarks,
     string ExePath,
     Func<int, IReadOnlyList<string>> BuildArguments,
-    IReadOnlyList<string>? Secrets = null);
+    IReadOnlyList<string>? Secrets = null,
+    SvoRayVkSession? VkSession = null);
 
 /// <summary>
 /// Runs the FreeTurn client (free-turn-proxy's <c>client.exe</c>) as a hidden child process: it
@@ -76,13 +85,20 @@ public sealed record SvoRayFreeTurnClientSettings(
 /// at it; when the client exits it is started again after a growing pause. After
 /// <see cref="MaxFailures"/> short runs in a row the state turns to <see cref="ESvoRayFreeTurnState.Failed"/>
 /// (with a notice) and the pauses become minutes, longest when the link is invalid (an ended call
-/// or a revoked Client ID would otherwise mean VK logins and captchas all day).
+/// or a revoked Client ID would otherwise mean VK logins all day).
+/// <para>
+/// A VK call is joined from the user's VK account (free-turn-proxy 5): without a saved session
+/// (<see cref="SvoRayVkSession"/>) the client is not started, the state is
+/// <see cref="ESvoRayFreeTurnState.WaitingForVkLogin"/>, and it starts as soon as the user has
+/// signed in. When VK turns the session down, the client says so and exits; the session is
+/// dropped and the client waits for a new sign-in instead of asking VK again and again.
+/// </para>
 /// <para>
 /// On Windows the client runs without SvoRay's administrator rights
 /// (<see cref="SvoRayLimitedProcess"/>), so its state lands in the user's own profile and not in
 /// the program folder. It never opens a browser itself: its PATH holds only its own folder, where
-/// neither rundll32 nor cmd is found, and SvoRay offers the captcha page instead. The process sits
-/// in a job object, so it ends with SvoRay even when SvoRay is killed.
+/// neither rundll32 nor cmd is found. The process sits in a job object, so it ends with SvoRay
+/// even when SvoRay is killed.
 /// </para>
 /// </summary>
 public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
@@ -104,17 +120,17 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
     ];
 
     private static readonly TimeSpan _healthyRun = TimeSpan.FromMinutes(1);
+
+    /// <summary>How often a client that waits for the VK sign-in looks at the session file again, besides being told.</summary>
+    private static readonly TimeSpan _sessionPoll = TimeSpan.FromSeconds(15);
+
     private static readonly Lock _jobLock = new();
     private static WindowsJobService? _job;
-    private static readonly Regex _captchaPage = new(@"^http://(?:localhost|127\.0\.0\.1):(\d{1,5})/?$", RegexOptions.CultureInvariant);
 
     private readonly SvoRayFreeTurnClientSettings _settings;
     private readonly CancellationTokenSource _cts = new();
     private readonly Lock _lock = new();
     private Process? _process;
-
-    /// <summary>The running client's process id, read and written under <see cref="_lock"/>.</summary>
-    private int? _processId;
     private SvoRayFreeTurnStatus _status;
 
     public int ListenPort { get; }
@@ -143,6 +159,9 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
     /// <summary>
     /// The status after one line of the client's log. The client logs with Go's standard logger
     /// ("date time [LEVEL] text"); only the lines that change what the user should do are read.
+    /// The client's terminal errors are joined Go errors, so what they are about (VK_SESSION_EXPIRED,
+    /// INVALID_JOIN_LINK, "VK WorkSpace: ...") comes on a line of its own, without the date: such
+    /// a line after an error belongs to that error.
     /// </summary>
     public static SvoRayFreeTurnStatus ReadLogLine(SvoRayFreeTurnStatus status, string? line)
     {
@@ -153,30 +172,7 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
 
         if (line!.Contains("TURN allocation up", StringComparison.Ordinal))
         {
-            return status with { State = ESvoRayFreeTurnState.Connected, CaptchaUrl = null, LastError = null, Problem = ESvoRayFreeTurnProblem.Unknown };
-        }
-        if (line.Contains("manual captcha solving needed", StringComparison.OrdinalIgnoreCase))
-        {
-            return status with { State = ESvoRayFreeTurnState.WaitingForCaptcha };
-        }
-        // The manual captcha names its local page as the last word of the line. The browser PoW of
-        // -advanced-captcha (which SvoRay does not pass) also waits, but its page has a path.
-        if (line.Contains("if the browser did not open", StringComparison.OrdinalIgnoreCase)
-            || line.Contains("waiting for browser PoW computation", StringComparison.OrdinalIgnoreCase))
-        {
-            var trimmed = line.TrimEnd();
-            var port = CaptchaPort(trimmed[(trimmed.LastIndexOf(' ') + 1)..]);
-            // The log only confirms the page is up; what is opened is SvoRay's own constant.
-            return port == CaptchaPagePort
-                ? status with { State = ESvoRayFreeTurnState.WaitingForCaptcha, CaptchaUrl = CaptchaPageUrl }
-                : status with { State = ESvoRayFreeTurnState.WaitingForCaptcha };
-        }
-        // "Got token from browser" is what 4.2.1 logs once the manual captcha is solved.
-        if (line.Contains("received success token", StringComparison.OrdinalIgnoreCase)
-            || line.Contains("Got token from browser", StringComparison.OrdinalIgnoreCase)
-            || line.Contains("browser PoW received", StringComparison.OrdinalIgnoreCase))
-        {
-            return status with { State = ESvoRayFreeTurnState.Starting, CaptchaUrl = null };
+            return status with { State = ESvoRayFreeTurnState.Connected, LastError = null, Problem = ESvoRayFreeTurnProblem.Unknown };
         }
 
         var error = line.IndexOf("[ERROR]", StringComparison.Ordinal);
@@ -185,15 +181,45 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             var text = line[(error + "[ERROR]".Length)..].Trim();
             return status with
             {
-                LastError = text.Length > 300 ? text[..300] : text,
+                LastError = Shorten(text),
                 Problem = ClassifyError(text, status.Problem),
             };
+        }
+        if (status.LastError is not null && !_goStamp.IsMatch(line))
+        {
+            return status with
+            {
+                LastError = Shorten($"{status.LastError} {line.Trim()}"),
+                Problem = ClassifyError(line, status.Problem),
+            };
+        }
+        // The session's own markers count wherever they are, a [WARN] line included.
+        if (IsSessionProblem(line))
+        {
+            return status with { Problem = ESvoRayFreeTurnProblem.VkSession };
         }
         return status;
     }
 
+    private static string Shorten(string text) => text.Length > 300 ? text[..300] : text;
+
+    /// <summary>
+    /// What says the VK web session is missing or turned down, in free-turn-proxy 5.1: its error
+    /// codes, the sentence it exits with, and its complaints about the session file.
+    /// </summary>
+    private static readonly string[] _sessionMarkers =
+    [
+        "VK_SESSION_EXPIRED", "VK_SESSION_REQUIRED", "VK_AUTH_CANCELLED",
+        "VK session rejected", "vk session file", "vk: empty or invalid cookies",
+        "сессия VK истекла", "сессия VK не найдена",
+    ];
+
+    private static bool IsSessionProblem(string text)
+        => _sessionMarkers.Any(m => text.Contains(m, StringComparison.OrdinalIgnoreCase));
+
     private static readonly string[] _linkMarkers =
     [
+        "INVALID_JOIN_LINK", "CALL_FULL", "invalid guest", "guest invitation rejected", "call grant rejected",
         "call is over", "call has ended", "call ended", "call not found", "conference not found",
         "invalid call", "invalid link", "link expired", "link is expired", "expired",
         "forbidden", "unauthorized", "access denied", "client id", "not allowed",
@@ -202,20 +228,26 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
     private static readonly string[] _networkMarkers =
     [
         "timeout", "timed out", "no such host", "connection refused", "connection reset", "network is unreachable",
-        "unreachable", "i/o", "dial", "eof", "broken pipe", "tls", "lookup",
+        "unreachable", "i/o", "dial", "eof", "broken pipe", "tls", "lookup", "rate limit",
     ];
 
     /// <summary>
-    /// What an [ERROR] line of the client points at. A link problem outranks a network one
-    /// (it is the one the user can fix), and an earlier verdict is kept when a line says nothing.
+    /// What an [ERROR] line of the client points at. The VK session outranks the rest (the client
+    /// cannot go on without a new sign-in), a link problem outranks a network one (it is the one
+    /// the user can fix), and an earlier verdict is kept when a line says nothing.
     /// </summary>
     public static ESvoRayFreeTurnProblem ClassifyError(string text, ESvoRayFreeTurnProblem previous)
     {
+        if (IsSessionProblem(text))
+        {
+            return ESvoRayFreeTurnProblem.VkSession;
+        }
         if (_linkMarkers.Any(m => text.Contains(m, StringComparison.OrdinalIgnoreCase)))
         {
-            return ESvoRayFreeTurnProblem.LinkInvalid;
+            return previous == ESvoRayFreeTurnProblem.VkSession ? previous : ESvoRayFreeTurnProblem.LinkInvalid;
         }
-        if (previous != ESvoRayFreeTurnProblem.LinkInvalid && _networkMarkers.Any(m => text.Contains(m, StringComparison.OrdinalIgnoreCase)))
+        if (previous is not ESvoRayFreeTurnProblem.LinkInvalid and not ESvoRayFreeTurnProblem.VkSession
+            && _networkMarkers.Any(m => text.Contains(m, StringComparison.OrdinalIgnoreCase)))
         {
             return ESvoRayFreeTurnProblem.Network;
         }
@@ -268,73 +300,36 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         return _longHex.Replace(masked, "<hidden>");
     }
 
-    /// <summary>The sentence for a Failed client: a bad link and a bad network need different things from the user.</summary>
+    /// <summary>The sentence for a Failed client: a bad link, a bad network and a dropped VK session need different things from the user.</summary>
     public static string DescribeFailure(ESvoRayFreeTurnProblem problem)
     {
         return problem switch
         {
             ESvoRayFreeTurnProblem.LinkInvalid => ResUI.SvoRayFreeTurnStateFailedLink,
             ESvoRayFreeTurnProblem.Network => ResUI.SvoRayFreeTurnStateFailedNetwork,
+            ESvoRayFreeTurnProblem.VkSession => ResUI.SvoRayFreeTurnStateVkLogin,
             _ => ResUI.SvoRayFreeTurnStateFailed,
         };
     }
 
-    /// <summary>The port the FreeTurn client serves its manual captcha page on (captchaListenPort in free-turn-proxy).</summary>
-    public const int CaptchaPagePort = 8765;
-
-    /// <summary>The page SvoRay opens for a captcha: a constant, so nothing from the client's log reaches a command line.</summary>
-    public const string CaptchaPageUrl = "http://localhost:8765/";
-
     /// <summary>
-    /// <paramref name="next"/>, unless it offers the captcha page that <paramref name="previous"/>
-    /// did not and <paramref name="pageIsOurs"/> says another program answers on its port: the
-    /// port is fixed in the client, so any program of the user could have taken it first and
-    /// would get the VK session the user signs in with. The page is then not offered at all.
+    /// The variables free-turn-proxy reads a VK session from. SvoRay hands the client its session
+    /// as a file of its own; one the user's environment happens to carry is not passed on.
     /// </summary>
-    public static SvoRayFreeTurnStatus ConfirmCaptchaPage(SvoRayFreeTurnStatus previous, SvoRayFreeTurnStatus next, Func<bool> pageIsOurs)
-    {
-        if (next.CaptchaUrl is null || next.CaptchaUrl == previous.CaptchaUrl || pageIsOurs())
-        {
-            return next;
-        }
-        return next with { CaptchaUrl = null, LastError = string.Format(ResUI.SvoRayFreeTurnCaptchaPortTaken, CaptchaPagePort) };
-    }
-
-    /// <summary>Whether the client with <paramref name="processId"/> alone listens on <see cref="CaptchaPagePort"/>.</summary>
-    public static bool IsCaptchaPageOf(int? processId)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            // The owner of a port is only read on Windows, the one system SvoRay ships for.
-            return true;
-        }
-        return processId is { } pid && SvoRayTcpListeners.IsOwnedBy(SvoRayTcpListeners.Current(), CaptchaPagePort, pid);
-    }
-
-    /// <summary>
-    /// The port of a captcha page, from text that is exactly <c>http://localhost:port</c> (or
-    /// 127.0.0.1); null for anything else. Only used to check the client's log line.
-    /// </summary>
-    public static int? CaptchaPort(string? url)
-    {
-        var match = _captchaPage.Match(url ?? string.Empty);
-        return match.Success && int.TryParse(match.Groups[1].Value, System.Globalization.NumberStyles.None,
-            System.Globalization.CultureInfo.InvariantCulture, out var port) && port is > 0 and <= 65535
-            ? port
-            : null;
-    }
+    public static IReadOnlyList<string> VkSessionVariables { get; } = ["VK_COOKIES", "VK_USER_AGENT"];
 
     /// <summary>
     /// The client's environment: SvoRay's own, with PATH cut down to the client's folder, so the
     /// client finds no program to open a browser with, and without the variables SvoRay does not
-    /// pass on (<see cref="SvoRayProcessEnvironment"/>).
+    /// pass on (<see cref="SvoRayProcessEnvironment"/>, <see cref="VkSessionVariables"/>).
     /// </summary>
     public static Dictionary<string, string> BuildEnvironment(System.Collections.IDictionary current, string exeFolder)
     {
         var environment = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (System.Collections.DictionaryEntry entry in current)
         {
-            if (entry.Key is string name && entry.Value is string value && !SvoRayProcessEnvironment.IsUnsafe(name))
+            if (entry.Key is string name && entry.Value is string value && !SvoRayProcessEnvironment.IsUnsafe(name)
+                && !VkSessionVariables.Contains(name, StringComparer.OrdinalIgnoreCase))
             {
                 environment[name] = value;
             }
@@ -358,11 +353,37 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             : _failedDelays[Math.Min(failures - MaxFailures, _failedDelays.Length - 1)];
     }
 
+    /// <summary>
+    /// Whether a client drops its VK session after its process ended, given the problem its log
+    /// showed: a session VK turned down is of no use, and the client waits for a new sign-in
+    /// instead of starting again after <see cref="RestartDelay"/>.
+    /// </summary>
+    public static bool ShouldDropSession(ESvoRayFreeTurnProblem problem, bool usesVkSession)
+        => usesVkSession && problem == ESvoRayFreeTurnProblem.VkSession;
+
     private async Task RunAsync(CancellationToken token)
     {
         var failures = 0;
         while (!token.IsCancellationRequested)
         {
+            var session = _settings.VkSession;
+            if (session is not null && !session.Exists())
+            {
+                // Nothing to join the call with: no VK login is tried until the user has signed in.
+                Update(s => s with { State = ESvoRayFreeTurnState.WaitingForVkLogin });
+                try
+                {
+                    await session.WaitForChangeAsync(_sessionPoll, token);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                failures = 0;
+                continue;
+            }
+
+            var generation = session?.Generation ?? 0;
             var started = DateTime.UtcNow;
             try
             {
@@ -377,7 +398,7 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
                 // It is never started with SvoRay's own rights instead: its state would land in the
                 // program folder and be read back by every later run.
                 Logging.SaveLog($"{_tag}: could not start the FreeTurn client without administrator rights: {ex.Message}");
-                Update(s => s with { State = ESvoRayFreeTurnState.Failed, CaptchaUrl = null, LastError = ex.Message });
+                Update(s => s with { State = ESvoRayFreeTurnState.Failed, LastError = ex.Message });
                 return;
             }
             catch (Exception ex)
@@ -390,11 +411,20 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
                 break;
             }
 
+            // Dropped only if nobody signed in again meanwhile; if it cannot be dropped, the
+            // pauses below keep the client from asking VK in a loop.
+            if (session is not null && ShouldDropSession(Status.Problem, usesVkSession: true) && session.Forget(generation))
+            {
+                Logging.SaveLog($"{_tag}: VK turned down the session of {_settings.Remarks}; FreeTurn waits for a new VK sign-in");
+                failures = 0;
+                continue;
+            }
+
             failures = DateTime.UtcNow - started >= _healthyRun ? 0 : failures + 1;
             var delay = RestartDelay(failures, Status.Problem);
             if (failures >= MaxFailures)
             {
-                Update(s => s with { State = ESvoRayFreeTurnState.Failed, CaptchaUrl = null });
+                Update(s => s with { State = ESvoRayFreeTurnState.Failed });
                 if (failures == MaxFailures)
                 {
                     Logging.SaveLog($"{_tag}: the FreeTurn client for {_settings.Remarks} failed {failures} times in a row; trying again every {delay.TotalMinutes:0} min or so");
@@ -405,7 +435,7 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             }
             else
             {
-                Update(s => s with { State = ESvoRayFreeTurnState.Restarting, CaptchaUrl = null });
+                Update(s => s with { State = ESvoRayFreeTurnState.Restarting });
             }
             try
             {
@@ -424,7 +454,12 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         var folder = Path.GetDirectoryName(_settings.ExePath) ?? string.Empty;
         var environment = BuildEnvironment(Environment.GetEnvironmentVariables(), folder);
 
-        Update(s => s with { State = ESvoRayFreeTurnState.Starting, CaptchaUrl = null });
+        // A session problem belongs to the session it was seen with; this run may have a new one.
+        Update(s => s with
+        {
+            State = ESvoRayFreeTurnState.Starting,
+            Problem = s.Problem == ESvoRayFreeTurnProblem.VkSession ? ESvoRayFreeTurnProblem.Unknown : s.Problem,
+        });
         if (OperatingSystem.IsWindows())
         {
             await RunLimitedAsync(arguments, folder, environment, token);
@@ -460,13 +495,11 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
                     throw new LimitedStartException("the client could not be tied to SvoRay's job", null);
                 }
                 limited.Resume();
-                _processId = limited.Process.Id;
                 readers = Task.WhenAll(ReadLinesAsync(limited.Output), ReadLinesAsync(limited.Error));
                 _process = limited.Process;
             }
             catch
             {
-                _processId = null;
                 limited.Terminate();
                 limited.Dispose();
                 throw;
@@ -484,7 +517,6 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             lock (_lock)
             {
                 _process = null;
-                _processId = null;
             }
             limited.Terminate();
             // Closing the pipes ends their reads even if another process still holds a writing end.
@@ -523,7 +555,6 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         {
             token.ThrowIfCancellationRequested();
             process.Start();
-            _processId = process.Id;
             readers = Task.WhenAll(ReadLinesAsync(process.StandardOutput), ReadLinesAsync(process.StandardError));
             _process = process;
         }
@@ -537,7 +568,6 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             lock (_lock)
             {
                 _process = null;
-                _processId = null;
             }
             Kill(process);
         }
@@ -563,18 +593,7 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         {
             while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
             {
-                var refused = false;
-                Update(s =>
-                {
-                    var read = ReadLogLine(s, line);
-                    var next = ConfirmCaptchaPage(s, read, () => IsCaptchaPageOf(_processId));
-                    refused = read.CaptchaUrl is not null && next.CaptchaUrl is null;
-                    return next;
-                });
-                if (refused)
-                {
-                    Logging.SaveLog($"{_tag}: another program listens on the captcha port {CaptchaPagePort}; the page is not offered");
-                }
+                Update(s => ReadLogLine(s, line));
                 if (line.IsNotEmpty())
                 {
                     // Into SvoRay's log file and its Log page, like a core's output.

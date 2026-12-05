@@ -32,7 +32,7 @@
 		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
 		<PackageReference Include="ReactiveUI.WPF" />
-		<!-- FreeTurn's captcha window (SvoRayCaptchaWindow); the WebView2 Runtime itself comes with Windows -->
+		<!-- FreeTurn's VK sign-in window (SvoRayVkLoginWindow); the WebView2 Runtime itself comes with Windows -->
 		<PackageReference Include="Microsoft.Web.WebView2" />
 	</ItemGroup>
 

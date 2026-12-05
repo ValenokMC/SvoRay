@@ -543,6 +543,9 @@ public static class ConfigHandler
         return await SetDefaultServerIndex(config, item?.IndexId);
     }
 
+    /// <summary>The subscription the active server was last seen in; see <see cref="GetDefaultServer"/>.</summary>
+    private static volatile string? _lastActiveSubid;
+
     /// <summary>
     /// Get the current default server profile
     /// If the current default is invalid, selects a new default
@@ -554,11 +557,18 @@ public static class ConfigHandler
         var item = await AppManager.Instance.GetProfileItem(config.IndexId);
         if (item is null)
         {
-            var item2 = await SQLiteHelper.Instance.TableAsync<ProfileItem>().FirstOrDefaultAsync();
+            // SvoRay: the active server is gone. One of its own subscription takes its place,
+            // not the first server of the whole list, which may belong to another provider.
+            var lastSubid = _lastActiveSubid;
+            var item2 = SvoRayServerChoice.Replacement(
+                lastSubid.IsNotEmpty() ? await AppManager.Instance.ProfileItems(lastSubid!) : null,
+                config.SubIndexId.IsNotEmpty() ? await AppManager.Instance.ProfileItems(config.SubIndexId!) : null,
+                await SQLiteHelper.Instance.TableAsync<ProfileItem>().ToListAsync());
             await SetDefaultServerIndex(config, item2?.IndexId);
             return item2;
         }
 
+        _lastActiveSubid = item.Subid;
         return item;
     }
 

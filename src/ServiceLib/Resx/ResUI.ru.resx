@@ -2469,9 +2469,6 @@
   <data name="SvoRayAutoStartUnprotected" xml:space="preserve">
     <value>SvoRay не включил запуск вместе с Windows: «{0}» можно изменить без прав администратора, значит SvoRay могли подменить, а Windows запускала бы подмену от имени администратора при каждом входе. Установите SvoRay установщиком (в Program Files) или перенесите папку SvoRay туда, где менять файлы могут только администраторы.</value>
   </data>
-  <data name="SvoRayFreeTurnCaptchaPortTaken" xml:space="preserve">
-    <value>Порт {0}, на котором клиент FreeTurn показывает капчу, слушает другая программа, поэтому SvoRay её не открывает: всё введённое там попало бы к этой программе. Закройте программу, которая занимает порт {0}, и подключитесь снова.</value>
-  </data>
   <data name="SvoRayFreeTurnLinkInvalid" xml:space="preserve">
     <value>Это не ссылка FreeTurn, или в ней ошибка.</value>
   </data>
@@ -2485,7 +2482,7 @@
     <value>Ссылки FreeTurn с AmneziaWG пока не поддерживаются.</value>
   </data>
   <data name="SvoRayFreeTurnDescription" xml:space="preserve">
-    <value>Подключение через релей звонков ВКонтакте. Работает, когда оператор пускает только сайты из белого списка. Нужны ссылка FreeTurn от владельца сервера и ссылка на звонок ВК.</value>
+    <value>Подключение через релей звонков ВКонтакте. Работает, когда оператор пускает только сайты из белого списка. Нужны ссылка FreeTurn от владельца сервера, ссылка на звонок ВК и вход в ваш аккаунт ВК.</value>
   </data>
   <data name="SvoRayFreeTurnLinkLabel" xml:space="preserve">
     <value>Ссылка FreeTurn</value>
@@ -2506,7 +2503,7 @@
     <value>Ссылка на звонок ВК</value>
   </data>
   <data name="SvoRayFreeTurnCallLinkHelp" xml:space="preserve">
-    <value>Создайте звонок в ВК, скопируйте ссылку на него и не завершайте звонок.</value>
+    <value>Создайте звонок в ВК, скопируйте ссылку на него и не завершайте звонок. Подойдёт и гостевая ссылка VK WorkSpace (calls.myteam.mail.ru/join/…): для неё вход в ВК не нужен.</value>
   </data>
   <data name="SvoRayFreeTurnCallLinkInvalid" xml:space="preserve">
     <value>Нужна ссылка вида https://…, без пробелов.</value>
@@ -2529,9 +2526,6 @@
   <data name="SvoRayFreeTurnStateStarting" xml:space="preserve">
     <value>Получаю доступ к релею ВК…</value>
   </data>
-  <data name="SvoRayFreeTurnStateCaptcha" xml:space="preserve">
-    <value>ВК просит капчу. Нажмите «Открыть капчу» и решите её в браузере.</value>
-  </data>
   <data name="SvoRayFreeTurnStateConnected" xml:space="preserve">
     <value>Подключено через релей ВК.</value>
   </data>
@@ -2543,9 +2537,6 @@
   </data>
   <data name="SvoRayFreeTurnLastError" xml:space="preserve">
     <value>Последняя ошибка: {0}</value>
-  </data>
-  <data name="SvoRayFreeTurnOpenCaptcha" xml:space="preserve">
-    <value>Открыть капчу</value>
   </data>
   <data name="SvoRayFreeTurnMissingClient" xml:space="preserve">
     <value>Клиент FreeTurn не найден в папке программы. Переустановите SvoRay.</value>
@@ -3461,15 +3452,6 @@
   <data name="SvoRaySubsNoLinkGroup" xml:space="preserve">
     <value>группа без ссылки</value>
   </data>
-  <data name="SvoRayFreeTurnCaptchaAddress" xml:space="preserve">
-    <value>Или откройте этот адрес в браузере:</value>
-  </data>
-  <data name="SvoRayFreeTurnCopy" xml:space="preserve">
-    <value>Копировать</value>
-  </data>
-  <data name="SvoRayFreeTurnCopied" xml:space="preserve">
-    <value>Скопировано</value>
-  </data>
   <data name="SvoRayAppExpertGroupTitle" xml:space="preserve">
     <value>Для опытных</value>
   </data>
@@ -3764,18 +3746,6 @@
   <data name="SvoRaySupportCoresTip" xml:space="preserve">
     <value>SvoRay ставит эти ядра в закреплённых и проверенных версиях.</value>
   </data>
-  <data name="SvoRayFreeTurnCaptchaBanner" xml:space="preserve">
-    <value>ВК просит капчу: пройдите её, чтобы подключиться через FreeTurn.</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaCopied" xml:space="preserve">
-    <value>Адрес скопирован: {0}. Откройте его в браузере.</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaNotifyTitle" xml:space="preserve">
-    <value>ВК просит капчу</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaNotifyText" xml:space="preserve">
-    <value>Нажмите, чтобы открыть её. FreeTurn подключится, когда капча будет пройдена.</value>
-  </data>
   <data name="SvoRayValueDefault" xml:space="preserve">
     <value>По умолчанию</value>
   </data>
@@ -3963,8 +3933,8 @@
     <value>1. Вставьте ссылку FreeTurn в поле «Ссылка FreeTurn» ниже и нажмите «Добавить».
 2. Создайте звонок во ВКонтакте и не завершайте его, пока пользуетесь FreeTurn.
 3. Скопируйте ссылку на звонок, вставьте её в поле «Ссылка на звонок ВК» и нажмите «Сохранить».
-4. На Главной выберите сервер «FreeTurn · …» и подключитесь.
-5. Если ВК попросит капчу, Главная скажет об этом: нажмите «Открыть капчу» и пройдите её.</value>
+4. Нажмите «Войти в ВК» и войдите в свой аккаунт: FreeTurn входит в звонок от него. Гостевой ссылке VK WorkSpace вход не нужен.
+5. На Главной выберите сервер «FreeTurn · …» и подключитесь.</value>
   </data>
   <data name="SvoRayBypassMoreFreeTurn" xml:space="preserve">
     <value>Дополнительно: FreeTurn</value>
@@ -3979,13 +3949,13 @@
     <value>Потоки</value>
   </data>
   <data name="SvoRayFreeTurnStreamsTip" xml:space="preserve">
-    <value>Параллельные потоки через релей ВК, от 1 до 64; 0 — как в ссылке (для ВК клиент берёт 12). Больше потоков — быстрее и устойчивее, но нужно больше входов в ВК, и капча будет чаще.</value>
+    <value>Параллельные потоки через релей ВК, от 1 до 64; 0 — как в ссылке (для ВК клиент берёт 12). Больше потоков — быстрее и устойчивее, но больше запросов к ВК от вашего аккаунта.</value>
   </data>
   <data name="SvoRayFreeTurnStreamsPerCred" xml:space="preserve">
     <value>Потоков на один вход в ВК</value>
   </data>
   <data name="SvoRayFreeTurnStreamsPerCredTip" xml:space="preserve">
-    <value>Сколько потоков делят один вход в ВК, от 1 до 64; 0 — как в ссылке (клиент берёт 12). Меньше потоков на вход — больше входов и чаще капча.</value>
+    <value>Сколько потоков делят одни данные релея ВК, от 1 до 64; 0 — как в ссылке (клиент берёт 12). Меньше потоков на них — больше запросов к ВК от вашего аккаунта.</value>
   </data>
   <data name="SvoRayFreeTurnTransport" xml:space="preserve">
     <value>Транспорт до релея ВК</value>
@@ -4007,7 +3977,7 @@
   </data>
   <data name="SvoRayFreeTurnGuideProblems" xml:space="preserve">
     <value>• Не подключается — звонок ВК должен идти. Если он завершился, создайте новый, вставьте его ссылку и нажмите «Сохранить».
-• ВК просит капчу — нажмите «Открыть капчу» на Главной и пройдите её; дальше подключение пойдёт само.
+• Просит войти в ВК — вход истёк или ВК его отклонил: нажмите «Войти в ВК» на Главной и войдите снова. Если страница ВК не открывается, отключите VPN или выберите другой сервер и войдите.
 • Сервер не пускает — владелец сервера должен разрешить ваш Client ID, он показан в окошке состояния ниже.
 • Медленно — с включёнными настройками для экспертов попробуйте UDP или больше потоков в разделе «Дополнительно: FreeTurn».</value>
   </data>
@@ -4059,21 +4029,6 @@
   </data>
   <data name="SvoRayAutoFailed" xml:space="preserve">
     <value>Не удалось изменить автовыбор</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaSolved" xml:space="preserve">
-    <value>Капча пройдена — FreeTurn подключается</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaSolvedTitle" xml:space="preserve">
-    <value>Капча пройдена</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaSolvedText" xml:space="preserve">
-    <value>FreeTurn подключается.</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaWindowTitle" xml:space="preserve">
-    <value>Капча ВКонтакте</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaLoading" xml:space="preserve">
-    <value>Загружаю капчу…</value>
   </data>
   <data name="SvoRaySubscriptionNotUpdating" xml:space="preserve">
     <value>Подписка «{0}» не обновляется (последний успех: {1})</value>
@@ -4162,5 +4117,56 @@
   </data>
   <data name="SvoRayRussiaOfferDone" xml:space="preserve">
     <value>Российские сайты теперь идут напрямую (добавлено: {0})</value>
+  </data>
+  <data name="SvoRayFreeTurnStateVkLogin" xml:space="preserve">
+    <value>Нужен вход в ВК: FreeTurn входит в звонок от вашего аккаунта ВКонтакте. Нажмите «Войти в ВК».</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLogin" xml:space="preserve">
+    <value>Войти в ВК</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLogout" xml:space="preserve">
+    <value>Выйти из ВК</value>
+  </data>
+  <data name="SvoRayFreeTurnVkSignedIn" xml:space="preserve">
+    <value>Вход в ВК выполнен: FreeTurn входит в звонок от вашего аккаунта. Сессия ВК хранится только на этом компьютере.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkSignedOut" xml:space="preserve">
+    <value>Вход в ВК не выполнен. Для звонка ВК FreeTurn нужен ваш аккаунт ВКонтакте.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoggedOut" xml:space="preserve">
+    <value>Вы вышли из ВК в SvoRay. Уже идущее подключение FreeTurn работает до переподключения.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkNoWebView" xml:space="preserve">
+    <value>Для входа в ВК нужен компонент Microsoft Edge WebView2 Runtime. Установите его с сайта Microsoft и перезапустите SvoRay. Гостевой ссылке VK WorkSpace вход не нужен.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginBanner" xml:space="preserve">
+    <value>FreeTurn: войдите в ВК, чтобы подключиться через звонок.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginNotifyTitle" xml:space="preserve">
+    <value>Нужен вход в ВК</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginNotifyText" xml:space="preserve">
+    <value>Нажмите, чтобы войти. FreeTurn подключится после входа.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginDone" xml:space="preserve">
+    <value>Вход в ВК выполнен — FreeTurn подключается</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginFailed" xml:space="preserve">
+    <value>Не удалось сохранить вход в ВК. Подробности — в журнале.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginWindowTitle" xml:space="preserve">
+    <value>Вход во ВКонтакте</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginLoading" xml:space="preserve">
+    <value>Загружаю ВКонтакте…</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginHint" xml:space="preserve">
+    <value>Войдите в свой аккаунт ВК: окно закроется само, или нажмите «Готово». Пароль и коды видит только ВК. Страница не открывается — отключите VPN или выберите другой сервер.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginFinish" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginNothing" xml:space="preserve">
+    <value>Вход не найден: сначала войдите в свой аккаунт ВК.</value>
   </data>
 </root>

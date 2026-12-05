@@ -47,7 +47,7 @@ A Windows VPN client built on the v2rayN codebase (Xray and sing-box cores), in 
 - Routing rules sent by the subscription (Happ format).
 - Several subscriptions with automatic refresh (`SvoRayAutoUpdate`), and per-subscription
   "Auto (fastest)" (`SvoRayAutoServer`).
-- FreeTurn: WireGuard through a VK call relay, the bundled client, and the captcha in a WebView2
+- FreeTurn: WireGuard through a VK call relay, the bundled client, and the VK sign-in in a WebView2
   window.
 - Self-update from GitHub releases with an SHA-256 check (`SvoRayAppUpdate`); a running app checks
   every 6 hours.

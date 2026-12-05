@@ -22,6 +22,9 @@ public sealed record SvoRayFreeTurnLink
     public const string ProviderVk = "vk";
     public const string ProviderDirect = "direct";
 
+    /// <summary>The client's provider for a WorkSpace guest link; SvoRay picks it from the call link, a link never names it.</summary>
+    public const string ProviderWorkspace = "workspace";
+
     public const int MaxStreams = 64;
     private const int MaxTimingMs = 1000;
 
@@ -44,12 +47,38 @@ public sealed record SvoRayFreeTurnLink
     public string? ClientId { get; init; }
     public string? DnsMode { get; init; }
     public string? DnsServers { get; init; }
-    public bool ManualCaptcha { get; init; }
     public string? Name { get; init; }
     public string? CallLink { get; init; }
     public string? WireGuardConfig { get; init; }
 
     public bool NeedsCallLink => Provider == ProviderVk;
+
+    /// <summary>The host of VK WorkSpace guest links (free-turn-proxy's workspace.InviteHost).</summary>
+    public const string WorkspaceHost = "calls.myteam.mail.ru";
+
+    private static readonly Regex _workspaceCode = new("^/join/[A-Za-z0-9_-]+$", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Whether <paramref name="callLink"/> is a VK WorkSpace guest link
+    /// (<c>https://calls.myteam.mail.ru/join/&lt;code&gt;</c>), checked as the client checks it. The
+    /// client joins such a call as a guest, through the WorkSpace relay, without a VK account.
+    /// </summary>
+    public static bool IsWorkspaceLink(string? callLink)
+    {
+        return IsCallLink(callLink)
+            && Uri.TryCreate(callLink, UriKind.Absolute, out var uri)
+            && uri.Host.Equals(WorkspaceHost, StringComparison.OrdinalIgnoreCase)
+            && uri.IsDefaultPort
+            && uri.UserInfo.Length == 0
+            && _workspaceCode.IsMatch(uri.AbsolutePath);
+    }
+
+    /// <summary>
+    /// Whether the client needs the user's VK web session for <paramref name="callLink"/>: since
+    /// free-turn-proxy 5.0 a VK call is joined from the user's own VK account. A WorkSpace guest
+    /// link and the direct provider need none.
+    /// </summary>
+    public bool NeedsVkSession(string? callLink) => Provider == ProviderVk && !IsWorkspaceLink(callLink);
 
     /// <summary>
     /// Reads a <c>freeturn://</c> link. False with a user-facing reason when it is not one,
@@ -102,7 +131,8 @@ public sealed record SvoRayFreeTurnLink
             ClientId = ReadString(json, "cid").NullIfEmpty(),
             DnsMode = ReadString(json, "dns").NullIfEmpty(),
             DnsServers = ReadString(json, "dnss").NullIfEmpty(),
-            ManualCaptcha = ReadBool(json, "mcap"),
+            // "mcap" (the manual captcha of free-turn-proxy 4) is read past: the client has had
+            // no captcha since 5.0, and the flag would stop it.
             Name = ReadString(json, "name").NullIfEmpty(),
             CallLink = ReadString(json, "vk").NullIfEmpty(),
             WireGuardConfig = ReadString(json, "wg").NullIfEmpty(),
@@ -160,10 +190,6 @@ public sealed record SvoRayFreeTurnLink
         AddIf(json, "cid", ClientId);
         AddIf(json, "dns", DnsMode);
         AddIf(json, "dnss", DnsServers);
-        if (ManualCaptcha)
-        {
-            json["mcap"] = true;
-        }
         AddIf(json, "name", Name);
         if (includeWireGuard)
         {
@@ -179,14 +205,21 @@ public sealed record SvoRayFreeTurnLink
     /// read as another flag. The client listens on <paramref name="listenPort"/> of the loopback
     /// address only; its own DNS goes over DoH unless the link asks otherwise, because a plain
     /// lookup in TUN mode would wait for the very tunnel the client is opening.
+    /// <para>
+    /// A VK call is joined from the user's VK account: <paramref name="vkSessionFile"/> is the
+    /// file with that web session (<see cref="SvoRayVkSession"/>). Only its path is on the command
+    /// line, never the cookies; the client reads it and keeps the cookies VK rotates in it. A
+    /// WorkSpace guest link goes to the client's workspace provider and needs no session.
+    /// </para>
     /// </summary>
-    public IReadOnlyList<string> BuildArguments(int listenPort, string? callLink)
+    public IReadOnlyList<string> BuildArguments(int listenPort, string? callLink, string? vkSessionFile = null)
     {
+        var workspace = Provider == ProviderVk && IsWorkspaceLink(callLink);
         var args = new List<string>
         {
             $"-listen=127.0.0.1:{listenPort}",
             $"-peer={Peer}",
-            $"-provider={Provider}",
+            $"-provider={(workspace ? ProviderWorkspace : Provider)}",
             "-mode=udp",
         };
         if (NeedsCallLink && callLink.IsNotEmpty())
@@ -201,7 +234,7 @@ public sealed record SvoRayFreeTurnLink
         {
             args.Add($"-n={Streams}");
         }
-        if (NeedsCallLink && StreamsPerCred > 0)
+        if (NeedsVkSession(callLink) && StreamsPerCred > 0)
         {
             args.Add($"-streams-per-cred={StreamsPerCred}");
         }
@@ -223,9 +256,9 @@ public sealed record SvoRayFreeTurnLink
         {
             args.Add($"-dns-servers={DnsServers}");
         }
-        if (NeedsCallLink && ManualCaptcha)
+        if (NeedsVkSession(callLink) && vkSessionFile.IsNotEmpty())
         {
-            args.Add("-manual-captcha");
+            args.Add($"-vk-cookies-file={vkSessionFile}");
         }
         return args;
     }
@@ -353,10 +386,5 @@ public sealed record SvoRayFreeTurnLink
     private static int? ReadInt(JsonObject json, string key)
     {
         return json[key] is JsonValue value && value.TryGetValue<int>(out var number) ? number : null;
-    }
-
-    private static bool ReadBool(JsonObject json, string key)
-    {
-        return json[key] is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
     }
 }

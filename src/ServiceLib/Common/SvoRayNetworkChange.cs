@@ -14,6 +14,9 @@ public static class SvoRayNetworkChange
     /// <summary>The TUN adapters of the cores: never the network a connection goes out through.</summary>
     private static readonly string[] TunnelAdapters = ["xray_tun", "singbox_tun"];
 
+    /// <summary>How long after waking from sleep the network is given before it is looked at.</summary>
+    public static readonly TimeSpan ResumeSettleDelay = TimeSpan.FromSeconds(5);
+
     /// <summary>An IPv4 address of an adapter that is up, and whether that adapter has a gateway.</summary>
     public readonly record struct LocalAddress(string Address, bool HasGateway);
 
@@ -28,6 +31,34 @@ public static class SvoRayNetworkChange
     {
         return current.Any(a => a.HasGateway)
             && (boundAddress.IsNullOrEmpty() || current.All(a => a.Address != boundAddress));
+    }
+
+    /// <summary>
+    /// Waits until there is an adapter with a default gateway - a usable network, not just an
+    /// adapter that is up (a virtual one, such as Hyper-V's or WSL's, counts for "any network"
+    /// from the first second). Gives up after <paramref name="cap"/>, and the caller goes on as
+    /// it would have without the wait.
+    /// </summary>
+    /// <returns>True when a gateway appeared, false when the cap ran out.</returns>
+    public static async Task<bool> WaitForGatewayAsync(
+        Func<bool> hasGateway,
+        TimeSpan cap,
+        TimeSpan step,
+        Func<TimeSpan, Task> delay)
+    {
+        var checks = step > TimeSpan.Zero ? (int)Math.Ceiling(cap / step) : 0;
+        for (var i = 0; ; i++)
+        {
+            if (hasGateway())
+            {
+                return true;
+            }
+            if (i >= checks)
+            {
+                return false;
+            }
+            await delay(step);
+        }
     }
 
     /// <summary>

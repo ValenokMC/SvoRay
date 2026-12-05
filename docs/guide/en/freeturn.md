@@ -10,7 +10,7 @@ button leads to this page.
 - [What you need](#what-you-need)
 - [Step by step](#step-by-step)
 - [Connection state](#connection-state)
-- [Captcha](#captcha)
+- [Sign-in to VK](#sign-in-to-vk)
 - [Client ID](#client-id)
 - [Settings for experts](#settings-for-experts)
 - [If something goes wrong](#if-something-goes-wrong)
@@ -42,6 +42,10 @@ calls are limited in speed. It cannot help if VK calls do not work either.
    own. The link holds the server's address, keys and WireGuard settings.
 2. **A VK call link.** You create it yourself: start a call in the VK app or on the VK site and copy
    the link to it. The call must stay on as long as you use FreeTurn.
+3. **Your VK account.** With FreeTurn client 5, FreeTurn joins the call from your own
+   VK account: you [sign in to VK](#sign-in-to-vk) once in SvoRay's window. A **VK WorkSpace guest
+   link** (`https://calls.myteam.mail.ru/join/…`) works instead of a VK call link and needs no
+   account.
 
 ## Step by step
 
@@ -52,8 +56,10 @@ calls are limited in speed. It cannot help if VK calls do not work either.
    named as in the link ("FreeTurn" when the link has no name).
 3. Start a call in VK and **do not end it**.
 4. Copy the call link, paste it into **"VK call link"** and press **"Save"**.
-5. If the link carries a Client ID, send it to the server owner (see [Client ID](#client-id)).
-6. On Home, pick that server (the blue tile with a handset) and press the power button.
+5. Press **"Sign in to VK"** and sign in to your account (see [Sign-in to VK](#sign-in-to-vk)).
+   Not needed for a VK WorkSpace guest link.
+6. If the link carries a Client ID, send it to the server owner (see [Client ID](#client-id)).
+7. On Home, pick that server (the blue tile with a handset) and press the power button.
 
 If there is no call link yet when you connect, SvoRay opens the FreeTurn section by itself and asks
 for one. Sharing a FreeTurn connection never includes your call: "Share" gives the `freeturn://`
@@ -69,27 +75,38 @@ The status box in the FreeTurn section:
 | --- | --- |
 | Not running: it starts when you connect to this server | Ready; the VPN is off or another server is selected |
 | Getting access to the VK relay… | The client is joining the call |
-| VK asks for a captcha | Solve the [captcha](#captcha) |
+| Sign in to VK: FreeTurn joins the call from your VK account | [Sign in to VK](#sign-in-to-vk) |
 | Connected through the VK relay | Working |
 | The FreeTurn client stopped; starting it again… | The client fell over; SvoRay restarts it after a pause |
 | The FreeTurn client kept failing and stopped trying… | SvoRay stopped trying: check the call and connect again |
 
-## Captcha
+## Sign-in to VK
 
-VK sometimes checks that a robot did not start the call. If VK asks for a captcha, SvoRay opens a
-small **"VK captcha"** window. Solve it there; the window closes by itself and FreeTurn connects
-("Captcha solved: FreeTurn is connecting").
+Since version 5 the FreeTurn client no longer joins a VK call anonymously, and VK no longer asks it
+for a captcha: it joins **from your VK account**. SvoRay asks you to sign in once:
 
-If SvoRay is in the tray, click the "VK asks for a captcha" notification or **"Open captcha"** on
-Home ("VK asks for a captcha: solve it to connect through FreeTurn"). The same button is in the
-FreeTurn section.
+1. Press **"Sign in to VK"** in the FreeTurn section, or on Home when it says "FreeTurn: sign in to
+   VK to connect through the call". When SvoRay is on screen and a FreeTurn connection waits for the
+   sign-in, the window opens by itself; from the tray, click the "Sign in to VK" notification.
+2. In the **"Sign in to VK"** window, sign in to your account on VK's own page (password, code or
+   QR code, as VK asks). The window closes by itself once you are in ("Signed in to VK: FreeTurn is
+   connecting"); if it does not, press **"Done"**.
 
-Without the **WebView2** component (built into Windows 11) the captcha opens in your browser. If the browser does not open either, copy the
-address under the button ("Or open this address in your browser") and open it by hand. The
-captcha window shows only the FreeTurn client's page and VK, nothing else.
+The window is SvoRay's own (WebView2, built into Windows 11), shows only VK's pages and keeps
+nothing itself: links to other sites open in your browser. Only VK sees your password and codes.
+SvoRay keeps just the VK session (the cookies VK gave), in its data folder on this computer, and
+hands the FreeTurn client the path to that file, never the cookies themselves.
 
-The more streams (see [below](#settings-for-experts)), the more
-often VK asks.
+When VK ends the session (you signed out of VK everywhere, or it expired), FreeTurn stops asking
+VK and SvoRay asks you to sign in again. **"Sign out of VK"** in the FreeTurn section deletes the
+saved session; a FreeTurn connection that is up keeps going until it reconnects.
+
+If the VK page does not load while you are connected through FreeTurn (FreeTurn cannot work
+without the sign-in, so the tunnel is idle), turn the VPN off or pick another server, sign in, and
+connect again. With the "RU" routing set VK goes direct and the page loads anyway.
+
+Without the **WebView2** component SvoRay cannot sign you in: install the Microsoft Edge WebView2
+Runtime from Microsoft's site. A VK WorkSpace guest link needs no sign-in.
 
 ## Client ID
 
@@ -110,8 +127,8 @@ reconnects a running FreeTurn connection.
 
 | Setting | What it changes |
 | --- | --- |
-| **Streams** | How many parallel streams go through the VK relay, 1 to 64 (the client takes 12 by default). More is faster and steadier, but needs more VK logins and brings captchas more often |
-| **Streams per VK login** | How many streams share one VK login, 1 to 64. Fewer means more logins and more captchas |
+| **Streams** | How many parallel streams go through the VK relay, 1 to 64 (the client takes 12 by default). More is faster and steadier, but means more requests to VK from your account |
+| **Streams per VK login** | How many streams share one set of VK relay credentials, 1 to 64. Fewer means more requests to VK from your account |
 | **Transport to the VK relay** | TCP or UDP (TCP by default). If TCP is slow, try UDP; if UDP does not connect, use TCP |
 
 ## If something goes wrong
@@ -119,7 +136,8 @@ reconnects a running FreeTurn connection.
 | What you see | What to do |
 | --- | --- |
 | The connection dropped | The call ended. Start a new one, paste its link, press "Save" |
-| "VK asks for a captcha" | Solve it in the "VK captcha" window (or "Open captcha" on Home) |
+| "Sign in to VK" | The sign-in expired or VK turned it down: sign in again ("Sign in to VK" on Home) |
+| The VK sign-in page does not load | Turn the VPN off or pick another server, sign in, then connect again |
 | It is slow | Expected: call speed is limited. Try more streams or UDP |
 | It does not connect at all | Check that the call is going and that the server owner allowed your Client ID |
 | "Enter the VK call link" | Paste the call link and press "Save" |

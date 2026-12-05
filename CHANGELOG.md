@@ -18,13 +18,25 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 - **The kill switch comes back after the Windows firewall service restarts.** Such a restart
   removes the kill switch's filters; SvoRay now notices it within a few seconds and puts them
   back, instead of showing the kill switch as on.
-- **The FreeTurn captcha opens only when the FreeTurn client serves it.** The captcha page has a
-  fixed local port; if another program listens there, SvoRay does not open the page and says so.
 - **The PAC file server answers each request on its own, with a time limit,** so a program that
   connects and sends nothing can no longer stop the system proxy's PAC file from loading.
 - **Logs leave out the account name and subscription addresses.** Paths in the user's folders
   are written as `%LOCALAPPDATA%` and `%USERPROFILE%`, and a failed subscription refresh is
   logged with the kind of error, without the server's address.
+
+### Changed
+
+- **FreeTurn moves to free-turn-proxy 5.1.0 and signs in to VK instead of solving a captcha.**
+  Client 5 no longer joins a VK call anonymously: it joins from your VK account. The first time a
+  FreeTurn connection needs it (or when you press "Sign in to VK" in the FreeTurn section or on
+  Home), SvoRay opens a "Sign in to VK" window that shows only VK's own pages; it closes by itself
+  once you are signed in, or with "Done". SvoRay keeps only the VK session, in its data folder,
+  and passes the client the path to that file, never the cookies on the command line or in the
+  log. When VK ends the session, FreeTurn stops trying and SvoRay asks you to sign in again;
+  "Sign out of VK" deletes the saved session. The captcha window and its "Open captcha" button
+  are gone, and the old "manual captcha" flag in `freeturn://` links is ignored.
+- **FreeTurn takes VK WorkSpace guest links** (`https://calls.myteam.mail.ru/join/…`) as the call
+  link. They need no VK account.
 
 ### Fixed
 
@@ -44,6 +56,27 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 - **An "expired" or error page no longer replaces the provider's rules, name and usage.** Only an
   answer that brought servers updates them; before, such an answer kept the servers but still
   overwrote the subscription's routing profile, title and traffic figures.
+- **The automatic refresh no longer undoes your edits.** After a refresh the scheduler saved its
+  old copy of the subscription, which could roll back a change you had just made and what the
+  refresh itself wrote (title, usage, rules); it now writes only the time of the attempt. If the
+  active server vanishes from the list, SvoRay picks another one of the same subscription, not
+  the first of all.
+- **Autostart waits for a real network.** At logon SvoRay waits (up to a minute, then goes on) for
+  an adapter with a default gateway, not for any adapter such as Docker's or WSL's. After the
+  computer wakes from sleep the network is checked again and TUN reconnects if the address it
+  was bound to is gone. Only one SvoRay runs on the computer, also when a second user logs in.
+- **The kill switch no longer works the UI thread every two seconds.** The folder of the cores
+  is scanned only when it changes, off the interface thread, and a program it will not trust is
+  reported once instead of every two seconds.
+- **The kill switch learns the server's address after a network change.** The address is looked
+  up again when the network changes, and an empty lookup at startup (no network yet) is retried
+  with growing pauses.
+- **A metered connection (a phone's hotspot) is spared.** When Windows marks the connection as
+  metered, the "Auto (fastest)" rounds and subscription refreshes run four times less often and
+  the background checks for new releases and geo files are skipped; the buttons still work.
+- **The TUN address avoids your networks.** If 172.18.0.1/30 overlaps a network the computer is
+  already on (Docker, WSL, a router), SvoRay picks the next free /30 address; without an overlap
+  nothing changes, and an address set by hand is kept.
 
 ## 0.8.0 — 5 December 2026
 

@@ -100,6 +100,9 @@ public static class SvoRayAutoServer
     /// <summary>How often the servers are measured while connected.</summary>
     public static readonly TimeSpan RoundInterval = TimeSpan.FromMinutes(15);
 
+    /// <summary>How often the servers are measured while connected; longer on a metered connection.</summary>
+    public static TimeSpan RoundIntervalFor(bool metered) => SvoRayMetered.Stretch(RoundInterval, metered);
+
     /// <summary>How often the running connection is checked between rounds.</summary>
     public static readonly TimeSpan LiveCheckInterval = TimeSpan.FromMinutes(1);
 

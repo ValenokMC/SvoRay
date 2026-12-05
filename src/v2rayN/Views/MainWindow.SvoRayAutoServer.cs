@@ -91,8 +91,13 @@ public partial class MainWindow
     {
         if (_autoRoundTimer is null)
         {
-            _autoRoundTimer = new DispatcherTimer { Interval = SvoRayAutoServer.RoundInterval };
-            _autoRoundTimer.Tick += async (_, _) => await RunAutoRoundAsync(AutoTrigger.Timer);
+            _autoRoundTimer = new DispatcherTimer { Interval = SvoRayAutoServer.RoundIntervalFor(SvoRayMetered.IsMetered) };
+            _autoRoundTimer.Tick += async (_, _) =>
+            {
+                // A metered connection (a phone's hotspot) is measured a quarter as often.
+                _autoRoundTimer!.Interval = SvoRayAutoServer.RoundIntervalFor(SvoRayMetered.IsMetered);
+                await RunAutoRoundAsync(AutoTrigger.Timer);
+            };
         }
         if (_autoLiveTimer is null)
         {
