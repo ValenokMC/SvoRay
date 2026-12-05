@@ -16,9 +16,14 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   left out. A custom config (one saved earlier from a subscription, or your own) now runs without
   log files, listens only on this PC, and leaves out management APIs, experimental features and
   other file paths; a subscription's next refresh replaces its old configs with servers.
-- **Direct rules from a subscription are checked for width.** Rules for `0.0.0.0/0`, `::/0`,
-  very short prefixes, a whole top-level zone such as `.ru` or a pattern that matches almost any
-  site are left out, and the log says which. With sing-box, a rule whose sites or addresses all
+- **Direct rules from a subscription are checked for width.** In the Happ routing profile (the
+  `routing` header and `happ://routing` links) everything works as in Happ, including whole zones
+  such as `domain:ru`; only `0.0.0.0/0`, `::/0`, prefixes shorter than /8 (IPv4) or /16 (IPv6),
+  empty or negated geo lists and patterns that match almost any site (`regexp:.`) are left out.
+  Direct rules taken from a full Xray or sing-box config are stricter: a whole zone such as
+  `.ru` or a pattern that matches a zone is left out too. Local ranges that never leave your
+  network (`224.0.0.0/4`, `fe80::/10`, `fc00::/7` and the like) are always kept. The log says
+  what was left out. With sing-box, a rule whose sites or addresses all
   come from the provider's own geo file (which sing-box cannot read) is left out too, instead of
   applying to its port or network alone.
 - **A subscription answer is read up to 16 MB, with a time limit.** A larger or endless answer
