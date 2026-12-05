@@ -146,6 +146,42 @@ public static class SvoRayServerAddresses
         return SetCurrent(known ?? [], ports);
     }
 
+    /// <summary>How long to wait before each new try after a lookup that found nothing.</summary>
+    public static readonly IReadOnlyList<TimeSpan> RetryDelays =
+    [
+        TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30),
+        TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2),
+    ];
+
+    /// <summary>
+    /// Looks again, with growing pauses, after a lookup that found nothing - at logon the network
+    /// is often not up yet, and the kill switch would run without the server's address (and a
+    /// program talking to the server directly would be cut off) until the next connect.
+    /// </summary>
+    /// <param name="resolve">One lookup; it makes the addresses current itself (see <see cref="ResolveAsync"/>).</param>
+    /// <param name="stillWanted">False once the server in use is another one: the retry stops.</param>
+    /// <returns>True when a try found addresses.</returns>
+    public static async Task<bool> RetryWhileEmptyAsync(
+        Func<Task<IReadOnlyList<IPAddress>>> resolve,
+        Func<Task<bool>> stillWanted,
+        IReadOnlyList<TimeSpan> delays,
+        Func<TimeSpan, Task> delay)
+    {
+        foreach (var wait in delays)
+        {
+            await delay(wait);
+            if (!await stillWanted())
+            {
+                return false;
+            }
+            if ((await resolve()).Count > 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>Forgets everything; for tests.</summary>
     public static void Reset()
     {

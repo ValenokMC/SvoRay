@@ -168,7 +168,7 @@ public static class SvoRayKillSwitch
     public static Func<string, ulong?> FindInterfaceLuid { get; set; } = SvoRayWfp.FindInterfaceLuid;
 
     /// <summary>Programs whose traffic is the VPN itself.</summary>
-    public static Func<IReadOnlyList<string>> FindTrustedApps { get; set; } = DefaultTrustedApps;
+    public static Func<IReadOnlyList<string>> FindTrustedApps { get; set; } = CachedTrustedApps;
 
     /// <summary>The VPN server's own addresses, which TUN keeps out of the tunnel.</summary>
     public static Func<IReadOnlyList<(IPAddress Address, byte Prefix)>> FindServerNetworks { get; set; } = DefaultServerNetworks;
@@ -388,13 +388,22 @@ public static class SvoRayKillSwitch
     /// core is running and gets a new LUID when the core restarts, so this is called again on
     /// every state change and on a timer. Cheap when nothing changed.
     /// </summary>
+    /// <param name="stillWanted">
+    /// Asked inside the lock, before anything is applied: a call made on a background thread may
+    /// reach the lock after <see cref="Disengage"/> has run, and must not put the filters back.
+    /// </param>
     /// <returns>False when the filters could not be set.</returns>
-    public static bool Engage()
+    public static bool Engage(Func<bool>? stillWanted = null)
     {
         lock (_lock)
         {
             try
             {
+                if (stillWanted is not null && !stillWanted())
+                {
+                    return true;
+                }
+
                 var apps = FindTrustedApps();
                 var tunnels = TunnelAdapterNames
                     .Select(FindInterfaceLuid)
@@ -552,6 +561,55 @@ public static class SvoRayKillSwitch
     /// </summary>
     internal static IReadOnlyList<string> DefaultTrustedApps()
     {
+        var messages = new List<string>();
+        var apps = ScanTrustedApps(messages);
+        foreach (var message in messages)
+        {
+            Logging.SaveLog($"{_tag}: {message}");
+        }
+        return apps;
+    }
+
+    private static readonly SvoRayTrustedAppsCache _trustedApps = new(
+        BinSignature,
+        ScanTrustedApps,
+        () => DateTime.UtcNow,
+        TimeSpan.FromMinutes(5),
+        message => Logging.SaveLog($"{_tag}: {message}"));
+
+    /// <summary>
+    /// <see cref="DefaultTrustedApps"/> kept until the bin folder changes: the timer asks every
+    /// two seconds, and the search lists the folder and checks every program's rights.
+    /// </summary>
+    private static IReadOnlyList<string> CachedTrustedApps() => _trustedApps.Get();
+
+    /// <summary>
+    /// Changes whenever a file or folder is added to, removed from or changed in the bin folder
+    /// (or the program itself is replaced): the write times of the program, the folder and every
+    /// folder under it, which is a handful of entries, not a listing of every file.
+    /// </summary>
+    private static string BinSignature()
+    {
+        var parts = new List<string>();
+        var exe = Utils.GetExePath();
+        if (exe.IsNotEmpty() && File.Exists(exe))
+        {
+            parts.Add($"{exe}@{File.GetLastWriteTimeUtc(exe).Ticks}");
+        }
+        var bin = Utils.GetCoreBinPath("");
+        if (Directory.Exists(bin))
+        {
+            parts.Add($"{bin}@{Directory.GetLastWriteTimeUtc(bin).Ticks}");
+            foreach (var folder in Directory.EnumerateDirectories(bin, "*", SearchOption.AllDirectories).Take(256))
+            {
+                parts.Add($"{folder}@{Directory.GetLastWriteTimeUtc(folder).Ticks}");
+            }
+        }
+        return string.Join('|', parts);
+    }
+
+    private static IReadOnlyList<string> ScanTrustedApps(List<string> messages)
+    {
         var apps = new List<string>();
         var exe = Utils.GetExePath();
         if (exe.IsNotEmpty() && File.Exists(exe))
@@ -568,7 +626,7 @@ public static class SvoRayKillSwitch
                 {
                     if (SvoRayCoreGuard.FindProblem(core) is { } problem)
                     {
-                        Logging.SaveLog($"{_tag}: not trusting {Path.GetFileName(core)}: {problem} can be changed without admin rights");
+                        messages.Add($"not trusting {Path.GetFileName(core)}: {problem} can be changed without admin rights");
                         continue;
                     }
                     apps.Add(core);
@@ -577,7 +635,7 @@ public static class SvoRayKillSwitch
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Logging.SaveLog($"{_tag}: could not list the cores: {ex.GetType().Name}");
+            messages.Add($"could not list the cores: {ex.GetType().Name}");
         }
 
         // The FreeTurn client (bin\freeturn\freeturn-client.exe) is one of the programs above.

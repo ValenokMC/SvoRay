@@ -36,12 +36,39 @@ public static class SvoRayAutoUpdate
         return changed;
     }
 
-    /// <summary>Whether the scheduler refreshes <paramref name="sub"/> now (Unix seconds).</summary>
-    public static bool IsSubscriptionDue(SubItem sub, long now)
+    /// <summary>
+    /// Whether the scheduler refreshes <paramref name="sub"/> now (Unix seconds). On a metered
+    /// connection (<see cref="SvoRayMetered"/>) the interval is stretched.
+    /// </summary>
+    public static bool IsSubscriptionDue(SubItem sub, long now, bool metered = false)
     {
         return sub.Enabled
                && sub.AutoUpdateInterval > 0
-               && SvoRayClock.IsExpired(sub.UpdateTime, now, sub.AutoUpdateInterval * 60L);
+               && SvoRayClock.IsExpired(sub.UpdateTime, now, SvoRayMetered.Stretch(sub.AutoUpdateInterval * 60L, metered));
+    }
+
+    /// <summary>
+    /// Stores the time of a refresh attempt without touching anything else. The scheduler holds a
+    /// copy of the subscription from before the refresh, and the refresh (or the user, meanwhile)
+    /// changes the row: the title, usage, routing and the user's edits. Saving that copy would
+    /// roll all of it back, so the row is read again and only its update time is written.
+    /// </summary>
+    /// <returns>False when the subscription is gone (deleted meanwhile): nothing is written.</returns>
+    public static async Task<bool> RecordAttemptAsync(
+        string subId,
+        long now,
+        bool success,
+        Func<string, Task<SubItem?>> load,
+        Func<SubItem, Task> save)
+    {
+        var fresh = await load(subId);
+        if (fresh is null)
+        {
+            return false;
+        }
+        fresh.UpdateTime = UpdateTimeAfterAttempt(fresh, now, success);
+        await save(fresh);
+        return true;
     }
 
     /// <summary>

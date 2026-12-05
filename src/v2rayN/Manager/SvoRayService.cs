@@ -147,17 +147,68 @@ internal static class SvoRayService
     /// (<see cref="SvoRayServerAddresses"/>). Called on connect, and again after the automatic
     /// choice of the fastest server moved to another one, so the allowance follows the server.
     /// </summary>
-    public static async Task<IReadOnlyList<IPAddress>> ResolveServerAddressesAsync(Config config)
+    /// <param name="refresh">
+    /// Ask again even while the kill switch holds, instead of using the last answer: after a
+    /// change of network the server's address may be another one. The chain asks DNS over HTTPS
+    /// first, which SvoRay's own process may do under the kill switch, and falls back to the
+    /// last answer when nothing is found.
+    /// </param>
+    public static Task<IReadOnlyList<IPAddress>> ResolveServerAddressesAsync(Config config, bool refresh = false) =>
+        ResolveServerAddressesAsync(config, refresh, allowRetry: true);
+
+    private static async Task<IReadOnlyList<IPAddress>> ResolveServerAddressesAsync(Config config, bool refresh, bool allowRetry)
     {
         var server = await ConfigHandler.GetDefaultServer(config);
-        return await SvoRayServerAddresses.ResolveAsync(
+        var found = await SvoRayServerAddresses.ResolveAsync(
             server?.Address,
             host => SvoRayDnsResolver.ResolveAsync(
                 host,
                 name => Dns.GetHostAddressesAsync(name).WaitAsync(TimeSpan.FromSeconds(5)),
                 SvoRayDnsResolver.QueryDohAsync),
-            preferKnown: SvoRayKillSwitch.IsEngaged,
+            preferKnown: !refresh && SvoRayKillSwitch.IsEngaged,
             ports: SvoRayKillSwitchServerPorts.For(server));
+        if (allowRetry && found.Count == 0 && server?.Address.IsNotEmpty() == true && !IPAddress.TryParse(server.Address, out _))
+        {
+            StartEmptyLookupRetry(config, server.Address);
+        }
+        return found;
+    }
+
+    private static int _lookupRetrying;
+
+    /// <summary>
+    /// The first lookup found nothing (no network yet at logon): tried again in the background
+    /// with growing pauses, so the kill switch learns the server's address without a reconnect.
+    /// One retry at a time; it ends when the server in use is another one.
+    /// </summary>
+    private static void StartEmptyLookupRetry(Config config, string host)
+    {
+        if (Interlocked.Exchange(ref _lookupRetrying, 1) == 1)
+        {
+            return;
+        }
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var found = await SvoRayServerAddresses.RetryWhileEmptyAsync(
+                    () => ResolveServerAddressesAsync(config, refresh: true, allowRetry: false),
+                    async () => string.Equals((await ConfigHandler.GetDefaultServer(config))?.Address, host, StringComparison.OrdinalIgnoreCase),
+                    SvoRayServerAddresses.RetryDelays,
+                    Task.Delay);
+                Logging.SaveLog(found
+                    ? "SvoRay server address: found after a retry"
+                    : "SvoRay server address: still not found, giving up until the next connect");
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog("SvoRay server address retry", ex);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _lookupRetrying, 0);
+            }
+        });
     }
 
     /// <summary>Host routes for the server's IPv4 addresses; TUN here carries IPv4 only.</summary>

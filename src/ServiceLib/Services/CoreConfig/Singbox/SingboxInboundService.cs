@@ -57,7 +57,7 @@ public partial class CoreConfigSingboxService
                 tunInbound.strict_route = _config.TunModeItem.StrictRoute;
                 tunInbound.stack = _config.TunModeItem.Stack;
 
-                var address = _config.TunModeItem.IPv4Address.NullIfEmpty() ?? Global.TunIPv4Address.First();
+                var address = SvoRayTunAddress.ForThisComputer(_config.TunModeItem.IPv4Address);
                 tunInbound.address = [address];
                 if (_config.TunModeItem.EnableIPv6Address == true)
                 {

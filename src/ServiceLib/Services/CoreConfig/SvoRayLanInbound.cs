@@ -33,7 +33,7 @@ internal static class SvoRayLanInbound
     /// <summary>The TUN addresses the config gives the adapter, which may not exist yet.</summary>
     public static IEnumerable<string?> TunAddresses(Config config) =>
     [
-        config.TunModeItem.IPv4Address.NullIfEmpty() ?? Global.TunIPv4Address.FirstOrDefault(),
+        SvoRayTunAddress.ForThisComputer(config.TunModeItem.IPv4Address),
         config.TunModeItem.IPv6Address.NullIfEmpty() ?? Global.TunIPv6Address.FirstOrDefault(),
     ];
 }
