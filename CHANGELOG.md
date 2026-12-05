@@ -28,6 +28,14 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   applying to its port or network alone.
 - **A subscription answer is read up to 16 MB, with a time limit.** A larger or endless answer
   is refused instead of filling the memory.
+- **The kill switch's exceptions are narrower and complete.** Other programs reach the VPN
+  server's address only on the server's own port and protocol and on the web ports (80, 443),
+  where the server's type tells them for sure; SOCKS, Hysteria2 with port hopping or a realm,
+  WireGuard through FreeTurn, XHTTP with separate download settings, custom configs and groups
+  keep every port. DHCP is allowed only to the broadcast address and the local ranges (DHCPv6 on
+  the link), and Windows' Mobile Hotspot can now hand out addresses while the kill switch is on.
+  `100.64.0.0/10` (carrier-grade NAT, Tailscale, ZeroTier) and `192.0.0.0/24` count as the local
+  network.
 
 ### Changed
 
