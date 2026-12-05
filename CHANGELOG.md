@@ -18,7 +18,9 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   other file paths; a subscription's next refresh replaces its old configs with servers.
 - **Direct rules from a subscription are checked for width.** Rules for `0.0.0.0/0`, `::/0`,
   very short prefixes, a whole top-level zone such as `.ru` or a pattern that matches almost any
-  site are left out, and the log says which.
+  site are left out, and the log says which. With sing-box, a rule whose sites or addresses all
+  come from the provider's own geo file (which sing-box cannot read) is left out too, instead of
+  applying to its port or network alone.
 - **A subscription answer is read up to 16 MB, with a time limit.** A larger or endless answer
   is refused instead of filling the memory.
 
