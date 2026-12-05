@@ -79,11 +79,11 @@ public partial class DNSSettingWindow
 
     private void linkDnsObjectDoc_Click(object sender, RoutedEventArgs e)
     {
-        ProcUtils.ProcessStart("https://xtls.github.io/config/dns.html#dnsobject");
+        SvoRayUrlOpener.Open("https://xtls.github.io/config/dns.html#dnsobject");
     }
 
     private void linkDnsSingboxObjectDoc_Click(object sender, RoutedEventArgs e)
     {
-        ProcUtils.ProcessStart("https://sing-box.sagernet.org/zh/configuration/dns/");
+        SvoRayUrlOpener.Open("https://sing-box.sagernet.org/zh/configuration/dns/");
     }
 }

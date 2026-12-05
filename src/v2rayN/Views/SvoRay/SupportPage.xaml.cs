@@ -43,6 +43,6 @@ public partial class SupportPage
     private static void AddLink(Button button, string url)
     {
         button.Tag = url.Replace("https://", string.Empty);
-        button.Click += (_, _) => ProcUtils.ProcessStart(url);
+        button.Click += (_, _) => SvoRayUrlOpener.Open(url);
     }
 }

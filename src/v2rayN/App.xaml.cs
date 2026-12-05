@@ -26,6 +26,10 @@ public partial class App
     /// <param name="e"></param>
     protected override void OnStartup(StartupEventArgs e)
     {
+        // SvoRay: before anything is started, drop the variables that could redirect WebView2 or
+        // load code into a child process (SvoRayProcessEnvironment).
+        var scrubbed = SvoRayProcessEnvironment.ScrubCurrentProcess();
+
         var exePathKey = Utils.GetMd5(Utils.GetExePath());
 
         var rebootas = e.Args.Any(t => t == Global.RebootAs);
@@ -43,6 +47,11 @@ public partial class App
             UI.Show($"Loading GUI configuration file is abnormal,please restart the application{Environment.NewLine}加载GUI配置文件异常,请重启应用");
             Environment.Exit(0);
             return;
+        }
+        if (scrubbed.Count > 0)
+        {
+            // The names only: values may hold paths of this machine.
+            Logging.SaveLog($"SvoRay: ignored inherited environment variables: {string.Join(", ", scrubbed)}");
         }
 
         SvoRayDisplay.UseMonitorFrameRate();

@@ -85,7 +85,7 @@ public partial class RoutingRuleEditor : UserControl
                 Pick(row);
             }
         };
-        btnDoc.Click += (_, _) => ProcUtils.ProcessStart("https://xtls.github.io/config/routing.html#ruleobject");
+        btnDoc.Click += (_, _) => SvoRayUrlOpener.Open("https://xtls.github.io/config/routing.html#ruleobject");
         btnDone.Click += async (_, _) => await DoneAsync();
         btnCancel.Click += (_, _) => Cancelled?.Invoke(this, EventArgs.Empty);
         Loaded += (_, _) =>

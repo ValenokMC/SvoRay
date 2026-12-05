@@ -206,6 +206,11 @@ public static class FileUtils
     {
         try
         {
+            // SvoRay: a folder of the data folder that was replaced by a link is not cleaned through it.
+            if (SvoRayFileSystem.IsReparsePoint(sourceDir))
+            {
+                return;
+            }
             var files = Directory.GetFiles(sourceDir, "*.*");
             foreach (var filePath in files)
             {

@@ -18,6 +18,12 @@
 		<CETCompat>false</CETCompat>
 	</PropertyGroup>
 
+	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
+		<!-- SvoRay runs as administrator: the runtime loads no startup hook (DOTNET_STARTUP_HOOKS) into it.
+		     Debug keeps them for the IDE's hot reload. -->
+		<StartupHookSupport>false</StartupHookSupport>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<PackageReference Include="MaterialDesignThemes" />
 		<PackageReference Include="H.NotifyIcon.Wpf" />

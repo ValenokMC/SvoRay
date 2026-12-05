@@ -16,7 +16,7 @@ public partial class SvoRayUpdateWindow : Window
         txtQuestion.Text = string.Format(ResUI.SvoRayUpdateQuestion, version, SvoRayAppUpdate.Normalize(current).ToString(3));
         runNotes.Text = string.Format(ResUI.SvoRayWhatsNew, version);
         // The URL comes from the release checked in SvoRayAppUpdate.Evaluate: this repository only.
-        lnkNotes.Click += (_, _) => ProcUtils.ProcessStart(release.NotesUrl);
+        lnkNotes.Click += (_, _) => SvoRayUrlOpener.Open(release.NotesUrl);
 
         btnInstall.Click += (_, _) => DialogResult = true;
         btnLater.Click += (_, _) => DialogResult = false;
