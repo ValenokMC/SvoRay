@@ -85,7 +85,7 @@ public class SvoRayUrlOpenerTests
 
     [Test]
     [Arguments(@"D:\Windows", @"D:\Windows\explorer.exe")]
-    [Arguments(@"d:\windows\", @"d:\Windows\explorer.exe")]
+    [Arguments(@"d:\windows\", @"D:\Windows\explorer.exe")]
     [Arguments(@"C:\Windows", @"C:\Windows\explorer.exe")]
     public void ResolveExplorerPath_UsesTheWindowsFolderOnADriveWhenExplorerIsThere(string reported, string expected)
     {
