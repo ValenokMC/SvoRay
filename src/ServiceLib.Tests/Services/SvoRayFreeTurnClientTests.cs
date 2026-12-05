@@ -360,4 +360,50 @@ public class SvoRayFreeTurnClientTests
             .Should().StartWith(ResUI.SvoRayFreeTurnStateFailed);
         SvoRayFreeTurnSettings.DescribeClientId(profile).Should().Contain("laptop-01");
     }
+
+    private const string CaptchaLine = "2026/11/28 12:00:00 [WARN] [Captcha] if the browser did not open, go to http://localhost:8765";
+
+    [Test]
+    public void ConfirmCaptchaPage_OurListener_ShouldOfferThePage()
+    {
+        var asked = 0;
+        var next = SvoRayFreeTurnClient.ReadLogLine(Starting, CaptchaLine);
+
+        var status = SvoRayFreeTurnClient.ConfirmCaptchaPage(Starting, next, () => { asked++; return true; });
+
+        status.Should().Be(next);
+        status.CaptchaUrl.Should().Be(SvoRayFreeTurnClient.CaptchaPageUrl);
+        asked.Should().Be(1);
+    }
+
+    [Test]
+    public void ConfirmCaptchaPage_ForeignListener_ShouldOfferNoPage()
+    {
+        var next = SvoRayFreeTurnClient.ReadLogLine(Starting, CaptchaLine);
+
+        var status = SvoRayFreeTurnClient.ConfirmCaptchaPage(Starting, next, () => false);
+
+        status.State.Should().Be(ESvoRayFreeTurnState.WaitingForCaptcha);
+        status.CaptchaUrl.Should().BeNull("another program on the port would get what the user types");
+        status.LastError.Should().Be(string.Format(ResUI.SvoRayFreeTurnCaptchaPortTaken, SvoRayFreeTurnClient.CaptchaPagePort));
+    }
+
+    [Test]
+    public void ConfirmCaptchaPage_NoNewPage_ShouldNotLook()
+    {
+        var waiting = Starting with { State = ESvoRayFreeTurnState.WaitingForCaptcha, CaptchaUrl = SvoRayFreeTurnClient.CaptchaPageUrl };
+        Func<bool> fail = () => throw new InvalidOperationException("looked");
+
+        SvoRayFreeTurnClient.ConfirmCaptchaPage(Starting, Starting with { LastError = "x" }, fail).LastError.Should().Be("x");
+        SvoRayFreeTurnClient.ConfirmCaptchaPage(waiting, waiting with { LastError = "y" }, fail).CaptchaUrl
+            .Should().Be(SvoRayFreeTurnClient.CaptchaPageUrl, "a page already confirmed stays");
+    }
+
+    [Test]
+    public void IsCaptchaPageOf_NoProcess_ShouldBeFalse()
+    {
+        Skip.Unless(OperatingSystem.IsWindows(), "The owner of a port is read on Windows only.");
+
+        SvoRayFreeTurnClient.IsCaptchaPageOf(null).Should().BeFalse();
+    }
 }

@@ -55,3 +55,8 @@ jobs:
       - name: Release script tests
         shell: pwsh
         run: ./build/tests/Copy-ReleaseToMain.Tests.ps1
+
+      # Which processes the installer stops before it replaces SvoRay (listed only, never stopped).
+      - name: Installer script tests
+        shell: pwsh
+        run: ./build/tests/Stop-SvoRayProcesses.Tests.ps1

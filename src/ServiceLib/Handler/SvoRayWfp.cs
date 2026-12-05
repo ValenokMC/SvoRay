@@ -55,6 +55,8 @@ public sealed class SvoRayWfp : IKillSwitchFirewall
     private const uint FwpConditionFlagIsLoopback = 0x1;
     private const uint RpcCAuthnWinnt = 10;
     private const uint FwpEAlreadyExists = 0x80320009;
+    private const uint FwpEFilterNotFound = 0x80320003;
+    private const uint FwpESubLayerNotFound = 0x80320007;
 
     // Sizes in the 64-bit layout.
     private const int SessionSize = 72;
@@ -149,6 +151,105 @@ public sealed class SvoRayWfp : IKillSwitchFirewall
                 Logging.SaveLog($"{_tag}: {ex.Message}");
                 return false;
             }
+        }
+    }
+
+    /// <summary>What a look at one WFP object found.</summary>
+    public enum Probe
+    {
+        /// <summary>The object is there.</summary>
+        Present,
+
+        /// <summary>WFP says there is no such object.</summary>
+        Missing,
+
+        /// <summary>The question failed some other way (a dead handle, a busy engine): nothing is known.</summary>
+        Unknown,
+    }
+
+    /// <summary>
+    /// Whether the filters are known to be gone, from what was found: the sublayer and the first
+    /// filter through this session's own handle, and, only when that handle no longer answers, the
+    /// sublayer through a new one. A restart of the firewall service (BFE) deletes every dynamic
+    /// object and leaves the old handle dead; only a positive "not found" counts, so a passing
+    /// error never takes the filters down.
+    /// </summary>
+    public static bool IsLost(Probe ownSubLayer, Probe ownFilter, Func<Probe> freshSubLayer)
+    {
+        if (ownSubLayer == Probe.Missing || ownFilter == Probe.Missing)
+        {
+            return true;
+        }
+        if (ownSubLayer == Probe.Present)
+        {
+            return false;
+        }
+        return freshSubLayer() == Probe.Missing;
+    }
+
+    public bool IsIntact()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return true;
+        }
+        lock (_lock)
+        {
+            if (_engine == IntPtr.Zero || _filterIds.Count == 0)
+            {
+                return true;
+            }
+            var ownSubLayer = ProbeSubLayer(_engine);
+            var ownFilter = ownSubLayer == Probe.Present ? ProbeFilter(_engine, _filterIds[0]) : Probe.Unknown;
+            return !IsLost(ownSubLayer, ownFilter, ProbeSubLayerFresh);
+        }
+    }
+
+    private static Probe ProbeSubLayer(IntPtr engine)
+    {
+        var key = SubLayerKey;
+        var rc = FwpmSubLayerGetByKey0(engine, ref key, out var subLayer);
+        if (subLayer != IntPtr.Zero)
+        {
+            FwpmFreeMemory0(ref subLayer);
+        }
+        return rc switch
+        {
+            0 => Probe.Present,
+            FwpESubLayerNotFound => Probe.Missing,
+            _ => Probe.Unknown,
+        };
+    }
+
+    private static Probe ProbeFilter(IntPtr engine, ulong id)
+    {
+        var rc = FwpmFilterGetById0(engine, id, out var filter);
+        if (filter != IntPtr.Zero)
+        {
+            FwpmFreeMemory0(ref filter);
+        }
+        return rc switch
+        {
+            0 => Probe.Present,
+            FwpEFilterNotFound => Probe.Missing,
+            _ => Probe.Unknown,
+        };
+    }
+
+    /// <summary>The sublayer through a new, short session: for when this session's handle no longer answers.</summary>
+    private static Probe ProbeSubLayerFresh()
+    {
+        if (FwpmEngineOpen0(null, RpcCAuthnWinnt, IntPtr.Zero, IntPtr.Zero, out var engine) != 0)
+        {
+            return Probe.Unknown;
+        }
+        try
+        {
+            return ProbeSubLayer(engine);
+        }
+        finally
+        {
+            _ = FwpmEngineClose0(engine);
         }
     }
 
@@ -442,6 +543,12 @@ public sealed class SvoRayWfp : IKillSwitchFirewall
 
     [DllImport("fwpuclnt.dll")]
     private static extern uint FwpmFilterDeleteById0(IntPtr engineHandle, ulong id);
+
+    [DllImport("fwpuclnt.dll")]
+    private static extern uint FwpmSubLayerGetByKey0(IntPtr engineHandle, ref Guid key, out IntPtr subLayer);
+
+    [DllImport("fwpuclnt.dll")]
+    private static extern uint FwpmFilterGetById0(IntPtr engineHandle, ulong id, out IntPtr filter);
 
     [DllImport("fwpuclnt.dll", CharSet = CharSet.Unicode)]
     private static extern uint FwpmGetAppIdFromFileName0(string fileName, out IntPtr appId);

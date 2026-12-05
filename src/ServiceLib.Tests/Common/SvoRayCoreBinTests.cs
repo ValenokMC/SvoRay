@@ -126,6 +126,33 @@ public class SvoRayCoreBinTests
     }
 
     [Test]
+    public void KillSwitch_ShouldTrustSvoRayItself_OnlyWhenTheGuardAcceptsIt()
+    {
+        // A ZIP copy in Downloads could be swapped; the swap must not get past the kill switch.
+        var exe = Utils.GetExePath();
+        Skip.Unless(File.Exists(exe), "The test host has no file of its own.");
+
+        SvoRayCoreGuard.FindProblem = _ => null;
+        SvoRayKillSwitch.DefaultTrustedApps().Should().Contain(exe);
+
+        SvoRayCoreGuard.FindProblem = path => path == exe ? Path.GetDirectoryName(path) : null;
+        SvoRayKillSwitch.DefaultTrustedApps().Should().NotContain(exe);
+    }
+
+    [Test]
+    public void AutoStart_ShouldRefuseAProgramTheGuardRefuses()
+    {
+        // The logon task runs SvoRay as administrator without asking.
+        const string exe = @"C:\Users\Someone\Downloads\SvoRay\SvoRay.exe";
+
+        SvoRayCoreGuard.FindProblem = _ => null;
+        AutoStartupHandler.SvoRayAutoStartRefusal(exe).Should().BeNull();
+
+        SvoRayCoreGuard.FindProblem = path => Path.GetDirectoryName(path);
+        AutoStartupHandler.SvoRayAutoStartRefusal(exe)
+            .Should().Be(string.Format(ResUI.SvoRayAutoStartUnprotected, @"C:\Users\Someone\Downloads\SvoRay"));
+    }
+    [Test]
     public void KillSwitch_ShouldTrustTheProgramFolderCores_TheGuardAccepts()
     {
         var name = "svoray-test-core-" + Guid.NewGuid().ToString("N") + ".exe";

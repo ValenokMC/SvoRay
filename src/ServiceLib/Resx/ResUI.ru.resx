@@ -2466,6 +2466,12 @@
   <data name="SvoRayAutoStartFailed" xml:space="preserve">
     <value>Не удалось изменить автозапуск</value>
   </data>
+  <data name="SvoRayAutoStartUnprotected" xml:space="preserve">
+    <value>SvoRay не включил запуск вместе с Windows: «{0}» можно изменить без прав администратора, значит SvoRay могли подменить, а Windows запускала бы подмену от имени администратора при каждом входе. Установите SvoRay установщиком (в Program Files) или перенесите папку SvoRay туда, где менять файлы могут только администраторы.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaPortTaken" xml:space="preserve">
+    <value>Порт {0}, на котором клиент FreeTurn показывает капчу, слушает другая программа, поэтому SvoRay её не открывает: всё введённое там попало бы к этой программе. Закройте программу, которая занимает порт {0}, и подключитесь снова.</value>
+  </data>
   <data name="SvoRayFreeTurnLinkInvalid" xml:space="preserve">
     <value>Это не ссылка FreeTurn, или в ней ошибка.</value>
   </data>

@@ -1,4 +1,4 @@
-﻿namespace ServiceLib.Handler;
+namespace ServiceLib.Handler;
 
 /// <summary>Where a kill switch filter applies: outgoing connects or accepted incoming ones, per IP version.</summary>
 public enum KillSwitchLayer
@@ -57,6 +57,13 @@ public interface IKillSwitchFirewall : IDisposable
     /// once. On failure the previous filters stay in force.
     /// </summary>
     bool Apply(IReadOnlyList<KillSwitchFilter> filters);
+
+    /// <summary>
+    /// False only when the filters applied last are known to be gone: Windows dropped them, as it
+    /// does with every dynamic filter when the firewall service (BFE) restarts. A check that
+    /// cannot tell says true, so a passing error never takes the filters down to rebuild them.
+    /// </summary>
+    bool IsIntact() => true;
 }
 
 /// <summary>
@@ -183,6 +190,7 @@ public static class SvoRayKillSwitch
     private static IKillSwitchFirewall? _firewall;
     private static string? _appliedKey;
     private static string? _failedKey;
+    private static string? _lastDistrusted;
 
     public static bool IsEngaged
     {
@@ -410,6 +418,21 @@ public static class SvoRayKillSwitch
                 var key = string.Join('|', apps) + "#" + string.Join(',', tunnels)
                     + "#" + string.Join(',', servers.Select(n => $"{n.Address}/{n.Prefix}"
                         + (ports.TryGetValue(n.Address, out var p) && p is not null ? ":" + string.Join('+', p) : "")));
+                if (_firewall is not null && !_firewall.IsIntact())
+                {
+                    // The filters are gone, so the old session is dropped and the filters put up again.
+                    Logging.SaveLog($"{_tag}: the filters were removed by Windows (the firewall service restarted?); putting them back");
+                    try
+                    {
+                        _firewall.Dispose();
+                    }
+                    catch (Exception ex)
+                    {
+                        Logging.SaveLog(_tag, ex);
+                    }
+                    _firewall = null;
+                    _appliedKey = null;
+                }
                 if (_firewall is not null && key == _appliedKey)
                 {
                     return true;
@@ -553,10 +576,20 @@ public static class SvoRayKillSwitch
     internal static IReadOnlyList<string> DefaultTrustedApps()
     {
         var apps = new List<string>();
+        var distrusted = new List<string>();
         var exe = Utils.GetExePath();
         if (exe.IsNotEmpty() && File.Exists(exe))
         {
-            apps.Add(exe);
+            // The same rule for SvoRay itself: a copy in a folder the user's programs can change
+            // (a ZIP unpacked into Downloads) could be swapped, and the swap would get through.
+            if (SvoRayCoreGuard.FindProblem(exe) is { } problem)
+            {
+                distrusted.Add($"{Path.GetFileName(exe)}: {problem}");
+            }
+            else
+            {
+                apps.Add(exe);
+            }
         }
 
         try
@@ -568,7 +601,7 @@ public static class SvoRayKillSwitch
                 {
                     if (SvoRayCoreGuard.FindProblem(core) is { } problem)
                     {
-                        Logging.SaveLog($"{_tag}: not trusting {Path.GetFileName(core)}: {problem} can be changed without admin rights");
+                        distrusted.Add($"{Path.GetFileName(core)}: {problem}");
                         continue;
                     }
                     apps.Add(core);
@@ -578,6 +611,17 @@ public static class SvoRayKillSwitch
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Logging.SaveLog($"{_tag}: could not list the cores: {ex.GetType().Name}");
+        }
+
+        // Called every 2 s: one line when the programs left out change, not one per call.
+        var refused = string.Join("; ", distrusted);
+        if (refused.IsNotEmpty() && Interlocked.Exchange(ref _lastDistrusted, refused) != refused)
+        {
+            Logging.SaveLog($"{_tag}: not trusting {refused} (can be changed without admin rights)");
+        }
+        else if (refused.IsNullOrEmpty())
+        {
+            _lastDistrusted = null;
         }
 
         // The FreeTurn client (bin\freeturn\freeturn-client.exe) is one of the programs above.

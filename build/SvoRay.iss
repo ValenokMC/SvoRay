@@ -62,6 +62,11 @@ Type: filesandordirs; Name: "{app}\bin"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Stops SvoRay's own processes (and nobody else's) before files are replaced or removed: once from
+; Setup's temporary folder before an install, and from {app} (which only administrators can change)
+; before an uninstall.
+Source: "Stop-SvoRayProcesses.ps1"; Flags: dontcopy
+Source: "Stop-SvoRayProcesses.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 ; Start menu only. No desktop shortcut is created by default.
@@ -89,35 +94,25 @@ russian.WelcomeLabel2=Будет установлен [name/ver].%n%nПрило�
 const
   UserDataFolder = 'SvoRay';
 
-function ProcessRunning(const ExeName: string): Boolean;
+function GetFileAttributes(lpFileName: string): DWORD;
+  external 'GetFileAttributesW@kernel32.dll stdcall';
+
+procedure StopSvoRay(const Script: string);
 var
   ResultCode: Integer;
 begin
-  // tasklist filters are cheap and do not need extra tooling on the target machine.
-  Result := Exec(ExpandConstant('{cmd}'),
-    '/C tasklist /FI "IMAGENAME eq ' + ExeName + '" | find /I "' + ExeName + '" > nul',
-    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
-end;
-
-procedure StopProcess(const ExeName: string);
-var
-  ResultCode: Integer;
-begin
-  Exec(ExpandConstant('{cmd}'), '/C taskkill /F /IM ' + ExeName + ' > nul 2>&1',
-    '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-end;
-
-procedure StopSvoRay();
-begin
-  // The client holds a single-instance handle named after its own path, so Inno's
-  // AppMutex cannot be used. Stop the GUI first, then any core it left behind.
-  if ProcessRunning('{#AppExe}') then
-    StopProcess('{#AppExe}');
-  StopProcess('xray.exe');
-  StopProcess('sing-box.exe');
-  // The FreeTurn client's job ends it with the GUI; this covers one still exiting, which would
-  // hold its EXE open.
-  StopProcess('freeturn-client.exe');
+  // The client holds a single-instance handle named after its own path, so Inno's AppMutex
+  // cannot be used. The script stops the GUI first, then any core or FreeTurn client it left
+  // behind - only programs inside {app}: another program's xray.exe or sing-box.exe keeps running.
+  if FileExists(Script) then
+  begin
+    if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+      '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + Script + '" -AppDir "' + ExpandConstant('{app}') + '"',
+      '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+      Log('Stopping SvoRay failed to start: ' + IntToStr(ResultCode));
+  end
+  else
+    Log('Stopping SvoRay skipped: ' + Script + ' is missing');
   Sleep(1200);
 end;
 
@@ -169,13 +164,14 @@ end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  StopSvoRay();
+  ExtractTemporaryFile('Stop-SvoRayProcesses.ps1');
+  StopSvoRay(ExpandConstant('{tmp}\Stop-SvoRayProcesses.ps1'));
   Result := '';
 end;
 
 function InitializeUninstall(): Boolean;
 begin
-  StopSvoRay();
+  StopSvoRay(ExpandConstant('{app}\Stop-SvoRayProcesses.ps1'));
   Result := True;
 end;
 
@@ -189,9 +185,17 @@ begin
   if CurUninstallStep <> usPostUninstall then
     Exit;
 
+  // The data of the account that runs the uninstall, and only on an explicit choice below.
   DataPath := ExpandConstant('{localappdata}\' + UserDataFolder);
   if not DirExists(DataPath) then
     Exit;
+  // A link there (made by any program of the user) would point DelTree, which runs as
+  // administrator, at a folder elsewhere.
+  if (GetFileAttributes(DataPath) and FILE_ATTRIBUTE_REPARSE_POINT) <> 0 then
+  begin
+    Log('Not removing ' + DataPath + ': it is a link');
+    Exit;
+  end;
 
   // Settings, subscriptions and profiles are only removed on an explicit choice.
   if MsgBox('Удалить настройки, подписки и профили SvoRay?' + #13#10 +

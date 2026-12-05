@@ -112,6 +112,9 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
     private readonly CancellationTokenSource _cts = new();
     private readonly Lock _lock = new();
     private Process? _process;
+
+    /// <summary>The running client's process id, read and written under <see cref="_lock"/>.</summary>
+    private int? _processId;
     private SvoRayFreeTurnStatus _status;
 
     public int ListenPort { get; }
@@ -283,6 +286,32 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
     public const string CaptchaPageUrl = "http://localhost:8765/";
 
     /// <summary>
+    /// <paramref name="next"/>, unless it offers the captcha page that <paramref name="previous"/>
+    /// did not and <paramref name="pageIsOurs"/> says another program answers on its port: the
+    /// port is fixed in the client, so any program of the user could have taken it first and
+    /// would get the VK session the user signs in with. The page is then not offered at all.
+    /// </summary>
+    public static SvoRayFreeTurnStatus ConfirmCaptchaPage(SvoRayFreeTurnStatus previous, SvoRayFreeTurnStatus next, Func<bool> pageIsOurs)
+    {
+        if (next.CaptchaUrl is null || next.CaptchaUrl == previous.CaptchaUrl || pageIsOurs())
+        {
+            return next;
+        }
+        return next with { CaptchaUrl = null, LastError = string.Format(ResUI.SvoRayFreeTurnCaptchaPortTaken, CaptchaPagePort) };
+    }
+
+    /// <summary>Whether the client with <paramref name="processId"/> alone listens on <see cref="CaptchaPagePort"/>.</summary>
+    public static bool IsCaptchaPageOf(int? processId)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            // The owner of a port is only read on Windows, the one system SvoRay ships for.
+            return true;
+        }
+        return processId is { } pid && SvoRayTcpListeners.IsOwnedBy(SvoRayTcpListeners.Current(), CaptchaPagePort, pid);
+    }
+
+    /// <summary>
     /// The port of a captcha page, from text that is exactly <c>http://localhost:port</c> (or
     /// 127.0.0.1); null for anything else. Only used to check the client's log line.
     /// </summary>
@@ -431,11 +460,13 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
                     throw new LimitedStartException("the client could not be tied to SvoRay's job", null);
                 }
                 limited.Resume();
+                _processId = limited.Process.Id;
                 readers = Task.WhenAll(ReadLinesAsync(limited.Output), ReadLinesAsync(limited.Error));
                 _process = limited.Process;
             }
             catch
             {
+                _processId = null;
                 limited.Terminate();
                 limited.Dispose();
                 throw;
@@ -453,6 +484,7 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             lock (_lock)
             {
                 _process = null;
+                _processId = null;
             }
             limited.Terminate();
             // Closing the pipes ends their reads even if another process still holds a writing end.
@@ -491,6 +523,7 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         {
             token.ThrowIfCancellationRequested();
             process.Start();
+            _processId = process.Id;
             readers = Task.WhenAll(ReadLinesAsync(process.StandardOutput), ReadLinesAsync(process.StandardError));
             _process = process;
         }
@@ -504,6 +537,7 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
             lock (_lock)
             {
                 _process = null;
+                _processId = null;
             }
             Kill(process);
         }
@@ -529,7 +563,18 @@ public sealed class SvoRayFreeTurnClient : ISvoRayFreeTurnClient
         {
             while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
             {
-                Update(s => ReadLogLine(s, line));
+                var refused = false;
+                Update(s =>
+                {
+                    var read = ReadLogLine(s, line);
+                    var next = ConfirmCaptchaPage(s, read, () => IsCaptchaPageOf(_processId));
+                    refused = read.CaptchaUrl is not null && next.CaptchaUrl is null;
+                    return next;
+                });
+                if (refused)
+                {
+                    Logging.SaveLog($"{_tag}: another program listens on the captcha port {CaptchaPagePort}; the page is not offered");
+                }
                 if (line.IsNotEmpty())
                 {
                     // Into SvoRay's log file and its Log page, like a core's output.

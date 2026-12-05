@@ -2424,6 +2424,12 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayAutoStartFailed" xml:space="preserve">
     <value>Autostart could not be changed</value>
   </data>
+  <data name="SvoRayAutoStartUnprotected" xml:space="preserve">
+    <value>SvoRay did not set up starting with Windows: {0} can be changed without administrator rights, so SvoRay could have been replaced, and Windows would start the replacement as administrator at every logon. Install SvoRay with its installer (into Program Files), or move SvoRay&apos;s folder somewhere only administrators can change.</value>
+  </data>
+  <data name="SvoRayFreeTurnCaptchaPortTaken" xml:space="preserve">
+    <value>Another program is listening on port {0}, where the FreeTurn client shows the captcha page, so SvoRay does not open it: whatever you entered there would go to that program. Close the program that uses port {0} and connect again.</value>
+  </data>
   <data name="menuAddCustomOutboundServer" xml:space="preserve">
     <value>Add a custom outbound</value>
   </data>

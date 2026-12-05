@@ -208,6 +208,14 @@ public class DownloadService
     }
 
     /// <summary>
+    /// SvoRay: an error of a text download (a subscription) for the log, without the host it names.
+    /// </summary>
+    private static void LogRedacted(Exception ex)
+    {
+        Logging.SaveLog($"{_tag}: {SvoRayLogRedact.Describe(ex)}");
+    }
+
+    /// <summary>
     /// Tries to download string content using proxy switch setting.
     /// </summary>
     public async Task<string?> TryDownloadString(string url, bool blProxy, string userAgent, CancellationToken cancellationToken = default)
@@ -252,7 +260,7 @@ public class DownloadService
         }
         catch (Exception ex)
         {
-            Logging.SaveLog(_tag, ex);
+            LogRedacted(ex);
             Error?.Invoke(this, new ErrorEventArgs(ex));
             if (ex.InnerException != null)
             {
@@ -276,7 +284,7 @@ public class DownloadService
         }
         catch (Exception ex)
         {
-            Logging.SaveLog(_tag, ex);
+            LogRedacted(ex);
             Error?.Invoke(this, new ErrorEventArgs(ex));
             if (ex.InnerException != null)
             {
@@ -343,7 +351,7 @@ public class DownloadService
         }
         catch (Exception ex)
         {
-            Logging.SaveLog(_tag, ex);
+            LogRedacted(ex);
             Error?.Invoke(this, new ErrorEventArgs(ex));
             if (ex.InnerException != null)
             {
@@ -376,7 +384,7 @@ public class DownloadService
         }
         catch (Exception ex)
         {
-            Logging.SaveLog(_tag, ex);
+            LogRedacted(ex);
             Error?.Invoke(this, new ErrorEventArgs(ex));
             if (ex.InnerException != null)
             {
