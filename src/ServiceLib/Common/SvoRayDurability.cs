@@ -27,6 +27,11 @@ public static class SvoRayConfigFile
     /// <summary>Writes <paramref name="content"/> to <paramref name="path"/> atomically. Callers hold their own lock.</summary>
     public static void WriteAtomic(string path, string content)
     {
+        if (!SvoRayPaths.IsLocalPath(path))
+        {
+            throw new ArgumentException("The settings file must be on a local drive.", nameof(path));
+        }
+
         var temp = $"{path}_temp";
         using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
         {
@@ -64,6 +69,11 @@ public static class SvoRayConfigFile
     /// </summary>
     public static (Config? Config, EReadState State, bool Restored) Read(string path)
     {
+        if (!SvoRayPaths.IsLocalPath(path))
+        {
+            return (null, EReadState.Failed, false);
+        }
+
         var (config, exists) = TryParse(path);
         if (config != null)
         {
