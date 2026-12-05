@@ -16,9 +16,14 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   left out. A custom config (one saved earlier from a subscription, or your own) now runs without
   log files, listens only on this PC, and leaves out management APIs, experimental features and
   other file paths; a subscription's next refresh replaces its old configs with servers.
-- **Direct rules from a subscription are checked for width.** Rules for `0.0.0.0/0`, `::/0`,
-  very short prefixes, a whole top-level zone such as `.ru` or a pattern that matches almost any
-  site are left out, and the log says which. With sing-box, a rule whose sites or addresses all
+- **Direct rules from a subscription are checked for width.** In the Happ routing profile (the
+  `routing` header and `happ://routing` links) everything works as in Happ, including whole zones
+  such as `domain:ru`; only `0.0.0.0/0`, `::/0`, prefixes shorter than /8 (IPv4) or /16 (IPv6),
+  empty or negated geo lists and patterns that match almost any site (`regexp:.`) are left out.
+  Direct rules taken from a full Xray or sing-box config are stricter: a whole zone such as
+  `.ru` or a pattern that matches a zone is left out too. Local ranges that never leave your
+  network (`224.0.0.0/4`, `fe80::/10`, `fc00::/7` and the like) are always kept. The log says
+  what was left out. With sing-box, a rule whose sites or addresses all
   come from the provider's own geo file (which sing-box cannot read) is left out too, instead of
   applying to its port or network alone.
 - **A subscription answer is read up to 16 MB, with a time limit.** A larger or endless answer
@@ -90,6 +95,21 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   about antivirus exclusions), or the TUN adapter is stuck.
 - **Windows on ARM64 is refused by the installer** instead of installing a TUN mode that cannot
   work there; the README says so.
+- **Settings survive a crash or a power loss.** `guiNConfig.json` is written to a temp file that
+  is flushed to disk and then swapped in, the previous version stays as `guiNConfig.json.bak`,
+  and saves no longer overlap. If the file is missing, empty or damaged at start, SvoRay restores
+  it from the backup and logs it.
+- **A damaged database no longer stops SvoRay from starting.** The broken file is kept aside
+  (`guiNDB.db.broken-<date>`) and a new one is created; a good one is copied once a day, the last
+  three copies kept.
+- **Old update installers are cleaned up.** Only the installer of the version being downloaded
+  stays, in every sub-folder of SvoRay's own download folder, and links to other folders are not
+  followed.
+- **Windows logoff and shutdown reset the system proxy and save the settings first.** At start,
+  SvoRay also clears a system proxy that still points at its port when it is not in proxy mode
+  (after a crash). A saved time in the future (a wrong clock) no longer holds back subscription
+  refreshes, geo updates or the app's update offer. A single day's log file is archived past
+  10 MB.
 - **"No response from the server" is now shown.** While connected, SvoRay checks every minute
   whether anything comes through the server in use, with or without "Auto (fastest)". After two
   failed checks the home screen says so, with "Reconnect" and "Pick a server"; the notice goes

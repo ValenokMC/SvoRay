@@ -67,6 +67,35 @@ public static class SysProxyHandler
         return true;
     }
 
+    /// <summary>
+    /// After a crash or power loss in proxy mode the system proxy still points at SvoRay's local
+    /// port with nothing behind it. When the current mode is not a proxy mode, it is cleared.
+    /// </summary>
+    public static void ClearStaleProxyAtStartup(Config config)
+    {
+        try
+        {
+            if (!Utils.IsWindows())
+            {
+                return;
+            }
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Internet Settings", false);
+            var enabled = Convert.ToInt32(key?.GetValue("ProxyEnable") ?? 0) != 0;
+            var server = key?.GetValue("ProxyServer") as string;
+            var basePort = config.Inbound.FirstOrDefault(t => t.Protocol == nameof(EInboundProtocol.socks))?.LocalPort ?? 10808;
+            if (SvoRaySysProxyConsistency.ShouldClear(config.SystemProxyItem.SysProxyType, enabled, server, basePort))
+            {
+                Logging.SaveLog($"{_tag}: cleared a system proxy left by an earlier run");
+                ProxySettingWindows.UnsetProxy();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+        }
+    }
+
     private static string SanitizeExceptions(Config config)
     {
         var exceptions = config.SystemProxyItem.SystemProxyExceptions;

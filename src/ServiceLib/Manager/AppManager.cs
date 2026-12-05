@@ -101,6 +101,7 @@ public sealed class AppManager
             Environment.SetEnvironmentVariable("DOTNET_EnableWriteXorExecute", "0", EnvironmentVariableTarget.User);
         }
 
+        SvoRayDatabaseGuard.Prepare(Utils.GetConfigPath("guiNDB.db"), DateTime.Now);
         SQLiteHelper.Instance.CreateTable<SubItem>();
         SQLiteHelper.Instance.CreateTable<ProfileItem>();
         SQLiteHelper.Instance.CreateTable<ServerStatItem>();
@@ -111,6 +112,7 @@ public sealed class AppManager
 #pragma warning disable CS0618
         SQLiteHelper.Instance.CreateTable<ProfileGroupItem>();
 #pragma warning restore CS0618
+        SysProxyHandler.ClearStaleProxyAtStartup(_config);
         return true;
     }
 
@@ -203,7 +205,10 @@ public sealed class AppManager
         {
             Logging.SaveLog("AppExitAsync Begin");
 
+            // The two things that must survive a sudden end come first: the system proxy (or the
+            // PC is left with no internet) and the settings.
             await SysProxyHandler.UpdateSysProxy(_config, true);
+            await ConfigHandler.SaveConfig(_config);
             await SvoRayForwarding.RestoreAsync(_config);
             // Windows would drop the filters with the process anyway; this just does it first.
             SvoRayKillSwitch.Disengage();
@@ -225,6 +230,23 @@ public sealed class AppManager
             {
                 Shutdown(false);
             }
+        }
+    }
+
+    /// <summary>
+    /// For Windows logoff/shutdown, which gives a handler only as long as it stays synchronous:
+    /// resets the system proxy and saves the settings before returning.
+    /// </summary>
+    public void ExitUrgently()
+    {
+        try
+        {
+            Task.Run(() => SysProxyHandler.UpdateSysProxy(_config, true)).Wait(TimeSpan.FromSeconds(3));
+            ConfigHandler.SaveConfigBlocking(_config);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("ExitUrgently", ex);
         }
     }
 
