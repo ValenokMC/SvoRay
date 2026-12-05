@@ -75,6 +75,16 @@ public partial class CoreConfigV2rayService
                     {
                         _coreConfig.routing.domainStrategy = routing.DomainStrategy;
                     }
+                    // Before every user and provider rule, direct ones included: the refresh of a
+                    // subscription whose domain is blocked has to go through the VPN.
+                    if (context.SubscriptionProxyHosts.Count > 0)
+                    {
+                        GenRoutingUserRule(new RulesItem4Ray
+                        {
+                            outboundTag = Global.ProxyTag,
+                            domain = [.. context.SubscriptionProxyHosts],
+                        });
+                    }
                     var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet);
                     foreach (var item in rules)
                     {

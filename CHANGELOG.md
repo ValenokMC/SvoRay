@@ -5,6 +5,17 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Fixed
+
+- **A subscription can be refreshed when its provider's domain is blocked.** With the VPN on,
+  SvoRay now fetches the subscription through it first and directly second (and through the VPN
+  once more if it came up meanwhile). The hosts of your subscriptions are always sent through the
+  VPN, even when a direct rule of yours or the provider's (such as a whole `.ru` zone) would
+  otherwise send them straight out.
+- **An "expired" or error page no longer replaces the provider's rules, name and usage.** Only an
+  answer that brought servers updates them; before, such an answer kept the servers but still
+  overwrote the subscription's routing profile, title and traffic figures.
+
 ## 0.8.0 — 5 December 2026
 
 ### Security
