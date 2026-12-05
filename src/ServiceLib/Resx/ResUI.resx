@@ -4130,4 +4130,31 @@ The password is also shown in Network, "Access from the local network".</value>
   <data name="SvoRayFreeTurnFailedTitle" xml:space="preserve">
     <value>SvoRay: FreeTurn cannot connect</value>
   </data>
+  <data name="SvoRayLivenessNoResponse" xml:space="preserve">
+    <value>No response from the server</value>
+  </data>
+  <data name="SvoRayLivenessNoResponseHint" xml:space="preserve">
+    <value>The connection is up, but nothing comes through the server. Reconnect or pick another server.</value>
+  </data>
+  <data name="SvoRayLivenessReconnect" xml:space="preserve">
+    <value>Reconnect</value>
+  </data>
+  <data name="SvoRayLivenessPickServer" xml:space="preserve">
+    <value>Pick a server</value>
+  </data>
+  <data name="SvoRayLivenessCaptivePortal" xml:space="preserve">
+    <value>Looks like the network&apos;s sign-in page: turn off the VPN, sign in, then turn it on again</value>
+  </data>
+  <data name="SvoRayRussiaOfferText" xml:space="preserve">
+    <value>Send Russian sites directly, not through the VPN? Banks, government services and other Russian sites often refuse foreign addresses.</value>
+  </data>
+  <data name="SvoRayRussiaOfferAccept" xml:space="preserve">
+    <value>Send directly</value>
+  </data>
+  <data name="SvoRayRussiaOfferDismiss" xml:space="preserve">
+    <value>No, thanks</value>
+  </data>
+  <data name="SvoRayRussiaOfferDone" xml:space="preserve">
+    <value>Russian sites now go directly ({0} added)</value>
+  </data>
 </root>

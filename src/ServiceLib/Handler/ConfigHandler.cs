@@ -235,6 +235,16 @@ public static class ConfigHandler
             }
             config.SvoRayItem.HysteriaBbrMigrated = true;
         }
+        if (!config.SvoRayItem.DefFingerprintMigrated)
+        {
+            // Without a fingerprint the core's TLS hello is easy to tell from a browser's, which
+            // is what censors look for. Only an empty value is filled; any choice is kept.
+            if (config.CoreBasicItem is not null && config.CoreBasicItem.DefFingerprint.IsNullOrEmpty())
+            {
+                config.CoreBasicItem.DefFingerprint = Global.DefaultFingerprint;
+            }
+            config.SvoRayItem.DefFingerprintMigrated = true;
+        }
         // Not once only: LAN access without a password is never valid, whichever window set it.
         if (SvoRayLanAccess.EnsureCredentials(config.Inbound?.FirstOrDefault()))
         {
