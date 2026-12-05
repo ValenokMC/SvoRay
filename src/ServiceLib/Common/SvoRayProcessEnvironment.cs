@@ -3,7 +3,7 @@ namespace ServiceLib.Common;
 /// <summary>
 /// Environment variables SvoRay does not take over from whoever started it. SvoRay runs as
 /// administrator, but its environment comes from the user (their own variables included), and
-/// these would change which browser engine its captcha window loads and with what arguments and
+/// these would change which browser engine its VK sign-in window loads and with what arguments and
 /// profile (<c>WEBVIEW2_*</c>), or load extra code into a .NET program
 /// (<c>DOTNET_STARTUP_HOOKS</c>). They are removed from SvoRay's own process at startup, so no
 /// program it starts inherits them, and again from the start info of the cores and the FreeTurn

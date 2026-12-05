@@ -12,7 +12,12 @@ namespace ServiceLib.Manager;
 /// Only the config the core runs (<see cref="AllowStart"/>) reaches a client. Any other config,
 /// such as a delay test, gets a dead end: the client relays replies to the last local sender
 /// only, so a test through the running client would take over the live tunnel, and starting a
-/// client for a test would log into VK calls and may ask for a captcha.
+/// client for a test would log into VK calls.
+/// </para>
+/// <para>
+/// A connection through a VK call needs the user's VK web session (<see cref="VkSession"/>); its
+/// client waits for the sign-in when there is none, and <see cref="LoginRequested"/> asks the
+/// app to offer it.
 /// </para>
 /// </summary>
 public sealed class SvoRayFreeTurnManager
@@ -36,15 +41,11 @@ public sealed class SvoRayFreeTurnManager
     /// <summary>Raised with a profile's IndexId when its FreeTurn connection cannot start without a call link.</summary>
     public static readonly EventChannel<string> SetupRequested = new();
 
-    /// <summary>Raised with a profile's IndexId once per captcha VK asks for, when its page is up.</summary>
-    public static readonly EventChannel<string> CaptchaRequested = new();
-
     /// <summary>
-    /// Raised with a profile's IndexId once the captcha <see cref="CaptchaRequested"/> announced is
-    /// behind the client (the browser handed it the token, or the relay came up): SvoRay comes back
-    /// to the front, see SvoRayWindowReturn in the WPF app.
+    /// Raised with a profile's IndexId when its client starts waiting for the VK sign-in (no
+    /// session saved, or VK turned it down); once per wait.
     /// </summary>
-    public static readonly EventChannel<string> CaptchaSolved = new();
+    public static readonly EventChannel<string> LoginRequested = new();
 
     /// <summary>Asks for a reconnect, after the call link of the running FreeTurn profile changed.</summary>
     public static readonly EventChannel<RxVoid> ReloadRequested = new();
@@ -57,7 +58,7 @@ public sealed class SvoRayFreeTurnManager
         public string IndexId { get; set; } = indexId;
         public bool InUse { get; set; } = true;
         public ESvoRayFreeTurnState LastState { get; set; } = client.Status.State;
-        public bool CaptchaAnnounced { get; set; }
+        public bool LoginAnnounced { get; set; }
     }
 
     private readonly Lock _lock = new();
@@ -88,6 +89,9 @@ public sealed class SvoRayFreeTurnManager
 
     /// <summary>Raised from any thread when a client starts, stops or changes its status.</summary>
     public event Action? Changed;
+
+    /// <summary>The user's VK web session the clients of VK calls are given; replaced in tests.</summary>
+    public Func<SvoRayVkSession> GetVkSession { get; set; } = () => SvoRayVkSession.Instance;
 
     /// <summary>The expert options over the links (Bypass page); replaced in tests.</summary>
     public Func<SvoRayFreeTurnOptions> GetOptions { get; set; } =
@@ -196,9 +200,12 @@ public sealed class SvoRayFreeTurnManager
             {
                 try
                 {
+                    var session = link.NeedsVkSession(callLink) ? GetVkSession() : null;
+                    // The session file's path names the user's profile folder: masked in the log too.
                     var client = CreateClient(new SvoRayFreeTurnClientSettings(key, node.Remarks, exe,
-                        listenPort => link.BuildArguments(listenPort, callLink),
-                        new[] { callLink, link.ObfKey, link.ClientId }.OfType<string>().ToList()));
+                        listenPort => link.BuildArguments(listenPort, callLink, session?.FilePath),
+                        new[] { callLink, link.ObfKey, link.ClientId, session?.FilePath, session?.Folder }.OfType<string>().ToList(),
+                        session));
                     var added = new Entry(client, node.IndexId);
                     client.StatusChanged += () => OnStatusChanged(added);
                     _clients[key] = added;
@@ -289,37 +296,32 @@ public sealed class SvoRayFreeTurnManager
     private void OnStatusChanged(Entry entry)
     {
         string? askFor = null;
-        string? solved = null;
         lock (_lock)
         {
             var status = entry.Client.Status;
-            if (status.State != ESvoRayFreeTurnState.WaitingForCaptcha)
+            if (status.State != ESvoRayFreeTurnState.WaitingForVkLogin)
             {
-                // A captcha that was offered and is now behind the client: the user solved it.
-                if (entry.CaptchaAnnounced && status.State is ESvoRayFreeTurnState.Starting or ESvoRayFreeTurnState.Connected)
-                {
-                    solved = entry.IndexId;
-                }
-                entry.CaptchaAnnounced = false;
+                entry.LoginAnnounced = false;
             }
-            else if (!entry.CaptchaAnnounced && status.CaptchaUrl == SvoRayFreeTurnClient.CaptchaPageUrl)
+            else if (!entry.LoginAnnounced)
             {
-                // Once per captcha, as soon as its page is up.
-                entry.CaptchaAnnounced = true;
+                // Once per wait: the sign-in window, the home screen and the tray offer it.
+                entry.LoginAnnounced = true;
                 askFor = entry.IndexId;
             }
             entry.LastState = status.State;
         }
         if (askFor is not null)
         {
-            // The client opens no browser itself: the home screen and the tray offer the page.
-            CaptchaRequested.Publish(askFor);
-        }
-        if (solved is not null)
-        {
-            CaptchaSolved.Publish(solved);
+            LoginRequested.Publish(askFor);
         }
         RaiseChanged();
+    }
+
+    /// <summary>Whether a running client waits for the VK sign-in.</summary>
+    public bool IsWaitingForVkLogin()
+    {
+        return GetStatuses().Any(status => status.State == ESvoRayFreeTurnState.WaitingForVkLogin);
     }
 
     private void RaiseChanged()

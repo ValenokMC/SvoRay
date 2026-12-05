@@ -1201,7 +1201,7 @@ public partial class MainWindow
         try
         {
             tbNotify.ShowNotification(ResUI.SvoRayKillSwitchProblemTitle, message);
-            _captchaNotificationShown = false;
+            _loginNotificationShown = false;
         }
         catch (Exception ex)
         {
@@ -1350,59 +1350,22 @@ public partial class MainWindow
         tbNotify.TrayBalloonTipClicked += (_, _) =>
         {
             ShowHideWindow(true);
-            // The captcha notification opens the page itself; the update one only the window.
-            if (_captchaNotificationShown && SvoRayFreeTurnCaptcha.IsWaiting())
+            // The sign-in notification opens the sign-in itself; the update one only the window.
+            if (_loginNotificationShown && SvoRayFreeTurnLogin.IsWaiting())
             {
-                SvoRayFreeTurnCaptcha.Open();
+                SvoRayFreeTurnLogin.Open();
             }
-            _captchaNotificationShown = false;
+            _loginNotificationShown = false;
         };
 
-        // FreeTurn waits for a captcha: one Windows notification from the tray per captcha.
-        SvoRayFreeTurnManager.CaptchaRequested
+        // FreeTurn waits for the VK sign-in: offered once per wait.
+        SvoRayFreeTurnManager.LoginRequested
             .AsObservable()
             .ObserveOn(RxSchedulers.MainThreadScheduler)
-            .Subscribe(_ => NotifyCaptcha());
-
-        // Solved in the browser: back to SvoRay, where it was (SvoRayCaptchaReturn).
-        SvoRayFreeTurnManager.CaptchaSolved
-            .AsObservable()
-            .ObserveOn(RxSchedulers.MainThreadScheduler)
-            .Subscribe(_ => ReturnAfterCaptcha());
+            .Subscribe(_ => NotifyLogin());
     }
 
-    private bool _captchaNotificationShown;
-
-    /// <summary>Whether the window was on screen (minimised counts) when the last captcha was asked for.</summary>
-    private bool _visibleAtCaptcha;
-
-    private void ReturnAfterCaptcha()
-    {
-        // SvoRay's captcha window has done its job; with the browser this is where SvoRay comes back.
-        SvoRayCaptchaWindow.CloseIfOpen();
-        var decision = SvoRayCaptchaReturn.Decide(_visibleAtCaptcha, IsVisible);
-        _visibleAtCaptcha = false;
-        if (decision == ESvoRayCaptchaReturn.TrayNotice)
-        {
-            try
-            {
-                tbNotify.ShowNotification(ResUI.SvoRayFreeTurnCaptchaSolvedTitle, ResUI.SvoRayFreeTurnCaptchaSolvedText);
-                _captchaNotificationShown = false;
-            }
-            catch (Exception ex)
-            {
-                Logging.SaveLog($"SvoRay captcha notification failed: {ex.GetType().Name}");
-            }
-            return;
-        }
-
-        ShowHideWindow(true);
-        if (!SvoRayForeground.BringToFront(this))
-        {
-            Logging.SaveLog("SvoRay: Windows kept the browser in front after the captcha; the taskbar button flashes");
-        }
-        NoticeManager.Instance.Enqueue(ResUI.SvoRayFreeTurnCaptchaSolved);
-    }
+    private bool _loginNotificationShown;
 
     private void ShowTrayNotice(string title, string text)
     {
@@ -1416,24 +1379,28 @@ public partial class MainWindow
         }
     }
 
-    private void NotifyCaptcha()
+    private void NotifyLogin()
     {
-        _visibleAtCaptcha = IsVisible;
-        // On screen: the captcha opens in SvoRay's own window by itself. From the tray, or without
-        // WebView2, the home screen and this notification offer it, and nothing pops up unasked.
-        if (SvoRayCaptchaView.OpensByItself(IsVisible, SvoRayCaptchaWindow.IsUsable))
+        // On screen: the sign-in opens in SvoRay's own window by itself. From the tray the home
+        // screen and this notification offer it, and nothing pops up unasked.
+        if (SvoRayVkLogin.OpensByItself(IsVisible, SvoRayFreeTurnLogin.CanOpen))
         {
-            SvoRayFreeTurnCaptcha.Open();
+            SvoRayFreeTurnLogin.Open();
+            return;
+        }
+        if (IsVisible && WindowState != WindowState.Minimized)
+        {
+            // On screen without WebView2: the home screen's notice says what is missing.
             return;
         }
         try
         {
-            tbNotify.ShowNotification(ResUI.SvoRayFreeTurnCaptchaNotifyTitle, ResUI.SvoRayFreeTurnCaptchaNotifyText);
-            _captchaNotificationShown = true;
+            tbNotify.ShowNotification(ResUI.SvoRayFreeTurnVkLoginNotifyTitle, ResUI.SvoRayFreeTurnVkLoginNotifyText);
+            _loginNotificationShown = true;
         }
         catch (Exception ex)
         {
-            Logging.SaveLog($"SvoRay captcha notification failed: {ex.GetType().Name}");
+            Logging.SaveLog($"SvoRay sign-in notification failed: {ex.GetType().Name}");
         }
     }
 
@@ -1480,7 +1447,7 @@ public partial class MainWindow
             tbNotify.ShowNotification(
                 string.Format(ResUI.SvoRayUpdateNotifyTitle, release.Version.ToString(3)),
                 ResUI.SvoRayUpdateNotifyText);
-            _captchaNotificationShown = false;
+            _loginNotificationShown = false;
         }
         catch (Exception ex)
         {

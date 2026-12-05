@@ -113,7 +113,7 @@ public static class SvoRayFreeTurnSettings
         var text = status.State switch
         {
             ESvoRayFreeTurnState.Connected => ResUI.SvoRayFreeTurnStateConnected,
-            ESvoRayFreeTurnState.WaitingForCaptcha => ResUI.SvoRayFreeTurnStateCaptcha,
+            ESvoRayFreeTurnState.WaitingForVkLogin => ResUI.SvoRayFreeTurnStateVkLogin,
             ESvoRayFreeTurnState.Restarting => ResUI.SvoRayFreeTurnStateRestarting,
             ESvoRayFreeTurnState.Failed => SvoRayFreeTurnClient.DescribeFailure(status.Problem),
             _ => ResUI.SvoRayFreeTurnStateStarting,
@@ -123,6 +123,18 @@ public static class SvoRayFreeTurnSettings
             text += Environment.NewLine + string.Format(ResUI.SvoRayFreeTurnLastError, status.LastError);
         }
         return text;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="profile"/>'s connection needs the user's VK account: a VK call does
+    /// (free-turn-proxy 5 joins it from the account), a VK WorkSpace guest link and the direct
+    /// provider do not. <paramref name="typedCallLink"/>, the call link as the user is typing it,
+    /// counts over the saved one when it is not empty.
+    /// </summary>
+    public static bool NeedsVkSession(ProfileItem profile, string? typedCallLink = null)
+    {
+        var callLink = typedCallLink?.Trim().NullIfEmpty() ?? profile.GetProtocolExtra().FreeTurnCallLink;
+        return SvoRayFreeTurnFmt.GetLink(profile)?.NeedsVkSession(callLink) == true;
     }
 
     /// <summary>The Client ID line, when the link names one; the server lets in only the IDs it lists.</summary>

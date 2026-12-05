@@ -28,13 +28,7 @@ public class SvoRayFreeTurnManagerTests
 
         public void Become(ESvoRayFreeTurnState state)
         {
-            Status = Status with { State = state, CaptchaUrl = null };
-            StatusChanged?.Invoke();
-        }
-
-        public void ShowCaptchaPage()
-        {
-            Status = Status with { State = ESvoRayFreeTurnState.WaitingForCaptcha, CaptchaUrl = SvoRayFreeTurnClient.CaptchaPageUrl };
+            Status = Status with { State = state };
             StatusChanged?.Invoke();
         }
 
@@ -56,6 +50,7 @@ public class SvoRayFreeTurnManagerTests
 
     private readonly List<FakeClient> _started = [];
     private string _exe = string.Empty;
+    private SvoRayVkSession _session = null!;
 
     [Before(Test)]
     public void SetUp()
@@ -67,8 +62,11 @@ public class SvoRayFreeTurnManagerTests
         Directory.CreateDirectory(folder);
         _exe = Path.Combine(folder, $"svoray-freeturn-{Guid.NewGuid():N}.exe");
         File.WriteAllText(_exe, string.Empty);
+        // A session folder of this test's own, never SvoRay's data folder.
+        _session = new SvoRayVkSession(Path.Combine(folder, $"session-{Guid.NewGuid():N}"));
         var manager = SvoRayFreeTurnManager.Instance;
         manager.StopAll();
+        manager.GetVkSession = () => _session;
         manager.GetOptions = () => SvoRayFreeTurnOptions.None;
         manager.FindClientExe = () => _exe;
         manager.CreateClient = settings =>
@@ -87,8 +85,13 @@ public class SvoRayFreeTurnManagerTests
         manager.CreateClient = settings => new SvoRayFreeTurnClient(settings);
         manager.FindClientExe = SvoRayFreeTurnManager.DefaultClientExe;
         manager.GetOptions = () => SvoRayFreeTurnOptions.From(AppManager.Instance.Config?.SvoRayItem);
+        manager.GetVkSession = () => SvoRayVkSession.Instance;
         SvoRayCoreGuard.FindProblem = RealGuard;
         File.Delete(_exe);
+        if (Directory.Exists(_session.Folder))
+        {
+            Directory.Delete(_session.Folder, recursive: true);
+        }
     }
 
     private static ProfileItem Profile(string indexId = "ft-1", string? callLink = CallLink)
@@ -183,62 +186,48 @@ public class SvoRayFreeTurnManagerTests
     }
 
     [Test]
-    public async Task Captcha_ShouldBeAnnouncedOncePerCaptchaWhenItsPageIsUp()
+    public async Task LoginRequested_ShouldBeRaisedOncePerWaitForTheSignIn()
     {
         var asked = new List<string>();
         var setup = new List<string>();
-        using var captcha = SvoRayFreeTurnManager.CaptchaRequested.AsObservable().Subscribe(new Collector(asked));
+        using var login = SvoRayFreeTurnManager.LoginRequested.AsObservable().Subscribe(new Collector(asked));
         using var subscription = SvoRayFreeTurnManager.SetupRequested.AsObservable().Subscribe(new Collector(setup));
         Resolve(Profile());
 
-        _started[0].Become(ESvoRayFreeTurnState.WaitingForCaptcha);
-        asked.Should().BeEmpty("the page is not up yet");
-        _started[0].ShowCaptchaPage();
-        _started[0].ShowCaptchaPage();
+        _started[0].Become(ESvoRayFreeTurnState.WaitingForVkLogin);
+        _started[0].Become(ESvoRayFreeTurnState.WaitingForVkLogin);
+        SvoRayFreeTurnManager.Instance.IsWaitingForVkLogin().Should().BeTrue();
+        _started[0].Become(ESvoRayFreeTurnState.Starting);
         _started[0].Become(ESvoRayFreeTurnState.Connected);
-        _started[0].ShowCaptchaPage();
+        SvoRayFreeTurnManager.Instance.IsWaitingForVkLogin().Should().BeFalse();
+        _started[0].Become(ESvoRayFreeTurnState.WaitingForVkLogin);
 
         await Task.Yield();
-        asked.Should().Equal("ft-1", "ft-1");
-        setup.Should().BeEmpty("a captcha shows on the home screen and in the tray, not by leaving it");
-        SvoRayFreeTurnManager.Instance.GetStatus(Profile("another-id"))!.State.Should().Be(ESvoRayFreeTurnState.WaitingForCaptcha);
+        asked.Should().Equal(["ft-1", "ft-1"], "once per wait: a session VK turned down asks again");
+        setup.Should().BeEmpty("the sign-in shows over the home screen and in the tray, not by leaving it");
     }
 
     [Test]
-    public void CaptchaSolved_ShouldBeRaisedOnceWhenAnOfferedCaptchaIsBehindTheClient()
+    public void TryResolveEndpoint_VkCall_ShouldGiveTheClientTheSessionFileOnly()
     {
-        var solved = new List<string>();
-        using var subscription = SvoRayFreeTurnManager.CaptchaSolved.AsObservable().Subscribe(new Collector(solved));
         Resolve(Profile());
-        var client = _started[0];
 
-        client.Become(ESvoRayFreeTurnState.WaitingForCaptcha);
-        client.Become(ESvoRayFreeTurnState.Starting);
-        solved.Should().BeEmpty("no captcha page was offered, so the user solved nothing");
-
-        client.ShowCaptchaPage();
-        client.Become(ESvoRayFreeTurnState.Starting);
-        client.Become(ESvoRayFreeTurnState.Connected);
-        solved.Should().Equal("ft-1");
-
-        client.ShowCaptchaPage();
-        client.Become(ESvoRayFreeTurnState.Connected);
-        solved.Should().Equal(["ft-1", "ft-1"], "the relay coming up also means the captcha was solved");
-
-        client.ShowCaptchaPage();
-        client.Become(ESvoRayFreeTurnState.Restarting);
-        client.Become(ESvoRayFreeTurnState.Connected);
-        solved.Should().HaveCount(2, "a client that stopped did not get the captcha's token");
+        var settings = _started[0].Settings;
+        settings.VkSession.Should().BeSameAs(_session);
+        settings.BuildArguments(1).Should().Contain($"-vk-cookies-file={_session.FilePath}")
+            .And.NotContain(a => a.Contains("remixsid", StringComparison.Ordinal));
+        settings.Secrets.Should().Contain(_session.FilePath, "the path names the user's profile folder; the log hides it");
     }
 
     [Test]
-    [Arguments(false, false, ESvoRayCaptchaReturn.TrayNotice)]
-    [Arguments(true, false, ESvoRayCaptchaReturn.BringToFront)]
-    [Arguments(false, true, ESvoRayCaptchaReturn.BringToFront)]
-    [Arguments(true, true, ESvoRayCaptchaReturn.BringToFront)]
-    public void CaptchaReturn_ShouldLeaveATrayWindowInTheTray(bool visibleWhenAsked, bool visibleNow, ESvoRayCaptchaReturn expected)
+    public void TryResolveEndpoint_WorkspaceGuestLink_ShouldNeedNoVkSession()
     {
-        SvoRayCaptchaReturn.Decide(visibleWhenAsked, visibleNow).Should().Be(expected);
+        Resolve(Profile(callLink: "https://calls.myteam.mail.ru/join/Guest-Code_1"));
+
+        var settings = _started[0].Settings;
+        settings.VkSession.Should().BeNull("a guest joins without a VK account");
+        settings.BuildArguments(1).Should().Contain(["-provider=workspace", "-links=https://calls.myteam.mail.ru/join/Guest-Code_1"])
+            .And.NotContain(a => a.StartsWith("-vk-cookies-file", StringComparison.Ordinal));
     }
 
     [Test]

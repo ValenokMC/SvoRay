@@ -162,37 +162,29 @@
                         Margin="0,6,0,0"
                         Style="{StaticResource SvoRay.Caption}"
                         Visibility="Collapsed" />
-                    <StackPanel x:Name="panelCaptcha" Visibility="Collapsed">
-                        <Button
-                            x:Name="btnCaptcha"
-                            Margin="0,10,0,0"
-                            HorizontalAlignment="Left"
-                            MinWidth="160"
-                            Content="{x:Static resx:ResUI.SvoRayFreeTurnOpenCaptcha}"
-                            Style="{StaticResource SvoRay.PrimaryButton}" />
-                        <!--  For when Explorer cannot open it: the same fixed address, to paste into a browser  -->
+                    <!--
+                        A VK call is joined from the user's VK account (free-turn-proxy 5): whether
+                        SvoRay holds a session, and the buttons to sign in or out. Not for a
+                        WorkSpace guest link, which needs no account.
+                    -->
+                    <StackPanel x:Name="panelVk" Margin="0,12,0,0" Visibility="Collapsed">
                         <TextBlock
-                            Margin="0,10,0,4"
+                            x:Name="txtVkAccount"
                             Style="{StaticResource SvoRay.Caption}"
-                            Text="{x:Static resx:ResUI.SvoRayFreeTurnCaptchaAddress}" />
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="10" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox
-                                x:Name="txtCaptchaAddress"
-                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFreeTurnCaptchaAddress}"
-                                IsReadOnly="True"
-                                Style="{StaticResource SvoRay.TextField}" />
+                            TextWrapping="Wrap" />
+                        <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
                             <Button
-                                x:Name="btnCopyCaptcha"
-                                Grid.Column="2"
-                                MinWidth="110"
-                                Content="{x:Static resx:ResUI.SvoRayFreeTurnCopy}"
+                                x:Name="btnVkLogin"
+                                MinWidth="160"
+                                Content="{x:Static resx:ResUI.SvoRayFreeTurnVkLogin}"
+                                Style="{StaticResource SvoRay.PrimaryButton}" />
+                            <Button
+                                x:Name="btnVkLogout"
+                                MinWidth="130"
+                                Margin="10,0,0,0"
+                                Content="{x:Static resx:ResUI.SvoRayFreeTurnVkLogout}"
                                 Style="{StaticResource SvoRay.GhostButton}" />
-                        </Grid>
+                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </Border>

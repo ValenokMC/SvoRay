@@ -24,68 +24,119 @@ public class SvoRayFreeTurnClientTests
         status.LastError.Should().BeNull();
     }
 
-    [Test]
-    public void ReadLogLine_ManualCaptcha_ShouldKeepTheLocalPage()
+    // What free-turn-proxy 5.1.0 logs when VK turns the web session down: the warning of its VK
+    // auth, the stream's fatal error, and the line it exits with. Its errors are joined Go errors,
+    // so the code comes on a line of its own, without the date (cmd/client/main.go, vkauth).
+    private const string SessionExpiredLog = """
+        2026/12/05 12:00:00 [INFO] provider=vk
+        2026/12/05 12:00:01 [WARN] [STREAM 1] [VK Auth] VK session rejected by login.vk.ru
+        2026/12/05 12:00:01 [ERROR] [STREAM 1] Fatal provider error. Shutting down application.
+        2026/12/05 12:00:01 [ERROR] сессия VK истекла или отклонена - обновите куки через VK_COOKIES или -vk-cookies-file: udprelay: fatal error: provider fatal: no streams alive
+        VK_SESSION_EXPIRED (type="error" info="")
+        """;
+
+    private const string InvalidJoinLinkLog = """
+        2026/12/05 12:00:00 [INFO] provider=vk
+        2026/12/05 12:00:02 [ERROR] [STREAM 1] Fatal provider error. Shutting down application.
+        2026/12/05 12:00:02 [ERROR] fatal: udprelay: fatal error: provider fatal: no streams alive
+        INVALID_JOIN_LINK (code=9 msg=not found)
+        """;
+
+    private const string WorkspaceRejectedLog = """
+        2026/12/05 12:00:00 [INFO] provider=vk-workspace
+        2026/12/05 12:00:02 [ERROR] fatal: udprelay: fatal error: provider fatal: no streams alive
+        VK WorkSpace: guest invitation rejected, status 404
+        """;
+
+    private static SvoRayFreeTurnStatus StatusAfter(string log, SvoRayFreeTurnStatus? from = null)
     {
-        var status = SvoRayFreeTurnClient.ReadLogLine(Starting,
-            "2026/11/28 12:00:00 [WARN] [Captcha] ACTION REQUIRED: manual captcha solving needed");
-        status = SvoRayFreeTurnClient.ReadLogLine(status,
-            "2026/11/28 12:00:00 [WARN] [Captcha] if the browser did not open, go to http://localhost:8765");
-
-        status.State.Should().Be(ESvoRayFreeTurnState.WaitingForCaptcha);
-        status.CaptchaUrl.Should().Be("http://localhost:8765/", "rebuilt from the port alone");
-
-        status = SvoRayFreeTurnClient.ReadLogLine(status, "2026/11/28 12:00:05 [INFO] [Captcha] received success token from browser (120 bytes)");
-        status.State.Should().Be(ESvoRayFreeTurnState.Starting);
-        status.CaptchaUrl.Should().BeNull();
+        var status = from ?? Starting;
+        foreach (var line in log.Split('\n'))
+        {
+            status = SvoRayFreeTurnClient.ReadLogLine(status, line.TrimEnd('\r'));
+        }
+        return status;
     }
 
     [Test]
-    public void ReadLogLine_TokenFromTheBrowser_ShouldLeaveTheCaptcha()
+    public void ReadLogLine_SessionTurnedDown_ShouldAskForANewSignIn()
     {
-        // What the client 4.2.1 logs once the manual captcha is solved.
-        var waiting = Starting with { State = ESvoRayFreeTurnState.WaitingForCaptcha, CaptchaUrl = "http://localhost:8765/" };
+        var status = StatusAfter(SessionExpiredLog);
 
-        var status = SvoRayFreeTurnClient.ReadLogLine(waiting,
-            "2026/11/30 13:26:55 [INFO] [session=s] [STREAM 1] [Captcha] Got token from browser");
-
-        status.State.Should().Be(ESvoRayFreeTurnState.Starting);
-        status.CaptchaUrl.Should().BeNull();
+        status.Problem.Should().Be(ESvoRayFreeTurnProblem.VkSession);
+        status.LastError.Should().Contain("VK_SESSION_EXPIRED", "the code on its own line belongs to the error before it");
+        SvoRayFreeTurnClient.ShouldDropSession(status.Problem, usesVkSession: true).Should().BeTrue();
+        SvoRayFreeTurnClient.ShouldDropSession(status.Problem, usesVkSession: false).Should().BeFalse("a guest link has no session to drop");
+        SvoRayFreeTurnClient.DescribeFailure(status.Problem).Should().Be(ResUI.SvoRayFreeTurnStateVkLogin);
     }
 
     [Test]
-    public void ReadLogLine_BrowserPow_ShouldWaitButOfferNoPage()
+    [Arguments("2026/12/05 12:00:00 [WARN] [STREAM 1] [VK Auth] VK session rejected by login.vk.ru")]
+    [Arguments("2026/12/05 12:00:00 [ERROR] vk session file \"C:\\data\\vk_session.json\": vk: empty or invalid cookies")]
+    [Arguments("2026/12/05 12:00:00 [ERROR] сессия VK не найдена: задайте переменную окружения VK_COOKIES или флаг -vk-cookies-file (куки из браузера с vk.ru)")]
+    [Arguments("2026/12/05 12:00:00 [ERROR] [STREAM 1] provider fatal: no streams alive")]
+    public void ReadLogLine_SessionMarkers_ShouldPointAtTheSession(string line)
     {
-        var status = SvoRayFreeTurnClient.ReadLogLine(Starting,
-            "2026/11/28 12:00:00 [INFO] [Captcha PoW capture] waiting for browser PoW computation at http://localhost:8765/pow");
-
-        status.State.Should().Be(ESvoRayFreeTurnState.WaitingForCaptcha);
-        status.CaptchaUrl.Should().BeNull("only the bare local page is ever opened");
+        var status = SvoRayFreeTurnClient.ReadLogLine(Starting, line);
+        if (line.Contains("no streams alive", StringComparison.Ordinal))
+        {
+            status.Problem.Should().Be(ESvoRayFreeTurnProblem.Unknown, "that line alone does not say why");
+            SvoRayFreeTurnClient.ReadLogLine(status, "VK_SESSION_REQUIRED").Problem.Should().Be(ESvoRayFreeTurnProblem.VkSession);
+            return;
+        }
+        status.Problem.Should().Be(ESvoRayFreeTurnProblem.VkSession);
     }
 
     [Test]
-    [Arguments("https://example.com/captcha")]
-    [Arguments("http://localhost:8765,/e,C:\\Windows")]
-    [Arguments("http://localhost:8765/?x=1")]
-    [Arguments("http://[::1]:8765")]
-    [Arguments("http://localhost:99999")]
-    [Arguments("http://localhost:9000")]
-    public void ReadLogLine_AnythingButTheBareLocalPage_ShouldOfferNoPage(string url)
+    public void ReadLogLine_DeadCallOrGuestLink_ShouldPointAtTheLink()
     {
-        var status = SvoRayFreeTurnClient.ReadLogLine(Starting,
-            $"2026/11/28 12:00:00 [WARN] [Captcha] if the browser did not open, go to {url}");
-
-        status.State.Should().Be(ESvoRayFreeTurnState.WaitingForCaptcha);
-        status.CaptchaUrl.Should().BeNull();
+        StatusAfter(InvalidJoinLinkLog).Problem.Should().Be(ESvoRayFreeTurnProblem.LinkInvalid);
+        StatusAfter("2026/12/05 12:00:02 [ERROR] fatal: provider fatal: no streams alive\nCALL_FULL (code=1 msg=full)").Problem
+            .Should().Be(ESvoRayFreeTurnProblem.LinkInvalid);
+        var guest = StatusAfter(WorkspaceRejectedLog);
+        guest.Problem.Should().Be(ESvoRayFreeTurnProblem.LinkInvalid);
+        guest.LastError.Should().EndWith("VK WorkSpace: guest invitation rejected, status 404");
     }
 
     [Test]
-    [Arguments("http://localhost:8765", 8765)]
-    [Arguments("http://127.0.0.1:8765/", 8765)]
-    public void CaptchaPort_BareLocalPage_ShouldGiveItsPort(string url, int port)
+    public void ReadLogLine_SessionProblem_ShouldOutrankALinkOrNetworkOne()
     {
-        SvoRayFreeTurnClient.CaptchaPort(url).Should().Be(port);
-        SvoRayFreeTurnClient.CaptchaPageUrl.Should().Be($"http://localhost:{SvoRayFreeTurnClient.CaptchaPagePort}/");
+        var status = StatusAfter(SessionExpiredLog + "\n" + InvalidJoinLinkLog);
+
+        status.Problem.Should().Be(ESvoRayFreeTurnProblem.VkSession, "without a session nothing else can be fixed");
+        SvoRayFreeTurnClient.ClassifyError("dial tcp: i/o timeout", ESvoRayFreeTurnProblem.VkSession).Should().Be(ESvoRayFreeTurnProblem.VkSession);
+        SvoRayFreeTurnClient.ClassifyError("web_token: VK rate limit (http 429 from login.vk.ru)", ESvoRayFreeTurnProblem.Unknown)
+            .Should().Be(ESvoRayFreeTurnProblem.Network, "waiting helps against a rate limit");
+    }
+
+    [Test]
+    public void ReadLogLine_UnstampedLineWithoutAnError_ShouldChangeNothing()
+    {
+        // A line without a date after no error at all is nobody's continuation.
+        SvoRayFreeTurnClient.ReadLogLine(Starting, "INVALID_JOIN_LINK").Should().Be(Starting);
+    }
+
+    [Test]
+    public void ReadLogLine_OldCaptchaLines_ShouldChangeNothing()
+    {
+        // free-turn-proxy 5 has no captcha for VK calls; nothing of the old flow comes back.
+        SvoRayFreeTurnClient.ReadLogLine(Starting, "2026/11/28 12:00:00 [WARN] [Captcha] ACTION REQUIRED: manual captcha solving needed")
+            .Should().Be(Starting);
+    }
+
+    [Test]
+    public void BuildEnvironment_ShouldNotPassOnAVkSessionOfTheUsersEnvironment()
+    {
+        var current = new Hashtable
+        {
+            ["SystemRoot"] = @"C:\Windows",
+            ["VK_COOKIES"] = "remixsid=placeholder",
+            ["vk_user_agent"] = "Placeholder/1.0",
+        };
+
+        var environment = SvoRayFreeTurnClient.BuildEnvironment(current, "client-folder");
+
+        environment.Keys.Should().BeEquivalentTo(["SystemRoot", "PATH"], "SvoRay alone tells the client which session to use");
     }
 
     [Test]
@@ -202,6 +253,7 @@ public class SvoRayFreeTurnClientTests
 
         link.Should().NotBe(network);
         link.Should().NotBe(SvoRayFreeTurnClient.DescribeFailure(ESvoRayFreeTurnProblem.Unknown));
+        SvoRayFreeTurnClient.DescribeFailure(ESvoRayFreeTurnProblem.VkSession).Should().NotBe(link).And.NotBe(network);
     }
 
     [Test]
@@ -358,6 +410,79 @@ public class SvoRayFreeTurnClientTests
             .Should().Contain("call is over");
         SvoRayFreeTurnSettings.DescribeState(profile, Starting with { State = ESvoRayFreeTurnState.Failed })
             .Should().StartWith(ResUI.SvoRayFreeTurnStateFailed);
+        SvoRayFreeTurnSettings.DescribeState(profile, Starting with { State = ESvoRayFreeTurnState.WaitingForVkLogin })
+            .Should().Be(ResUI.SvoRayFreeTurnStateVkLogin);
         SvoRayFreeTurnSettings.DescribeClientId(profile).Should().Contain("laptop-01");
+    }
+
+    [Test]
+    public async Task Client_WithoutAVkSession_ShouldWaitAndStartOnlyOnceTheUserSignedIn()
+    {
+        // A folder of this test's own; the client exe does not exist, so nothing ever runs.
+        var folder = Path.Combine(AppContext.BaseDirectory, "svoray-freeturn-gate-tests", Guid.NewGuid().ToString("N"));
+        var session = new SvoRayVkSession(folder);
+        var built = 0;
+        var settings = new SvoRayFreeTurnClientSettings("link|call", "Test", Path.Combine(folder, "missing-client.exe"),
+            _ =>
+            {
+                Interlocked.Increment(ref built);
+                return ["-placeholder"];
+            },
+            null,
+            session);
+        var client = new SvoRayFreeTurnClient(settings);
+        try
+        {
+            (await WaitForAsync(() => client.Status.State == ESvoRayFreeTurnState.WaitingForVkLogin)).Should().BeTrue();
+            await Task.Delay(200);
+            Volatile.Read(ref built).Should().Be(0, "no VK login is tried without a session");
+
+            session.Save([KeyValuePair.Create("remixsid", "placeholder")], null).Should().BeTrue();
+
+            (await WaitForAsync(() => Volatile.Read(ref built) > 0)).Should().BeTrue("a saved sign-in starts the client at once");
+        }
+        finally
+        {
+            client.Dispose();
+            try
+            {
+                Directory.Delete(folder, true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    private static async Task<bool> WaitForAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            if (condition())
+            {
+                return true;
+            }
+            await Task.Delay(50);
+        }
+        return condition();
+    }
+
+    [Test]
+    public void CoresPin_FreeTurnClient_ShouldBeAVersion5ReleaseExe()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "build", "cores.json")))
+        {
+            dir = dir.Parent;
+        }
+        dir.Should().NotBeNull("build/cores.json is above the test assembly");
+        var pin = JsonNode.Parse(File.ReadAllText(Path.Combine(dir!.FullName, "build", "cores.json")))!["freeturn"]!;
+
+        var version = pin["version"]!.GetValue<string>();
+        Version.Parse(version).Major.Should().BeGreaterThanOrEqualTo(5,
+            "SvoRay passes -vk-cookies-file and the workspace provider, which client 4 refuses");
+        pin["url"]!.GetValue<string>().Should().Be(
+            $"https://github.com/{SvoRayFreeTurnManager.ClientRepository}/releases/download/v{version}/client-windows-amd64.exe");
+        pin["sha256"]!.GetValue<string>().Should().MatchRegex("^[0-9a-f]{64}$");
     }
 }

@@ -88,7 +88,7 @@ public partial class App
         mainWindow.Show();
         MainWindow = mainWindow;
 
-        // A FreeTurn connection needs the user (no VK call link yet, or a captcha): show its
+        // A FreeTurn connection needs the user (no VK call link yet): show its
         // section on the "Bypassing blocks" page.
         SvoRayFreeTurnManager.SetupRequested
             .AsObservable()
