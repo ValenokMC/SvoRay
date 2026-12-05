@@ -131,6 +131,11 @@ public sealed class SvoRayVkSession
             {
                 return false;
             }
+            if (!SvoRayPaths.IsLocalPath(FilePath))
+            {
+                // Never saved there either (see WriteFile); nothing of SvoRay's to remove.
+                return false;
+            }
             try
             {
                 // A link put in its place is deleted as a link; its target is left alone.
@@ -236,7 +241,7 @@ public sealed class SvoRayVkSession
         string? temp = null;
         try
         {
-            if (!SvoRayPaths.IsLocalPath(FilePath))
+            if (!SvoRayPaths.IsLocalPath(Folder) || !SvoRayPaths.IsLocalPath(FilePath))
             {
                 Logging.SaveLog($"{_tag}: the data folder is not on a local drive; the VK session is not saved");
                 return false;

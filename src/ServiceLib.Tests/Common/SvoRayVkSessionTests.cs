@@ -258,6 +258,20 @@ public class SvoRayVkSessionTests
     }
 
     [Test]
+    [Arguments(@"\\placeholder-host\share\freeturn")]
+    [Arguments(@"\\?\C:\placeholder\freeturn")]
+    [Arguments(@"relative\freeturn")]
+    public void SaveAndForget_OutsideALocalDrive_ShouldTouchNothing(string folder)
+    {
+        var session = new SvoRayVkSession(folder);
+
+        session.Save(SignedIn, null).Should().BeFalse();
+        session.Forget().Should().BeFalse();
+        session.Exists().Should().BeFalse();
+        session.Generation.Should().Be(0);
+    }
+
+    [Test]
     [Arguments("placeholder", true)]
     [Arguments("DELETED", false)]
     [Arguments("", false)]
