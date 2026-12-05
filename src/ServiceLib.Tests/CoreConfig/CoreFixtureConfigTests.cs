@@ -80,8 +80,6 @@ public class CoreFixtureConfigTests
 
     public const string SmokeMethod = "aes-128-gcm";
 
-    public const string SmokePassword = "smoke-test-password";
-
     /// <summary>
     /// The client configs Test-CoreSmoke.ps1 starts for real: a Shadowsocks server on loopback,
     /// proxy mode (no TUN), for both cores. The script swaps the two marker ports above for
@@ -90,7 +88,8 @@ public class CoreFixtureConfigTests
     [Test]
     public void GeneratedConfigs_ShouldBuildForCoreSmokeTest()
     {
-        var userInfo = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{SmokeMethod}:{SmokePassword}"));
+        // A fresh value each run: the script reads it back from the generated client config.
+        var userInfo = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{SmokeMethod}:{Guid.NewGuid():N}"));
         foreach (var core in new[] { ECoreType.Xray, ECoreType.sing_box })
         {
             var node = FmtHandler.ResolveConfig($"ss://{userInfo}@127.0.0.1:{SmokeServerPort}#smoke", out var msg);
