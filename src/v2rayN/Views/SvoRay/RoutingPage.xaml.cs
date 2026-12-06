@@ -56,8 +56,10 @@ public partial class RoutingPage
         togServerRouting.Click += (_, _) => _draft.UseServerRouting = togServerRouting.IsChecked == true;
         rdoBypassListed.Checked += (_, _) => SetMode(ESvoRayRoutingMode.BypassListed);
         rdoProxyListed.Checked += (_, _) => SetMode(ESvoRayRoutingMode.ProxyListed);
+        rdoListOff.Checked += (_, _) => SetMode(ESvoRayRoutingMode.ListOff);
 
         btnAddDomain.Click += (_, _) => AddDomain();
+        btnClearDomains.Click += (_, _) => ClearDomains();
         btnRussiaPreset.Click += async (_, _) => await AddRussiaPresetAsync();
         // Text in the field is added on Save, so it is an unsaved change like the list's.
         txtDomain.TextChanged += (_, _) => UpdateHasChanges();
@@ -194,13 +196,33 @@ public partial class RoutingPage
             togServerRouting.IsChecked = _draft.UseServerRouting;
             rdoBypassListed.IsChecked = _draft.Mode == ESvoRayRoutingMode.BypassListed;
             rdoProxyListed.IsChecked = _draft.Mode == ESvoRayRoutingMode.ProxyListed;
+            rdoListOff.IsChecked = _draft.Mode == ESvoRayRoutingMode.ListOff;
         }
         finally
         {
             _syncing = false;
         }
-        txtEmptyList.Visibility = _draft.Domains.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        lstDomains.Visibility = _draft.Domains.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        var empty = _draft.Domains.Count == 0;
+        txtEmptyList.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        lstDomains.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+        btnClearDomains.IsEnabled = !empty;
+
+        // Switched off, the list is kept and still edited, but said not to apply and dimmed.
+        var listOff = _draft.Mode == ESvoRayRoutingMode.ListOff;
+        bdListOff.Visibility = listOff ? Visibility.Visible : Visibility.Collapsed;
+        bdDomains.Opacity = listOff ? 0.55 : 1;
+    }
+
+    private void ClearDomains()
+    {
+        var count = _draft.Domains.Count;
+        if (count == 0
+            || !SvoRayConfirmWindow.Ask(Window.GetWindow(this)!, string.Format(ResUI.SvoRayClearDomainListQuestion, count), ResUI.SvoRayClearDomainList))
+        {
+            return;
+        }
+
+        ShowStatus(string.Format(ResUI.SvoRayDomainListCleared, _draft.ClearDomains()), false);
     }
 
     private bool AddDomain()

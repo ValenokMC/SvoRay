@@ -74,11 +74,18 @@ version.
 After every release, the release workflow brings the released CHANGELOG section and core pins to
 `main` as a pull request from `bot/release-sync-<version>` and merges it itself once the CI it
 dispatched passes on that commit (a warning in the run and the open pull request mean it could
-not). Pull requests opened by the workflow token also get a `pull_request` CI run that waits for a
-person's approval; `main`'s protection is met by the dispatched run, so the bots delete that run
-after merging and nobody has to approve anything.
+not). `main`'s protection counts only the pull request's own `pull_request` CI run, and one opened
+by the workflow token waits for approval: the bots approve it through the API, wait for it and then
+merge, so nobody has to press "Approve workflows". A failed CI run gets one rerun of its failed
+jobs before the release bot gives up.
 
-- `core-update.yml` (every 6 hours): a new Xray or sing-box release that has stood for 48 hours.
+- `core-update.yml` (every 6 hours): a new Xray, sing-box or FreeTurn client (free-turn-proxy)
+  release that has stood for 48 hours. The FreeTurn client only moves within its pinned major
+  version (5.x to 5.y); the gate runs its `-h` offline and fails if the help lacks a flag SvoRay
+  passes (`build/Test-FreeTurnClient.ps1`). A new major version is never shipped by the bot: it
+  opens one issue, "FreeTurn client <major>.x is out and needs SvoRay changes", updated when a newer
+  release of that major version appears. Adapt SvoRay and pin it in `build/cores.json` by hand;
+  closing the issue silences it for that major version.
 - `upstream-sync.yml` (weekly): a new v2rayN release that has stood for 48 hours is replayed onto
   `src/` of `release` and of `main` with `git apply -3`. It counts as clean when that finishes with
   no conflicting file and no rejected hunk and changes `src/`; upstream lines merged three-way next
@@ -112,7 +119,8 @@ project.
 Сначала опишите задачу в issue или Discussions. Делайте небольшие изменения, добавляйте тесты,
 сохраняйте парные ресурсы RU/EN и запускайте Release-тесты перед PR. Если меняется то, что видит
 пользователь, обновите CHANGELOG и страницу руководства в `docs/guide` (RU и EN); скриншоты —
-только с вымышленными серверами. PR — в `main`, релизы выходят из ветки `release`. Новые ядра
-и чистые обновления v2rayN боты выпускают сами; обновление v2rayN с конфликтами ждёт проверки
+только с вымышленными серверами. PR — в `main`, релизы выходят из ветки `release`. Новые ядра,
+минорные версии клиента FreeTurn и чистые обновления v2rayN боты выпускают сами; новая мажорная
+версия клиента FreeTurn открывает issue и ждёт человека; обновление v2rayN с конфликтами ждёт проверки
 человеком. Комментарии в коде и сообщения коммитов пишутся по-английски. Не добавляйте в Git пользовательские настройки, логи, базы,
 подписки, собранные файлы или локальные рабочие каталоги.

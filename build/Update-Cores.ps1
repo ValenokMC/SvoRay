@@ -9,63 +9,30 @@
     [int]$Window = 30
 )
 
-# Looks for newer stable Xray and sing-box releases than the ones pinned in build\cores.json.
-# For each core it takes the newest release that is stable (not a draft, not a prerelease, an
-# x.y.z tag), at least MinAgeHours old and has a SHA-256 digest for the Windows asset, so a fresh
-# 1.14.6 does not hold back a 1.14.5 that is old enough (Find-StableRelease.ps1, which the upstream
-# sync bot uses for v2rayN too). It writes the new version, download and digest into cores.json
-# and a line under "## Unreleased" > "### Cores" in CHANGELOG.md.
+# Looks for newer stable Xray, sing-box and FreeTurn client releases than the ones pinned in
+# build\cores.json. For each it takes the newest release that is stable (not a draft, not a
+# prerelease, an x.y.z tag), at least MinAgeHours old and has a SHA-256 digest for the Windows
+# asset, so a fresh 1.14.6 does not hold back a 1.14.5 that is old enough (Find-StableRelease.ps1,
+# which the upstream sync bot uses for v2rayN too). It writes the new version, download and digest
+# into cores.json and a line under "## Unreleased" > "### Cores" in CHANGELOG.md.
+# The FreeTurn client (free-turn-proxy) moves only within its pinned major version, and its exe is
+# downloaded here and its SHA-256 computed, which has to match GitHub's digest. A later major
+# version is never pinned: it is reported in the output "freeturn_major" (CoreUpdates.ps1 says why).
 # The SvoRay version is not decided here: the Release workflow names the section when it ships.
-# Nothing is downloaded: Publish.ps1 fetches and checks the archives, Verify-Build.ps1 decides
-# whether they ship. In GitHub Actions it sets the outputs "changed" (true/false) and "summary".
+# Publish.ps1 fetches and checks every pinned download again, and Verify-Build.ps1 decides whether
+# they ship. In GitHub Actions it sets the outputs "changed" (true/false), "summary" and
+# "freeturn_major" (empty, or the newest later major version of the FreeTurn client).
 
 $ErrorActionPreference = 'Stop'
 $Root = [System.IO.Path]::GetFullPath($Root)
 $manifestPath = Join-Path $Root 'build\cores.json'
 $changelogPath = Join-Path $Root 'CHANGELOG.md'
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+. (Join-Path $PSScriptRoot 'CoreUpdates.ps1')
 
 function Get-NewestPin {
-    param([string]$Repo, [scriptblock]$AssetName)
-    &(Join-Path $PSScriptRoot 'Find-StableRelease.ps1') -Repo $Repo -AssetName $AssetName -MinAgeHours $MinAgeHours -Window $Window
-}
-
-# Puts the core lines under "## Unreleased" > "### Cores", replacing an earlier line for the same
-# core that has not shipped yet. Creates either heading when it is missing.
-function Add-CoreLines {
-    param([string]$Text, [hashtable[]]$Entries)
-    $intro = 'Updated automatically after the generated configs passed the new cores.'
-    $unreleased = [regex]::Match($Text, '(?m)^## Unreleased[ \t]*$')
-    if (-not $unreleased.Success) {
-        $first = [regex]::Match($Text, '(?m)^## ')
-        $at = if ($first.Success) { $first.Index } else { $Text.Length }
-        $Text = $Text.Substring(0, $at) + "## Unreleased`n`n" + $Text.Substring($at)
-        $unreleased = [regex]::Match($Text, '(?m)^## Unreleased[ \t]*$')
-    }
-    $bodyStart = $unreleased.Index + $unreleased.Length
-    $next = [regex]::Match($Text.Substring($bodyStart), '(?m)^## ')
-    $bodyEnd = if ($next.Success) { $bodyStart + $next.Index } else { $Text.Length }
-    $body = $Text.Substring($bodyStart, $bodyEnd - $bodyStart)
-
-    $cores = [regex]::Match($body, '(?m)^### Cores[ \t]*$')
-    if ($cores.Success) {
-        $after = $body.Substring($cores.Index + $cores.Length)
-        $end = [regex]::Match($after, '(?m)^#{2,3} ')
-        $blockEnd = $cores.Index + $cores.Length + $(if ($end.Success) { $end.Index } else { $after.Length })
-        $kept = @($body.Substring($cores.Index + $cores.Length, $blockEnd - $cores.Index - $cores.Length) -split "`n" |
-            Where-Object { $_ -match '^- ' } |
-            Where-Object { $line = $_; -not ($Entries | Where-Object { $line.StartsWith("- **$($_.Title) ") }) })
-        $other = ($body.Substring(0, $cores.Index) + $body.Substring($blockEnd)).Trim()
-    }
-    else {
-        $kept = @()
-        $other = $body.Trim()
-    }
-    # The rest of the section first, the core lines last.
-    $lines = @($kept) + @($Entries | ForEach-Object { $_.Line })
-    $body = "`n`n" + $(if ($other) { "$other`n`n" }) + "### Cores`n`n$intro`n`n" + ($lines -join "`n") + "`n"
-    if ($next.Success) { $body += "`n" }
-    $Text.Substring(0, $bodyStart) + $body + $Text.Substring($bodyEnd)
+    param([string]$Repo, [scriptblock]$AssetName, [switch]$All)
+    &(Join-Path $PSScriptRoot 'Find-StableRelease.ps1') -Repo $Repo -AssetName $AssetName -MinAgeHours $MinAgeHours -Window $Window -All:$All
 }
 
 $sources = @(
@@ -91,6 +58,43 @@ foreach ($source in $sources) {
     $manifest.($source.Key) = $newest
 }
 
+# The FreeTurn client: a newer release of the pinned major version is pinned like a core.
+$freeTurnRepo = 'hackdiaz-dev/free-turn-proxy'
+$freeTurnTitle = 'FreeTurn client'
+$freeTurnCurrent = $manifest.freeturn
+$freeTurn = Select-FreeTurnRelease $freeTurnCurrent.version @(Get-NewestPin $freeTurnRepo { param($v) 'client-windows-amd64.exe' } -All)
+if ($freeTurn.Pin) {
+    $pin = $freeTurn.Pin
+    Write-Host "${freeTurnTitle}: $($freeTurnCurrent.version) -> $($pin.version)"
+    # The SHA-256 of the very file a release would ship, which must also be the one GitHub states.
+    $download = Join-Path ([IO.Path]::GetTempPath()) "svoray-freeturn-$([guid]::NewGuid().ToString('N')).exe"
+    try {
+        $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest -Uri $pin.url -OutFile $download -UseBasicParsing
+        $sha256 = (Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    finally {
+        Remove-Item -LiteralPath $download -Force -ErrorAction SilentlyContinue
+    }
+    if ($sha256 -ne $pin.sha256) {
+        throw "$freeTurnTitle $($pin.version): the download has SHA-256 $sha256, GitHub states $($pin.sha256)."
+    }
+    $entries += @{
+        Title = $freeTurnTitle
+        Summary = "$freeTurnTitle $($pin.version) (was $($freeTurnCurrent.version))"
+        Line = "- **$freeTurnTitle $($pin.version)** (was $($freeTurnCurrent.version)): " +
+            "https://github.com/$freeTurnRepo/releases/tag/v$($pin.version)"
+    }
+    $manifest.freeturn = [pscustomobject][ordered]@{ version = $pin.version; url = $pin.url; sha256 = $sha256 }
+}
+else {
+    Write-Host "${freeTurnTitle}: $($freeTurnCurrent.version) is current within its major version."
+}
+$freeTurnMajor = if ($freeTurn.NewMajor) { $freeTurn.NewMajor.version } else { '' }
+if ($freeTurnMajor) {
+    Write-Host "${freeTurnTitle}: $freeTurnMajor is a new major version; it waits for a person and is not pinned."
+}
+
 $changed = $entries.Count -gt 0
 if ($changed) {
     # Written through .NET so Windows PowerShell and pwsh give the same bytes: cores.json without
@@ -106,5 +110,6 @@ if ($changed) {
 if ($env:GITHUB_OUTPUT) {
     "changed=$($changed.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
     "summary=$(($entries | ForEach-Object { $_.Summary }) -join '; ')" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+    "freeturn_major=$freeTurnMajor" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 }
 exit 0

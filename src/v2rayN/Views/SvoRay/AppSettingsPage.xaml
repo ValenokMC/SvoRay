@@ -261,6 +261,12 @@
                             <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRayAppSvoRayUpdate}" />
                         </StackPanel>
                     </Button>
+                    <ToggleButton
+                        AutomationProperties.HelpText="{x:Static resx:ResUI.SvoRayAppAutoInstallUpdatesTip}"
+                        Content="{x:Static resx:ResUI.SvoRayAppAutoInstallUpdates}"
+                        IsChecked="{Binding Settings[SvoRayItem.AutoInstallUpdates]}"
+                        Style="{StaticResource SvoRay.SettingSwitch}"
+                        Tag="{x:Static resx:ResUI.SvoRayAppAutoInstallUpdatesTip}" />
                     <HeaderedContentControl
                         Header="{x:Static resx:ResUI.SvoRayAppGeoInterval}"
                         Style="{StaticResource SvoRay.SettingValue}"

@@ -123,6 +123,77 @@ public class SvoRayRoutingDraftTests
     }
 
     [Test]
+    public void AddRussiaPreset_ShouldSwitchADraftWithTheListOffToBypass()
+    {
+        var draft = new SvoRayRoutingDraft();
+        var settings = Settings();
+        settings.RoutingMode = ESvoRayRoutingMode.ListOff;
+        draft.Load(settings);
+
+        var (_, switched) = draft.AddRussiaPreset();
+
+        switched.Should().BeTrue("the preset would do nothing with the list switched off");
+        draft.Mode.Should().Be(ESvoRayRoutingMode.BypassListed);
+    }
+
+    /// <summary>
+    /// Switching the list off and back keeps it: every mode round-trips through the settings,
+    /// and the domains are the same whichever mode they were saved in.
+    /// </summary>
+    [Test]
+    public void SwitchingTheListOffAndBack_ShouldRoundTripAndKeepTheList()
+    {
+        var settings = Settings();
+        var draft = new SvoRayRoutingDraft();
+        draft.Load(settings);
+
+        foreach (var mode in new[] { ESvoRayRoutingMode.ListOff, ESvoRayRoutingMode.ProxyListed, ESvoRayRoutingMode.ListOff, ESvoRayRoutingMode.BypassListed })
+        {
+            draft.Mode = mode;
+            draft.ApplyTo(settings);
+            draft.Load(settings);
+
+            draft.Mode.Should().Be(mode);
+            draft.HasChanges.Should().BeFalse();
+            settings.RuleDomains.Should().Equal("example.com", "example.org");
+        }
+    }
+
+    /// <summary>The value an older SvoRay finds in the config: a number it never crashes on.</summary>
+    [Test]
+    public void ListOff_ShouldBeStoredAsANewNumber_AndReadBack()
+    {
+        var json = JsonUtils.Serialize(new SvoRayItem { RoutingMode = ESvoRayRoutingMode.ListOff });
+
+        json.Should().Contain("\"RoutingMode\": 2");
+        JsonUtils.Deserialize<SvoRayItem>(json)!.RoutingMode.Should().Be(ESvoRayRoutingMode.ListOff);
+        ((int)ESvoRayRoutingMode.BypassListed).Should().Be(0);
+        ((int)ESvoRayRoutingMode.ProxyListed).Should().Be(1);
+    }
+
+    [Test]
+    public void ClearDomains_ShouldEmptyTheList_AsOneUnsavedEdit()
+    {
+        var settings = Settings();
+        var draft = new SvoRayRoutingDraft();
+        draft.Load(settings);
+        var raised = 0;
+        draft.Changed += (_, _) => raised++;
+
+        draft.ClearDomains().Should().Be(2);
+
+        draft.Domains.Should().BeEmpty();
+        draft.HasChanges.Should().BeTrue();
+        raised.Should().Be(1);
+        settings.RuleDomains.Should().Equal(["example.com", "example.org"], "nothing is saved until the save bar");
+
+        draft.ApplyTo(settings);
+        settings.RuleDomains.Should().BeEmpty();
+        draft.ClearDomains().Should().Be(0);
+        raised.Should().Be(1, "an empty list has nothing to clear");
+    }
+
+    [Test]
     public void TryAddGameFolder_ShouldKeepOnlyUsableFolders_Once()
     {
         var game = Directory.CreateTempSubdirectory("svoray-draft-").FullName;

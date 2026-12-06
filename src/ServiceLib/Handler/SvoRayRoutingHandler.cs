@@ -342,7 +342,8 @@ public static class SvoRayRoutingHandler
     /// <list type="number">
     /// <item>game mode - processes from game folders and launchers go direct, before anything
     /// else can send them into the tunnel or block their QUIC;</item>
-    /// <item>the user's own list, which outranks the server's;</item>
+    /// <item>the user's own list, which outranks the server's - unless the list is switched off
+    /// (<see cref="ESvoRayRoutingMode.ListOff"/>), when it is left out and nothing else changes;</item>
     /// <item>the server's block, proxy and direct groups in the order it asked for;</item>
     /// <item>private networks direct, QUIC blocked on the tunnel, everything else by mode.</item>
     /// </list>
@@ -399,7 +400,7 @@ public static class SvoRayRoutingHandler
 
             // Same reason as for the user's list: QUIC to the tunnel is refused so the browser
             // falls back to TCP. Only in bypass mode, where the final rule blocks it as well.
-            if (tag == Global.ProxyTag && mode == ESvoRayRoutingMode.BypassListed)
+            if (tag == Global.ProxyTag && RestViaVpn(mode))
             {
                 rules.Add(new RulesItem
                 {
@@ -432,7 +433,7 @@ public static class SvoRayRoutingHandler
                 Global.DirectTag => ResUI.SvoRayRuleServerDirect,
                 _ => ResUI.SvoRayRuleServerViaVpn,
             };
-            if (rule.Outbound == Global.ProxyTag && mode == ESvoRayRoutingMode.BypassListed
+            if (rule.Outbound == Global.ProxyTag && RestViaVpn(mode)
                 && sites.Count + ips.Count > 0 && rule.Port is null && rule.Network is null)
             {
                 rules.Add(new RulesItem
@@ -465,8 +466,20 @@ public static class SvoRayRoutingHandler
         return rules;
     }
 
+    /// <summary>
+    /// Whether whatever no rule picks goes through the VPN: in every mode but "only the list via
+    /// VPN". With the list switched off it is the bypass mode with nothing listed.
+    /// </summary>
+    public static bool RestViaVpn(ESvoRayRoutingMode mode) => mode != ESvoRayRoutingMode.ProxyListed;
+
     private static List<RulesItem> BuildListRules(SvoRayItem settings)
     {
+        // Switched off: the list stays saved for later, but no rule comes from it.
+        if (settings.RoutingMode == ESvoRayRoutingMode.ListOff)
+        {
+            return [];
+        }
+
         var domains = (settings.RuleDomains ?? [])
             .Select(NormalizeDomain)
             .Where(domain => domain.IsNotEmpty())
@@ -474,7 +487,7 @@ public static class SvoRayRoutingHandler
             .Select(domain => $"domain:{domain}")
             .ToList();
 
-        var onlyListed = settings.RoutingMode == ESvoRayRoutingMode.ProxyListed;
+        var onlyListed = !RestViaVpn(settings.RoutingMode);
         var listedTag = onlyListed ? Global.ProxyTag : Global.DirectTag;
 
         var rules = new List<RulesItem>();
@@ -509,7 +522,7 @@ public static class SvoRayRoutingHandler
 
     private static List<RulesItem> BuildTailRules(SvoRayItem settings)
     {
-        var onlyListed = settings.RoutingMode == ESvoRayRoutingMode.ProxyListed;
+        var onlyListed = !RestViaVpn(settings.RoutingMode);
         var finalTag = onlyListed ? Global.DirectTag : Global.ProxyTag;
         var rules = new List<RulesItem>();
 

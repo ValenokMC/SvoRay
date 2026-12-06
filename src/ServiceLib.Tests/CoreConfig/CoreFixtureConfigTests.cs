@@ -286,6 +286,16 @@ public class CoreFixtureConfigTests
             singbox.Should().Contain("\\\\.ru$");
             Write($"xray-server-routing{(tun ? "-tun" : "")}.json", xray);
             Write($"singbox-server-routing{(tun ? "-tun" : "")}.json", singbox);
+
+            // The same with the user's list switched off: the server's rules and the tail only.
+            settings.RoutingMode = ESvoRayRoutingMode.ListOff;
+            var offRules = JsonUtils.Serialize(SvoRayRoutingHandler.BuildRules(settings, inputs), false);
+            var xrayOff = Generate(node, ECoreType.Xray, tun, ruleSet: offRules);
+            var singboxOff = Generate(node, ECoreType.sing_box, tun, ruleSet: offRules);
+            xrayOff.Should().NotContain("mine.example").And.Contain("domain:video.example");
+            singboxOff.Should().NotContain("mine.example").And.Contain("video.example");
+            Write($"xray-server-routing-list-off{(tun ? "-tun" : "")}.json", xrayOff);
+            Write($"singbox-server-routing-list-off{(tun ? "-tun" : "")}.json", singboxOff);
         }
     }
 

@@ -36,7 +36,9 @@ A Windows VPN client built on the v2rayN codebase (Xray and sing-box cores), in 
   - `cores.json` pins v2rayN, Xray, sing-box and the FreeTurn client (version, URL, SHA-256).
   - `Publish.ps1` builds `dist/SvoRay-<version>-win-x64` with the pinned cores.
   - `Verify-Build.ps1` is the release gate: all tests, publish, and every generated test config
-    through `xray run -test` and `sing-box check` (`Test-Cores.ps1`).
+    through `xray run -test` and `sing-box check` (`Test-Cores.ps1`). `Test-FreeTurnClient.ps1`
+    runs the pinned FreeTurn client's `-h` (offline) and fails if its help lacks a flag that
+    `SvoRayFreeTurnLink.BuildArguments` passes.
   - `BuildInstaller.ps1` makes the Inno Setup installer.
   - `tests/` holds plain PowerShell tests for the release scripts (CI runs them).
 
@@ -69,11 +71,15 @@ progress. A ruleset on `release` forbids deleting it and non-fast-forward pushes
   - The notes are `docs/RELEASE_NOTES_<version>_RU.md` if present, otherwise the CHANGELOG section.
   - It renames `## Unreleased` on `release`, then opens a PR that brings the section to main
     (`Copy-ReleaseToMain.ps1`, which also drops the shipped entries from main's Unreleased). It
-    merges that PR itself once the CI it dispatched passes; otherwise it leaves it for a person.
+    approves that PR's own CI run (one opened by the workflow token waits for approval), merges
+    once CI passes, and otherwise leaves the PR for a person.
   - It refuses a commit the latest release already contains.
 - **`core-update.yml`:** every 6 hours.
-  - When a new stable Xray or sing-box has been out for at least 48 hours, it pins it on top of
-    `release`, runs the gate and CI, fast-forwards `release` and releases.
+  - When a new stable Xray, sing-box or FreeTurn client has been out for at least 48 hours, it
+    pins it on top of `release`, runs the gate and CI, fast-forwards `release` and releases.
+  - The FreeTurn client moves only within its pinned major version. A new major version (client
+    5.0 replaced the captcha with a VK sign-in) is never pinned by the bot: it opens one issue,
+    and a person adapts SvoRay and pins it by hand.
   - On red it opens an issue and nothing ships.
 - **`upstream-sync.yml`:** weekly.
   - A newer stable v2rayN that has been out 48 hours and replays onto `release` without conflicts

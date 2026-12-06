@@ -46,6 +46,15 @@ public class SvoRayRussiaOfferTests
     }
 
     [Test]
+    public void ShouldOffer_ShouldNotAskWhenTheListIsSwitchedOff()
+    {
+        // The user chose not to use the list: an offer to fill it would nag.
+        var settings = new SvoRayItem { RoutingMode = ESvoRayRoutingMode.ListOff };
+
+        SvoRayRussiaOffer.ShouldOffer(settings, serverRoutingApplies: false).Should().BeFalse();
+    }
+
+    [Test]
     public void Accept_ShouldFillAnEmptyListWithThePresetAndTheMaintainedList()
     {
         var settings = new SvoRayItem();

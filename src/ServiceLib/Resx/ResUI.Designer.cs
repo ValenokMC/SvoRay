@@ -5634,6 +5634,30 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayClearDomainList {
+            get {
+                return ResourceManager.GetString("SvoRayClearDomainList", resourceCulture);
+            }
+        }
+
+        public static string SvoRayClearDomainListTip {
+            get {
+                return ResourceManager.GetString("SvoRayClearDomainListTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayClearDomainListQuestion {
+            get {
+                return ResourceManager.GetString("SvoRayClearDomainListQuestion", resourceCulture);
+            }
+        }
+
+        public static string SvoRayDomainListCleared {
+            get {
+                return ResourceManager.GetString("SvoRayDomainListCleared", resourceCulture);
+            }
+        }
+
         public static string SvoRayEnable {
             get {
                 return ResourceManager.GetString("SvoRayEnable", resourceCulture);
@@ -5877,6 +5901,24 @@ namespace ServiceLib.Resx {
         public static string SvoRayRoutingProxyListedDescription {
             get {
                 return ResourceManager.GetString("SvoRayRoutingProxyListedDescription", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingListOff {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingListOff", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingListOffDescription {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingListOffDescription", resourceCulture);
+            }
+        }
+
+        public static string SvoRayRoutingListOffNotice {
+            get {
+                return ResourceManager.GetString("SvoRayRoutingListOffNotice", resourceCulture);
             }
         }
 
@@ -8688,6 +8730,42 @@ namespace ServiceLib.Resx {
         public static string SvoRayAppRebootAsAdmin {
             get {
                 return ResourceManager.GetString("SvoRayAppRebootAsAdmin", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAppAutoInstallUpdates {
+            get {
+                return ResourceManager.GetString("SvoRayAppAutoInstallUpdates", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAppAutoInstallUpdatesTip {
+            get {
+                return ResourceManager.GetString("SvoRayAppAutoInstallUpdatesTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoUpdateNotifyTitle {
+            get {
+                return ResourceManager.GetString("SvoRayAutoUpdateNotifyTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoUpdateNotifyText {
+            get {
+                return ResourceManager.GetString("SvoRayAutoUpdateNotifyText", resourceCulture);
+            }
+        }
+
+        public static string SvoRayUpdatedNotice {
+            get {
+                return ResourceManager.GetString("SvoRayUpdatedNotice", resourceCulture);
+            }
+        }
+
+        public static string SvoRayUpdateNotInstalled {
+            get {
+                return ResourceManager.GetString("SvoRayUpdateNotInstalled", resourceCulture);
             }
         }
 

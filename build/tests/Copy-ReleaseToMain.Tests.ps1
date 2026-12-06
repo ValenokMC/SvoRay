@@ -7,9 +7,9 @@ $script = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\Copy-ReleaseToMain
 $work = Join-Path ([IO.Path]::GetTempPath()) "svoray-copy-release-$([guid]::NewGuid().ToString('N'))"
 $failures = 0
 
-function Get-Pins([string]$Xray, [string]$SingBox, [string]$V2rayN) {
+function Get-Pins([string]$Xray, [string]$SingBox, [string]$V2rayN, [string]$FreeTurn = '5.1.0') {
     $pin = { param($v) [ordered]@{ version = $v; url = "https://example.com/$v.zip"; sha256 = ('0' * 64) } }
-    [ordered]@{ v2rayN = (& $pin $V2rayN); xray = (& $pin $Xray); singbox = (& $pin $SingBox) } | ConvertTo-Json -Depth 5
+    [ordered]@{ v2rayN = (& $pin $V2rayN); xray = (& $pin $Xray); singbox = (& $pin $SingBox); freeturn = (& $pin $FreeTurn) } | ConvertTo-Json -Depth 5
 }
 
 function New-Checkout([string]$Path, [string]$Changelog, [string]$Pins, [switch]$Crlf) {
@@ -134,6 +134,22 @@ try {
         -Release "$top$cores$heading070`n`n$shippedBody`n`n$old" `
         -Main "$top## Unreleased`n`n$heading070`n`n$shippedBody`n`n$old" `
         -Expected "$top## Unreleased`n`n$cores$heading070`n`n$shippedBody`n`n$old"
+
+    # A FreeTurn client release from the core update bot: the newer pin comes to main. A pin main
+    # moved further by hand (a new major version) stays.
+    $freeTurnCores = "$heading071`n`n### Cores`n`nUpdated automatically after the generated configs passed the new cores.`n`n- **FreeTurn client 5.2.0** (was 5.1.0): https://example.com/freeturn`n`n"
+    Test-Case -Name 'FreeTurn client pin comes to main' `
+        -Release "$top$freeTurnCores$heading070`n`n$shippedBody`n`n$old" `
+        -Main "$top## Unreleased`n`n$heading070`n`n$shippedBody`n`n$old" `
+        -Expected "$top## Unreleased`n`n$freeTurnCores$heading070`n`n$shippedBody`n`n$old" `
+        -ReleasePins (Get-Pins '26.11.9' '1.14.4' '7.25.6' '5.2.0') `
+        -ExpectedPins @{ xray = '26.11.9'; singbox = '1.14.4'; v2rayN = '7.25.6'; freeturn = '5.2.0' }
+    Test-Case -Name 'a newer FreeTurn client pin on main stays' `
+        -Release "$top$freeTurnCores$heading070`n`n$shippedBody`n`n$old" `
+        -Main "$top## Unreleased`n`n$heading070`n`n$shippedBody`n`n$old" `
+        -Expected "$top## Unreleased`n`n$freeTurnCores$heading070`n`n$shippedBody`n`n$old" `
+        -ReleasePins (Get-Pins '26.11.9' '1.14.4' '7.25.6' '5.2.0') -MainPins (Get-Pins '26.11.9' '1.14.4' '7.25.6' '6.0.0') `
+        -ExpectedPins @{ freeturn = '6.0.0' }
 
     # A "### Cores" group in main's Unreleased that only partly shipped keeps its intro line.
     $mainCores = "### Cores`n`nUpdated automatically after the generated configs passed the new cores.`n`n- **Xray 26.12.1** (was 26.11.9): https://example.com/xray`n- **sing-box 1.14.6** (was 1.14.4): https://example.com/sing-box`n"
