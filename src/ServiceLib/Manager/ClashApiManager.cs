@@ -128,6 +128,27 @@ public sealed class ClashApiManager
         }
     }
 
+    /// <summary>
+    /// The member a selector or group of the running core points to now (the Clash API's
+    /// <c>now</c>); null when the core does not answer or has no such outbound.
+    /// </summary>
+    public async Task<string?> GetProxyNowAsync(string name)
+    {
+        try
+        {
+            var result = await SvoRayCoreApi.Http.TryGetAsync($"{ApiUrl}/proxies/{Uri.EscapeDataString(name)}");
+            return JsonUtils.ParseJson(result) is JsonObject proxy
+                && proxy["now"] is JsonValue now && now.GetValueKind() == JsonValueKind.String
+                ? now.GetValue<string>()
+                : null;
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+            return null;
+        }
+    }
+
     public async Task UpdateClashMode(string mode)
     {
         var headers = new Dictionary<string, string>

@@ -64,6 +64,7 @@ public partial class MainWindow
                 ShowStatus(ResUI.SvoRayAutoTurnedOffManual, false);
                 UpdateAutoServerLine();
             });
+        yield return SubscribeAutoFailover();
     }
 
     /// <summary>Called on every connection state change: rounds run only while connected.</summary>
@@ -88,6 +89,7 @@ public partial class MainWindow
         {
             _autoRoundTimer?.Stop();
             _autoLiveTimer?.Stop();
+            StopFailoverTimer();
             ResetLiveness();
             if (state is ESvoRayConnectionState.Off or ESvoRayConnectionState.Error)
             {
@@ -116,6 +118,7 @@ public partial class MainWindow
         }
         _autoRoundTimer.Start();
         _autoLiveTimer.Start();
+        StartFailoverTimer();
     }
 
     private async Task RunAutoRoundLaterAsync(TimeSpan delay, AutoTrigger trigger, int attempt = 0)
@@ -281,7 +284,9 @@ public partial class MainWindow
                 {
                     RecordLiveness(live > 0);
                 }
-                if (live > 0)
+                // With the core's failover the live check may have gone through a standby: it
+                // speaks for the server in use only while the core uses that one.
+                if (live > 0 && SvoRayServerInUse.Instance.StandbyInUseId is null)
                 {
                     delays[currentId] = live;
                     _autoDelays[currentId] = live;
@@ -370,6 +375,8 @@ public partial class MainWindow
                 _autoLastMoveUtc = DateTime.UtcNow;
                 _autoProbeFailures = 0;
                 _liveness.Reset();
+                // The old server's failing connections say nothing about the new one.
+                _coreTrouble.Reset();
                 bnrLiveness.Hide();
                 if (connected && _config.SvoRayItem.KillSwitch)
                 {
@@ -639,6 +646,14 @@ public partial class MainWindow
                 return;
             }
             var name = DisplayNameOf(server);
+            // The core moved to a standby on its own; SvoRay takes it over in a moment.
+            if (SvoRayServerInUse.Instance.StandbyInUseId is { } standbyId
+                && await AppManager.Instance.GetProfileItem(standbyId) is { } standby)
+            {
+                ShowAutoServerLine(string.Format(ResUI.SvoRayAutoStandbyNow, DisplayNameOf(standby), name),
+                    SvoRayPalette.Warning);
+                return;
+            }
             if (_autoNoneAnswered)
             {
                 ShowAutoServerLine(string.Format(ResUI.SvoRayAutoNoneAnswers, name), SvoRayPalette.Warning);

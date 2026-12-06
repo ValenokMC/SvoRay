@@ -164,14 +164,23 @@ internal static class SvoRayService
     private static async Task<IReadOnlyList<IPAddress>> ResolveServerAddressesAsync(Config config, bool refresh, bool allowRetry)
     {
         var server = await ConfigHandler.GetDefaultServer(config);
+        static Task<IPAddress[]> Lookup(string host) => SvoRayDnsResolver.ResolveAsync(
+            host,
+            name => Dns.GetHostAddressesAsync(name).WaitAsync(TimeSpan.FromSeconds(5)),
+            SvoRayDnsResolver.QueryDohAsync);
+        var preferKnown = !refresh && SvoRayKillSwitch.IsEngaged;
         var found = await SvoRayServerAddresses.ResolveAsync(
             server?.Address,
-            host => SvoRayDnsResolver.ResolveAsync(
-                host,
-                name => Dns.GetHostAddressesAsync(name).WaitAsync(TimeSpan.FromSeconds(5)),
-                SvoRayDnsResolver.QueryDohAsync),
-            preferKnown: !refresh && SvoRayKillSwitch.IsEngaged,
+            Lookup,
+            preferKnown,
             ports: SvoRayKillSwitchServerPorts.For(server));
+        // The automatic failover's standbys: the core may move to one of them on its own, so the
+        // kill switch allows them too - them and no other server of the subscription.
+        var standbys = await SvoRayAutoFailover.StandbysForAsync(server);
+        await SvoRayServerAddresses.ResolveStandbysAsync(
+            standbys.Select(p => ((string?)p.Address, SvoRayKillSwitchServerPorts.For(p))),
+            Lookup,
+            preferKnown);
         if (allowRetry && found.Count == 0 && server?.Address.IsNotEmpty() == true && !IPAddress.TryParse(server.Address, out _))
         {
             StartEmptyLookupRetry(config, server.Address);

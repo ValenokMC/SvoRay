@@ -9777,6 +9777,18 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayAutoStandbyNow {
+            get {
+                return ResourceManager.GetString("SvoRayAutoStandbyNow", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoFailoverMoved {
+            get {
+                return ResourceManager.GetString("SvoRayAutoFailoverMoved", resourceCulture);
+            }
+        }
+
         public static string SvoRayAutoMeasuring {
             get {
                 return ResourceManager.GetString("SvoRayAutoMeasuring", resourceCulture);

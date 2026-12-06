@@ -16,6 +16,22 @@ public static class SvoRayServerAddresses
     private static readonly Dictionary<string, IReadOnlyList<IPAddress>> _known = new(StringComparer.OrdinalIgnoreCase);
     private static IReadOnlyList<IPAddress> _current = [];
     private static IReadOnlyList<KillSwitchPort>? _currentPorts;
+    private static IReadOnlyList<(IReadOnlyList<IPAddress> Addresses, IReadOnlyList<KillSwitchPort>? Ports)> _standbys = [];
+
+    /// <summary>
+    /// The addresses and ports of the standbys the running core may move to on its own
+    /// (<see cref="SvoRayAutoFailover"/>); empty without the automatic failover.
+    /// </summary>
+    public static IReadOnlyList<(IReadOnlyList<IPAddress> Addresses, IReadOnlyList<KillSwitchPort>? Ports)> Standbys
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _standbys;
+            }
+        }
+    }
 
     /// <summary>The addresses of the server SvoRay connects to now; empty when unknown.</summary>
     public static IReadOnlyList<IPAddress> Current
@@ -146,6 +162,99 @@ public static class SvoRayServerAddresses
         return SetCurrent(known ?? [], ports);
     }
 
+    /// <summary>
+    /// Finds the addresses of each standby server and makes them <see cref="Standbys"/>, with
+    /// their ports. Remembered like the current server's, so a later lookup under the kill
+    /// switch can use them; a standby whose name finds nothing is left out.
+    /// </summary>
+    public static async Task ResolveStandbysAsync(
+        IEnumerable<(string? Host, IReadOnlyList<KillSwitchPort>? Ports)> standbys,
+        Func<string, Task<IPAddress[]>> lookup,
+        bool preferKnown)
+    {
+        var found = new List<(IReadOnlyList<IPAddress>, IReadOnlyList<KillSwitchPort>?)>();
+        foreach (var (rawHost, ports) in standbys)
+        {
+            var host = rawHost?.Trim();
+            if (host.IsNullOrEmpty())
+            {
+                continue;
+            }
+            if (IPAddress.TryParse(host, out var literal))
+            {
+                found.Add(([literal], ports));
+                continue;
+            }
+            IReadOnlyList<IPAddress>? known;
+            lock (_lock)
+            {
+                _known.TryGetValue(host!, out known);
+            }
+            if (!(preferKnown && known is { Count: > 0 }))
+            {
+                try
+                {
+                    var answer = (await lookup(host!))
+                        .Where(a => a.AddressFamily is AddressFamily.InterNetwork or AddressFamily.InterNetworkV6)
+                        .Distinct()
+                        .ToList();
+                    if (answer.Count > 0)
+                    {
+                        lock (_lock)
+                        {
+                            _known[host!] = answer;
+                        }
+                        known = answer;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logging.SaveLog($"SvoRay standby server address: lookup failed, {ex.GetType().Name}");
+                }
+            }
+            if (known is { Count: > 0 })
+            {
+                found.Add((known, ports));
+            }
+        }
+        lock (_lock)
+        {
+            _standbys = found;
+        }
+    }
+
+    /// <summary>
+    /// The ports each address is allowed on, from several servers' addresses and ports: the
+    /// union of the ports of every server at that address. An address of a server whose ports
+    /// are unknown gets no entry, which keeps it allowed on every port, whatever another server
+    /// at the same address uses.
+    /// </summary>
+    public static Dictionary<IPAddress, IReadOnlyList<KillSwitchPort>> PortsByAddress(
+        IEnumerable<(IReadOnlyList<IPAddress> Addresses, IReadOnlyList<KillSwitchPort>? Ports)> servers)
+    {
+        var ports = new Dictionary<IPAddress, List<KillSwitchPort>>();
+        var everyPort = new HashSet<IPAddress>();
+        foreach (var (addresses, serverPorts) in servers)
+        {
+            foreach (var address in addresses)
+            {
+                if (serverPorts is not { Count: > 0 })
+                {
+                    everyPort.Add(address);
+                    continue;
+                }
+                if (!ports.TryGetValue(address, out var list))
+                {
+                    ports[address] = list = [];
+                }
+                list.AddRange(serverPorts.Where(p => !list.Contains(p)));
+            }
+        }
+        return ports
+            .Where(entry => !everyPort.Contains(entry.Key))
+            .ToDictionary(entry => entry.Key, entry => (IReadOnlyList<KillSwitchPort>)entry.Value);
+    }
+
     /// <summary>How long to wait before each new try after a lookup that found nothing.</summary>
     public static readonly IReadOnlyList<TimeSpan> RetryDelays =
     [
@@ -190,6 +299,7 @@ public static class SvoRayServerAddresses
             _known.Clear();
             _current = [];
             _currentPorts = null;
+            _standbys = [];
         }
     }
 

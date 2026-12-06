@@ -4063,6 +4063,12 @@
   <data name="SvoRayAutoNowNoDelay" xml:space="preserve">
     <value>Сейчас: {0}</value>
   </data>
+  <data name="SvoRayAutoStandbyNow" xml:space="preserve">
+    <value>Сейчас: {0} ({1} не отвечает)</value>
+  </data>
+  <data name="SvoRayAutoFailoverMoved" xml:space="preserve">
+    <value>Сервер {0} не отвечает — теперь {1}</value>
+  </data>
   <data name="SvoRayAutoMeasuring" xml:space="preserve">
     <value>Ищу самый быстрый сервер…</value>
   </data>
