@@ -5,6 +5,8 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+## 0.8.2 — 6 December 2026
+
 ### Added
 
 - **The domain list can be switched off.** The Routing page has a third choice, "Don't use the
