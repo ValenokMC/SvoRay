@@ -74,9 +74,10 @@ version.
 After every release, the release workflow brings the released CHANGELOG section and core pins to
 `main` as a pull request from `bot/release-sync-<version>` and merges it itself once the CI it
 dispatched passes on that commit (a warning in the run and the open pull request mean it could
-not). Pull requests opened by the workflow token also get a `pull_request` CI run that waits for a
-person's approval; `main`'s protection is met by the dispatched run, so the bots delete that run
-after merging and nobody has to approve anything.
+not). `main`'s protection counts only the pull request's own `pull_request` CI run, and one opened
+by the workflow token waits for approval: the bots approve it through the API, wait for it and then
+merge, so nobody has to press "Approve workflows". A failed CI run gets one rerun of its failed
+jobs before the release bot gives up.
 
 - `core-update.yml` (every 6 hours): a new Xray or sing-box release that has stood for 48 hours.
 - `upstream-sync.yml` (weekly): a new v2rayN release that has stood for 48 hours is replayed onto

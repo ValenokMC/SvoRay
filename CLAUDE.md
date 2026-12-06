@@ -69,7 +69,8 @@ progress. A ruleset on `release` forbids deleting it and non-fast-forward pushes
   - The notes are `docs/RELEASE_NOTES_<version>_RU.md` if present, otherwise the CHANGELOG section.
   - It renames `## Unreleased` on `release`, then opens a PR that brings the section to main
     (`Copy-ReleaseToMain.ps1`, which also drops the shipped entries from main's Unreleased). It
-    merges that PR itself once the CI it dispatched passes; otherwise it leaves it for a person.
+    approves that PR's own CI run (one opened by the workflow token waits for approval), merges
+    once CI passes, and otherwise leaves the PR for a person.
   - It refuses a commit the latest release already contains.
 - **`core-update.yml`:** every 6 hours.
   - When a new stable Xray or sing-box has been out for at least 48 hours, it pins it on top of
