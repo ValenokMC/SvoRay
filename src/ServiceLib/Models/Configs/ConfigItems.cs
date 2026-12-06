@@ -412,6 +412,31 @@ public class SvoRayItem
     public long UpdateOfferedAt { get; set; }
 
     /// <summary>
+    /// "Automatic updates": an update offered and still not installed a week after it was first
+    /// offered is installed by SvoRay itself at a safe moment (<see cref="SvoRayAutoInstall"/>). On
+    /// by default, for a config written by an earlier build too (a missing field keeps this value).
+    /// Off means updates install only with a click.
+    /// </summary>
+    public bool AutoInstallUpdates { get; set; } = true;
+
+    /// <summary>
+    /// The earliest offered release still not installed, and when it was first offered: the week
+    /// of <see cref="SvoRayAutoInstall"/> counts from here. "Later" and newer releases found
+    /// meanwhile leave it as it is.
+    /// </summary>
+    public string? UpdateFirstOfferedVersion { get; set; }
+
+    public long UpdateFirstOfferedAt { get; set; }
+
+    /// <summary>The release the automatic install last tried, and how many times (<see cref="SvoRayAutoInstall.MaxAttempts"/>).</summary>
+    public string? AutoInstallAttemptVersion { get; set; }
+
+    public int AutoInstallAttempts { get; set; }
+
+    /// <summary>Left for the next start while the installer runs (<see cref="SvoRayUpdateRelaunch"/>); null otherwise.</summary>
+    public SvoRayUpdateRelaunchMarker? UpdateRelaunch { get; set; }
+
+    /// <summary>
     /// The adapter whose IPv4 forwarding SvoRay turned off for TUN and has to turn back on;
     /// null when it changed nothing. See <see cref="SvoRayForwarding"/>.
     /// </summary>
