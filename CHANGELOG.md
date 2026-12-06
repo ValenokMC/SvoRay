@@ -94,6 +94,25 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   already on (Docker, WSL, a router), SvoRay picks the next free /30 address; without an overlap
   nothing changes, and an address set by hand is kept.
 
+### Network
+
+- **"Auto (fastest)" can leave a dead server for one on the other core.** When the server in use
+  and every server of the same core (Xray or sing-box) stop answering, the subscription's servers
+  on the other core are measured too, and the fastest that answers is used; the core restarts for
+  it, as when you pick such a server yourself. The same rules as for any dead server apply (two
+  failed checks in a row, at least 2 minutes between moves). Moves for speed stay within the
+  running core.
+- **TUN picks up a better network.** When Ethernet is plugged in while Wi-Fi is up (any network
+  Windows itself now prefers), TUN reconnects to use it, except while a game is running. If no
+  network is named by Windows, SvoRay prefers a real network over another VPN's or a virtual
+  machine's adapter.
+- **A second VPN is reported.** When another VPN (WireGuard, OpenVPN, Tailscale and the like)
+  carries the computer's traffic, TUN says so once and writes it to the log; SvoRay's traffic
+  then goes through that VPN too, as before.
+- **TUN on PPPoE and mobile networks uses a smaller MTU.** When the network carries less than
+  1500 bytes (PPPoE: 1492), the TUN adapter's MTU is set 80 bytes lower, so large UDP packets
+  through Hysteria2, TUIC, WireGuard and FreeTurn are not lost. Other networks keep 1500.
+
 ## 0.8.0 — 5 December 2026
 
 ### Security

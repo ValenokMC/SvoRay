@@ -4169,4 +4169,7 @@ The password is also shown in Network, "Access from the local network".</value>
   <data name="SvoRayFreeTurnVkLoginNothing" xml:space="preserve">
     <value>No sign-in found: sign in to your VK account first.</value>
   </data>
+  <data name="SvoRayForeignVpnRoute" xml:space="preserve">
+    <value>Another VPN ({0}) is on too</value>
+  </data>
 </root>

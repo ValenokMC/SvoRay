@@ -36,7 +36,7 @@ public enum ESvoRayAutoReason
     CurrentDead,
 
     /// <summary>
-    /// Keep: the server in use does not take part (another core, WireGuard, past the limit):
+    /// Keep: the server in use does not take part (WireGuard, not valid, past the limit):
     /// the automatic choice does not move away from what it cannot measure against.
     /// </summary>
     NotTakingPart,
@@ -83,12 +83,15 @@ public sealed record SvoRayAutoChoice(ESvoRayAutoDecision Decision, string? Serv
 /// server that is clearly faster (<see cref="IsClearlyFaster"/>), or away from one that does not
 /// answer, and while a game is running (<see cref="SvoRayRunningGames"/>) only in the second case:
 /// a switch closes the open connections, and a match should not end for 30 ms. Game mode being on
-/// alone holds nothing - it is usually left on for good. Only servers the running core can switch
+/// alone holds nothing - it is usually left on for good. The servers the running core can switch
 /// to in place take part (<see cref="Candidates"/>), and the move itself is the ordinary server
 /// switch, which changes the server inside the running core (<see cref="ServerSwitchCandidates"/>),
 /// so the tunnel and the kill switch stay up through it - unless the config cannot be switched in
 /// place at all (a subscription's proxy chain, a pre-socks core), when it restarts as a manual
-/// switch does. Nothing is let past the tunnel or the kill switch for the other servers: the
+/// switch does. The servers of the other core (Reality on Xray, TUIC on sing-box) are measured
+/// and moved to only when the server in use and every server of its core stop answering: that
+/// move restarts the core, as a manual pick of such a server does, and the kill switch holds
+/// through it. Nothing is let past the tunnel or the kill switch for the other servers: the
 /// cores reach them directly as programs, and the kill switch's allowance for "the server" follows
 /// the server in use.
 /// </remarks>
@@ -221,11 +224,13 @@ public static class SvoRayAutoServer
     /// subscriptions and servers added on their own - WARP, FreeTurn - never do.
     /// </summary>
     /// <param name="current">
-    /// The server in use, with <paramref name="coreTypeOf"/>: only the servers the running core
-    /// can switch to in place take part (<see cref="ServerSwitchCandidates.Select"/>: the same
-    /// core, a protocol and transport it runs), so a move never restarts the core, and the
-    /// server in use is always among them when it takes part itself. Without them - for a count,
-    /// or a subscription not in use yet - every plain server takes part.
+    /// The server in use, with <paramref name="coreTypeOf"/>: the servers the running core can
+    /// switch to in place take part (<see cref="ServerSwitchCandidates.Select"/>: the same core, a
+    /// protocol and transport it runs), and after them the servers the other core runs
+    /// (<see cref="OtherCoreIds"/>), which a move reaches only by restarting the core and which
+    /// <see cref="Decide"/> uses only to leave a server that does not answer when nothing on the
+    /// running core does. The server in use is always among them when it takes part itself.
+    /// Without them - for a count, or a subscription not in use yet - every plain server takes part.
     /// </param>
     public static List<ProfileItem> Candidates(string? subId, IEnumerable<ProfileItem> profiles,
         ProfileItem? current = null, Func<ProfileItem, ECoreType>? coreTypeOf = null)
@@ -255,8 +260,55 @@ public static class SvoRayAutoServer
             .Take(MaxCandidates - 1)
             .Select(profile => profile.IndexId)
             .ToHashSet();
+        // The other core's servers fill what the limit leaves: the running core's come first.
+        var currentCore = coreTypeOf(current);
+        foreach (var profile in plain)
+        {
+            if (others.Count >= MaxCandidates - 1)
+            {
+                break;
+            }
+            if (profile.IndexId != current.IndexId && !switchable.Contains(profile.IndexId)
+                && IsOtherCoreCandidate(profile, currentCore, coreTypeOf))
+            {
+                others.Add(profile.IndexId);
+            }
+        }
         // The subscription's order, with the server in use wherever it stands in it.
         return plain.Where(profile => profile.IndexId == current.IndexId || others.Contains(profile.IndexId)).ToList();
+    }
+
+    /// <summary>
+    /// The candidates a move reaches only by restarting the core: those another core than the
+    /// server in use runs. Empty when <paramref name="current"/> is not known.
+    /// </summary>
+    public static HashSet<string> OtherCoreIds(IEnumerable<ProfileItem> candidates, ProfileItem? current,
+        Func<ProfileItem, ECoreType> coreTypeOf)
+    {
+        if (current is null)
+        {
+            return [];
+        }
+        var currentCore = coreTypeOf(current);
+        return candidates
+            .Where(profile => profile.IndexId != current.IndexId && coreTypeOf(profile) != currentCore)
+            .Select(profile => profile.IndexId)
+            .ToHashSet();
+    }
+
+    /// <summary>
+    /// A server only the other of the two cores runs: a full reload starts that core for it, as a
+    /// manual pick of the server does. Only Xray and sing-box take part, and only for what the
+    /// config generators accept.
+    /// </summary>
+    private static bool IsOtherCoreCandidate(ProfileItem profile, ECoreType currentCore,
+        Func<ProfileItem, ECoreType> coreTypeOf)
+    {
+        var core = coreTypeOf(profile);
+        return currentCore is ECoreType.Xray or ECoreType.sing_box
+            && core is ECoreType.Xray or ECoreType.sing_box
+            && core != currentCore
+            && ServerSwitchCandidates.CoreCanRun(core, profile);
     }
 
     /// <summary>
@@ -267,7 +319,40 @@ public static class SvoRayAutoServer
     /// <param name="delays">Measured delays in ms; missing, 0 or less is "did not answer".</param>
     /// <param name="gameRunning">A game is running: move only away from a server that does not answer.</param>
     /// <param name="firstRound">The first round after connecting, with the smaller margins.</param>
+    /// <param name="otherCoreIds">
+    /// The candidates on the other core (<see cref="OtherCoreIds"/>): a move to one restarts the
+    /// core, so they count only when the server in use does not answer and no server of the
+    /// running core does either. Then the fastest of them that answers is a move away from a
+    /// dead server (<see cref="ESvoRayAutoReason.CurrentDead"/>, with all its rules in
+    /// <see cref="MayMove"/>). They are never a move for speed.
+    /// </param>
     public static SvoRayAutoChoice Decide(string? currentId, IReadOnlyList<string> candidateIds,
+        IReadOnlyDictionary<string, int> delays, bool gameRunning, bool firstRound,
+        IReadOnlySet<string>? otherCoreIds = null)
+    {
+        if (otherCoreIds is not { Count: > 0 })
+        {
+            return DecideWithin(currentId, candidateIds, delays, gameRunning, firstRound);
+        }
+
+        var sameCore = candidateIds.Where(id => id == currentId || !otherCoreIds.Contains(id)).ToList();
+        var choice = DecideWithin(currentId, sameCore, delays, gameRunning, firstRound);
+        if (choice.Decision != ESvoRayAutoDecision.NoneAnswers)
+        {
+            return choice;
+        }
+        var fallback = candidateIds
+            .Select((id, order) => (Id: id, Order: order, Delay: delays.TryGetValue(id, out var delay) ? delay : -1))
+            .Where(t => t.Id != currentId && otherCoreIds.Contains(t.Id) && t.Delay > 0)
+            .OrderBy(t => t.Delay)
+            .ThenBy(t => t.Order)
+            .FirstOrDefault();
+        return fallback.Id is null
+            ? choice
+            : new(ESvoRayAutoDecision.Switch, fallback.Id, fallback.Delay, choice.CurrentDelay, ESvoRayAutoReason.CurrentDead);
+    }
+
+    private static SvoRayAutoChoice DecideWithin(string? currentId, IReadOnlyList<string> candidateIds,
         IReadOnlyDictionary<string, int> delays, bool gameRunning, bool firstRound)
     {
         int DelayOf(string id) => delays.TryGetValue(id, out var delay) ? delay : -1;
