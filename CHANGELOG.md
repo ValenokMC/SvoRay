@@ -28,6 +28,12 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Changed
 
+- **The navigation rail shows a name under every icon.** The menu (☰) button and the panel that
+  slid out over the page are gone: the rail on the left is a little wider and each section is an
+  icon with a short name under it, always in view, the way Teams, Slack and Outlook do it. Home
+  is the first item at the top; Log, Support and Classic v2rayN, the update button and the
+  connection dot stay at the bottom. The full name is still the tooltip. The option to pin the
+  menu beside the page is removed with the panel; the version is on the Support page.
 - **A failing server is noticed sooner.** SvoRay now also reads the running core's log: when many
   connections through the server fail within a few seconds (it cannot be reached, refuses, or its
   TLS or REALITY handshake fails, for several different sites), the check that normally runs once a

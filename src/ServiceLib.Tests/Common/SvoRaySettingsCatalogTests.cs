@@ -145,12 +145,11 @@ public class SvoRaySettingsCatalogTests
     }
 
     [Test]
-    public void ExpertSettingsAndPin_ShouldBeOffForANewConfig()
+    public void ExpertSettings_ShouldBeOffForANewConfig()
     {
         var item = new SvoRayItem();
 
         item.ShowExpertSettings.Should().BeFalse();
-        item.NavigationPinned.Should().BeFalse();
     }
 
     [Test]

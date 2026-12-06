@@ -12,11 +12,8 @@ namespace v2rayN.Views;
 
 /// <summary>
 /// The window as a shell: the navigation on the left and one section at a time on the right.
-/// The navigation is a 56 px icon rail; its menu button slides a 220 px panel with the section
-/// names out over the page, which is dimmed but not laid out again. A click beside the panel,
-/// Esc or picking a section puts it back. In a window wide enough the panel can be pinned
-/// beside the page instead (SvoRayItem.NavigationPinned); a narrower window falls back to the
-/// rail. The window never changes its own size (SvoRayWindowLayout).
+/// The navigation is an 80 px rail that always shows every section as an icon with a short name
+/// under it. The window never changes its own size (SvoRayWindowLayout).
 /// </summary>
 /// <remarks>
 /// The sections and the contract a page follows are in Views/SvoRay (SvoRayPages, SvoRayPage).
@@ -25,9 +22,6 @@ namespace v2rayN.Views;
 /// </remarks>
 public partial class MainWindow : ISvoRayShell
 {
-    private const double NavRailWidth = 56;
-    private const double NavPanelWidth = 220;
-
     /// <summary>The rounded top-left corner of the page sheet; PageFrame's CornerRadius in MainWindow.xaml.</summary>
     private const double PageCornerRadius = 10;
     private const double EditorWidth = 400;
@@ -36,17 +30,11 @@ public partial class MainWindow : ISvoRayShell
 
     private IReadOnlyList<SvoRayPageInfo> _pages = [];
     private readonly Dictionary<SvoRayPageKey, SvoRayPage> _pageInstances = [];
-    private readonly Dictionary<SvoRayPageKey, (RadioButton Rail, RadioButton Panel)> _navItems = [];
+    private readonly Dictionary<SvoRayPageKey, RadioButton> _navItems = [];
     private SvoRayPageKey _currentPage = SvoRayPageKey.Home;
 
     /// <summary>The SvoRay page on screen; null for home and the classic interface.</summary>
     private SvoRayPage? _shownPage;
-
-    /// <summary>The panel stands beside the page (pinned in a wide window).</summary>
-    private bool _navDocked;
-
-    /// <summary>The panel is slid out over the page.</summary>
-    private bool _navOpen;
 
     private bool _editorOpen;
     private Action? _editorClosed;
@@ -57,9 +45,8 @@ public partial class MainWindow : ISvoRayShell
     /// <summary>Counts the notices shown, so a fade-out that ends after a newer notice leaves it be.</summary>
     private int _toastVersion;
 
-    private void InitShell(string displayVersion)
+    private void InitShell()
     {
-        txtNavVersion.Text = string.Format(ResUI.SvoRayNavVersion, displayVersion);
         Toast.MouseLeftButtonDown += Toast_MouseLeftButtonDown;
         TitleBar.SizeChanged += (_, _) =>
         {
@@ -76,22 +63,16 @@ public partial class MainWindow : ISvoRayShell
         _pages = SvoRayPages.Create();
         foreach (var page in _pages)
         {
-            var items = CreateNavItems(page);
+            var items = CreateNavItem(page);
             _navItems[page.Key] = items;
-            (page.Placement == SvoRayNavPlacement.Top ? navRailTop : navRailBottom).Children.Add(items.Rail);
-            (page.Placement == SvoRayNavPlacement.Top ? navDrawerTop : navDrawerBottom).Children.Add(items.Panel);
+            (page.Placement == SvoRayNavPlacement.Top ? navRailTop : navRailBottom).Children.Add(items);
         }
 
-        btnNavMenu.Click += (_, _) => OpenNav();
         btnClassicBack.Click += (_, _) => Navigate(SvoRayPageKey.Home);
-        btnNavClose.Click += (_, _) => CloseNav();
-        togNavPin.Click += TogNavPin_Click;
-        NavScrim.MouseLeftButtonDown += (_, _) => CloseNav();
         EditorScrim.MouseLeftButtonDown += (_, _) => TryCloseEditor();
         btnCloseEditor.Click += (_, _) => TryCloseEditor();
         btnSaveChanges.Click += BtnSaveChanges_Click;
         btnDiscardChanges.Click += BtnDiscardChanges_Click;
-        SizeChanged += (_, _) => UpdateNavMode();
         PageArea.SizeChanged += (_, _) =>
         {
             FitEditorWidth();
@@ -100,7 +81,6 @@ public partial class MainWindow : ISvoRayShell
         // Bubbling, not Preview: an open selector or a text field gets Esc first.
         KeyDown += Shell_KeyDown;
 
-        UpdateNavMode();
         UpdateNavStatus(ESvoRayConnectionState.Off);
         InitNavUpdate();
         SelectNavItems(SvoRayPageKey.Home);
@@ -167,38 +147,35 @@ public partial class MainWindow : ISvoRayShell
 
     #region Navigation
 
-    private (RadioButton Rail, RadioButton Panel) CreateNavItems(SvoRayPageInfo page)
+    /// <summary>An item of the rail: the icon with the short one-line name under it (44 px high so that every item fits the minimum window height); the full name is the tooltip.</summary>
+    private RadioButton CreateNavItem(SvoRayPageInfo page)
     {
-        var rail = new RadioButton
+        var label = new TextBlock
+        {
+            Margin = new Thickness(0, 2, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Text = page.ShortTitle,
+            TextAlignment = TextAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            TextWrapping = TextWrapping.NoWrap
+        };
+        label.SetBinding(TextBlock.FontSizeProperty, SvoRayTextScale.Bind(11));
+
+        var content = new StackPanel();
+        content.Children.Add(NavIcon(page.Icon));
+        content.Children.Add(label);
+
+        var item = new RadioButton
         {
             GroupName = "SvoRayNavRail",
             Style = (Style)FindResource("SvoRay.NavRailItem"),
-            Content = NavIcon(page.Icon),
+            Content = content,
             ToolTip = page.Title
         };
-        AutomationProperties.SetName(rail, page.Title);
-        ToolTipService.SetPlacement(rail, PlacementMode.Right);
-        rail.Click += (_, _) => Navigate(page.Key);
-
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(NavIcon(page.Icon));
-        row.Children.Add(new TextBlock
-        {
-            Margin = new Thickness(14, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-            Text = page.Title,
-            TextTrimming = TextTrimming.CharacterEllipsis
-        });
-        var panel = new RadioButton
-        {
-            GroupName = "SvoRayNavPanel",
-            Style = (Style)FindResource("SvoRay.NavItem"),
-            Content = row
-        };
-        AutomationProperties.SetName(panel, page.Title);
-        panel.Click += (_, _) => Navigate(page.Key);
-
-        return (rail, panel);
+        AutomationProperties.SetName(item, page.Title);
+        ToolTipService.SetPlacement(item, PlacementMode.Right);
+        item.Click += (_, _) => Navigate(page.Key);
+        return item;
     }
 
     private static PackIcon NavIcon(PackIconKind kind) => new()
@@ -206,7 +183,7 @@ public partial class MainWindow : ISvoRayShell
         Kind = kind,
         Width = 20,
         Height = 20,
-        VerticalAlignment = VerticalAlignment.Center
+        HorizontalAlignment = HorizontalAlignment.Center
     };
 
     /// <inheritdoc />
@@ -218,14 +195,11 @@ public partial class MainWindow : ISvoRayShell
             if (!TryCloseEditor())
             {
                 SelectNavItems(_currentPage);
-                CloseNav();
                 return;
             }
             ShowSection(key);
         }
         SelectNavItems(key);
-        // Picking a section, the current one included, puts the slid-out panel back.
-        CloseNav();
     }
 
     private void ShowSection(SvoRayPageKey key)
@@ -268,131 +242,10 @@ public partial class MainWindow : ISvoRayShell
 
     private void SelectNavItems(SvoRayPageKey key)
     {
-        foreach (var (itemKey, items) in _navItems)
+        foreach (var (itemKey, item) in _navItems)
         {
-            items.Rail.IsChecked = itemKey == key;
-            items.Panel.IsChecked = itemKey == key;
+            item.IsChecked = itemKey == key;
         }
-    }
-
-    /// <summary>
-    /// Docks the panel or turns it back into the rail as the window width and the pin allow, and
-    /// offers the pin only where docking is possible. Runs on every resize; it changes nothing
-    /// while the mode stays the same, so a slid-out panel stays out.
-    /// </summary>
-    private void UpdateNavMode()
-    {
-        var pinned = _config.SvoRayItem.NavigationPinned;
-        togNavPin.Visibility = SvoRayWindowLayout.CanDockNavigation(ActualWidth) ? Visibility.Visible : Visibility.Collapsed;
-        togNavPin.IsChecked = pinned;
-        icoNavPin.Kind = pinned ? PackIconKind.Pin : PackIconKind.PinOutline;
-        var pinText = pinned ? ResUI.SvoRayNavUnpin : ResUI.SvoRayNavPin;
-        togNavPin.ToolTip = pinText;
-        AutomationProperties.SetName(togNavPin, pinText);
-
-        var docked = SvoRayWindowLayout.IsNavigationDocked(pinned, ActualWidth);
-        if (docked == _navDocked)
-        {
-            return;
-        }
-
-        var focusInNav = NavDrawer.IsKeyboardFocusWithin || NavRail.IsKeyboardFocusWithin;
-        _navDocked = docked;
-        _navOpen = false;
-        Stop(NavDrawerSlide, TranslateTransform.XProperty, 0);
-        Stop(NavScrim, OpacityProperty, 0);
-        NavScrim.Visibility = Visibility.Collapsed;
-
-        // While it lies over the page (the XAML default, Cycle), Tab stays inside the panel;
-        // docked beside the page it is part of the window's ordinary tab order.
-        KeyboardNavigation.SetTabNavigation(NavDrawer, docked ? KeyboardNavigationMode.Continue : KeyboardNavigationMode.Cycle);
-        if (docked)
-        {
-            colNavigation.Width = new GridLength(NavPanelWidth);
-            NavRail.Visibility = Visibility.Collapsed;
-            NavDrawer.Visibility = Visibility.Visible;
-            btnNavClose.Visibility = Visibility.Collapsed;
-            // Docked, the panel is part of the frame and the page sheet draws the edge between them.
-            NavDrawer.BorderThickness = new Thickness(0);
-            NavDrawerCorner.Opacity = 0;
-        }
-        else
-        {
-            colNavigation.Width = new GridLength(NavRailWidth);
-            NavRail.Visibility = Visibility.Visible;
-            NavDrawer.Visibility = Visibility.Collapsed;
-            btnNavClose.Visibility = Visibility.Visible;
-            NavDrawer.BorderThickness = new Thickness(0, 0, 1, 0);
-            // Over the page, the panel covers the sheet's corner; NavDrawerCorner rounds it again.
-            NavDrawerCorner.Opacity = 1;
-        }
-
-        if (focusInNav)
-        {
-            (docked ? _navItems[_currentPage].Panel : _navItems[_currentPage].Rail).Focus();
-        }
-    }
-
-    private async void TogNavPin_Click(object sender, RoutedEventArgs e)
-    {
-        _config.SvoRayItem.NavigationPinned = togNavPin.IsChecked == true;
-        UpdateNavMode();
-        try
-        {
-            await ConfigHandler.SaveConfig(_config);
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog("SvoRay navigation pin", ex);
-        }
-    }
-
-    private void OpenNav()
-    {
-        if (_navDocked || _navOpen)
-        {
-            return;
-        }
-
-        var from = NavDrawer.Visibility == Visibility.Visible ? NavDrawerSlide.X : -NavPanelWidth;
-        _navOpen = true;
-        NavDrawer.Visibility = Visibility.Visible;
-        NavScrim.Visibility = Visibility.Visible;
-        NavScrim.IsHitTestVisible = true;
-        Slide(NavDrawerSlide, TranslateTransform.XProperty, from, 0);
-        Slide(NavScrim, OpacityProperty, NavScrim.Opacity, ScrimOpacity);
-        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
-        {
-            if (_navOpen)
-            {
-                _navItems[_currentPage].Panel.Focus();
-            }
-        });
-    }
-
-    private void CloseNav()
-    {
-        if (_navDocked || !_navOpen)
-        {
-            return;
-        }
-
-        _navOpen = false;
-        // The keyboard user lands where the panel came from, not on nothing.
-        if (NavDrawer.IsKeyboardFocusWithin)
-        {
-            _navItems[_currentPage].Rail.Focus();
-        }
-        NavScrim.IsHitTestVisible = false;
-        Slide(NavDrawerSlide, TranslateTransform.XProperty, NavDrawerSlide.X, -NavPanelWidth, () =>
-        {
-            if (!_navOpen && !_navDocked)
-            {
-                NavDrawer.Visibility = Visibility.Collapsed;
-                NavScrim.Visibility = Visibility.Collapsed;
-            }
-        });
-        Slide(NavScrim, OpacityProperty, NavScrim.Opacity, 0);
     }
 
     private void UpdateNavStatus(ESvoRayConnectionState state)
@@ -405,8 +258,6 @@ public partial class MainWindow : ISvoRayShell
             _ => (SvoRayPalette.TextMuted, ResUI.SvoRayVpnOff)
         };
         dotRailStatus.Fill = brush;
-        dotDrawerStatus.Fill = brush;
-        txtNavStatus.Text = text;
         bdRailStatus.ToolTip = text;
         AutomationProperties.SetName(bdRailStatus, text);
     }
@@ -417,14 +268,7 @@ public partial class MainWindow : ISvoRayShell
         {
             return;
         }
-        // The panel slides out over an open editor, so it is the one on top and goes first. The
-        // editor is not closed when the panel opens: it may hold edits.
-        if (_navOpen)
-        {
-            CloseNav();
-            e.Handled = true;
-        }
-        else if (_editorOpen)
+        if (_editorOpen)
         {
             TryCloseEditor();
             e.Handled = true;
@@ -445,7 +289,6 @@ public partial class MainWindow : ISvoRayShell
             replaced?.Invoke();
         }
 
-        CloseNav();
         txtEditorTitle.Text = title;
         EditorContent.Content = content;
         _editorClosed = closed;

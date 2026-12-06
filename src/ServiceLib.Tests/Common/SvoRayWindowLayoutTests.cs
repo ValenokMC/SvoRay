@@ -150,23 +150,4 @@ public class SvoRayWindowLayoutTests
         bounds.Width.Should().Be(SvoRayWindowLayout.DefaultWidth);
         bounds.Height.Should().Be(576);
     }
-
-    [Test]
-    [Arguments(true, 820d, true)]
-    [Arguments(true, 1200d, true)]
-    [Arguments(true, 819d, false)]
-    [Arguments(true, 560d, false)]
-    [Arguments(false, 1200d, false)]
-    [Arguments(true, double.NaN, false)]
-    public void IsNavigationDocked_ShouldNeedThePinAndAWideWindow(bool pinned, double width, bool expected)
-    {
-        SvoRayWindowLayout.IsNavigationDocked(pinned, width).Should().Be(expected);
-    }
-
-    [Test]
-    public void DefaultWidth_ShouldBeTooNarrowToDock()
-    {
-        // The default window shows the icon rail; docking is something a widened window offers.
-        SvoRayWindowLayout.CanDockNavigation(SvoRayWindowLayout.DefaultWidth).Should().BeFalse();
-    }
 }

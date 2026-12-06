@@ -45,16 +45,16 @@
 
     <BooleanToVisibilityConverter x:Key="SvoRay.BoolToVisibility" />
 
-    <!--  How long the navigation panel and the editor panel take to slide in or out  -->
+    <!--  How long the editor panel takes to slide in or out  -->
     <Duration x:Key="SvoRay.Slide">0:0:0.15</Duration>
 
     <!--  ===== Navigation =====  -->
 
-    <!--  An icon of the 56 px rail: square, name in the tooltip and for screen readers  -->
+    <!--  An item of the 80 px rail: the icon with a short name under it; the full name is in the tooltip and for screen readers  -->
     <Style x:Key="SvoRay.NavRailItem" TargetType="{x:Type RadioButton}">
-        <Setter Property="Width" Value="40" />
-        <Setter Property="Height" Value="40" />
-        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="Width" Value="72" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Margin" Value="0,1" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
         <Setter Property="Cursor" Value="Hand" />
@@ -68,7 +68,10 @@
                         BorderBrush="Transparent"
                         BorderThickness="1"
                         CornerRadius="10">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <ContentPresenter
+                            Margin="2,0"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -88,47 +91,7 @@
         </Setter>
     </Style>
 
-    <!--  A line of the wide panel: the same icon in the same place, then the section name  -->
-    <Style x:Key="SvoRay.NavItem" TargetType="{x:Type RadioButton}">
-        <Setter Property="Height" Value="40" />
-        <Setter Property="Margin" Value="8,2" />
-        <Setter Property="Padding" Value="11,0,10,0" />
-        <Setter Property="FontSize" Value="{common:SvoRayFontSize 13}" />
-        <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.TextSecondary}" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type RadioButton}">
-                    <Border
-                        x:Name="Frame"
-                        Padding="{TemplateBinding Padding}"
-                        Background="Transparent"
-                        BorderBrush="Transparent"
-                        BorderThickness="1"
-                        CornerRadius="10">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Frame" Property="Background" Value="{x:Static common:SvoRayPalette.SurfaceHover}" />
-                            <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Frame" Property="Background" Value="{x:Static common:SvoRayPalette.AccentSurface}" />
-                            <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Accent}" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Frame" Property="BorderBrush" Value="{x:Static common:SvoRayPalette.BorderStrong}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!--  The menu and pin buttons at the top of the navigation  -->
+    <!--  The update button at the bottom of the rail  -->
     <Style
         x:Key="SvoRay.NavButton"
         BasedOn="{StaticResource SvoRay.IconButton}"
