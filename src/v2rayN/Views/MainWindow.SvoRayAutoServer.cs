@@ -370,6 +370,8 @@ public partial class MainWindow
                 _autoLastMoveUtc = DateTime.UtcNow;
                 _autoProbeFailures = 0;
                 _liveness.Reset();
+                // The old server's failing connections say nothing about the new one.
+                _coreTrouble.Reset();
                 bnrLiveness.Hide();
                 if (connected && _config.SvoRayItem.KillSwitch)
                 {

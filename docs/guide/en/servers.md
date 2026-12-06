@@ -79,6 +79,10 @@ connecting, then every 15 minutes) and moves to one that is clearly faster. The 
 - While the VPN is on, SvoRay checks once a minute that the server in use answers. When it misses
   twice in a row, SvoRay measures the whole subscription at once and moves to a server that
   answers, usually within two or three minutes of the failure ("No answer; moved to …").
+  When the core's log shows many connections through the server failing at once, the check runs
+  right away instead of at its next minute, so the move (or, without auto, the "No response from
+  the server" notice) comes sooner. With sing-box this works at the default log level; Xray
+  reports most failures only at the "info" level.
 - While a game from [game mode](game-mode.md) is running, SvoRay does not switch servers for
   speed, so a match is not cut off.
 - Picking a particular server by hand turns auto off for that subscription, with the notice
