@@ -39,15 +39,11 @@ public partial class MainWindow
         var marker = _config.SvoRayItem.UpdateRelaunch;
         if (marker is null)
         {
-            if (App.UpdateInstallerExit is { } exit)
-            {
-                Logging.SaveLog($"SvoRay update: started by the update watcher (installer exit code {exit})");
-            }
             return;
         }
 
         _relaunchPlan = SvoRayUpdateRelaunch.Plan(marker, CurrentVersion, DateTimeOffset.UtcNow,
-            MainWindowViewModel.IsSvoRayConnectionRequested(_config), _config.SvoRayItem.Mode, App.UpdateInstallerExit);
+            MainWindowViewModel.IsSvoRayConnectionRequested(_config), _config.SvoRayItem.Mode);
         _config.SvoRayItem.UpdateRelaunch = null;
         _ = ConfigHandler.SaveConfig(_config);
 
@@ -59,14 +55,10 @@ public partial class MainWindow
                 break;
 
             case ESvoRayRelaunchOutcome.NotUpdated:
-                // The installer rolled back. The next check finds the release again and, for the
-                // automatic install, counts this as one of its attempts (SvoRayAutoInstall.RecordAttempt).
-                var exit = App.UpdateInstallerExit is { } code ? $"installer exit code {code}" : "installer exit code unknown";
-                Logging.SaveLog($"SvoRay update: {target} did not install ({exit}); still running {CurrentVersion.ToString(3)}");
-                break;
-
-            default:
-                Logging.SaveLog("SvoRay update: an old hand-over note was dropped");
+                // The installer failed and rolled back (its exit code is in Setup's own log in
+                // %TEMP%). The next check finds the release again; an automatic install has
+                // already counted this as one of its attempts (SvoRayAutoInstall.RecordAttempt).
+                Logging.SaveLog($"SvoRay update: {target} did not install; still running {CurrentVersion.ToString(3)}");
                 break;
         }
         if (_relaunchPlan.Reconnect)

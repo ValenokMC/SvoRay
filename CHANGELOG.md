@@ -31,9 +31,9 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
   does not restart the week), SvoRay installs it by itself: never while a game is running,
   preferably when nobody has used the computer for a few minutes or SvoRay is in the tray, and
   in any case within about a day. A short notification comes first. The installer is checked
-  against `SHA256SUMS.txt` exactly as for a click, a failed install is tried again at the next
-  check (three times at most per version), and SvoRay comes back by itself even when the
-  installer fails. On by default; switched off, updates install only with a click.
+  against `SHA256SUMS.txt` exactly as for a click, and a failed install is tried again at the next
+  check (three times at most per version). On by default; switched off, updates install only
+  with a click.
 - **After an update SvoRay comes back as it was.** It returns to the tray if that is where it was,
   and reconnects if the VPN was on, in the same mode and with the kill switch. During the few
   seconds the installer runs the kill switch is down, as it always was during an update.

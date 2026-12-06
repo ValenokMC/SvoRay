@@ -1673,8 +1673,8 @@ public partial class MainWindow
                 Arguments = SvoRayAppUpdate.InstallerArguments,
                 UseShellExecute = false,
             }) ?? throw new InvalidOperationException("the installer did not start");
-            // The installer's exit code is seen by the watcher only: it ends this process first.
-            SvoRayUpdateWatcher.TryStart(process, Utils.GetExePath());
+            // Its exit code is not waited for: the installer ends this process first. A failed
+            // install shows at the next start, which finds this build's version and the note.
             process.Dispose();
             installer.Dispose();
 

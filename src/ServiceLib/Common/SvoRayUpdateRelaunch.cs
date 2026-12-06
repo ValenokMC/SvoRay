@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace ServiceLib.Common;
 
 /// <summary>
@@ -30,7 +28,7 @@ public sealed class SvoRayUpdateRelaunchMarker
 
 public enum ESvoRayRelaunchOutcome
 {
-    /// <summary>An ordinary start: no update was being installed, or that was long ago.</summary>
+    /// <summary>An ordinary start: no update was being installed.</summary>
     None,
 
     /// <summary>The running build is the version that was being installed, or newer.</summary>
@@ -56,12 +54,6 @@ public sealed record SvoRayRelaunchPlan(ESvoRayRelaunchOutcome Outcome, bool Sta
 /// </summary>
 public static class SvoRayUpdateRelaunch
 {
-    /// <summary>
-    /// The argument the update watcher (<see cref="SvoRayUpdateWatcher"/>) starts SvoRay with when
-    /// the installer did not: "--update-exit=&lt;the installer's exit code&gt;".
-    /// </summary>
-    public const string InstallerExitArg = "--update-exit=";
-
     /// <summary>A marker older than this is from an update that ended long ago, not from this start.</summary>
     public static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(30);
 
@@ -80,48 +72,32 @@ public static class SvoRayUpdateRelaunch
     }
 
     /// <summary>
-    /// What this start does about a marker the last session left. <paramref name="installerExit"/>
-    /// is the exit code the watcher passed (it starts SvoRay only when the installer did not).
+    /// What this start does about a marker the last session left. The outcome is reported however
+    /// late the start comes (after a failed install nothing starts SvoRay again until the user or
+    /// the logon task does, as with the update by click). The tray and the reconnect apply only to
+    /// the start the installer makes right after a successful install, within <see cref="MaxAge"/>.
     /// </summary>
     public static SvoRayRelaunchPlan Plan(SvoRayUpdateRelaunchMarker? marker, Version current, DateTimeOffset now,
-        bool connectionRequested, ESvoRayMode mode, int? installerExit)
+        bool connectionRequested, ESvoRayMode mode)
     {
-        var none = new SvoRayRelaunchPlan(ESvoRayRelaunchOutcome.None, false, false, null);
         if (marker is null || SvoRayAppUpdate.ParseVersion(marker.Version) is not { } target)
         {
-            return none;
-        }
-        var age = now.ToUnixTimeSeconds() - marker.At;
-        if (age < 0 || age > (long)MaxAge.TotalSeconds)
-        {
-            return none;
+            return new SvoRayRelaunchPlan(ESvoRayRelaunchOutcome.None, false, false, null);
         }
 
         var updated = SvoRayAppUpdate.Normalize(current) >= target;
-        // Started by the installer (it runs the new build, so the version says it) or by the
-        // watcher (it passes the exit code). A user who starts an old build by hand after a failed
-        // install gets the window, as always.
-        var byUpdate = updated || installerExit is not null;
-        return new SvoRayRelaunchPlan(
-            updated ? ESvoRayRelaunchOutcome.Updated : ESvoRayRelaunchOutcome.NotUpdated,
-            StartHidden: marker.Hidden && byUpdate,
+        var outcome = updated ? ESvoRayRelaunchOutcome.Updated : ESvoRayRelaunchOutcome.NotUpdated;
+        var age = now.ToUnixTimeSeconds() - marker.At;
+        // A note from the future, or from long ago, does not say how this start should look.
+        var fresh = age >= 0 && age <= (long)MaxAge.TotalSeconds;
+        // Only the installer starts the new build right away; an old build started after a failed
+        // install was started by the user or at logon, and shows itself as such a start always does.
+        var byInstaller = fresh && updated;
+        return new SvoRayRelaunchPlan(outcome,
+            StartHidden: byInstaller && marker.Hidden,
             // Only in the mode the connection was made in: a different mode means the user has
             // changed it since, and their choice stands.
-            Reconnect: marker.Connected && !connectionRequested && marker.Mode == mode,
+            Reconnect: byInstaller && marker.Connected && !connectionRequested && marker.Mode == mode,
             target);
-    }
-
-    /// <summary>The installer's exit code from the command line, or null when it is not there or not a number.</summary>
-    public static int? ParseInstallerExit(IEnumerable<string>? args)
-    {
-        foreach (var arg in args ?? [])
-        {
-            if (arg.StartsWith(InstallerExitArg, StringComparison.OrdinalIgnoreCase)
-                && int.TryParse(arg.AsSpan(InstallerExitArg.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out var code))
-            {
-                return code;
-            }
-        }
-        return null;
     }
 }

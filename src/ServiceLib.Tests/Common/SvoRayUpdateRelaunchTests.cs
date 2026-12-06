@@ -1,7 +1,6 @@
 using ServiceLib.Common;
 using ServiceLib.Enums;
 using ServiceLib.Models.Configs;
-using ServiceLib.Services;
 
 namespace ServiceLib.Tests.Common;
 
@@ -21,7 +20,7 @@ public class SvoRayUpdateRelaunchTests
     public void Updated_ShouldComeBackInTheTrayWithTheConnectionItHad()
     {
         // The switches survived in the config, so the ordinary start reconnects: no second connect.
-        var plan = SvoRayUpdateRelaunch.Plan(Marker(), New, Handover.AddSeconds(20), connectionRequested: true, ESvoRayMode.Tun, null);
+        var plan = SvoRayUpdateRelaunch.Plan(Marker(), New, Handover.AddSeconds(20), connectionRequested: true, ESvoRayMode.Tun);
 
         plan.Outcome.Should().Be(ESvoRayRelaunchOutcome.Updated);
         plan.StartHidden.Should().BeTrue();
@@ -34,7 +33,7 @@ public class SvoRayUpdateRelaunchTests
     [Arguments(ESvoRayMode.Proxy)]
     public void Updated_ShouldReconnectWhenTheSwitchesWereLost(ESvoRayMode mode)
     {
-        var plan = SvoRayUpdateRelaunch.Plan(Marker(mode: mode), New, Handover.AddSeconds(20), connectionRequested: false, mode, null);
+        var plan = SvoRayUpdateRelaunch.Plan(Marker(mode: mode), New, Handover.AddSeconds(20), connectionRequested: false, mode);
 
         plan.Reconnect.Should().BeTrue();
     }
@@ -42,47 +41,53 @@ public class SvoRayUpdateRelaunchTests
     [Test]
     public void Reconnect_OnlyForAConnectionThatWasOnAndInTheSameMode()
     {
-        SvoRayUpdateRelaunch.Plan(Marker(connected: false), New, Handover.AddSeconds(20), false, ESvoRayMode.Tun, null)
+        SvoRayUpdateRelaunch.Plan(Marker(connected: false), New, Handover.AddSeconds(20), false, ESvoRayMode.Tun)
             .Reconnect.Should().BeFalse("the VPN was off and stays off");
-        SvoRayUpdateRelaunch.Plan(Marker(mode: ESvoRayMode.Tun), New, Handover.AddSeconds(20), false, ESvoRayMode.Proxy, null)
+        SvoRayUpdateRelaunch.Plan(Marker(mode: ESvoRayMode.Tun), New, Handover.AddSeconds(20), false, ESvoRayMode.Proxy)
             .Reconnect.Should().BeFalse("the mode is not the one the connection was made in");
     }
 
     [Test]
     public void WindowOnScreen_ShouldStayOnScreen()
     {
-        SvoRayUpdateRelaunch.Plan(Marker(hidden: false), New, Handover.AddSeconds(20), true, ESvoRayMode.Tun, null)
+        SvoRayUpdateRelaunch.Plan(Marker(hidden: false), New, Handover.AddSeconds(20), true, ESvoRayMode.Tun)
             .StartHidden.Should().BeFalse();
     }
 
     [Test]
-    public void FailedInstall_StartedByTheWatcher_ShouldBeReportedAndStayInTheTray()
+    public void FailedInstall_ShouldBeReportedAndStartAsAnyStart()
     {
-        var plan = SvoRayUpdateRelaunch.Plan(Marker(), Old, Handover.AddMinutes(1), true, ESvoRayMode.Tun, installerExit: 5);
+        // Nothing starts the old build after a failed install: the user or the logon task does,
+        // whenever that is, and the window shows as on any such start.
+        foreach (var later in new[] { TimeSpan.FromMinutes(5), TimeSpan.FromHours(9) })
+        {
+            var plan = SvoRayUpdateRelaunch.Plan(Marker(), Old, Handover + later, false, ESvoRayMode.Tun);
 
-        plan.Outcome.Should().Be(ESvoRayRelaunchOutcome.NotUpdated);
-        plan.StartHidden.Should().BeTrue();
+            plan.Outcome.Should().Be(ESvoRayRelaunchOutcome.NotUpdated);
+            plan.StartHidden.Should().BeFalse();
+            plan.Reconnect.Should().BeFalse();
+            plan.Target.Should().Be(new Version(0, 8, 2));
+        }
     }
 
     [Test]
-    public void FailedInstall_StartedByHand_ShouldShowTheWindow()
+    public void OldOrFutureNote_ShouldReportOnlyNotShapeTheStart()
     {
-        var plan = SvoRayUpdateRelaunch.Plan(Marker(), Old, Handover.AddMinutes(5), true, ESvoRayMode.Tun, installerExit: null);
+        var late = SvoRayUpdateRelaunch.Plan(Marker(), New, Handover + SvoRayUpdateRelaunch.MaxAge + TimeSpan.FromSeconds(1), false, ESvoRayMode.Tun);
+        late.Should().Be(new SvoRayRelaunchPlan(ESvoRayRelaunchOutcome.Updated, false, false, new Version(0, 8, 2)));
 
-        plan.Outcome.Should().Be(ESvoRayRelaunchOutcome.NotUpdated);
-        plan.StartHidden.Should().BeFalse();
+        var future = SvoRayUpdateRelaunch.Plan(Marker(), New, Handover.AddMinutes(-1), false, ESvoRayMode.Tun);
+        future.StartHidden.Should().BeFalse("a note from the future is not trusted");
+        future.Reconnect.Should().BeFalse();
     }
 
     [Test]
-    public void OldOrMissingMarker_ShouldBeAnOrdinaryStart()
+    public void MissingOrBrokenNote_ShouldBeAnOrdinaryStart()
     {
-        SvoRayUpdateRelaunch.Plan(null, New, Handover, true, ESvoRayMode.Tun, null).Outcome.Should().Be(ESvoRayRelaunchOutcome.None);
-        SvoRayUpdateRelaunch.Plan(Marker(), New, Handover + SvoRayUpdateRelaunch.MaxAge + TimeSpan.FromSeconds(1), false, ESvoRayMode.Tun, null)
-            .Should().Be(new SvoRayRelaunchPlan(ESvoRayRelaunchOutcome.None, false, false, null));
-        SvoRayUpdateRelaunch.Plan(Marker(), New, Handover.AddMinutes(-1), false, ESvoRayMode.Tun, null)
-            .Outcome.Should().Be(ESvoRayRelaunchOutcome.None, "a marker from the future is not trusted");
-        SvoRayUpdateRelaunch.Plan(new SvoRayUpdateRelaunchMarker { Version = "garbage", At = Handover.ToUnixTimeSeconds() }, New, Handover, false, ESvoRayMode.Tun, null)
-            .Outcome.Should().Be(ESvoRayRelaunchOutcome.None);
+        var none = new SvoRayRelaunchPlan(ESvoRayRelaunchOutcome.None, false, false, null);
+        SvoRayUpdateRelaunch.Plan(null, New, Handover, true, ESvoRayMode.Tun).Should().Be(none);
+        SvoRayUpdateRelaunch.Plan(new SvoRayUpdateRelaunchMarker { Version = "garbage", At = Handover.ToUnixTimeSeconds() }, New, Handover, false, ESvoRayMode.Tun)
+            .Should().Be(none);
     }
 
     [Test]
@@ -98,53 +103,5 @@ public class SvoRayUpdateRelaunchTests
         read.Connected.Should().BeTrue();
         read.Mode.Should().Be(ESvoRayMode.Proxy);
         read.Automatic.Should().BeFalse();
-    }
-
-    [Test]
-    public void InstallerExit_ShouldBeReadFromTheCommandLine()
-    {
-        SvoRayUpdateRelaunch.ParseInstallerExit(["--update-exit=0"]).Should().Be(0);
-        SvoRayUpdateRelaunch.ParseInstallerExit(["--autostart", "--UPDATE-EXIT=7"]).Should().Be(7);
-        SvoRayUpdateRelaunch.ParseInstallerExit(["--update-exit=-1"]).Should().Be(-1);
-        SvoRayUpdateRelaunch.ParseInstallerExit(["--update-exit=x"]).Should().BeNull();
-        SvoRayUpdateRelaunch.ParseInstallerExit(["--autostart"]).Should().BeNull();
-        SvoRayUpdateRelaunch.ParseInstallerExit(null).Should().BeNull();
-    }
-
-    // --- the watcher's script ---
-
-    [Test]
-    public void WatcherScript_ShouldWaitForThatInstallerAndStartSvoRayWithItsExitCode()
-    {
-        var script = SvoRayUpdateWatcher.BuildScript(4242, 133_000_000_000_000_000, @"C:\Program Files\SvoRay\SvoRay.exe");
-
-        script.Should().Contain("GetProcessById(4242)");
-        script.Should().Contain("-ne 133000000000000000");
-        script.Should().Contain(@"$exe = 'C:\Program Files\SvoRay\SvoRay.exe'");
-        script.Should().Contain("GetProcessesByName('SvoRay')");
-        script.Should().Contain($"'{SvoRayUpdateRelaunch.InstallerExitArg}' + $code");
-        // One line, no double quotes: it goes through the command line as a single argument.
-        script.Should().NotContain("\n").And.NotContain("\"");
-    }
-
-    [Test]
-    public void WatcherScript_ShouldUseNoCmdlets()
-    {
-        var script = SvoRayUpdateWatcher.BuildScript(1, 1, @"C:\Program Files\SvoRay\SvoRay.exe");
-
-        // A cmdlet would load a module, and a module path the user can write to would run code elevated.
-        foreach (var cmdlet in new[] { "Get-", "Start-", "Wait-", "Stop-", "Set-", "Where-Object", "ForEach-Object", "Import-" })
-        {
-            script.Should().NotContain(cmdlet);
-        }
-    }
-
-    [Test]
-    public void Quote_ShouldDoubleEveryKindOfSingleQuote()
-    {
-        SvoRayUpdateWatcher.Quote(@"C:\it's").Should().Be(@"'C:\it''s'");
-        SvoRayUpdateWatcher.Quote("a\u2019b").Should().Be("'a\u2019\u2019b'");
-        SvoRayUpdateWatcher.Quote("a\u2018\u201A\u201Bb").Should().Be("'a\u2018\u2018\u201A\u201A\u201B\u201Bb'");
-        SvoRayUpdateWatcher.Quote("$env:x").Should().Be("'$env:x'");
     }
 }
