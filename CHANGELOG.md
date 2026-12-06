@@ -5,6 +5,20 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Added
+
+- **"Auto (fastest)" fails over inside the core.** For a subscription with "Auto (fastest)" on,
+  the VPN core now keeps up to three of the subscription's servers in reserve and checks them
+  every 30 seconds (every 2 minutes on a metered connection), each through the server itself.
+  When the server in use stops answering, new connections go through a reserve server at once:
+  no reconnect, no restart of the core and no gap in the kill switch. Home shows the server the
+  core actually uses, and SvoRay then makes it its choice; the moves to a clearly faster server
+  and the move to the other core's servers work as before. The kill switch lets the core reach
+  the reserve servers, on their own ports, and no other server. Xray uses a balancer that
+  prefers the chosen server, sing-box a URL-test group in front of the server selector. Not for
+  WireGuard, FreeTurn, WARP, chains or custom configs; with "Auto (fastest)" off the core's
+  config is exactly as before.
+
 ### Changed
 
 - **A failing server is noticed sooner.** SvoRay now also reads the running core's log: when many

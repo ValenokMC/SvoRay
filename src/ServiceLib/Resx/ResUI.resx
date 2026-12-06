@@ -4042,6 +4042,12 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayAutoNowNoDelay" xml:space="preserve">
     <value>In use: {0}</value>
   </data>
+  <data name="SvoRayAutoStandbyNow" xml:space="preserve">
+    <value>In use: {0} ({1} does not answer)</value>
+  </data>
+  <data name="SvoRayAutoFailoverMoved" xml:space="preserve">
+    <value>{0} does not answer; now {1}</value>
+  </data>
   <data name="SvoRayAutoMeasuring" xml:space="preserve">
     <value>Looking for the fastest server…</value>
   </data>

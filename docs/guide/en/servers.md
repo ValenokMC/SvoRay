@@ -83,6 +83,13 @@ connecting, then every 15 minutes) and moves to one that is clearly faster. The 
   right away instead of at its next minute, so the move (or, without auto, the "No response from
   the server" notice) comes sooner. With sing-box this works at the default log level; Xray
   reports most failures only at the "info" level.
+- The VPN core also keeps a few servers of the subscription in reserve and checks them every
+  30 seconds (every 2 minutes on a metered connection), through each server. When the server in
+  use stops answering, new connections go through a reserve server at once, without
+  reconnecting. The line under the server then says so ("In use: Netherlands (Germany does not
+  answer)"), and SvoRay makes that server its choice ("Germany does not answer; now
+  Netherlands"). The kill switch lets the core reach these reserve servers and no others. This
+  is not done for WireGuard, FreeTurn, WARP and chains.
 - While a game from [game mode](game-mode.md) is running, SvoRay does not switch servers for
   speed, so a match is not cut off.
 - Picking a particular server by hand turns auto off for that subscription, with the notice

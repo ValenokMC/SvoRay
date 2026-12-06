@@ -30,4 +30,10 @@ public static class AppEvents
     /// reads the core's output.
     /// </summary>
     public static readonly EventChannel<string> SvoRayCoreLineReceived = new();
+
+    /// <summary>
+    /// The running core moved its traffic to another server of the automatic failover; the value
+    /// is that server's id (<see cref="SvoRayServerInUse"/>). Raised on any thread.
+    /// </summary>
+    public static readonly EventChannel<string> SvoRayServerInUseChanged = new();
 }

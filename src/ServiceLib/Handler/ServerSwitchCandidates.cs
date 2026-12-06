@@ -53,14 +53,20 @@ public static class ServerSwitchCandidates
             }
         }
 
-        return WithCandidates(context, accepted);
+        // A subscription that chooses its fastest server by itself also lets the core fail over
+        // between some of these on its own (SvoRayAutoFailover).
+        var sub = await AppManager.Instance.GetSubItem(context.Node.Subid);
+        return WithCandidates(context, accepted, autoFailover: sub is { AutoFastest: true }, metered: SvoRayMetered.IsMetered);
     }
 
     /// <summary>
     /// The context generated with <paramref name="candidates"/> behind the selector, already
     /// registered in its proxy map and protect list. Unchanged for fewer than two.
     /// </summary>
-    public static CoreConfigContext WithCandidates(CoreConfigContext context, List<ProfileItem> candidates)
+    /// <param name="autoFailover">The subscription has "Auto (fastest)" on: see <see cref="SvoRayAutoFailover"/>.</param>
+    /// <param name="metered">The connection is metered: the failover probes less often.</param>
+    public static CoreConfigContext WithCandidates(CoreConfigContext context, List<ProfileItem> candidates,
+        bool autoFailover = false, bool metered = false)
     {
         if (candidates.Count < 2)
         {
@@ -71,6 +77,8 @@ public static class ServerSwitchCandidates
         return context with
         {
             SwitchCandidates = candidates,
+            AutoFailover = autoFailover,
+            IsMetered = autoFailover && metered,
             ProtectDomainList = new HashSet<string>(context.ProtectDomainList.Order(StringComparer.Ordinal)),
         };
     }
