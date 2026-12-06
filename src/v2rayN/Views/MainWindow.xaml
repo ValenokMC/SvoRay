@@ -187,8 +187,8 @@
         Style="{StaticResource MaterialDesignEmbeddedDialogHost}">
         <Grid>
             <!--
-                One window, one shape (SvoRayWindowLayout). An 80 px rail on the left: every section is
-                an icon with a short name under it, always in view. The shell's code is
+                One window, one shape (SvoRayWindowLayout). A 56 px rail on the left: every section is
+                an icon, always in view, its name in the tooltip. The shell's code is
                 MainWindow.SvoRayShell.cs; the pages and their contract are in Views/SvoRay.
                 The title bar (SvoRayService.ApplyWindowChrome) and the rail share one colour and
                 make an L-shaped frame; the page sits in it as a darker sheet with a rounded
@@ -196,7 +196,7 @@
             -->
             <Grid x:Name="ShellRoot" Background="{x:Static common:SvoRayPalette.Frame}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition x:Name="colNavigation" Width="80" />
+                    <ColumnDefinition x:Name="colNavigation" Width="56" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
@@ -1517,7 +1517,7 @@
                     CornerRadius="10,0,0,0"
                     IsHitTestVisible="False" />
 
-                <!--  The navigation rail: an icon with a short name under it for every section  -->
+                <!--  The navigation rail: an icon for every section, its name in the tooltip  -->
                 <Border
                     x:Name="NavRail"
                     Grid.Column="0"

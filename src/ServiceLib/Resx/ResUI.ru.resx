@@ -2613,36 +2613,6 @@
   <data name="SvoRayClassicNote" xml:space="preserve">
     <value>Классический интерфейс v2rayN: все настройки оригинала. Разделы SvoRay — слева.</value>
   </data>
-  <data name="SvoRayNavShortHome" xml:space="preserve">
-    <value>Главная</value>
-  </data>
-  <data name="SvoRayNavShortServers" xml:space="preserve">
-    <value>Серверы</value>
-  </data>
-  <data name="SvoRayNavShortSubscriptions" xml:space="preserve">
-    <value>Подписки</value>
-  </data>
-  <data name="SvoRayNavShortRouting" xml:space="preserve">
-    <value>Маршруты</value>
-  </data>
-  <data name="SvoRayNavShortNetwork" xml:space="preserve">
-    <value>Сеть</value>
-  </data>
-  <data name="SvoRayNavShortBypass" xml:space="preserve">
-    <value>Обход</value>
-  </data>
-  <data name="SvoRayNavShortAppSettings" xml:space="preserve">
-    <value>Приложение</value>
-  </data>
-  <data name="SvoRayNavShortLog" xml:space="preserve">
-    <value>Журнал</value>
-  </data>
-  <data name="SvoRayNavShortSupport" xml:space="preserve">
-    <value>Поддержка</value>
-  </data>
-  <data name="SvoRayNavShortClassic" xml:space="preserve">
-    <value>v2rayN</value>
-  </data>
   <data name="SvoRayServersPageDescription" xml:space="preserve">
     <value>Список серверов, проверка задержки и добавление новых.</value>
   </data>
