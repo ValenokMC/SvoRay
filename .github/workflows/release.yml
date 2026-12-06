@@ -419,6 +419,7 @@ jobs:
         working-directory: app
         env:
           SERVER: ${{ github.server_url }}
+          OWNER: ${{ github.repository_owner }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           $branch = "bot/release-sync-$env:VERSION"
@@ -508,6 +509,12 @@ jobs:
           }
           if ($state -ne 'merged') {
             Write-Host "::warning::Pull request #$pr to main was not merged ($state); merge it by hand once CI is green."
+            # An issue that names the owner, so a person hears of it by mail, not only in the log.
+            $issueTitle = "Release bot could not merge #$pr ($title)"
+            $issueBody = "@$env:OWNER SvoRay $env:VERSION is out, but the bot could not merge #$pr into main ($state). " +
+              "Merge it by hand once its CI is green; it carries only the released CHANGELOG section and core pins. Log: $env:RUN"
+            $known = @(gh issue list --state open --author app/github-actions --limit 200 --json number,title | ConvertFrom-Json | Where-Object { $_.title -eq $issueTitle })
+            if (-not $known) { gh issue create --title $issueTitle --body $issueBody }
           }
           Write-Host "Pull request #$pr to main: $state"
           $global:LASTEXITCODE = 0
