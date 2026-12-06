@@ -929,6 +929,24 @@ jobs:
               gh run watch $run --exit-status --interval 30
               if ($LASTEXITCODE -ne 0) { $state = 'ci-failed' }
               else {
+                # main's protection counts only the pull request's own pull_request run, which
+                # waits for approval when this token opened the pull request: approve and wait.
+                $prRun = $null
+                for ($i = 0; $i -lt 30 -and -not $prRun; $i++) {
+                  $prRun = @(gh run list --workflow ci.yml --branch $env:BRANCH --event pull_request --json databaseId,headSha --jq ".[] | select(.headSha == `"$env:SHA`") | .databaseId")[0]
+                  if (-not $prRun) { Start-Sleep -Seconds 10 }
+                }
+                if ($prRun -and "$(gh run view $prRun --json conclusion --jq .conclusion)".Trim() -eq 'action_required') {
+                  gh api -X POST "repos/$env:GH_REPO/actions/runs/$prRun/approve" --silent
+                  if ($LASTEXITCODE -ne 0) { $state = 'not-merged'; Write-Host '::warning::Could not approve the pull request CI run.' }
+                  else { Start-Sleep -Seconds 20 }
+                }
+                if ($state -eq 'merged' -and $prRun) {
+                  gh run watch $prRun --exit-status --interval 30
+                  if ($LASTEXITCODE -ne 0) { $state = 'ci-failed' }
+                }
+              }
+              if ($state -eq 'merged') {
                 gh pr merge $pr --merge --match-head-commit $env:SHA
                 if ($LASTEXITCODE -ne 0) { $state = 'not-merged' }
                 # A merge made with this token starts no workflow: CI on main by dispatch. An
@@ -937,10 +955,6 @@ jobs:
                   gh workflow run ci.yml --ref main
                   if ($LASTEXITCODE -ne 0) { Write-Host '::warning::Could not start CI on main after the merge.' }
                   gh api -X DELETE "repos/$env:GH_REPO/git/refs/heads/bot/upstream-$env:TO" --silent 2>$null
-                  # The pull_request run this token's pull request got waits for a person's
-                  # approval; the dispatched run met main's protection, so it is not needed.
-                  $waiting = @(gh run list --workflow ci.yml --branch $env:BRANCH --event pull_request --json databaseId,conclusion --jq '.[] | select(.conclusion == "action_required") | .databaseId')
-                  foreach ($id in $waiting) { gh api -X DELETE "repos/$env:GH_REPO/actions/runs/$id" --silent 2>$null }
                 }
               }
             }

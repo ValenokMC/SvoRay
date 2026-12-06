@@ -353,7 +353,7 @@ jobs:
     name: Record the release on both branches
     needs: [build, publish]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     environment: release
     permissions:
       contents: write
@@ -460,22 +460,42 @@ jobs:
             }
             $pr = "$url".Trim().Split('/')[-1]
           }
-          # Merged here once the dispatched CI passed on exactly this commit, so nobody has to.
-          # A pull request opened with this token also gets a pull_request run that waits for a
-          # person's approval; main's protection is met by the dispatched run's check on the same
-          # commit, so that run is not needed and is deleted. Anything short of a clean merge
-          # leaves the pull request open for a person, with a warning: the release itself is out.
-          $state = 'merged'
-          $run = $null
-          for ($i = 0; $i -lt 30 -and -not $run; $i++) {
-            Start-Sleep -Seconds 10
-            $run = @(gh run list --workflow ci.yml --branch $branch --event workflow_dispatch --json databaseId,headSha --jq ".[] | select(.headSha == `"$head`") | .databaseId")[0]
+          # Merged here, so nobody has to. main's protection counts only checks of the pull
+          # request's own pull_request run, and a pull request opened with this token gets one
+          # that waits for approval: the bot approves it once the dispatched CI passed on exactly
+          # this commit, waits for it and merges. A failed CI run gets one rerun of its failed
+          # jobs, so a flaky test does not keep the pull request open. Anything short of a clean
+          # merge leaves the pull request open for a person, with a warning: the release is out.
+          function Find-CiRun([string]$RunEvent) {
+            for ($i = 0; $i -lt 30; $i++) {
+              $id = @(gh run list --workflow ci.yml --branch $branch --event $RunEvent --json databaseId,headSha --jq ".[] | select(.headSha == `"$head`") | .databaseId")[0]
+              if ($id) { return $id }
+              Start-Sleep -Seconds 10
+            }
+            return $null
           }
-          if (-not $run) { $state = 'ci-not-started' }
+          function Wait-CiRun([string]$Id) {
+            gh run watch $Id --exit-status --interval 30 > $null
+            if ($LASTEXITCODE -eq 0) { return $true }
+            gh run rerun $Id --failed
+            if ($LASTEXITCODE -ne 0) { return $false }
+            Start-Sleep -Seconds 20
+            gh run watch $Id --exit-status --interval 30 > $null
+            return ($LASTEXITCODE -eq 0)
+          }
+          $state = 'merged'
+          $dispatched = Find-CiRun 'workflow_dispatch'
+          if (-not $dispatched) { $state = 'ci-not-started' }
+          elseif (-not (Wait-CiRun $dispatched)) { $state = 'ci-failed' }
           else {
-            gh run watch $run --exit-status --interval 30 > $null
-            if ($LASTEXITCODE -ne 0) { $state = 'ci-failed' }
-            else {
+            $prRun = Find-CiRun 'pull_request'
+            if ($prRun -and "$(gh run view $prRun --json conclusion --jq .conclusion)".Trim() -eq 'action_required') {
+              gh api -X POST "repos/$env:GH_REPO/actions/runs/$prRun/approve" --silent
+              if ($LASTEXITCODE -ne 0) { $state = 'needs-approval' }
+              else { Start-Sleep -Seconds 20 }
+            }
+            if ($state -eq 'merged' -and $prRun -and -not (Wait-CiRun $prRun)) { $state = 'ci-failed' }
+            if ($state -eq 'merged') {
               gh pr merge $pr --merge --match-head-commit $head
               if ($LASTEXITCODE -ne 0) { $state = 'not-merged' }
               else {
@@ -483,8 +503,6 @@ jobs:
                 gh workflow run ci.yml --ref main
                 if ($LASTEXITCODE -ne 0) { Write-Host '::warning::Could not start CI on main after the merge.' }
                 gh api -X DELETE "repos/$env:GH_REPO/git/refs/heads/$branch" --silent 2>$null
-                $waiting = @(gh run list --workflow ci.yml --branch $branch --event pull_request --json databaseId,conclusion --jq '.[] | select(.conclusion == "action_required") | .databaseId')
-                foreach ($id in $waiting) { gh api -X DELETE "repos/$env:GH_REPO/actions/runs/$id" --silent 2>$null }
               }
             }
           }

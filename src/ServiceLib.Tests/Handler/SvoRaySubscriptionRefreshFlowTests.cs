@@ -222,15 +222,25 @@ public class SvoRaySubscriptionRefreshFlowTests
             var token = _cancellation.Token;
             while (!token.IsCancellationRequested)
             {
-                using var client = await _listener.AcceptTcpClientAsync(token);
-                try
+                var client = await _listener.AcceptTcpClientAsync(token);
+                // Each connection on its own, with a time limit: one the client opened and left
+                // idle must not hold up the next request (that made the test slow and flaky in CI).
+                _ = Task.Run(async () =>
                 {
-                    await AnswerAsync(client, token);
-                }
-                catch (IOException)
-                {
-                    // The client gave up on this connection; the next one is served as usual.
-                }
+                    using (client)
+                    using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
+                    {
+                        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+                        try
+                        {
+                            await AnswerAsync(client, timeout.Token);
+                        }
+                        catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException)
+                        {
+                            // The client gave up on this connection, or it sat idle: the next one is served as usual.
+                        }
+                    }
+                }, CancellationToken.None);
             }
         }
 
