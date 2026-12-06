@@ -1525,7 +1525,7 @@
                     <Border.Resources>
                         <Style BasedOn="{StaticResource SvoRay.ToolTip}" TargetType="{x:Type ToolTip}" />
                     </Border.Resources>
-                    <DockPanel Margin="0,8">
+                    <DockPanel Margin="0,6">
                         <StackPanel DockPanel.Dock="Bottom">
                             <!--  SvoRay's own update, while a newer release is known or downloading (MainWindow.SvoRayApp.cs)  -->
                             <Button
@@ -1570,7 +1570,7 @@
                         <ScrollViewer
                             Focusable="False"
                             HorizontalScrollBarVisibility="Disabled"
-                            VerticalScrollBarVisibility="Hidden">
+                            VerticalScrollBarVisibility="Auto">
                             <StackPanel x:Name="navRailTop" />
                         </ScrollViewer>
                     </DockPanel>

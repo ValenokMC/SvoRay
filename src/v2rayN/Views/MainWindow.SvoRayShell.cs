@@ -147,18 +147,17 @@ public partial class MainWindow : ISvoRayShell
 
     #region Navigation
 
-    /// <summary>An item of the rail: the icon with the short name under it; the full name is the tooltip.</summary>
+    /// <summary>An item of the rail: the icon with the short one-line name under it (44 px high so that every item fits the minimum window height); the full name is the tooltip.</summary>
     private RadioButton CreateNavItem(SvoRayPageInfo page)
     {
         var label = new TextBlock
         {
-            Margin = new Thickness(0, 3, 0, 0),
+            Margin = new Thickness(0, 2, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Center,
             Text = page.ShortTitle,
             TextAlignment = TextAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            TextWrapping = TextWrapping.Wrap,
-            MaxHeight = 30
+            TextWrapping = TextWrapping.NoWrap
         };
         label.SetBinding(TextBlock.FontSizeProperty, SvoRayTextScale.Bind(11));
 
@@ -182,8 +181,8 @@ public partial class MainWindow : ISvoRayShell
     private static PackIcon NavIcon(PackIconKind kind) => new()
     {
         Kind = kind,
-        Width = 22,
-        Height = 22,
+        Width = 20,
+        Height = 20,
         HorizontalAlignment = HorizontalAlignment.Center
     };
 
