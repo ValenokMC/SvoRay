@@ -5,6 +5,17 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Added
+
+- **The domain list can be switched off.** The Routing page has a third choice, "Don't use the
+  list": the list stays saved but routes nothing, so only the server's routing (the
+  subscription's rules) and SvoRay's own rules apply, and everything else goes through the VPN.
+  The list stays editable, marked as not applied, and works again once one of the other two
+  choices is picked. Home shows the routing as from the server or all via VPN, and does not
+  offer the Russian sites set while the list is off.
+- **"Delete all" for the domain list.** One button under the list empties it after a
+  confirmation that says how many domains will go; like any other edit it applies on Save.
+
 ### Changed
 
 - **FreeTurn client updates arrive like core updates.** The core update bot now also follows

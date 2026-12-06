@@ -51,7 +51,6 @@
                 </RadioButton>
                 <RadioButton
                     x:Name="rdoProxyListed"
-                    Margin="0"
                     GroupName="SvoRayRoutingMode"
                     Style="{StaticResource Routing.ModeCard}">
                     <StackPanel>
@@ -65,10 +64,48 @@
                             Text="{x:Static resx:ResUI.SvoRayRoutingProxyListedDescription}" />
                     </StackPanel>
                 </RadioButton>
+                <!--  The list kept but not applied: the server's rules and SvoRay's own stay, the rest goes through the VPN.  -->
+                <RadioButton
+                    x:Name="rdoListOff"
+                    Margin="0"
+                    GroupName="SvoRayRoutingMode"
+                    Style="{StaticResource Routing.ModeCard}">
+                    <StackPanel>
+                        <TextBlock
+                            FontSize="{common:SvoRayFontSize 13.5}"
+                            FontWeight="SemiBold"
+                            Text="{x:Static resx:ResUI.SvoRayRoutingListOff}" />
+                        <TextBlock
+                            Margin="0,3,0,0"
+                            Style="{StaticResource SvoRay.Caption}"
+                            Text="{x:Static resx:ResUI.SvoRayRoutingListOffDescription}" />
+                    </StackPanel>
+                </RadioButton>
             </StackPanel>
 
             <TextBlock Style="{StaticResource SvoRay.Label}" Text="{x:Static resx:ResUI.SvoRayRoutingDomainsGroup}" />
             <StackPanel Margin="0,0,0,18">
+                <!--
+                    While the list is switched off it stays editable: this says it is not applied,
+                    and the entries below are dimmed (RoutingPage.ShowDraft).
+                -->
+                <Border
+                    x:Name="bdListOff"
+                    Margin="0,0,0,10"
+                    Style="{StaticResource SvoRay.Notice}"
+                    Visibility="Collapsed">
+                    <DockPanel>
+                        <materialDesign:PackIcon
+                            Width="16"
+                            Height="16"
+                            Margin="0,1,10,0"
+                            VerticalAlignment="Top"
+                            DockPanel.Dock="Left"
+                            Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
+                            Kind="PauseCircleOutline" />
+                        <TextBlock Style="{StaticResource SvoRay.Caption}" Text="{x:Static resx:ResUI.SvoRayRoutingListOffNotice}" />
+                    </DockPanel>
+                </Border>
                 <!--
                     Multi-line on purpose: a list is usually pasted, not typed. Enter still adds, so
                     typing one domain works as before; Shift+Enter breaks the line.
@@ -114,6 +151,7 @@
                     </Button>
                 </Grid>
                 <Border
+                    x:Name="bdDomains"
                     Padding="4"
                     Background="{x:Static common:SvoRayPalette.Surface}"
                     BorderBrush="{x:Static common:SvoRayPalette.Border}"
@@ -162,6 +200,24 @@
                         </ListBox>
                     </Grid>
                 </Border>
+                <!--  Empties the list after a yes; like any edit it waits for the save bar.  -->
+                <Button
+                    x:Name="btnClearDomains"
+                    Margin="0,6,0,0"
+                    HorizontalAlignment="Right"
+                    AutomationProperties.Name="{x:Static resx:ResUI.SvoRayClearDomainList}"
+                    Style="{StaticResource SvoRay.GhostButton}"
+                    ToolTip="{x:Static resx:ResUI.SvoRayClearDomainListTip}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon
+                            Width="16"
+                            Height="16"
+                            Margin="0,0,6,0"
+                            VerticalAlignment="Center"
+                            Kind="DeleteSweepOutline" />
+                        <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.SvoRayClearDomainList}" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
 
             <!--
