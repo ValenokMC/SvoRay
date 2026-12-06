@@ -8691,6 +8691,42 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayAppAutoInstallUpdates {
+            get {
+                return ResourceManager.GetString("SvoRayAppAutoInstallUpdates", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAppAutoInstallUpdatesTip {
+            get {
+                return ResourceManager.GetString("SvoRayAppAutoInstallUpdatesTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoUpdateNotifyTitle {
+            get {
+                return ResourceManager.GetString("SvoRayAutoUpdateNotifyTitle", resourceCulture);
+            }
+        }
+
+        public static string SvoRayAutoUpdateNotifyText {
+            get {
+                return ResourceManager.GetString("SvoRayAutoUpdateNotifyText", resourceCulture);
+            }
+        }
+
+        public static string SvoRayUpdatedNotice {
+            get {
+                return ResourceManager.GetString("SvoRayUpdatedNotice", resourceCulture);
+            }
+        }
+
+        public static string SvoRayUpdateNotInstalled {
+            get {
+                return ResourceManager.GetString("SvoRayUpdateNotInstalled", resourceCulture);
+            }
+        }
+
         public static string SvoRayAppUpdates {
             get {
                 return ResourceManager.GetString("SvoRayAppUpdates", resourceCulture);
