@@ -443,7 +443,7 @@ jobs:
           gh workflow run ci.yml --ref $branch
           $title = "Bring SvoRay $env:VERSION's core pins and notes from release"
           $body = "SvoRay $env:VERSION was released from ``release`` ($env:SHA). This brings main only what it needs from there: " +
-            "the Xray and sing-box pins in ``build/cores.json`` (where release's are newer) and the released CHANGELOG section(s), below main's Unreleased.`n`n" +
+            "the Xray, sing-box and FreeTurn client pins in ``build/cores.json`` (where release's are newer) and the released CHANGELOG section(s), below main's Unreleased.`n`n" +
             "Entries the released section lists are taken out of main's Unreleased, so a release made from main merged into release does not list them twice; what did not ship stays there. Log: $env:RUN"
           $body += "`n`nThe release bot merges this once CI passed on it. Commits pushed here by hand are not merged by the bot."
           $head = "$(git -C $main rev-parse HEAD)".Trim()

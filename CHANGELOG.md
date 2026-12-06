@@ -5,6 +5,15 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Changed
+
+- **FreeTurn client updates arrive like core updates.** The core update bot now also follows
+  free-turn-proxy: a new release of the same major version (5.x) that has been out for 48 hours is
+  pinned, checked and released by itself. The release gate runs the client's help (offline) and
+  stops a release whose client no longer takes a flag SvoRay passes. A new major version is never
+  shipped automatically; it opens an issue, because it may need changes in SvoRay, as client 5.0
+  did with the VK sign-in.
+
 ## 0.8.1 — 6 December 2026
 
 ### Security

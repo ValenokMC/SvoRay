@@ -1,19 +1,24 @@
 name: Core update
 
-# Keeps Xray and sing-box current without anyone pressing a button, on the release branch only
-# (main holds work in progress, which must not ship with a core bump):
-#   1. every six hours, look for the newest stable Xray / sing-box release that is at least
-#      48 hours old;
+# Keeps Xray, sing-box and the FreeTurn client current without anyone pressing a button, on the
+# release branch only (main holds work in progress, which must not ship with a core bump):
+#   1. every six hours, look for the newest stable Xray / sing-box / FreeTurn client release that
+#      is at least 48 hours old (not a draft or prerelease, with the Windows asset);
 #   2. pin it in build/cores.json on top of release, with a line under the CHANGELOG's
 #      "## Unreleased" (the Release workflow gives that section its version), and run the full
-#      gate: all tests, a release publish, every generated config through the new cores;
+#      gate: all tests, a release publish, every generated config through the new cores, and the
+#      FreeTurn client's help checked for every flag SvoRay passes it (offline);
 #   3. push that commit to bot/cores and run the regular CI on it;
 #   4. green: fast-forward release to that commit and run the Release workflow on exactly that
 #      commit, so running copies of SvoRay offer the update. Red: release stays as it is, and an
 #      issue names the step that failed.
-# A release that failed after its cores landed is not lost: while release carries Xray or
-# sing-box pins newer than the latest release's, every run releases its tip again, also when a
-# newer core fails its checks in the same run.
+# The FreeTurn client moves only within its pinned major version (5.x -> 5.y). A new major version
+# (5 -> 6) is never pinned: it opens one issue for a person, because client 5.0 replaced the
+# captcha with a VK sign-in and SvoRay had to change with it. Closing that issue silences it for
+# that major version.
+# A release that failed after its cores landed is not lost: while release carries Xray, sing-box or
+# FreeTurn client pins newer than the latest release's, every run releases its tip again, also
+# when a newer core fails its checks in the same run.
 # After a release, main gets a pull request with the new pins and CHANGELOG section only.
 #
 # Least privilege: the gate, which runs the tests and the new cores, has a read-only token and
@@ -65,7 +70,7 @@ jobs:
           $pinned = Get-Pins $sha
           $shipped = Get-Pins $tag
           # Only newer: a release branch that is behind never re-releases older cores.
-          $owed = @('xray', 'singbox' | Where-Object { [version]$pinned.$_.version -gt [version]$shipped.$_.version })
+          $owed = @('xray', 'singbox', 'freeturn' | Where-Object { $pinned.$_ -and $shipped.$_ -and [version]$pinned.$_.version -gt [version]$shipped.$_.version })
           if ($owed) { Write-Host "release ($sha) carries newer $($owed -join ', ') than $tag; it gets released." }
           "owed=$(([bool]$owed).ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
           "sha=$sha" >> $env:GITHUB_OUTPUT
@@ -80,6 +85,7 @@ jobs:
     outputs:
       changed: ${{ steps.pins.outputs.changed }}
       summary: ${{ steps.pins.outputs.summary }}
+      freeturn_major: ${{ steps.pins.outputs.freeturn_major }}
       tree: ${{ steps.patch.outputs.tree }}
 
     steps:
@@ -143,6 +149,53 @@ jobs:
         run: |
           .\build\Verify-Build.ps1 -Version 0.0.0
           exit 0
+
+  # A new major version of the FreeTurn client is never pinned by the bot; a person decides. One
+  # issue per major version: opened once, brought up to date when a newer release of that major
+  # version appears, and left alone once a person closed it. Runs no repository code: gh only, on
+  # the version the gate found (an x.y.z checked again here).
+  freeturn-major:
+    name: Report a new major FreeTurn client
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.freeturn_major != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          VERSION: ${{ needs.gate.outputs.freeturn_major }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if ($env:VERSION -notmatch '^(\d+)\.\d+\.\d+$') { throw "Not a version: '$env:VERSION'." }
+          $major = $Matches[1]
+          # Not "Core update bot: ...": a good run closes those, and this one waits for a person.
+          $title = "FreeTurn client $major.x is out and needs SvoRay changes"
+          $release = "https://github.com/hackdiaz-dev/free-turn-proxy/releases/tag/v$env:VERSION"
+          $marker = "Newest release: **$env:VERSION**"
+          $body = "@$env:OWNER free-turn-proxy $env:VERSION ($release) is a new major version of the FreeTurn client SvoRay ships. " +
+            "The core update bot never ships a new major version by itself: client 5.0 replaced the captcha with a VK sign-in, and SvoRay had to change with it.`n`n" +
+            "To take it: read its release notes; change SvoRay where the client's flags, sign-in or log messages changed (``SvoRayFreeTurnLink.BuildArguments``, ``SvoRayFreeTurnClient``, ``SvoRayVkSession`` in ``src/ServiceLib``); " +
+            "then pin it in ``build/cores.json`` by hand in a pull request, where the release gate checks that its help still lists every flag SvoRay passes. " +
+            "Until then releases keep the pinned major version, whose minor updates still ship by themselves.`n`n" +
+            "$marker`n`nClosing this issue silences it for $major.x. Log: $env:RUN"
+          $issues = @(gh issue list --state all --author app/github-actions --limit 200 --json number,title,state,body | ConvertFrom-Json | Where-Object { $_.title -eq $title })
+          if ($LASTEXITCODE -ne 0) { throw 'Could not list the issues.' }
+          $open = @($issues | Where-Object state -eq 'OPEN')
+          if ($open) {
+            if ("$($open[0].body)".Contains($marker)) { Write-Host "Issue #$($open[0].number) already names $env:VERSION."; exit 0 }
+            gh issue edit $open[0].number --body $body
+            if ($LASTEXITCODE -ne 0) { throw 'Could not update the issue.' }
+            gh issue comment $open[0].number --body "free-turn-proxy $env:VERSION is out now: $release"
+          }
+          elseif ($issues) { Write-Host "A person closed issue #$($issues[0].number); $major.x stays silent." }
+          else { gh issue create --title $title --body $body }
+          if ($LASTEXITCODE -ne 0) { throw 'Could not write the issue.' }
 
   # Runs no repository code: git and gh only, on the patch the gate made.
   land:
@@ -273,7 +326,7 @@ jobs:
           $title = "Core update bot: '$step' failed"
           if ($env:SUMMARY) { $title += " for $env:SUMMARY" }
           $meaning = switch -Wildcard ($step) {
-            'Tests, publish and core checks' { 'The new cores did not pass the tests, the release publish or the generated configs.' }
+            'Tests, publish and core checks' { 'The new cores did not pass the tests, the release publish, the generated configs or the FreeTurn client check.' }
             'Run CI on bot/cores' { 'The new cores passed the gate, but CI failed on bot/cores.' }
             'Move release to the checked commit' { 'Everything passed, but the release branch did not take the commit (it moved meanwhile, or a rule refused it); the next run starts over from it.' }
             'Commit to bot/cores' { "The gate's patch was refused (paths or tree did not match) or could not be pushed." }
