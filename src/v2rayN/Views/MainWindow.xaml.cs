@@ -830,6 +830,7 @@ public partial class MainWindow
 
             statusBar.SetConnectionState(ESvoRayConnectionState.Connecting);
             await SvoRayService.PrepareAsync(_config);
+            ShowForeignVpnNoticeOnce(SvoRayService.LastForeignVpn);
 
             // Simple mode has just made its own profile the active one; advanced mode shows
             // which routing profile is in use and would otherwise still name the previous one.

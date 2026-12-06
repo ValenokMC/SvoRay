@@ -9920,5 +9920,11 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayForeignVpnRoute {
+            get {
+                return ResourceManager.GetString("SvoRayForeignVpnRoute", resourceCulture);
+            }
+        }
+
     }
 }

@@ -110,7 +110,7 @@ public class SvoRayAutoServerTests
     }
 
     [Test]
-    public void Candidates_WithTheServerInUseShouldKeepOnlyWhatTheRunningCoreCanSwitchTo()
+    public void Candidates_WithTheServerInUseShouldKeepWhatEitherCoreCanRun()
     {
         var tuic = Vless("tuic");
         tuic.ConfigType = EConfigType.TUIC;
@@ -118,8 +118,53 @@ public class SvoRayAutoServerTests
         var profiles = new List<ProfileItem> { Vless("a"), tuic, singbox, Hysteria2("hy2"), Vless("current") };
         ECoreType CoreOf(ProfileItem p) => p.IndexId == "sb" ? ECoreType.sing_box : ECoreType.Xray;
 
-        SvoRayAutoServer.Candidates(Sub, profiles, profiles[^1], CoreOf).Select(p => p.IndexId)
-            .Should().Equal(["a", "hy2", "current"], "TUIC is sing-box only, and a server on the other core needs a restart");
+        var candidates = SvoRayAutoServer.Candidates(Sub, profiles, profiles[^1], CoreOf);
+
+        candidates.Select(p => p.IndexId).Should().Equal(["a", "sb", "hy2", "current"],
+            "TUIC set to run on Xray runs nowhere, and a server on the other core takes part");
+        SvoRayAutoServer.OtherCoreIds(candidates, profiles[^1], CoreOf).Should().BeEquivalentTo(["sb"],
+            "a move to it restarts the core");
+    }
+
+    [Test]
+    public void Candidates_ShouldLeaveOutWhatTheOtherCoreCannotRun()
+    {
+        var xhttp = Vless("xhttp");
+        xhttp.Network = nameof(ETransport.xhttp);
+        var tuic = Vless("tuic");
+        tuic.ConfigType = EConfigType.TUIC;
+        var profiles = new List<ProfileItem> { Vless("current"), xhttp, tuic, Vless("sb") };
+        // Everything but the server in use set to run on sing-box.
+        ECoreType CoreOf(ProfileItem p) => p.IndexId == "current" ? ECoreType.Xray : ECoreType.sing_box;
+
+        SvoRayAutoServer.Candidates(Sub, profiles, profiles[0], CoreOf).Select(p => p.IndexId)
+            .Should().Equal(["current", "tuic", "sb"], "sing-box does not run xhttp");
+    }
+
+    [Test]
+    public void Candidates_ShouldNeverTakeACoreOtherThanXrayOrSingbox()
+    {
+        var profiles = new List<ProfileItem> { Vless("current"), Hysteria2("hy2") };
+        ECoreType CoreOf(ProfileItem p) => p.IndexId == "current" ? ECoreType.Xray : ECoreType.hysteria2;
+
+        SvoRayAutoServer.Candidates(Sub, profiles, profiles[0], CoreOf).Select(p => p.IndexId).Should().Equal(["current"]);
+    }
+
+    [Test]
+    public void Candidates_TheRunningCoresServersShouldComeFirstAtTheLimit()
+    {
+        var xray = Enumerable.Range(0, SvoRayAutoServer.MaxCandidates + 5).Select(i => Vless($"x{i:D3}"));
+        var singbox = Enumerable.Range(0, 3).Select(i => Vless($"s{i:D3}"));
+        var profiles = singbox.Concat(xray).ToList();
+        ECoreType CoreOf(ProfileItem p) => p.IndexId.StartsWith('s') ? ECoreType.sing_box : ECoreType.Xray;
+
+        var full = SvoRayAutoServer.Candidates(Sub, profiles, profiles[^1], CoreOf);
+        full.Should().HaveCount(SvoRayAutoServer.MaxCandidates);
+        full.Should().OnlyContain(p => p.IndexId.StartsWith('x'), "the running core's servers fill the limit first");
+
+        var few = profiles.Where(p => p.IndexId.StartsWith('s')).Append(profiles[^1]).ToList();
+        SvoRayAutoServer.Candidates(Sub, few, profiles[^1], CoreOf).Should().HaveCount(4,
+            "below the limit the other core's servers take part too");
     }
 
     [Test]
@@ -238,6 +283,63 @@ public class SvoRayAutoServerTests
     public void Decide_TieShouldGoToTheEarlierServer()
     {
         Decide("a", new() { ["a"] = -1, ["b"] = 100, ["c"] = 100 }).ServerId.Should().Be("b");
+    }
+
+    private static readonly string[] MixedIds = ["a", "b", "t1", "t2"];
+
+    private static readonly HashSet<string> OtherCore = ["t1", "t2"];
+
+    private static SvoRayAutoChoice DecideMixed(string? current, Dictionary<string, int> delays, bool gameRunning = false)
+        => SvoRayAutoServer.Decide(current, MixedIds, delays, gameRunning, firstRound: false, OtherCore);
+
+    [Test]
+    public void Decide_ShouldNeverMoveToTheOtherCoreForSpeed()
+    {
+        DecideMixed("a", new() { ["a"] = 300, ["b"] = 280, ["t1"] = 40 })
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Keep, "a", 300, 300, ESvoRayAutoReason.MarginNotReached),
+                "a restart drops every connection; only a dead server is worth it");
+        DecideMixed("a", new() { ["a"] = 100, ["t1"] = 20 }).Reason.Should().Be(ESvoRayAutoReason.AlreadyFastest);
+        DecideMixed("a", new() { ["a"] = 200, ["b"] = 90, ["t1"] = 20 })
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 90, 200, ESvoRayAutoReason.Faster));
+    }
+
+    [Test]
+    public void Decide_DeadServerShouldPreferTheRunningCore()
+    {
+        DecideMixed("a", new() { ["a"] = -1, ["b"] = 400, ["t1"] = 50 })
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "b", 400, -1, ESvoRayAutoReason.CurrentDead),
+                "a switch in place keeps the tunnel up");
+    }
+
+    [Test]
+    public void Decide_WhenNothingOnTheRunningCoreAnswersShouldMoveToTheOtherCore()
+    {
+        DecideMixed("a", new() { ["a"] = -1, ["b"] = 0, ["t1"] = 300, ["t2"] = 120 })
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.Switch, "t2", 120, -1, ESvoRayAutoReason.CurrentDead));
+        DecideMixed("a", new() { ["t1"] = 300 }, gameRunning: true).ServerId
+            .Should().Be("t1", "leaving a dead server never waits for a game");
+        DecideMixed("a", new() { ["a"] = -1, ["t1"] = 100, ["t2"] = 100 }).ServerId.Should().Be("t1", "a tie goes to the earlier server");
+    }
+
+    [Test]
+    public void Decide_OtherCoreUnmeasuredOrSilentShouldReportThatNothingAnswers()
+    {
+        DecideMixed("a", new() { ["a"] = -1 })
+            .Should().Be(new SvoRayAutoChoice(ESvoRayAutoDecision.NoneAnswers, "a", -1, -1, ESvoRayAutoReason.NoneAnswers));
+        DecideMixed("a", new() { ["a"] = 0, ["t1"] = -1, ["t2"] = 0 }).Decision.Should().Be(ESvoRayAutoDecision.NoneAnswers);
+        DecideMixed("other", new() { ["t1"] = 50 }).Reason.Should().Be(ESvoRayAutoReason.NotTakingPart);
+    }
+
+    [Test]
+    public void MayMove_OtherCoreMoveShouldFollowTheDeadServerRules()
+    {
+        var choice = DecideMixed("a", new() { ["a"] = -1, ["t1"] = 80 });
+        var now = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+
+        SvoRayAutoServer.MayMove(choice, liveFailures: 1, lastMoveUtc: null, now, out _).Should().BeFalse(
+            "one noisy check must not restart the core");
+        SvoRayAutoServer.MayMove(choice, liveFailures: 2, lastMoveUtc: now.AddMinutes(-1), now, out _).Should().BeFalse();
+        SvoRayAutoServer.MayMove(choice, liveFailures: 2, lastMoveUtc: now.AddMinutes(-3), now, out _).Should().BeTrue();
     }
 
     [Test]

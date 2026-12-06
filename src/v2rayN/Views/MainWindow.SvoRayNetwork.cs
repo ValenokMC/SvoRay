@@ -16,6 +16,23 @@ public partial class MainWindow
     private string? _networkTried;
     private bool _networkReconnecting;
 
+    /// <summary>The other VPNs the user was told about this session, so each is told once.</summary>
+    private readonly HashSet<string> _foreignVpnNoticed = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Once per other VPN and session, in TUN: that VPN's adapter holds the best route, so
+    /// SvoRay's traffic goes through it too (<see cref="SvoRayOutboundAdapter"/>).
+    /// </summary>
+    private void ShowForeignVpnNoticeOnce(string? vpn)
+    {
+        if (vpn.IsNullOrEmpty() || _config.SvoRayItem.Mode != ESvoRayMode.Tun || !_foreignVpnNoticed.Add(vpn))
+        {
+            return;
+        }
+        Logging.SaveLog($"SvoRay network: another VPN's adapter ({vpn}) holds the default route");
+        ShowNotice(string.Format(ResUI.SvoRayForeignVpnRoute, vpn), ESvoRayNoticeKind.Warning);
+    }
+
     /// <summary>
     /// Once after an upgrade moved LAN access to a port of its own with a password
     /// (<see cref="SvoRayItem.LanAccessNoticePending"/>): the other devices need the new port and
@@ -167,19 +184,45 @@ public partial class MainWindow
         try
         {
             var current = await Task.Run(SvoRayNetworkChange.ReadLocalAddresses);
-            if (!SvoRayNetworkChange.NeedsReconnect(_networkBoundAddress, current))
+            string signature;
+            if (SvoRayNetworkChange.NeedsReconnect(_networkBoundAddress, current))
             {
-                _networkTried = null;
-                return;
+                signature = SvoRayNetworkChange.Signature(current);
+                if (!IsTunConnected || signature == _networkTried)
+                {
+                    return;
+                }
+                _networkTried = signature;
+                Logging.SaveLog("SvoRay network: the address the core was bound to is gone, reconnecting");
             }
-            var signature = SvoRayNetworkChange.Signature(current);
-            if (!IsTunConnected || signature == _networkTried)
+            else
             {
-                return;
+                // The bound address is still there. Windows may prefer another network now
+                // (Ethernet plugged in while Wi-Fi is up), and another VPN may have come up.
+                var adapters = (await Task.Run(SvoRayService.ReadAdapters)).Select(a => a.Adapter).ToList();
+                ShowForeignVpnNoticeOnce(SvoRayOutboundAdapter.ForeignVpnHoldingDefaultRoute(adapters));
+                if (SvoRayOutboundAdapter.BetterThanBound(adapters, _networkBoundAddress) is not { } better)
+                {
+                    _networkTried = null;
+                    return;
+                }
+                // Tried once per set of addresses: should the reconnect bind to the same adapter
+                // again, it is not repeated until the network changes.
+                signature = $"better:{better.Name}:{SvoRayNetworkChange.Signature(current)}";
+                if (!IsTunConnected || signature == _networkTried)
+                {
+                    return;
+                }
+                if (await Task.Run(() => SvoRayRunningGames.IsAnyRunning(_config.SvoRayItem.CustomGameFolders, DateTime.UtcNow)))
+                {
+                    // A reconnect would end the match; the core stays on the network it has.
+                    Logging.SaveLog("SvoRay network: a network with a lower metric is up, not moving while a game is running");
+                    return;
+                }
+                _networkTried = signature;
+                Logging.SaveLog($"SvoRay network: a network with a lower metric is up ({better.Type}), reconnecting to use it");
             }
-            _networkTried = signature;
 
-            Logging.SaveLog("SvoRay network: the address the core was bound to is gone, reconnecting");
             // As on a mode switch: the kill switch stays up through the gap.
             _killSwitchHeld = holding = true;
             await ToggleConnectionAsync(false);

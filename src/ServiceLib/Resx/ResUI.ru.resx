@@ -4169,4 +4169,7 @@
   <data name="SvoRayFreeTurnVkLoginNothing" xml:space="preserve">
     <value>Вход не найден: сначала войдите в свой аккаунт ВК.</value>
   </data>
+  <data name="SvoRayForeignVpnRoute" xml:space="preserve">
+    <value>Включён ещё один VPN: {0}</value>
+  </data>
 </root>
