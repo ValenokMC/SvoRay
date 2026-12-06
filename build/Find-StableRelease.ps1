@@ -7,7 +7,12 @@ param(
     # within days (v26.10.10, v26.10.17, v26.10.29), and none of those should ship.
     [int]$MinAgeHours = 48,
     # How many of the project's most recent releases are looked at.
-    [int]$Window = 30
+    [int]$Window = 30,
+    # Every release that qualifies, newest first, instead of only the newest (the FreeTurn client
+    # needs the newest of its pinned major version and of any later one).
+    [switch]$All,
+    # The releases to choose from (GitHub API objects) instead of asking GitHub; for tests.
+    [object[]]$Releases
 )
 
 # The newest release of Repo that may ship: stable (not a draft, not a prerelease, an x.y.z tag
@@ -22,8 +27,10 @@ $headers = @{ 'Accept' = 'application/vnd.github+json'; 'User-Agent' = 'svoray-r
 if ($env:GH_TOKEN) { $headers['Authorization'] = "Bearer $env:GH_TOKEN" }
 
 # Invoke-RestMethod hands a JSON array on as one object; the pipe unrolls it into releases.
-$releases = @(Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases?per_page=$Window" -Headers $headers | ForEach-Object { $_ })
-$candidates = foreach ($release in $releases) {
+if (-not $PSBoundParameters.ContainsKey('Releases')) {
+    $Releases = @(Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases?per_page=$Window" -Headers $headers | ForEach-Object { $_ })
+}
+$candidates = foreach ($release in @($Releases)) {
     $version = "$($release.tag_name)".TrimStart('v')
     if ($release.draft -or $release.prerelease -or $version -notmatch '^\d+\.\d+\.\d+$') { continue }
     # pwsh turns ISO dates in JSON into DateTime, Windows PowerShell keeps the string: a cast takes both.
@@ -45,4 +52,5 @@ $candidates = foreach ($release in $releases) {
     }
     [pscustomobject]@{ version = $version; url = $asset.browser_download_url; sha256 = $digest }
 }
-@($candidates) | Sort-Object { [version]$_.version } -Descending | Select-Object -First 1
+$sorted = @(@($candidates) | Sort-Object { [version]$_.version } -Descending)
+if ($All) { $sorted } else { $sorted | Select-Object -First 1 }

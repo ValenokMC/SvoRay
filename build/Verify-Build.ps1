@@ -6,7 +6,9 @@
 # The gate every automatic release goes through, and the one to run by hand before a release:
 #   1. all tests, writing the configs SvoRay generates for each protocol (CoreFixtureConfigTests);
 #   2. a release publish with the cores pinned in build\cores.json (downloaded, SHA-256 checked);
-#   3. those configs through the very cores that publish ships (Test-Cores.ps1), and started for
+#   3. the FreeTurn client that publish ships still takes SvoRay's command line
+#      (Test-FreeTurnClient.ps1, offline);
+#   4. those configs through the very cores that publish ships (Test-Cores.ps1), and started for
 #      real with traffic carried over loopback (Test-CoreSmoke.ps1).
 # Leaves dist\SvoRay-<version>-<runtime> ready for BuildInstaller.ps1 -SkipPublish.
 
@@ -55,6 +57,8 @@ foreach ($name in @('freeturn-client.exe', 'LICENSE.txt')) {
         throw "The release lacks bin\freeturn\$name."
     }
 }
+# That client runs here and still offers every flag SvoRay starts it with (offline: its -h only).
+& (Join-Path $PSScriptRoot 'Test-FreeTurnClient.ps1') -Exe (Join-Path $freeTurnFolder 'freeturn-client.exe')
 
 # FreeTurn's VK sign-in window loads WebView2 through this native loader next to SvoRay.exe; the
 # managed part is inside the single-file exe. Without it FreeTurn cannot sign in to VK.
