@@ -2771,7 +2771,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Split the TLS handshake</value>
   </data>
   <data name="SvoRayBypassFragmentTip" xml:space="preserve">
-    <value>Sends the first packets of a connection in pieces, so the provider's filter cannot read the site name. The start of a connection may get a little slower.</value>
+    <value>Sends the first packets of a connection in pieces, so the provider's filter cannot read the site name. The start of a connection may get a little slower. The packet, length and interval settings below work with Xray only; sing-box splits with its own fixed settings.</value>
   </data>
   <data name="SvoRayBypassRangeTip" xml:space="preserve">
     <value>Bytes: a number or a range such as 50-100; several separated by commas.</value>

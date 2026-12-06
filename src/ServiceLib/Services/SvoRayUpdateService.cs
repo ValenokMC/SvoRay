@@ -58,18 +58,104 @@ public sealed class SvoRayUpdateService
     /// <summary>Null when GitHub could not be reached; the failure is only logged.</summary>
     public async Task<SvoRayUpdateCheck?> CheckAsync(Version current, CancellationToken token = default)
     {
-        var json = await GetTextAsync(new Uri(SvoRayAppUpdate.LatestReleaseApiUrl), token);
-        if (json is null)
+        if (DateTimeOffset.UtcNow >= ApiBlockedUntil)
         {
-            return null;
+            var (json, limitedUntil) = await GetApiJsonAsync(token);
+            if (json is not null)
+            {
+                var check = SvoRayAppUpdate.Evaluate(json, current);
+                if (check.Status == ESvoRayUpdateStatus.Unusable)
+                {
+                    Logging.SaveLog($"{_tag}: latest release not usable ({check.Reason})");
+                }
+                return check;
+            }
+            if (limitedUntil is null)
+            {
+                return null;
+            }
+
+            // GitHub's API allows 60 requests an hour to one address, which a shared one (an office,
+            // a mobile carrier, the VPN's own exit) uses up. Stay away from it until the limit resets.
+            ApiBlockedUntil = limitedUntil.Value;
+            Logging.SaveLog($"{_tag}: GitHub API rate limit reached, not asking it again until {limitedUntil.Value:u}; using the release page meanwhile");
         }
 
-        var check = SvoRayAppUpdate.Evaluate(json, current);
-        if (check.Status == ESvoRayUpdateStatus.Unusable)
+        return await CheckLatestPageAsync(current, token);
+    }
+
+    /// <summary>
+    /// When the API said it is rate limited, the earliest it is asked again. Shared by every
+    /// instance: the window and the tray's timer each make their own.
+    /// </summary>
+    private static long _apiBlockedUntilTicks;
+
+    internal static DateTimeOffset ApiBlockedUntil
+    {
+        get => new(Interlocked.Read(ref _apiBlockedUntilTicks), TimeSpan.Zero);
+        set => Interlocked.Exchange(ref _apiBlockedUntilTicks, value.UtcTicks);
+    }
+
+    /// <summary>The body of the API's latest release, or, if every route was rate limited, until when.</summary>
+    private async Task<(string? Json, DateTimeOffset? LimitedUntil)> GetApiJsonAsync(CancellationToken token)
+    {
+        DateTimeOffset? limitedUntil = null;
+        foreach (var proxy in await _routes())
         {
-            Logging.SaveLog($"{_tag}: latest release not usable ({check.Reason})");
+            try
+            {
+                using var client = CreateClient(proxy, TimeSpan.FromSeconds(20));
+                using var response = await client.GetAsync(new Uri(SvoRayAppUpdate.LatestReleaseApiUrl),
+                    HttpCompletionOption.ResponseHeadersRead, token);
+                if (SvoRayAppUpdate.RateLimitedUntil(response, DateTimeOffset.UtcNow) is { } until)
+                {
+                    limitedUntil = limitedUntil is null || until > limitedUntil ? until : limitedUntil;
+                    Logging.SaveLog($"{_tag}: {(proxy is null ? "direct" : "via proxy")} request was rate limited ({(int)response.StatusCode})");
+                    continue;
+                }
+                response.EnsureSuccessStatusCode();
+                if (response.Content.Headers.ContentLength > MaxTextBytes)
+                {
+                    return (null, null);
+                }
+                return (await response.Content.ReadAsStringAsync(token), null);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !token.IsCancellationRequested)
+            {
+                Logging.SaveLog($"{_tag}: {(proxy is null ? "direct" : "via proxy")} request failed: {ex.GetType().Name}");
+            }
         }
-        return check;
+        return (null, limitedUntil);
+    }
+
+    /// <summary>
+    /// The latest release from the address <c>/releases/latest</c> redirects to, for when the API
+    /// is rate limited. Null when no route reaches it.
+    /// </summary>
+    private async Task<SvoRayUpdateCheck?> CheckLatestPageAsync(Version current, CancellationToken token)
+    {
+        foreach (var proxy in await _routes())
+        {
+            try
+            {
+                using var client = CreateClient(proxy, TimeSpan.FromSeconds(20), "text/html");
+                using var response = await client.GetAsync(new Uri(SvoRayAppUpdate.LatestReleasePageUrl),
+                    HttpCompletionOption.ResponseHeadersRead, token);
+                response.EnsureSuccessStatusCode();
+                var check = SvoRayAppUpdate.EvaluateLatestPage(response.RequestMessage?.RequestUri, current);
+                if (check.Status == ESvoRayUpdateStatus.Unusable)
+                {
+                    Logging.SaveLog($"{_tag}: latest release page not usable ({check.Reason})");
+                    continue;
+                }
+                return check;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !token.IsCancellationRequested)
+            {
+                Logging.SaveLog($"{_tag}: {(proxy is null ? "direct" : "via proxy")} release page request failed: {ex.GetType().Name}");
+            }
+        }
+        return null;
     }
 
     /// <summary>
@@ -171,12 +257,12 @@ public sealed class SvoRayUpdateService
         return false;
     }
 
-    private HttpClient CreateClient(IWebProxy? proxy, TimeSpan timeout)
+    private HttpClient CreateClient(IWebProxy? proxy, TimeSpan timeout, string accept = "application/vnd.github+json")
     {
         var client = new HttpClient(_handlerFactory(proxy)) { Timeout = timeout };
         // GitHub's API refuses requests without a User-Agent.
         client.DefaultRequestHeaders.UserAgent.TryParseAdd($"{Global.AppName}-updater");
-        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        client.DefaultRequestHeaders.Accept.ParseAdd(accept);
         return client;
     }
 

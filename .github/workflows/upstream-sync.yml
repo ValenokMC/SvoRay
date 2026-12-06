@@ -108,7 +108,7 @@ jobs:
       contents: read
     steps:
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
 
@@ -154,7 +154,7 @@ jobs:
     steps:
       # Only the bot's own lookup script, from the branch this workflow runs from.
       - name: Check out the bot's scripts
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
           path: tools
@@ -246,7 +246,7 @@ jobs:
     steps:
       # fetch-depth 0 brings release too, for its worktree below.
       - name: Check out main
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.check.outputs.main_sha }}
           fetch-depth: 0
@@ -371,7 +371,7 @@ jobs:
 
       - name: Keep the patch
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: upstream-patch
           path: |
@@ -383,7 +383,7 @@ jobs:
 
       - name: Hand on the release result
         if: steps.ship.outputs.clean == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-result
           path: release-result.patch
@@ -391,14 +391,14 @@ jobs:
 
       - name: Hand on the result
         if: steps.apply.outputs.clean == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: upstream-result
           path: result.patch
 
       - name: Set up .NET 10
         if: steps.ship.outputs.clean == 'true' || steps.apply.outputs.clean == 'true'
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
 
@@ -437,14 +437,14 @@ jobs:
 
     steps:
       - name: Check out the same main
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.sync.outputs.base }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: Fetch the patch
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: upstream-patch
           path: ${{ runner.temp }}/upstream
@@ -479,7 +479,7 @@ jobs:
           echo "Conflicting files:"; cat "$RUNNER_TEMP/conflicts.txt"
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
 
@@ -555,14 +555,14 @@ jobs:
           exit $leaked
 
       - name: Hand on the patch
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: claude-patch
           path: ${{ runner.temp }}/claude.patch
 
       - name: Keep Claude's report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: claude-resolution
           path: ${{ runner.temp }}/resolution.md
@@ -582,13 +582,13 @@ jobs:
 
     steps:
       - name: Check out the same main
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.sync.outputs.base }}
           persist-credentials: false
 
       - name: Fetch Claude's patch
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: claude-patch
           path: ${{ runner.temp }}/claude
@@ -615,13 +615,13 @@ jobs:
           "tree=$(git rev-parse 'HEAD^{tree}')" >> $env:GITHUB_OUTPUT
 
       - name: Hand on the result
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: upstream-result
           path: result.patch
 
       - name: Set up .NET 10
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
 
@@ -661,13 +661,13 @@ jobs:
 
     steps:
       - name: Check out the release branch
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.check.outputs.release_sha }}
           persist-credentials: false
 
       - name: Fetch the result
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-result
           path: ${{ runner.temp }}/result
@@ -842,14 +842,14 @@ jobs:
 
       - name: Check out the same main
         if: steps.decide.outputs.push == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.sync.outputs.base }}
           persist-credentials: false
 
       - name: Fetch the result
         if: steps.decide.outputs.push == 'true'
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: upstream-result
           path: ${{ runner.temp }}/result
@@ -974,7 +974,7 @@ jobs:
         id: report
         if: ${{ !cancelled() && (steps.decide.outputs.outcome == 'claude' || steps.decide.outputs.outcome == 'claude-failed') }}
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: claude-resolution
           path: ${{ runner.temp }}/claude

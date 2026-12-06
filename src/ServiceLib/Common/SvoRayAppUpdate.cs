@@ -161,6 +161,113 @@ public static class SvoRayAppUpdate
     }
 
     /// <summary>
+    /// The latest release by its web address, which GitHub answers with a redirect to
+    /// <c>/releases/tag/&lt;tag&gt;</c> and which the API's rate limit does not touch.
+    /// </summary>
+    public const string LatestReleasePageUrl = $"https://github.com/{Repository}/releases/latest";
+
+    private const string LatestDownloadPrefix = $"https://github.com/{Repository}/releases/latest/download/";
+
+    /// <summary>The longest SvoRay keeps away from the API on one rate-limit answer.</summary>
+    public static readonly TimeSpan MaxRateLimitBackoff = TimeSpan.FromHours(2);
+
+    private static readonly TimeSpan MinRateLimitBackoff = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// When the API will answer again, if <paramref name="response"/> says it is rate limited: 429,
+    /// or 403 with no requests left (<c>X-RateLimit-Remaining: 0</c>) or a <c>Retry-After</c>.
+    /// The time is <c>Retry-After</c> or <c>X-RateLimit-Reset</c>, kept between a minute and
+    /// <see cref="MaxRateLimitBackoff"/> from now so a wrong header can neither spin nor lock the check out.
+    /// Null for any other answer.
+    /// </summary>
+    public static DateTimeOffset? RateLimitedUntil(HttpResponseMessage response, DateTimeOffset now)
+    {
+        var status = response.StatusCode;
+        if (status is not (HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests))
+        {
+            return null;
+        }
+
+        var retryAfter = response.Headers.RetryAfter;
+        var remaining = FirstHeader(response, "X-RateLimit-Remaining");
+        if (status == HttpStatusCode.Forbidden && retryAfter is null && remaining != "0")
+        {
+            return null;
+        }
+
+        DateTimeOffset? until = null;
+        if (retryAfter?.Delta is { } delta)
+        {
+            until = now + delta;
+        }
+        else if (retryAfter?.Date is { } date)
+        {
+            until = date;
+        }
+        else if (long.TryParse(FirstHeader(response, "X-RateLimit-Reset"), out var reset) && reset > 0)
+        {
+            until = DateTimeOffset.FromUnixTimeSeconds(Math.Min(reset, DateTimeOffset.MaxValue.ToUnixTimeSeconds() / 2));
+        }
+
+        var earliest = now + MinRateLimitBackoff;
+        var latest = now + MaxRateLimitBackoff;
+        if (until is null)
+        {
+            // A 429 with no hint: the longest the limit usually lasts is an hour.
+            return now + TimeSpan.FromHours(1);
+        }
+        return until < earliest ? earliest : until > latest ? latest : until;
+    }
+
+    private static string? FirstHeader(HttpResponseMessage response, string name)
+    {
+        return response.Headers.TryGetValues(name, out var values) ? values.FirstOrDefault()?.Trim() : null;
+    }
+
+    /// <summary>
+    /// The same decision as <see cref="Evaluate"/> when only the web address is known: the final
+    /// address after <see cref="LatestReleasePageUrl"/> redirected, <c>/releases/tag/&lt;tag&gt;</c> of
+    /// this repository. The installer and the checksum list are then the <c>releases/latest/download/</c>
+    /// addresses (which GitHub redirects to the newest release), and the downloaded installer is still
+    /// checked against that list.
+    /// </summary>
+    public static SvoRayUpdateCheck EvaluateLatestPage(Uri? finalUri, Version current)
+    {
+        if (finalUri is null || finalUri.Scheme != Uri.UriSchemeHttps
+            || !string.Equals(finalUri.Host, "github.com", StringComparison.OrdinalIgnoreCase))
+        {
+            return new(ESvoRayUpdateStatus.Unusable, Reason: "not a release page");
+        }
+
+        var segments = finalUri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var repository = Repository.Split('/');
+        if (segments.Length != 5
+            || !string.Equals(segments[0], repository[0], StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(segments[1], repository[1], StringComparison.OrdinalIgnoreCase)
+            || segments[2] != "releases" || segments[3] != "tag")
+        {
+            return new(ESvoRayUpdateStatus.Unusable, Reason: "not a release page");
+        }
+
+        var tag = Uri.UnescapeDataString(segments[4]);
+        var version = ParseVersion(tag);
+        if (version is null)
+        {
+            return new(ESvoRayUpdateStatus.Unusable, Reason: "tag is not a version");
+        }
+        if (version <= Normalize(current))
+        {
+            return new(ESvoRayUpdateStatus.UpToDate);
+        }
+
+        var setupName = $"SvoRay-{version.ToString(3)}-setup.exe";
+        return new(ESvoRayUpdateStatus.Available, new SvoRayRelease(version, tag,
+            $"{ReleasesPageUrl}/tag/{Uri.EscapeDataString(tag)}",
+            new Uri($"{LatestDownloadPrefix}{Uri.EscapeDataString(setupName)}"), setupName,
+            new Uri($"{LatestDownloadPrefix}{SumsFileName}")));
+    }
+
+    /// <summary>
     /// The expected SHA-256 of <paramref name="fileName"/> from a <c>sha256sum</c>-style list
     /// ("HEX  name" or "HEX *name"); null when the file is not listed or the hash is malformed.
     /// </summary>

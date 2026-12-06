@@ -528,6 +528,7 @@ public partial class CoreConfigSingboxService
             {
                 tls.fragment = true;
                 tls.record_fragment = true;
+                SvoRayNetworkOptions.NoteFragmentOnSingbox();
             }
             // The default fingerprint applies when the node names none (the old check on the node's
             // own value made that fallback unreachable). Reality needs uTLS in sing-box whatever

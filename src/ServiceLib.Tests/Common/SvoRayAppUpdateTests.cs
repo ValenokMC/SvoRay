@@ -210,6 +210,139 @@ public class SvoRayAppUpdateTests
         (await offline.CheckAsync(Current)).Should().BeNull();
     }
 
+    private static HttpResponseMessage Limited(HttpStatusCode status, string? remaining = null, long? reset = null, int? retryAfterSeconds = null)
+    {
+        var response = new HttpResponseMessage(status);
+        if (remaining is not null)
+        {
+            response.Headers.Add("X-RateLimit-Remaining", remaining);
+        }
+        if (reset is not null)
+        {
+            response.Headers.Add("X-RateLimit-Reset", reset.Value.ToString());
+        }
+        if (retryAfterSeconds is not null)
+        {
+            response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(retryAfterSeconds.Value));
+        }
+        return response;
+    }
+
+    [Test]
+    public void RateLimitedUntil_ShouldReadTheResetOfAnExhaustedLimit()
+    {
+        var reset = Now.AddMinutes(25);
+
+        SvoRayAppUpdate.RateLimitedUntil(Limited(HttpStatusCode.Forbidden, "0", reset.ToUnixTimeSeconds()), Now).Should().Be(reset);
+        SvoRayAppUpdate.RateLimitedUntil(Limited(HttpStatusCode.TooManyRequests, "0", reset.ToUnixTimeSeconds()), Now).Should().Be(reset);
+    }
+
+    [Test]
+    public void RateLimitedUntil_ShouldPreferRetryAfterAndKeepTheWaitWithinBounds()
+    {
+        SvoRayAppUpdate.RateLimitedUntil(Limited(HttpStatusCode.Forbidden, retryAfterSeconds: 300), Now).Should().Be(Now.AddMinutes(5));
+        // A reset in the past waits a minute, one far ahead no longer than the cap.
+        SvoRayAppUpdate.RateLimitedUntil(Limited(HttpStatusCode.Forbidden, "0", Now.AddHours(-1).ToUnixTimeSeconds()), Now).Should().Be(Now.AddMinutes(1));
+        SvoRayAppUpdate.RateLimitedUntil(Limited(HttpStatusCode.Forbidden, "0", Now.AddDays(3).ToUnixTimeSeconds()), Now)
+            .Should().Be(Now + SvoRayAppUpdate.MaxRateLimitBackoff);
+        SvoRayAppUpdate.RateLimitedUntil(Limited(HttpStatusCode.TooManyRequests), Now).Should().Be(Now.AddHours(1));
+    }
+
+    [Test]
+    public void RateLimitedUntil_ShouldIgnoreOtherAnswers()
+    {
+        // A 403 with requests left is a refusal, not the limit; success and 404 are not limits either.
+        SvoRayAppUpdate.RateLimitedUntil(Limited(HttpStatusCode.Forbidden, "12"), Now).Should().BeNull();
+        SvoRayAppUpdate.RateLimitedUntil(Limited(HttpStatusCode.Forbidden), Now).Should().BeNull();
+        SvoRayAppUpdate.RateLimitedUntil(Limited(HttpStatusCode.OK, "0"), Now).Should().BeNull();
+        SvoRayAppUpdate.RateLimitedUntil(Limited(HttpStatusCode.NotFound, "0"), Now).Should().BeNull();
+    }
+
+    [Test]
+    [Arguments("https://github.com/ValenokMC/SvoRay/releases/tag/v0.6.0", ESvoRayUpdateStatus.Available)]
+    [Arguments("https://github.com/ValenokMC/SvoRay/releases/tag/v0.5.0", ESvoRayUpdateStatus.UpToDate)]
+    [Arguments("https://github.com/ValenokMC/SvoRay/releases/tag/v0.6.0-beta", ESvoRayUpdateStatus.Unusable)]
+    [Arguments("https://github.com/ValenokMC/SvoRay/releases", ESvoRayUpdateStatus.Unusable)]
+    [Arguments("https://github.com/Someone/Else/releases/tag/v0.6.0", ESvoRayUpdateStatus.Unusable)]
+    [Arguments("https://example.com/ValenokMC/SvoRay/releases/tag/v0.6.0", ESvoRayUpdateStatus.Unusable)]
+    [Arguments("http://github.com/ValenokMC/SvoRay/releases/tag/v0.6.0", ESvoRayUpdateStatus.Unusable)]
+    public void EvaluateLatestPage_ShouldTrustOnlyThisRepositorysTagPage(string url, ESvoRayUpdateStatus expected)
+    {
+        SvoRayAppUpdate.EvaluateLatestPage(new Uri(url), Current).Status.Should().Be(expected);
+        SvoRayAppUpdate.EvaluateLatestPage(null, Current).Status.Should().Be(ESvoRayUpdateStatus.Unusable);
+    }
+
+    [Test]
+    public void EvaluateLatestPage_ShouldPointAtTheLatestDownloadAddresses()
+    {
+        var release = SvoRayAppUpdate.EvaluateLatestPage(new Uri("https://github.com/ValenokMC/SvoRay/releases/tag/v0.6.0"), Current).Release!;
+
+        release.Version.Should().Be(new Version(0, 6, 0));
+        release.SetupName.Should().Be("SvoRay-0.6.0-setup.exe");
+        release.SetupUrl.AbsoluteUri.Should().Be("https://github.com/ValenokMC/SvoRay/releases/latest/download/SvoRay-0.6.0-setup.exe");
+        release.SumsUrl.AbsoluteUri.Should().Be("https://github.com/ValenokMC/SvoRay/releases/latest/download/SHA256SUMS.txt");
+    }
+
+    [Test]
+    public async Task CheckAsync_ShouldFallBackToTheReleasePageWhenTheApiIsRateLimitedAndStayAwayUntilItResets()
+    {
+        SvoRayUpdateService.ApiBlockedUntil = DateTimeOffset.MinValue;
+        try
+        {
+            var apiCalls = 0;
+            var service = new SvoRayUpdateService(
+                () => Task.FromResult<IReadOnlyList<IWebProxy?>>([null]),
+                _ => new FakeHandler(request =>
+                {
+                    if (request.RequestUri!.AbsoluteUri == SvoRayAppUpdate.LatestReleaseApiUrl)
+                    {
+                        apiCalls++;
+                        return Limited(HttpStatusCode.Forbidden, "0", DateTimeOffset.UtcNow.AddMinutes(30).ToUnixTimeSeconds());
+                    }
+                    // What the redirect from /releases/latest ends at.
+                    return new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        RequestMessage = new HttpRequestMessage(HttpMethod.Get, "https://github.com/ValenokMC/SvoRay/releases/tag/v0.6.0"),
+                    };
+                }),
+                Path.GetTempPath());
+
+            var first = await service.CheckAsync(Current);
+            var second = await service.CheckAsync(Current);
+
+            first!.Status.Should().Be(ESvoRayUpdateStatus.Available);
+            first.Release!.Tag.Should().Be("v0.6.0");
+            second!.Status.Should().Be(ESvoRayUpdateStatus.Available);
+            apiCalls.Should().Be(1);
+            SvoRayUpdateService.ApiBlockedUntil.Should().BeAfter(DateTimeOffset.UtcNow.AddMinutes(20));
+        }
+        finally
+        {
+            SvoRayUpdateService.ApiBlockedUntil = DateTimeOffset.MinValue;
+        }
+    }
+
+    [Test]
+    public async Task CheckAsync_ShouldNotUseTheReleasePageWhenTheApiMerelyFails()
+    {
+        SvoRayUpdateService.ApiBlockedUntil = DateTimeOffset.MinValue;
+        var pageCalls = 0;
+        var service = new SvoRayUpdateService(
+            () => Task.FromResult<IReadOnlyList<IWebProxy?>>([null]),
+            _ => new FakeHandler(request =>
+            {
+                if (request.RequestUri!.AbsoluteUri != SvoRayAppUpdate.LatestReleaseApiUrl)
+                {
+                    pageCalls++;
+                }
+                return new HttpResponseMessage(HttpStatusCode.InternalServerError);
+            }),
+            Path.GetTempPath());
+
+        (await service.CheckAsync(Current)).Should().BeNull();
+        pageCalls.Should().Be(0);
+    }
+
     private static string Sums(byte[] installer)
     {
         return $"{Convert.ToHexStringLower(SHA256.HashData(installer))}  SvoRay-0.6.0-setup.exe\n";
