@@ -324,7 +324,7 @@ public partial class MainWindow
         var appVersion = typeof(MainWindow).Assembly.GetName().Version;
         var displayVersion = appVersion is null ? "dev" : $"{appVersion.Major}.{appVersion.Minor}.{appVersion.Build}";
         Title = $"SvoRay · {displayVersion} · {(Utils.IsAdministrator() ? ResUI.SvoRayAdministrator : ResUI.SvoRayStandardMode)}";
-        InitShell(displayVersion);
+        InitShell();
         HandleUpdateRelaunch();
         if (StartsHidden)
         {

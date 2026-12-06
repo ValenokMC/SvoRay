@@ -34,9 +34,8 @@ later).
 
 ## The sections of the window
 
-The ☰ button opens the menu on the left. In a narrow window it is a strip of icons (the name
-shows in a tooltip); in a window wider than about 820 points the menu can be pinned beside the
-page.
+The menu is the strip on the left. Every section is an icon with a short name under it, always
+in view, and Home is at the top. Hover an icon to see the section's full name.
 
 <p align="center">
   <img src="../../images/en/menu-dark.png" alt="SvoRay's section menu" width="380">
@@ -55,8 +54,9 @@ page.
 | **Support** | Contacting support, the version, the projects SvoRay is built on |
 | **Classic v2rayN** | The full v2rayN interface, for what SvoRay's sections do not have yet |
 
-The bottom of the menu shows the connection state and the version. When a new version is out, an
-update button with a dot appears there too.
+The bottom of the strip shows the connection state as a dot (hover it for the text). When a new
+version is out, an update button with a dot appears there too. The version is on the Support
+section.
 
 ## Words used in this guide
 

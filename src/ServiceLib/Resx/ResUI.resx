@@ -2613,20 +2613,35 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayClassicNote" xml:space="preserve">
     <value>Classic v2rayN interface: every setting of the original. SvoRay sections are on the left.</value>
   </data>
-  <data name="SvoRayNavMenu" xml:space="preserve">
-    <value>Show sections</value>
+  <data name="SvoRayNavShortHome" xml:space="preserve">
+    <value>Home</value>
   </data>
-  <data name="SvoRayNavClose" xml:space="preserve">
-    <value>Hide sections</value>
+  <data name="SvoRayNavShortServers" xml:space="preserve">
+    <value>Servers</value>
   </data>
-  <data name="SvoRayNavPin" xml:space="preserve">
-    <value>Pin the menu beside the page</value>
+  <data name="SvoRayNavShortSubscriptions" xml:space="preserve">
+    <value>Subs</value>
   </data>
-  <data name="SvoRayNavUnpin" xml:space="preserve">
-    <value>Unpin the menu</value>
+  <data name="SvoRayNavShortRouting" xml:space="preserve">
+    <value>Routing</value>
   </data>
-  <data name="SvoRayNavVersion" xml:space="preserve">
-    <value>Version {0}</value>
+  <data name="SvoRayNavShortNetwork" xml:space="preserve">
+    <value>Network</value>
+  </data>
+  <data name="SvoRayNavShortBypass" xml:space="preserve">
+    <value>Bypass</value>
+  </data>
+  <data name="SvoRayNavShortAppSettings" xml:space="preserve">
+    <value>App</value>
+  </data>
+  <data name="SvoRayNavShortLog" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="SvoRayNavShortSupport" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="SvoRayNavShortClassic" xml:space="preserve">
+    <value>v2rayN</value>
   </data>
   <data name="SvoRayServersPageDescription" xml:space="preserve">
     <value>Your servers: the list, delay checks and adding new ones.</value>
