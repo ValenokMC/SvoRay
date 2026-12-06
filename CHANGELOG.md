@@ -5,6 +5,16 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Added
+
+- **Game folders show where they are.** In the Routing page's "Game mode" group, every game,
+  library and launcher SvoRay found by itself now shows its folder path (cut in the middle when it
+  is long, the whole path in the tooltip, "Copy path" on right-click), with a button that opens
+  the folder in Explorer. A library found on several drives is one row with a line per folder.
+  Your own game folders have the same button, and a folder that is no longer there is marked
+  "Folder not found". A refresh button searches for games again. Folders open with your rights,
+  not SvoRay's administrator rights, and only existing folders on a local drive are opened.
+
 ## 0.8.2 — 6 December 2026
 
 ### Added

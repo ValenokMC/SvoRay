@@ -261,6 +261,33 @@
         </Setter>
     </Style>
 
+    <!--  "Folder not found" beside the path of a game folder (SvoRayFolderLine) that is gone; hidden while it is there  -->
+    <Style x:Key="Routing.FolderState" TargetType="{x:Type TextBlock}">
+        <Setter Property="Margin" Value="8,0,4,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="{common:SvoRayFontSize 11.5}" />
+        <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Warning}" />
+        <Setter Property="Text" Value="{Binding State}" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Exists}" Value="False">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!--  The path of a game folder: one line, cut in the middle, the whole path in the tooltip  -->
+    <Style x:Key="Routing.FolderPath" TargetType="{x:Type common:SvoRayPathText}">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Text" Value="{Binding Path}" />
+        <Setter Property="ToolTip" Value="{Binding Path}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Exists}" Value="False">
+                <Setter Property="Opacity" Value="0.6" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!--  A small accent label in a list row: "active", "automatic"  -->
     <Style x:Key="Routing.Badge" TargetType="{x:Type Border}">
         <Setter Property="Margin" Value="8,0,0,0" />

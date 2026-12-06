@@ -3812,6 +3812,27 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayGameKindAntiCheat" xml:space="preserve">
     <value>Anti-cheat</value>
   </data>
+  <data name="SvoRayOpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="SvoRayCopyPath" xml:space="preserve">
+    <value>Copy path</value>
+  </data>
+  <data name="SvoRayPathCopied" xml:space="preserve">
+    <value>Path copied</value>
+  </data>
+  <data name="SvoRayFolderNotFound" xml:space="preserve">
+    <value>Folder not found</value>
+  </data>
+  <data name="SvoRayFolderGone" xml:space="preserve">
+    <value>That folder is no longer there: it may have been moved or deleted.</value>
+  </data>
+  <data name="SvoRayFolderOpenFailed" xml:space="preserve">
+    <value>Could not open the folder.</value>
+  </data>
+  <data name="SvoRayFoundGamesRefresh" xml:space="preserve">
+    <value>Search again</value>
+  </data>
   <data name="SvoRayAccentRed" xml:space="preserve">
     <value>Red</value>
   </data>
