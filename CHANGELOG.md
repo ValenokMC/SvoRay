@@ -1,9 +1,11 @@
-# Changelog
+﻿# Changelog
 
 All notable changes to SvoRay. Dates are the release dates of the installer published under
 [Releases](../../releases). Detailed Russian notes live in [`docs/`](docs).
 
 ## Unreleased
+
+## 0.8.3 — 6 December 2026
 
 ### Added
 
