@@ -325,7 +325,8 @@ public partial class MainWindow
         var displayVersion = appVersion is null ? "dev" : $"{appVersion.Major}.{appVersion.Minor}.{appVersion.Build}";
         Title = $"SvoRay · {displayVersion} · {(Utils.IsAdministrator() ? ResUI.SvoRayAdministrator : ResUI.SvoRayStandardMode)}";
         InitShell(displayVersion);
-        if (_config.UiItem.AutoHideStartup || App.StartedAtLogon)
+        HandleUpdateRelaunch();
+        if (StartsHidden)
         {
             WindowState = WindowState.Minimized;
         }
@@ -353,9 +354,13 @@ public partial class MainWindow
         {
             _ = RefreshAutoStartTaskAsync();
         }
-        if (App.StartedAtLogon)
+        if (App.StartedAtLogon || _relaunchPlan.Reconnect)
         {
             Loaded += async (_, _) => await ConnectAtLogonAsync();
+        }
+        if (_relaunchPlan.Outcome != ESvoRayRelaunchOutcome.None)
+        {
+            Loaded += (_, _) => ReportUpdateRelaunch();
         }
     }
 
@@ -1287,7 +1292,8 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Started by the logon task: stay in the tray and connect. Right after logon the network
+    /// Started by the logon task: stay in the tray and connect. Also the safety net of the first
+    /// start after an update (<see cref="SvoRayRelaunchPlan.Reconnect"/>). Right after logon the network
     /// adapter is often still coming up and the profiles are still loading, so both are waited
     /// for - a minute at most - rather than connecting into an error.
     /// </summary>
@@ -1314,7 +1320,9 @@ public partial class MainWindow
             return;
         }
 
-        Logging.SaveLog("SvoRay autostart: connecting at logon");
+        Logging.SaveLog(App.StartedAtLogon
+            ? "SvoRay autostart: connecting at logon"
+            : "SvoRay update: the VPN was on before the update, connecting again");
         await ToggleConnectionAsync(true, ESvoRayConnectStart.Unattended);
     }
 
@@ -1340,6 +1348,7 @@ public partial class MainWindow
         _appUpdateTimer ??= new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
         _appUpdateTimer.Tick += async (_, _) => await CheckAppUpdateIfDueAsync();
         _appUpdateTimer.Start();
+        StartAutoInstallTimer();
         IsVisibleChanged += (_, _) =>
         {
             if (IsVisible && _appUpdateOfferPending)
@@ -1504,6 +1513,12 @@ public partial class MainWindow
             _availableRelease = check.Status == ESvoRayUpdateStatus.Available ? check.Release : null;
             _config.SvoRayItem.LastUpdateCheck = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _config.SvoRayItem.AvailableUpdateVersion = _availableRelease?.Version.ToString(3);
+            if (_availableRelease is { } found)
+            {
+                // From here the update is in front of the user (the update button, then the window
+                // or the notification): the week of the automatic install counts from the first time.
+                SvoRayAutoInstall.NoteOffered(_config.SvoRayItem, found.Version, CurrentVersion, DateTimeOffset.UtcNow);
+            }
             await ConfigHandler.SaveConfig(_config);
             return true;
         }
@@ -1573,38 +1588,17 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Downloads and checks the installer, then hands over to it. The system proxy is cleared and
-    /// the core stopped before the installer starts: the installer ends a running SvoRay by force,
-    /// which would otherwise leave the proxy pointing at a core that is gone.
+    /// Downloads and checks the installer (or takes the one the automatic install already
+    /// downloaded and checked), then hands over to it.
     /// </summary>
     private async Task InstallAppUpdateAsync(SvoRayRelease release)
     {
         _appUpdateBusy = true;
         _appUpdateState.IsBusy = true;
-        var progress = new Progress<double>(value =>
-            _appUpdateState.Text = string.Format(ResUI.SvoRayDownloadingUpdate, (int)Math.Round(value * 100)));
-        _appUpdateState.Text = string.Format(ResUI.SvoRayDownloadingUpdate, 0);
-
         SvoRayVerifiedInstaller? installer = null;
         try
         {
-            installer = await Task.Run(() => new SvoRayUpdateService().DownloadAsync(release, progress));
-
-            await SysProxyHandler.UpdateSysProxy(_config, true);
-            await CoreManager.Instance.CoreStop();
-            await ConfigHandler.SaveConfig(_config);
-
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = installer.Path,
-                Arguments = SvoRayAppUpdate.InstallerArguments,
-                UseShellExecute = false,
-            });
-            installer.Dispose();
-            installer = null;
-
-            tbNotify.Dispose();
-            await AppManager.Instance.AppExitAsync(true);
+            installer = TakeReadyInstaller(release.Version) ?? await DownloadInstallerAsync(release);
         }
         catch (SvoRayUpdateException ex)
         {
@@ -1613,16 +1607,90 @@ public partial class MainWindow
                 ? ResUI.SvoRayUpdateHashMismatch
                 : ResUI.SvoRayUpdateDownloadFailed, true);
         }
+        finally
+        {
+            _appUpdateBusy = false;
+            _appUpdateState.IsBusy = false;
+            ShowAppUpdateState();
+        }
+
+        if (installer is not null)
+        {
+            await LaunchInstallerAsync(installer, release.Version, automatic: false);
+        }
+    }
+
+    /// <summary>
+    /// Downloads the installer and checks it against the release's SHA256SUMS.txt
+    /// (<see cref="SvoRayUpdateService.DownloadAsync"/>), with the progress on the update row.
+    /// Throws <see cref="SvoRayUpdateException"/> on a failed download or a hash mismatch: an
+    /// unverified file is never returned.
+    /// </summary>
+    private async Task<SvoRayVerifiedInstaller> DownloadInstallerAsync(SvoRayRelease release)
+    {
+        var progress = new Progress<double>(value =>
+            _appUpdateState.Text = string.Format(ResUI.SvoRayDownloadingUpdate, (int)Math.Round(value * 100)));
+        _appUpdateState.Text = string.Format(ResUI.SvoRayDownloadingUpdate, 0);
+        return await Task.Run(() => new SvoRayUpdateService().DownloadAsync(release, progress));
+    }
+
+    /// <summary>
+    /// Hands over to a verified installer, for a click and for the automatic install alike. The
+    /// state to come back to is written into the config first (<see cref="SvoRayUpdateRelaunch"/>);
+    /// the connection's own switches stay as they are, so the new build reconnects at its start as
+    /// after any restart. The system proxy is cleared and the core stopped before the installer
+    /// starts: the installer ends a running SvoRay by force, which would otherwise leave the proxy
+    /// pointing at a core that is gone.
+    /// </summary>
+    /// <remarks>
+    /// The kill switch during the gap: its filters belong to this process (a dynamic WFP session)
+    /// and go when SvoRay exits (<see cref="AppManager.AppExitAsync"/> removes them a moment
+    /// earlier), so from here until the new build has started - the installer's run plus the
+    /// start, usually a few to some tens of seconds - nothing blocks traffic outside the VPN, and
+    /// programs that are online reach the internet directly. The new build puts the filters back
+    /// in its constructor, before the core starts. Filters kept across the gap would have to be
+    /// persistent ones, which would leave the computer offline if the update failed and nothing
+    /// started SvoRay again; this is the same gap as the update by click has always had.
+    /// </remarks>
+    private async Task LaunchInstallerAsync(SvoRayVerifiedInstaller installer, Version target, bool automatic)
+    {
+        _appUpdateBusy = true;
+        _appUpdateState.IsBusy = true;
+        try
+        {
+            _config.SvoRayItem.UpdateRelaunch = SvoRayUpdateRelaunch.CreateMarker(target, DateTimeOffset.UtcNow,
+                hidden: !IsVisible || WindowState == WindowState.Minimized,
+                connected: MainWindowViewModel.IsSvoRayConnectionRequested(_config),
+                _config.SvoRayItem.Mode, automatic);
+
+            await SysProxyHandler.UpdateSysProxy(_config, true);
+            await CoreManager.Instance.CoreStop();
+            await ConfigHandler.SaveConfig(_config);
+
+            var process = Process.Start(new ProcessStartInfo
+            {
+                FileName = installer.Path,
+                Arguments = SvoRayAppUpdate.InstallerArguments,
+                UseShellExecute = false,
+            }) ?? throw new InvalidOperationException("the installer did not start");
+            // The installer's exit code is seen by the watcher only: it ends this process first.
+            SvoRayUpdateWatcher.TryStart(process, Utils.GetExePath());
+            process.Dispose();
+            installer.Dispose();
+
+            Logging.SaveLog($"SvoRay update: installing {target.ToString(3)}{(automatic ? " automatically" : string.Empty)}");
+            tbNotify.Dispose();
+            await AppManager.Instance.AppExitAsync(true);
+        }
         catch (Exception ex)
         {
+            installer.Dispose();
             Logging.SaveLog($"SvoRay update install failed: {ex.GetType().Name}");
+            _config.SvoRayItem.UpdateRelaunch = null;
+            await ConfigHandler.SaveConfig(_config);
             ShowStatus(ResUI.SvoRayUpdateLaunchFailed, true);
             // The core was stopped for the installer that did not start: bring the connection back.
             await ViewModel.Reload();
-        }
-        finally
-        {
-            installer?.Dispose();
             _appUpdateBusy = false;
             _appUpdateState.IsBusy = false;
             ShowAppUpdateState();
@@ -2136,7 +2204,7 @@ public partial class MainWindow
         // window has one shape (SvoRayWindowLayout), which also drops a size below the minimum.
         ApplyWindowBounds();
 
-        if (_config.UiItem.AutoHideStartup || App.StartedAtLogon)
+        if (StartsHidden)
         {
             ShowHideWindow(false);
         }

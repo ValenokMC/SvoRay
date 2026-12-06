@@ -13,6 +13,12 @@ public partial class App
     /// <summary>Started by the logon task: stay in the tray and connect.</summary>
     public static bool StartedAtLogon { get; private set; }
 
+    /// <summary>
+    /// Started by the update watcher because the installer did not start SvoRay: the installer's
+    /// exit code (<see cref="SvoRayUpdateRelaunch.InstallerExitArg"/>). Null on any other start.
+    /// </summary>
+    public static int? UpdateInstallerExit { get; private set; }
+
     public App()
     {
         DispatcherUnhandledException += App_DispatcherUnhandledException;
@@ -34,6 +40,7 @@ public partial class App
 
         var rebootas = e.Args.Any(t => t == Global.RebootAs);
         StartedAtLogon = e.Args.Any(t => string.Equals(t, Global.AutoStartArg, StringComparison.OrdinalIgnoreCase));
+        UpdateInstallerExit = SvoRayUpdateRelaunch.ParseInstallerExit(e.Args);
         // SvoRay: one copy for the whole computer, not one per logon session (a second user
         // would start a second copy that fights the first over the cores and the kill switch).
         bool bCreatedNew;
@@ -49,7 +56,12 @@ public partial class App
         }
         if (!rebootas && !bCreatedNew)
         {
-            ProgramStarted.Set();
+            // Started by the update watcher while SvoRay is already back: nothing to do, and no
+            // window to pop up in front of the user.
+            if (UpdateInstallerExit is null)
+            {
+                ProgramStarted.Set();
+            }
             Environment.Exit(0);
             return;
         }

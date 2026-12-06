@@ -173,6 +173,8 @@ public static class SvoRaySettingsCatalog
         // (SvoRayCoreTypeEdit, SvoRayHotkeys); the full config templates live in the database.
         Basic(nameof(Config.UiItem), nameof(UIItem.AutoHideStartup), reloadsCore: false),
         Basic(nameof(Config.GuiItem), nameof(GUIItem.AutoUpdateInterval), reloadsCore: false),
+        // "Automatic updates": read by the window's update timer (SvoRayAutoInstall).
+        Basic(nameof(Config.SvoRayItem), nameof(SvoRayItem.AutoInstallUpdates), reloadsCore: false),
         Expert(nameof(Config.UiItem), nameof(UIItem.CurrentFontFamily), reloadsCore: false),
         Expert(nameof(Config.ConstItem), nameof(ConstItem.GeoSourceUrl), reloadsCore: false),
         // The sing-box config names its rule sets by this address.
