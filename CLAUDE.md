@@ -68,7 +68,8 @@ progress. A ruleset on `release` forbids deleting it and non-fast-forward pushes
   - It builds that commit with a read-only token and publishes in environment `release`.
   - The notes are `docs/RELEASE_NOTES_<version>_RU.md` if present, otherwise the CHANGELOG section.
   - It renames `## Unreleased` on `release`, then opens a PR that brings the section to main
-    (`Copy-ReleaseToMain.ps1`, which also drops the shipped entries from main's Unreleased).
+    (`Copy-ReleaseToMain.ps1`, which also drops the shipped entries from main's Unreleased). It
+    merges that PR itself once the CI it dispatched passes; otherwise it leaves it for a person.
   - It refuses a commit the latest release already contains.
 - **`core-update.yml`:** every 6 hours.
   - When a new stable Xray or sing-box has been out for at least 48 hours, it pins it on top of
@@ -102,7 +103,8 @@ and the release with `gh workflow run`. Details: `CONTRIBUTING.md`.
    - the `win-x64` and source ZIPs;
    - `SHA256SUMS.txt`.
 
-   Then merge the bot's CHANGELOG PR to main.
+   The bot merges its CHANGELOG PR to main by itself; merge it by hand only if the run warns that
+   it could not.
 
 ## Rules for changes
 
