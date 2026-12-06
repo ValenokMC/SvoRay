@@ -5,6 +5,8 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+## 0.8.1 — 6 December 2026
+
 ### Security
 
 - **The installer stops only SvoRay's own programs.** Before installing or uninstalling it used
