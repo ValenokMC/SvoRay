@@ -141,13 +141,28 @@ public sealed class SvoRayRoutingDraft
     public bool RemoveDomain(string domain) => Domains.Remove(domain);
 
     /// <summary>
+    /// Empties the list in one step; returns how many domains it held. Like any other edit it
+    /// waits for the save, so it can still be discarded.
+    /// </summary>
+    public int ClearDomains()
+    {
+        var count = Domains.Count;
+        if (count > 0)
+        {
+            Domains.Clear();
+        }
+        return count;
+    }
+
+    /// <summary>
     /// The preset for Russia only makes sense as a bypass list, so a draft left in the opposite
-    /// mode is switched over rather than quietly producing the reverse of what the button
-    /// promises. Adds the built-in set; returns how many were new and whether the mode changed.
+    /// mode, or with the list switched off, is switched over rather than quietly producing the
+    /// reverse of what the button promises, or nothing at all. Adds the built-in set; returns how
+    /// many were new and whether the mode changed.
     /// </summary>
     public (int Added, bool ModeSwitched) AddRussiaPreset()
     {
-        var switched = _mode == ESvoRayRoutingMode.ProxyListed;
+        var switched = _mode != ESvoRayRoutingMode.BypassListed;
         Mode = ESvoRayRoutingMode.BypassListed;
         return (AddDomains(SvoRayRoutingHandler.RussiaPreset), switched);
     }

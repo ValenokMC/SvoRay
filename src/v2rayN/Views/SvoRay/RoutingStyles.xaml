@@ -1,6 +1,6 @@
 <!--
     Pieces of the Routing page and its side-panel editors (rule set, rule) that the shared page
-    styles (Resources/SvoRayPages.xaml) do not have: the two "how the list applies" cards, a field
+    styles (Resources/SvoRayPages.xaml) do not have: the "how the list applies" cards, a field
     with its name above it for the narrow editor panel, a quiet list row, and the small on/off chips
     of a rule's protocols and inbounds. Merged by RoutingPage, RoutingSetEditor and RoutingRuleEditor.
 -->
@@ -9,7 +9,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:common="clr-namespace:v2rayN.Common">
 
-    <!--  One of the two ways the domain list applies: a selectable card with a radio dot  -->
+    <!--  One of the ways the domain list applies (or not): a selectable card with a radio dot  -->
     <Style x:Key="Routing.ModeCard" TargetType="{x:Type RadioButton}">
         <Setter Property="Margin" Value="0,0,0,8" />
         <Setter Property="Foreground" Value="{x:Static common:SvoRayPalette.Text}" />

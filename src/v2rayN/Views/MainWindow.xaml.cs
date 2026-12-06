@@ -939,8 +939,10 @@ public partial class MainWindow
 
     private void UpdateRoutingSummary()
     {
-        var count = _config.SvoRayItem.RuleDomains.Count;
-        var summary = _config.SvoRayItem.RoutingMode switch
+        var mode = _config.SvoRayItem.RoutingMode;
+        // A list switched off is kept but routes nothing: it reads as an empty bypass list.
+        var count = mode == ESvoRayRoutingMode.ListOff ? 0 : _config.SvoRayItem.RuleDomains.Count;
+        var summary = mode switch
         {
             ESvoRayRoutingMode.ProxyListed when count > 0 => string.Format(ResUI.SvoRayViaVpnCount, count, DomainsWord(count)),
             ESvoRayRoutingMode.ProxyListed => ResUI.SvoRayVpnNotUsed,
@@ -949,11 +951,11 @@ public partial class MainWindow
         };
         // Short on purpose: the summary shares one row with the label and is trimmed past it.
         var server = _config.SvoRayItem.UseServerRouting && _hasServerRouting;
-        txtRoutingSummary.Text = (server, _config.SvoRayItem.RoutingMode) switch
+        txtRoutingSummary.Text = (server, mode) switch
         {
             (true, ESvoRayRoutingMode.BypassListed) when count > 0
                 => string.Format(ResUI.SvoRayRoutingServerPlus, count, DomainsWord(count)),
-            (true, ESvoRayRoutingMode.BypassListed) => ResUI.SvoRayRoutingFromServer,
+            (true, ESvoRayRoutingMode.BypassListed or ESvoRayRoutingMode.ListOff) => ResUI.SvoRayRoutingFromServer,
             (true, _) => summary + ResUI.SvoRayServerRulesSuffix,
             _ => summary
         };
