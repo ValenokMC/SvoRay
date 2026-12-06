@@ -529,7 +529,9 @@ public static class SvoRayKillSwitch
     private static IReadOnlyList<(IPAddress Address, byte Prefix)> DefaultServerNetworks()
     {
         var excluded = ParseServerNetworks(AppManager.Instance.Config?.TunModeItem?.RouteExcludeAddress);
+        // The standbys of the automatic failover: the core may move to one of them on its own.
         var current = SvoRayServerAddresses.Current
+            .Concat(SvoRayServerAddresses.Standbys.SelectMany(s => s.Addresses))
             .Select(a => (a, (byte)(a.AddressFamily == AddressFamily.InterNetworkV6 ? 128 : 32)));
         return excluded.Concat(current).Distinct().ToList();
     }
@@ -542,15 +544,8 @@ public static class SvoRayKillSwitch
     private static IReadOnlyDictionary<IPAddress, IReadOnlyList<KillSwitchPort>> DefaultServerPorts()
     {
         var (addresses, ports) = SvoRayServerAddresses.CurrentWithPorts;
-        var map = new Dictionary<IPAddress, IReadOnlyList<KillSwitchPort>>();
-        if (ports is { Count: > 0 })
-        {
-            foreach (var address in addresses)
-            {
-                map[address] = ports;
-            }
-        }
-        return map;
+        return SvoRayServerAddresses.PortsByAddress(
+            new[] { (addresses, ports) }.Concat(SvoRayServerAddresses.Standbys));
     }
 
     public static IReadOnlyList<(IPAddress Address, byte Prefix)> ParseServerNetworks(IEnumerable<string>? routes)

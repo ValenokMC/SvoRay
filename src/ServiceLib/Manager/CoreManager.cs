@@ -218,6 +218,7 @@ public class CoreManager
             // A switchable config never holds a FreeTurn profile, so a client left from before is unused.
             SvoRayFreeTurnManager.Instance.StopStale();
             _runningConfigDigest = newDigest;
+            SvoRayServerInUse.Instance.Start(mainContext.RunCoreType, SvoRayAutoFailover.Members(mainContext), node.IndexId);
             await UpdateFunc(true, $"{node.GetSummary()}");
             return false;
         }
@@ -290,8 +291,12 @@ public class CoreManager
                 {
                     // The cache file remembers the selector's last choice and sing-box restores
                     // it over the config's default; the server the user picked must win.
-                    await ClashApiManager.Instance.TrySelectProxyAsync(Global.ProxyTag, newShape.Selection);
+                    await ClashApiManager.Instance.TrySelectProxyAsync(newShape.SelectorTag, newShape.Selection);
                 }
+            }
+            if (IsCoreRunning && preContext is null)
+            {
+                SvoRayServerInUse.Instance.Start(mainContext.RunCoreType, SvoRayAutoFailover.Members(mainContext), node.IndexId);
             }
             await UpdateFunc(true, $"{node.GetSummary()}");
         }
@@ -310,7 +315,18 @@ public class CoreManager
         if (running.CoreType == ECoreType.sing_box)
         {
             SwitchTiming.MarkGapStart("hot switch: selecting the server in the running core");
-            ok = await ClashApiManager.Instance.TrySelectProxyAsync(Global.ProxyTag, newShape.Selection);
+            ok = await ClashApiManager.Instance.TrySelectProxyAsync(newShape.SelectorTag, newShape.Selection);
+            if (ok && newShape.HasFailoverGroup)
+            {
+                // The failover's group does not move back from a standby by itself: unless it
+                // still follows the selector, the new server would not carry the traffic.
+                var groupNow = await ClashApiManager.Instance.GetProxyNowAsync(Global.ProxyTag);
+                ok = CoreSwitchPlanner.GroupFollowsSelection(newShape, groupNow);
+                if (!ok)
+                {
+                    SwitchTiming.Mark($"hot switch: the failover group stays on {groupNow ?? "an unknown server"}");
+                }
+            }
         }
         else
         {
@@ -401,6 +417,7 @@ public class CoreManager
     {
         _runningState = null;
         _runningConfigDigest = null;
+        SvoRayServerInUse.Instance.Stop();
         try
         {
             if (_linuxSudo)
@@ -486,6 +503,7 @@ public class CoreManager
         if (!notify)
         {
             AppEvents.SvoRayCoreLineReceived.Publish(msg);
+            SvoRayServerInUse.Instance.ObserveCoreLine(msg);
         }
         return _updateFunc?.Invoke(notify, msg) ?? Task.CompletedTask;
     }

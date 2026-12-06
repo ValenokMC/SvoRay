@@ -30,6 +30,15 @@ public record CoreConfigContext
     public List<ProfileItem>? SwitchCandidates { get; init; }
 
     /// <summary>
+    /// The subscription chooses its fastest server by itself: the core is generated with standbys
+    /// among <see cref="SwitchCandidates"/> and fails over to one on its own. See <see cref="SvoRayAutoFailover"/>.
+    /// </summary>
+    public bool AutoFailover { get; init; }
+
+    /// <summary>The connection is metered when the config is generated: the failover probes less often.</summary>
+    public bool IsMetered { get; init; }
+
+    /// <summary>
     /// Routing matchers (<c>domain:host</c>) for the hosts the subscriptions are downloaded from.
     /// A rule sending them through the proxy comes before every other routing rule, so a refresh
     /// reaches a blocked provider through the VPN whatever a "direct" list says. See

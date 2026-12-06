@@ -79,11 +79,21 @@ public sealed class SvoRayCoreTrouble
     /// </summary>
     public static readonly TimeSpan ConfirmDelay = TimeSpan.FromSeconds(10);
 
-    /// <summary>The tags SvoRay gives the server: <c>proxy</c>, and <c>proxy-N</c> for the in-place switch candidates.</summary>
+    /// <summary>
+    /// The tags SvoRay gives the server: <c>proxy</c>, <c>proxy-N</c> for the in-place switch
+    /// candidates, and the automatic failover's standbys (<see cref="SvoRayAutoFailover.StandbyPrefix"/>).
+    /// </summary>
     public static bool IsProxyTag(string? tag) =>
         tag is not null
-        && (tag == Global.ProxyTag || (tag.StartsWith(Global.ProxyTag + "-", StringComparison.Ordinal)
-            && tag.Length > Global.ProxyTag.Length + 1));
+        && (tag == Global.ProxyTag
+            || (tag.StartsWith(Global.ProxyTag + "-", StringComparison.Ordinal) && tag.Length > Global.ProxyTag.Length + 1)
+            || (tag.StartsWith(SvoRayAutoFailover.StandbyPrefix, StringComparison.Ordinal) && tag.Length > SvoRayAutoFailover.StandbyPrefix.Length));
+
+    /// <summary>The outbound an Xray access line names (<c>[socks >> proxy]</c>); null for any other line.</summary>
+    public static string? XrayAccessOutbound(string? line)
+    {
+        return line is not null && XrayAccess.Match(line) is { Success: true } access ? access.Groups["out"].Value : null;
+    }
 
     // Xray: "from tcp:127.0.0.1:5000 accepted tcp:site:443 [socks >> proxy]" ("->" when a rule chose).
     private static readonly Regex XrayAccess = new(

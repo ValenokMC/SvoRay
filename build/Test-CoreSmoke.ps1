@@ -1,8 +1,8 @@
 param(
     # Folder holding xray\xray.exe and sing_box\sing-box.exe (a publish "bin" folder).
     [Parameter(Mandatory)][string]$BinDir,
-    # Folder of configs written by CoreFixtureConfigTests; this script uses xray-smoke.json and
-    # singbox-smoke.json.
+    # Folder of configs written by CoreFixtureConfigTests; this script uses xray-smoke.json,
+    # singbox-smoke.json, xray-failover-smoke.json and singbox-failover-smoke.json.
     [Parameter(Mandatory)][string]$Fixtures,
     # Seconds to wait for a core to listen, and for the request to come back.
     [int]$TimeoutSeconds = 20
@@ -15,6 +15,9 @@ param(
 # ports are swapped for free ones. The test passes when the target's fixed body comes back through
 # the client's SOCKS inbound; "xray run -test" and "sing-box check" cannot tell that a core that
 # accepts a config also starts with it and carries traffic.
+# The failover test then starts each core with the config SvoRay generates for an "Auto (fastest)"
+# subscription of two servers (SvoRayAutoFailover), stops the chosen server and expects the request
+# to come back through the other one, without restarting the client core.
 # Every process started here is stopped, and the temp folder removed, whatever happens.
 
 $ErrorActionPreference = 'Stop'
@@ -22,6 +25,8 @@ $ErrorActionPreference = 'Stop'
 $markerServerPort = 41001
 $markerLocalPort = 41808
 $markerApiPort = 10813
+$markerStandbyPort = 41002
+$markerProbePort = 41003
 $body = 'svoray-smoke-ok'
 
 $xray = Join-Path $BinDir 'xray\xray.exe'
@@ -34,7 +39,7 @@ if (-not $curl) {
     Write-Host 'SKIP  core smoke test: curl.exe was not found on this computer.'
     exit 0
 }
-foreach ($name in @('xray-smoke.json', 'singbox-smoke.json')) {
+foreach ($name in @('xray-smoke.json', 'singbox-smoke.json', 'xray-failover-smoke.json', 'singbox-failover-smoke.json')) {
     if (-not (Test-Path -LiteralPath (Join-Path $Fixtures $name) -PathType Leaf)) {
         throw "$name is missing in $Fixtures. Run build\Verify-Build.ps1, which writes the configs first."
     }
@@ -192,6 +197,101 @@ function Test-OneCore([string]$label, [string]$serverExe, [string]$clientExe, [s
     Write-Host "ok    $label smoke: '$($got.Trim())' came back through client :$localPort -> server :$serverPort -> target :$targetPort"
 }
 
+function Invoke-Curl([int]$localPort, [int]$targetPort, [int]$maxTime) {
+    # curl.exe prints errors to stderr, which Windows PowerShell turns into error records.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $got = & $curl.Source --silent --show-error --max-time $maxTime --socks5 "127.0.0.1:$localPort" "http://127.0.0.1:$targetPort/" 2>&1 | ForEach-Object { "$_" } | Out-String
+    }
+    finally { $ErrorActionPreference = $previous }
+    return $got.Trim()
+}
+
+function New-SsServerConfig([string]$path, [int]$port, [string]$method, [string]$password, [bool]$isXray) {
+    if ($isXray) {
+        $server = @{
+            log = @{ loglevel = 'warning' }
+            inbounds = @(@{ listen = '127.0.0.1'; port = $port; protocol = 'shadowsocks'
+                    settings = @{ method = $method; password = $password; network = 'tcp,udp' } })
+            outbounds = @(@{ protocol = 'freedom'; settings = @{ finalRules = @(@{ action = 'allow' }) } })
+        }
+    }
+    else {
+        $server = @{
+            log = @{ level = 'warn' }
+            inbounds = @(@{ type = 'shadowsocks'; listen = '127.0.0.1'; listen_port = $port; method = $method; password = $password })
+            outbounds = @(@{ type = 'direct' })
+        }
+    }
+    [System.IO.File]::WriteAllText($path, ($server | ConvertTo-Json -Depth 10))
+}
+
+function Test-Failover([string]$label, [string]$exe, [string]$clientConfig, [bool]$isXray) {
+    $ports = Get-FreePorts 6
+    $chosenPort, $standbyPort, $localPort, $apiPort, $targetPort, $handlerPort = $ports
+
+    $text = [System.IO.File]::ReadAllText($clientConfig)
+    $client = $text | ConvertFrom-Json
+    $outbound = @($client.outbounds | Where-Object { if ($isXray) { $_.settings.method } else { $_.method } })[0]
+    if ($isXray) { $method = $outbound.settings.method; $password = $outbound.settings.password }
+    else { $method = $outbound.method; $password = $outbound.password }
+    if (-not $method -or -not $password) { throw "$label client config has no Shadowsocks method and password." }
+
+    $text = $text.Replace("`"port`": $markerServerPort", "`"port`": $chosenPort").Replace("`"server_port`": $markerServerPort", "`"server_port`": $chosenPort")
+    $text = $text.Replace("`"port`": $markerStandbyPort", "`"port`": $standbyPort").Replace("`"server_port`": $markerStandbyPort", "`"server_port`": $standbyPort")
+    $text = $text.Replace("`"port`": $markerLocalPort", "`"port`": $localPort").Replace("`"listen_port`": $markerLocalPort", "`"listen_port`": $localPort")
+    $text = $text.Replace("127.0.0.1:$markerApiPort", "127.0.0.1:$apiPort")
+    $text = $text.Replace("127.0.0.1:$markerProbePort/", "127.0.0.1:$targetPort/")
+    # Xray's handler API listens on a port picked when the configs were written.
+    $text = [regex]::Replace($text, '"listen":\s*"127\.0\.0\.1:\d+"', "`"listen`": `"127.0.0.1:$handlerPort`"")
+    # The cores check their servers every 30 s; every 2 s here, so the test takes seconds.
+    $text = [regex]::Replace($text, '"(probeInterval|interval)":\s*"30s"', '"$1": "2s"')
+    $cachePath = (Join-Path $work "$label-failover-cache.db") | ConvertTo-Json
+    $text = [regex]::Replace($text, '"path":\s*"(?:[^"\\]|\\.)*cache\.db"', { param($m) "`"path`": $cachePath" })
+    foreach ($left in @($markerServerPort, $markerStandbyPort, $markerLocalPort, $markerProbePort)) {
+        if ($text -match "\b$left\b") { throw "$label failover config still carries marker port $left." }
+    }
+    if ($text -notmatch '"2s"') { throw "$label failover config has no probe interval to shorten." }
+    $clientPath = Join-Path $work "$label-failover-client.json"
+    [System.IO.File]::WriteAllText($clientPath, $text)
+
+    Start-Target $targetPort
+    $chosenPath = Join-Path $work "$label-chosen.json"
+    $standbyPath = Join-Path $work "$label-standby.json"
+    New-SsServerConfig $chosenPath $chosenPort $method $password $isXray
+    New-SsServerConfig $standbyPath $standbyPort $method $password $isXray
+    $extra = if ($isXray) { @() } else { @('-D', "`"$work`"") }
+    $chosen = Start-Core $exe (@('run', '-c', "`"$chosenPath`"") + $extra) "$label-chosen"
+    Wait-Listening $chosenPort $chosen "$label-chosen"
+    $standby = Start-Core $exe (@('run', '-c', "`"$standbyPath`"") + $extra) "$label-standby"
+    Wait-Listening $standbyPort $standby "$label-standby"
+    $clientProcess = Start-Core $exe (@('run', '-c', "`"$clientPath`"") + $extra) "$label-failover-client"
+    Wait-Listening $localPort $clientProcess "$label-failover-client"
+
+    $got = Invoke-Curl $localPort $targetPort $TimeoutSeconds
+    if ($got -ne $body) {
+        throw "$label failover: expected '$body' before the server stopped, got '$got'.`nclient log: $(Get-CoreLog "$label-failover-client")"
+    }
+
+    $chosen.Kill()
+    [void]$chosen.WaitForExit(5000)
+    $stopped = Get-Date
+    $deadline = $stopped.AddSeconds($TimeoutSeconds * 2)
+    $got = ''
+    while ((Get-Date) -lt $deadline) {
+        if ($clientProcess.HasExited) { throw "$label failover: the client core exited.`n$(Get-CoreLog "$label-failover-client")" }
+        $got = Invoke-Curl $localPort $targetPort 5
+        if ($got -eq $body) { break }
+        Start-Sleep -Milliseconds 500
+    }
+    if ($got -ne $body) {
+        throw "$label failover: no answer through the standby within $($TimeoutSeconds * 2) s after the chosen server stopped; last '$got'.`nclient log: $(Get-CoreLog "$label-failover-client")"
+    }
+    $seconds = [math]::Round(((Get-Date) - $stopped).TotalSeconds, 1)
+    Write-Host "ok    $label failover: server :$chosenPort stopped, '$got' came back through standby :$standbyPort after $seconds s, same client core (pid $($clientProcess.Id))"
+}
+
 function Stop-Everything {
     foreach ($p in $processes) {
         try { if (-not $p.HasExited) { $p.Kill() } } catch { }
@@ -216,10 +316,18 @@ try {
         }
         finally { Stop-Everything }
     }
+    foreach ($case in @(
+            @{ Label = 'xray'; Exe = $xray; Config = 'xray-failover-smoke.json'; IsXray = $true },
+            @{ Label = 'sing-box'; Exe = $singbox; Config = 'singbox-failover-smoke.json'; IsXray = $false })) {
+        try {
+            Test-Failover $case.Label $case.Exe (Join-Path $Fixtures $case.Config) $case.IsXray
+        }
+        finally { Stop-Everything }
+    }
 }
 finally {
     Stop-Everything
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }
-Write-Host 'Core smoke test passed for xray and sing-box.'
+Write-Host 'Core smoke and failover tests passed for xray and sing-box.'
 exit 0
