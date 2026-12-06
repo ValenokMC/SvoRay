@@ -101,6 +101,21 @@ public class SvoRayServerRoutingTests
         profile.RouteOrder.Should().Be(SvoRayServerRouting.DefaultRouteOrder);
     }
 
+    /// <summary>A backslash is allowed in a regexp matcher only; elsewhere it still changes nothing but is refused.</summary>
+    [Test]
+    public void Parse_ShouldKeepABackslashOnlyInRegexpEntries()
+    {
+        var profile = SvoRayServerRouting.Parse("""
+            {"DirectSites":["regexp:\\.ru$","REGEXP:^cdn\\d+\\.example$","domain:a\\b.example","full:c\\d.example",
+                            "regexp:a\"b","regexp:a'b","regexp:a`b","regexp:a,b","regexp:a b","regexp:é","regexp:a\u0001b"]}
+            """);
+
+        profile.Should().NotBeNull();
+        profile!.DirectSites.Should().Equal(@"regexp:\.ru$", @"REGEXP:^cdn\d+\.example$");
+        SvoRayRuleWidth.IsTooWideDomain(@"regexp:\.ru$", SvoRayRuleWidth.RuleSource.HappProfile).Should().BeFalse();
+        SvoRayRuleWidth.IsTooWideDomain(@"regexp:\.", SvoRayRuleWidth.RuleSource.HappProfile).Should().BeTrue();
+    }
+
     [Test]
     public void Parse_ShouldReturnNullForAProfileWithoutRules()
     {

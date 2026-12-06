@@ -34,7 +34,19 @@ public partial class App
 
         var rebootas = e.Args.Any(t => t == Global.RebootAs);
         StartedAtLogon = e.Args.Any(t => string.Equals(t, Global.AutoStartArg, StringComparison.OrdinalIgnoreCase));
-        ProgramStarted = new EventWaitHandle(false, EventResetMode.AutoReset, exePathKey, out var bCreatedNew);
+        // SvoRay: one copy for the whole computer, not one per logon session (a second user
+        // would start a second copy that fights the first over the cores and the kill switch).
+        bool bCreatedNew;
+        try
+        {
+            ProgramStarted = new EventWaitHandle(false, EventResetMode.AutoReset, SvoRayInstance.GlobalName(exePathKey), out bCreatedNew);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Another user's copy made it and this account may not open it: SvoRay is running.
+            Environment.Exit(0);
+            return;
+        }
         if (!rebootas && !bCreatedNew)
         {
             ProgramStarted.Set();
@@ -53,6 +65,8 @@ public partial class App
             // The names only: values may hold paths of this machine.
             Logging.SaveLog($"SvoRay: ignored inherited environment variables: {string.Join(", ", scrubbed)}");
         }
+
+        SvoRayMeteredProvider.Install();
 
         SvoRayDisplay.UseMonitorFrameRate();
 
@@ -74,7 +88,7 @@ public partial class App
         mainWindow.Show();
         MainWindow = mainWindow;
 
-        // A FreeTurn connection needs the user (no VK call link yet, or a captcha): show its
+        // A FreeTurn connection needs the user (no VK call link yet): show its
         // section on the "Bypassing blocks" page.
         SvoRayFreeTurnManager.SetupRequested
             .AsObservable()

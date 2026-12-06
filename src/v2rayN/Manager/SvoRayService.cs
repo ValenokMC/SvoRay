@@ -125,7 +125,12 @@ internal static class SvoRayService
             config.TunModeItem.EnableLegacyProtect = false;
             config.TunModeItem.EnableIPv6Address = false;
             config.TunModeItem.Stack = "gvisor";
-            config.TunModeItem.Mtu = 1500;
+            // 1500 unless the network carries less (PPPoE, mobile): see SvoRayTunMtu.
+            config.TunModeItem.Mtu = SvoRayTunMtu.For(network?.Mtu);
+            if (config.TunModeItem.Mtu != SvoRayTunMtu.Default)
+            {
+                Logging.SaveLog($"SvoRay network: the adapter's MTU is {network?.Mtu}, TUN MTU set to {config.TunModeItem.Mtu}");
+            }
 
             config.TunModeItem.RouteExcludeAddress = EndpointRoutes(serverAddresses);
         }
@@ -147,17 +152,68 @@ internal static class SvoRayService
     /// (<see cref="SvoRayServerAddresses"/>). Called on connect, and again after the automatic
     /// choice of the fastest server moved to another one, so the allowance follows the server.
     /// </summary>
-    public static async Task<IReadOnlyList<IPAddress>> ResolveServerAddressesAsync(Config config)
+    /// <param name="refresh">
+    /// Ask again even while the kill switch holds, instead of using the last answer: after a
+    /// change of network the server's address may be another one. The chain asks DNS over HTTPS
+    /// first, which SvoRay's own process may do under the kill switch, and falls back to the
+    /// last answer when nothing is found.
+    /// </param>
+    public static Task<IReadOnlyList<IPAddress>> ResolveServerAddressesAsync(Config config, bool refresh = false) =>
+        ResolveServerAddressesAsync(config, refresh, allowRetry: true);
+
+    private static async Task<IReadOnlyList<IPAddress>> ResolveServerAddressesAsync(Config config, bool refresh, bool allowRetry)
     {
         var server = await ConfigHandler.GetDefaultServer(config);
-        return await SvoRayServerAddresses.ResolveAsync(
+        var found = await SvoRayServerAddresses.ResolveAsync(
             server?.Address,
             host => SvoRayDnsResolver.ResolveAsync(
                 host,
                 name => Dns.GetHostAddressesAsync(name).WaitAsync(TimeSpan.FromSeconds(5)),
                 SvoRayDnsResolver.QueryDohAsync),
-            preferKnown: SvoRayKillSwitch.IsEngaged,
+            preferKnown: !refresh && SvoRayKillSwitch.IsEngaged,
             ports: SvoRayKillSwitchServerPorts.For(server));
+        if (allowRetry && found.Count == 0 && server?.Address.IsNotEmpty() == true && !IPAddress.TryParse(server.Address, out _))
+        {
+            StartEmptyLookupRetry(config, server.Address);
+        }
+        return found;
+    }
+
+    private static int _lookupRetrying;
+
+    /// <summary>
+    /// The first lookup found nothing (no network yet at logon): tried again in the background
+    /// with growing pauses, so the kill switch learns the server's address without a reconnect.
+    /// One retry at a time; it ends when the server in use is another one.
+    /// </summary>
+    private static void StartEmptyLookupRetry(Config config, string host)
+    {
+        if (Interlocked.Exchange(ref _lookupRetrying, 1) == 1)
+        {
+            return;
+        }
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var found = await SvoRayServerAddresses.RetryWhileEmptyAsync(
+                    () => ResolveServerAddressesAsync(config, refresh: true, allowRetry: false),
+                    async () => string.Equals((await ConfigHandler.GetDefaultServer(config))?.Address, host, StringComparison.OrdinalIgnoreCase),
+                    SvoRayServerAddresses.RetryDelays,
+                    Task.Delay);
+                Logging.SaveLog(found
+                    ? "SvoRay server address: found after a retry"
+                    : "SvoRay server address: still not found, giving up until the next connect");
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog("SvoRay server address retry", ex);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _lookupRetrying, 0);
+            }
+        });
     }
 
     /// <summary>Host routes for the server's IPv4 addresses; TUN here carries IPv4 only.</summary>
@@ -170,36 +226,145 @@ internal static class SvoRayService
             .ToList();
     }
 
-    private static (string InterfaceName, string LocalAddress, IPAddress? Gateway, List<IPAddress> Dns)? GetPreferredNetwork()
-    {
-        var interfaces = NetworkInterface.GetAllNetworkInterfaces()
-            .Where(item => item.OperationalStatus == OperationalStatus.Up)
-            .Where(item => item.NetworkInterfaceType is not NetworkInterfaceType.Loopback
-                and not NetworkInterfaceType.Tunnel)
-            // Wintun adapters do not report the Tunnel type; one may linger after a disconnect.
-            .Where(item => !SvoRayNetworkChange.IsTunnelAdapter(item.Name))
-            .ToList();
+    /// <summary>
+    /// The other VPN whose adapter held the best route at the last connect in TUN, so the core went
+    /// out through it (<see cref="SvoRayAdapterChoice.ForeignVpn"/>); null otherwise.
+    /// </summary>
+    public static string? LastForeignVpn { get; private set; }
 
-        NetworkInterface? preferred = null;
+    /// <summary>
+    /// The adapters that are up, with their IPv4 default-route metrics, for
+    /// <see cref="SvoRayOutboundAdapter"/>. Also the cores' own TUN adapters: the choice leaves
+    /// them out itself.
+    /// </summary>
+    public static List<(SvoRayAdapter Adapter, NetworkInterface Interface)> ReadAdapters()
+    {
+        var metrics = ReadDefaultRouteMetrics();
+        var found = new List<(SvoRayAdapter, NetworkInterface)>();
+        foreach (var item in NetworkInterface.GetAllNetworkInterfaces())
+        {
+            try
+            {
+                if (item.OperationalStatus != OperationalStatus.Up)
+                {
+                    continue;
+                }
+                var properties = item.GetIPProperties();
+                IPv4InterfaceProperties? ipv4 = null;
+                try
+                {
+                    ipv4 = properties.GetIPv4Properties();
+                }
+                catch (NetworkInformationException)
+                {
+                    // No IPv4 on this adapter.
+                }
+                int? index = ipv4?.Index;
+                var addresses = properties.UnicastAddresses
+                    .Select(a => a.Address)
+                    .Where(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a))
+                    .Select(a => a.ToString())
+                    .ToList();
+                var hasGateway = properties.GatewayAddresses.Any(gateway =>
+                    gateway.Address.AddressFamily == AddressFamily.InterNetwork);
+                int? metric = index is { } i && metrics.TryGetValue(i, out var m) ? m : null;
+                found.Add((new SvoRayAdapter(item.Name, item.Description, item.NetworkInterfaceType, index, addresses,
+                    hasGateway, metric, ipv4?.Mtu ?? 0), item));
+            }
+            catch (NetworkInformationException)
+            {
+                // An adapter that went away while being read.
+            }
+        }
+        return found;
+    }
+
+    [DllImport("iphlpapi.dll")]
+    private static extern int GetIpForwardTable(IntPtr table, ref int size, bool order);
+
+    /// <summary>The size of MIB_IPFORWARDROW: fourteen DWORDs.</summary>
+    private const int ForwardRowSize = 56;
+
+    /// <summary>
+    /// The lowest IPv4 default-route (0.0.0.0/0) metric per interface index. Since Windows Vista
+    /// a route's dwForwardMetric1 is the route metric plus the interface metric, the value
+    /// Windows compares routes by. Empty when the table cannot be read.
+    /// </summary>
+    private static Dictionary<int, int> ReadDefaultRouteMetrics()
+    {
+        var result = new Dictionary<int, int>();
+        var buffer = IntPtr.Zero;
+        try
+        {
+            var size = 0;
+            _ = GetIpForwardTable(IntPtr.Zero, ref size, false);
+            if (size <= 0)
+            {
+                return result;
+            }
+            buffer = Marshal.AllocHGlobal(size);
+            if (GetIpForwardTable(buffer, ref size, false) != 0)
+            {
+                return result;
+            }
+            var count = Marshal.ReadInt32(buffer);
+            for (var i = 0; i < count && 4 + ((i + 1) * ForwardRowSize) <= size; i++)
+            {
+                var row = buffer + 4 + (i * ForwardRowSize);
+                var destination = Marshal.ReadInt32(row);
+                var mask = Marshal.ReadInt32(row, 4);
+                if (destination != 0 || mask != 0)
+                {
+                    continue;
+                }
+                var index = Marshal.ReadInt32(row, 16);
+                var metric = Marshal.ReadInt32(row, 36);
+                if (metric >= 0 && (!result.TryGetValue(index, out var known) || metric < known))
+                {
+                    result[index] = metric;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay network: reading the route table", ex);
+        }
+        finally
+        {
+            if (buffer != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(buffer);
+            }
+        }
+        return result;
+    }
+
+    private static (string InterfaceName, string LocalAddress, IPAddress? Gateway, List<IPAddress> Dns, int Mtu)? GetPreferredNetwork()
+    {
+        var adapters = ReadAdapters();
+
+        int? bestIndex = null;
         try
         {
             var destinationBytes = IPAddress.Parse("1.1.1.1").GetAddressBytes();
             var destination = BitConverter.ToUInt32(destinationBytes, 0);
             if (GetBestInterface(destination, out var index) == 0)
             {
-                preferred = interfaces.FirstOrDefault(item =>
-                    item.GetIPProperties().GetIPv4Properties()?.Index == index);
+                bestIndex = (int)index;
             }
         }
         catch
         {
-            // Fall back to the first active adapter with an IPv4 gateway.
+            // Fall back to SvoRay's own pick among the adapters with an IPv4 gateway.
         }
 
-        preferred ??= interfaces.FirstOrDefault(item =>
-            item.GetIPProperties().GatewayAddresses.Any(gateway =>
-                gateway.Address.AddressFamily == AddressFamily.InterNetwork));
-
+        var choice = SvoRayOutboundAdapter.Choose(adapters.Select(a => a.Adapter).ToList(), bestIndex);
+        LastForeignVpn = choice.ForeignVpn;
+        if (choice.ForeignVpn is { } vpn)
+        {
+            Logging.SaveLog($"SvoRay network: another VPN's adapter ({vpn}) holds the best route; the core goes out through it");
+        }
+        var preferred = adapters.FirstOrDefault(a => ReferenceEquals(a.Adapter, choice.Adapter)).Interface;
         if (preferred is null)
         {
             return null;
@@ -220,6 +385,6 @@ internal static class SvoRayService
             .Select(item => item.Address)
             .FirstOrDefault(item => item.AddressFamily == AddressFamily.InterNetwork && !item.Equals(IPAddress.Any));
         var dns = SvoRayLocalNames.UsableDns(properties.DnsAddresses);
-        return (preferred.Name, localAddress.ToString(), gateway, dns);
+        return (preferred.Name, localAddress.ToString(), gateway, dns, choice.Adapter!.Mtu);
     }
 }

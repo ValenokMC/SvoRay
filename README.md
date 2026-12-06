@@ -131,7 +131,7 @@ SvoRay stands on the shoulders of open-source projects:
 - [**v2rayN**](https://github.com/2dust/v2rayN) — the client SvoRay is built on;
 - [**Xray-core**](https://github.com/XTLS/Xray-core) and [**sing-box**](https://github.com/SagerNet/sing-box) — the cores that carry the traffic;
 - [**free-turn-proxy**](https://github.com/hackdiaz-dev/free-turn-proxy) — the FreeTurn client;
-- [**Microsoft Edge WebView2**](https://www.nuget.org/packages/Microsoft.Web.WebView2) — the VK captcha window for FreeTurn.
+- [**Microsoft Edge WebView2**](https://www.nuget.org/packages/Microsoft.Web.WebView2) — the VK sign-in window for FreeTurn.
 
 The full list with licences is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

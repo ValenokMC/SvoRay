@@ -29,6 +29,14 @@ public record CoreConfigContext
     /// </summary>
     public List<ProfileItem>? SwitchCandidates { get; init; }
 
+    /// <summary>
+    /// Routing matchers (<c>domain:host</c>) for the hosts the subscriptions are downloaded from.
+    /// A rule sending them through the proxy comes before every other routing rule, so a refresh
+    /// reaches a blocked provider through the VPN whatever a "direct" list says. See
+    /// <see cref="SvoRaySubscriptionFetch.HostMatchers"/>.
+    /// </summary>
+    public List<string> SubscriptionProxyHosts { get; init; } = [];
+
     public bool IsWindows { get; init; }
     public bool IsMacOS { get; init; }
     public bool IsLinux { get; init; }

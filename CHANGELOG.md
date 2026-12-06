@@ -3,6 +3,116 @@
 All notable changes to SvoRay. Dates are the release dates of the installer published under
 [Releases](../../releases). Detailed Russian notes live in [`docs/`](docs).
 
+## Unreleased
+
+### Security
+
+- **The installer stops only SvoRay's own programs.** Before installing or uninstalling it used
+  to close every `xray.exe` and `sing-box.exe` on the PC, including other programs' cores; now it
+  closes only the programs inside the SvoRay folder. Removing settings on uninstall still asks
+  first, and skips a data folder that is a link.
+- **Starting with Windows and the kill switch check where SvoRay runs from.** A copy of SvoRay
+  in a folder that programs without administrator rights can change (a ZIP unpacked into
+  Downloads) is not set up to start with Windows, and the kill switch does not let it through;
+  the log and the Log page say why. The installed SvoRay is not affected.
+- **The kill switch comes back after the Windows firewall service restarts.** Such a restart
+  removes the kill switch's filters; SvoRay now notices it within a few seconds and puts them
+  back, instead of showing the kill switch as on.
+- **The PAC file server answers each request on its own, with a time limit,** so a program that
+  connects and sends nothing can no longer stop the system proxy's PAC file from loading.
+- **Logs leave out the account name and subscription addresses.** Paths in the user's folders
+  are written as `%LOCALAPPDATA%` and `%USERPROFILE%`, and a failed subscription refresh is
+  logged with the kind of error, without the server's address.
+
+### Changed
+
+- **Updates keep working when GitHub's API limit is used up.** GitHub allows 60 API requests an
+  hour to one address, and a shared address (an office, a mobile network) can use them all, which
+  used to look like "no update found". SvoRay now notes when the limit ends, stops asking the API
+  until then, and finds the latest release through its web page and downloads the installer from
+  the `releases/latest/download` address; the installer is still checked against `SHA256SUMS.txt`.
+- **The release gate fails on sing-box deprecation warnings.** A generated config that makes
+  `sing-box check` print "deprecated" now stops a release unless the message is listed, with a
+  reason, in `build/core-warnings-allowlist.txt`. The gate also runs on pull requests that change
+  the build scripts, the core pins or the config generation.
+- **Third-party GitHub Actions are pinned to a commit.** The workflows no longer follow a movable
+  tag. Release notes written by the bot are in Russian as well as English.
+- **The fragment setting says it is for Xray.** With sing-box the switch splits the TLS handshake
+  with sing-box's own fixed settings, and the packets, length and interval fields do not apply; the
+  hint on the Bypassing blocks page and the log now say so.
+- **The program declares Windows 10 and 11 support** in its manifest, so Windows no longer treats it
+  as an older program. Tests now also cover settings and updates in a Cyrillic folder.
+- **FreeTurn moves to free-turn-proxy 5.1.0 and signs in to VK instead of solving a captcha.**
+  Client 5 no longer joins a VK call anonymously: it joins from your VK account. The first time a
+  FreeTurn connection needs it (or when you press "Sign in to VK" in the FreeTurn section or on
+  Home), SvoRay opens a "Sign in to VK" window that shows only VK's own pages; it closes by itself
+  once you are signed in, or with "Done". SvoRay keeps only the VK session, in its data folder,
+  and passes the client the path to that file, never the cookies on the command line or in the
+  log. When VK ends the session, FreeTurn stops trying and SvoRay asks you to sign in again;
+  "Sign out of VK" deletes the saved session. The captcha window and its "Open captcha" button
+  are gone, and the old "manual captcha" flag in `freeturn://` links is ignored.
+- **FreeTurn takes VK WorkSpace guest links** (`https://calls.myteam.mail.ru/join/…`) as the call
+  link. They need no VK account.
+
+### Fixed
+
+- **Links open when Windows is installed on a drive other than C:.** SvoRay now looks for
+  Explorer in the real Windows folder.
+- **Happ routing entries with a backslash now apply.** A pattern such as `regexp:\.ru$` from a
+  subscription's routing profile was left out because of the backslash; it is accepted in
+  `regexp:` entries only (quotes, commas and control characters are still refused).
+- **Fewer errors in the log.** Measuring servers for "Auto (fastest)" no longer fails now and
+  then when many servers answer at once, and the start and every subscription refresh no longer
+  log an unhandled interaction.
+- **A subscription can be refreshed when its provider's domain is blocked.** With the VPN on,
+  SvoRay now fetches the subscription through it first and directly second (and through the VPN
+  once more if it came up meanwhile). The hosts of your subscriptions are always sent through the
+  VPN, even when a direct rule of yours or the provider's (such as a whole `.ru` zone) would
+  otherwise send them straight out.
+- **An "expired" or error page no longer replaces the provider's rules, name and usage.** Only an
+  answer that brought servers updates them; before, such an answer kept the servers but still
+  overwrote the subscription's routing profile, title and traffic figures.
+- **The automatic refresh no longer undoes your edits.** After a refresh the scheduler saved its
+  old copy of the subscription, which could roll back a change you had just made and what the
+  refresh itself wrote (title, usage, rules); it now writes only the time of the attempt. If the
+  active server vanishes from the list, SvoRay picks another one of the same subscription, not
+  the first of all.
+- **Autostart waits for a real network.** At logon SvoRay waits (up to a minute, then goes on) for
+  an adapter with a default gateway, not for any adapter such as Docker's or WSL's. After the
+  computer wakes from sleep the network is checked again and TUN reconnects if the address it
+  was bound to is gone. Only one SvoRay runs on the computer, also when a second user logs in.
+- **The kill switch no longer works the UI thread every two seconds.** The folder of the cores
+  is scanned only when it changes, off the interface thread, and a program it will not trust is
+  reported once instead of every two seconds.
+- **The kill switch learns the server's address after a network change.** The address is looked
+  up again when the network changes, and an empty lookup at startup (no network yet) is retried
+  with growing pauses.
+- **A metered connection (a phone's hotspot) is spared.** When Windows marks the connection as
+  metered, the "Auto (fastest)" rounds and subscription refreshes run four times less often and
+  the background checks for new releases and geo files are skipped; the buttons still work.
+- **The TUN address avoids your networks.** If 172.18.0.1/30 overlaps a network the computer is
+  already on (Docker, WSL, a router), SvoRay picks the next free /30 address; without an overlap
+  nothing changes, and an address set by hand is kept.
+
+### Network
+
+- **"Auto (fastest)" can leave a dead server for one on the other core.** When the server in use
+  and every server of the same core (Xray or sing-box) stop answering, the subscription's servers
+  on the other core are measured too, and the fastest that answers is used; the core restarts for
+  it, as when you pick such a server yourself. The same rules as for any dead server apply (two
+  failed checks in a row, at least 2 minutes between moves). Moves for speed stay within the
+  running core.
+- **TUN picks up a better network.** When Ethernet is plugged in while Wi-Fi is up (any network
+  Windows itself now prefers), TUN reconnects to use it, except while a game is running. If no
+  network is named by Windows, SvoRay prefers a real network over another VPN's or a virtual
+  machine's adapter.
+- **A second VPN is reported.** When another VPN (WireGuard, OpenVPN, Tailscale and the like)
+  carries the computer's traffic, TUN says so once and writes it to the log; SvoRay's traffic
+  then goes through that VPN too, as before.
+- **TUN on PPPoE and mobile networks uses a smaller MTU.** When the network carries less than
+  1500 bytes (PPPoE: 1492), the TUN adapter's MTU is set 80 bytes lower, so large UDP packets
+  through Hysteria2, TUIC, WireGuard and FreeTurn are not lost. Other networks keep 1500.
+
 ## 0.8.0 — 5 December 2026
 
 ### Security

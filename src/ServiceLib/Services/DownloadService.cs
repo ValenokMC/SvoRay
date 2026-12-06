@@ -208,6 +208,14 @@ public class DownloadService
     }
 
     /// <summary>
+    /// SvoRay: an error of a text download (a subscription) for the log, without the host it names.
+    /// </summary>
+    private static void LogRedacted(Exception ex)
+    {
+        Logging.SaveLog($"{_tag}: {SvoRayLogRedact.Describe(ex)}");
+    }
+
+    /// <summary>
     /// Tries to download string content using proxy switch setting.
     /// </summary>
     public async Task<string?> TryDownloadString(string url, bool blProxy, string userAgent, CancellationToken cancellationToken = default)
@@ -252,7 +260,7 @@ public class DownloadService
         }
         catch (Exception ex)
         {
-            Logging.SaveLog(_tag, ex);
+            LogRedacted(ex);
             Error?.Invoke(this, new ErrorEventArgs(ex));
             if (ex.InnerException != null)
             {
@@ -276,7 +284,7 @@ public class DownloadService
         }
         catch (Exception ex)
         {
-            Logging.SaveLog(_tag, ex);
+            LogRedacted(ex);
             Error?.Invoke(this, new ErrorEventArgs(ex));
             if (ex.InnerException != null)
             {
@@ -343,7 +351,7 @@ public class DownloadService
         }
         catch (Exception ex)
         {
-            Logging.SaveLog(_tag, ex);
+            LogRedacted(ex);
             Error?.Invoke(this, new ErrorEventArgs(ex));
             if (ex.InnerException != null)
             {
@@ -376,7 +384,7 @@ public class DownloadService
         }
         catch (Exception ex)
         {
-            Logging.SaveLog(_tag, ex);
+            LogRedacted(ex);
             Error?.Invoke(this, new ErrorEventArgs(ex));
             if (ex.InnerException != null)
             {
@@ -384,6 +392,19 @@ public class DownloadService
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// SvoRay: the local proxy of the running core, or null when no core runs or its port does
+    /// not answer. Unlike <see cref="GetWebProxy"/> it does not wait for a core that is not there.
+    /// </summary>
+    public async Task<IWebProxy?> GetRunningCoreProxyAsync(CancellationToken cancellationToken = default)
+    {
+        if (!CoreManager.Instance.IsCoreRunning)
+        {
+            return null;
+        }
+        return await GetWebProxy(true, cancellationToken);
     }
 
     /// <summary>

@@ -39,13 +39,15 @@ public static class SubscriptionHandler
                 await updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgStartGettingSubscriptions}");
 
                 // Get all subscription content (main subscription + additional subscriptions)
-                var result = await DownloadAllSubscriptions(config, item, blProxy, downloadHandle);
+                var pending = new ProviderMeta();
+                var result = await DownloadAllSubscriptions(config, item, blProxy, downloadHandle, pending);
 
                 // Process download result
                 var activeBefore = config.IndexId.IsNotEmpty() ? await AppManager.Instance.GetProfileItem(config.IndexId) : null;
                 if (await ProcessDownloadResult(config, item.Id, result, hashCode, updateFunc))
                 {
                     successCount++;
+                    await ApplyProviderMetaAsync(item.Id, pending);
                     await SvoRaySubscriptionRefresh.MarkSucceededAsync(item.Id, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                     // The refresh gives the servers new ids, so "same server" is judged by what it is.
                     if (activeBefore is { Subid: var activeSub } && activeSub == item.Id
@@ -66,8 +68,10 @@ public static class SubscriptionHandler
             catch (Exception ex)
             {
                 var hashCode = $"{item.Remarks}->";
-                Logging.SaveLog("UpdateSubscription", ex);
-                await updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgFailedImportSubscription}: {ex.Message}");
+                // SvoRay: an error here can name the subscription's host; the log keeps its type.
+                var error = SvoRayLogRedact.Describe(ex);
+                Logging.SaveLog($"UpdateSubscription: {error}");
+                await updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgFailedImportSubscription}: {error}");
                 await updateFunc?.Invoke(false, "-------------------------------------------------------");
             }
         }
@@ -113,28 +117,26 @@ public static class SubscriptionHandler
         };
         downloadHandle.Error += (sender2, args) =>
         {
-            updateFunc?.Invoke(false, $"{hashCode}{args.GetException().Message}");
+            // SvoRay: the inner exception comes as an event of its own; neither names the host.
+            updateFunc?.Invoke(false, $"{hashCode}{SvoRayLogRedact.Describe(args.GetException(), depth: 1)}");
         };
         return downloadHandle;
     }
 
     private static async Task<DownloadStringResult?> DownloadSubscriptionContent(DownloadService downloadHandle, string url, bool blProxy, string userAgent)
     {
-        var result = await downloadHandle.TryDownloadStringWithHeaders(url, blProxy, userAgent);
-
-        // If download with proxy fails, try direct connection
-        if (blProxy && (result is null || result.Content.IsNullOrEmpty()))
-        {
-            result = await downloadHandle.TryDownloadStringWithHeaders(url, false, userAgent);
-        }
-
-        return result;
+        // Whatever the caller asked for, a running VPN is tried first and the direct connection
+        // second: the provider's domain may be blocked, and then the VPN is the only way to the
+        // servers. See SvoRaySubscriptionFetch.
+        return await SvoRaySubscriptionFetch.FetchAsync(
+            () => downloadHandle.GetRunningCoreProxyAsync(),
+            proxy => downloadHandle.TryDownloadStringWithHeaders(url, proxy, userAgent));
     }
 
-    private static async Task<string> DownloadAllSubscriptions(Config config, SubItem item, bool blProxy, DownloadService downloadHandle)
+    private static async Task<string> DownloadAllSubscriptions(Config config, SubItem item, bool blProxy, DownloadService downloadHandle, ProviderMeta pending)
     {
         // Download main subscription content
-        var result = await DownloadMainSubscription(config, item, blProxy, downloadHandle);
+        var result = await DownloadMainSubscription(config, item, blProxy, downloadHandle, pending);
 
         // Process additional subscription links (if any)
         if (item.ConvertTarget.IsNullOrEmpty() && item.MoreUrl.TrimEx().IsNotEmpty())
@@ -145,7 +147,7 @@ public static class SubscriptionHandler
         return result;
     }
 
-    private static async Task<string> DownloadMainSubscription(Config config, SubItem item, bool blProxy, DownloadService downloadHandle)
+    private static async Task<string> DownloadMainSubscription(Config config, SubItem item, bool blProxy, DownloadService downloadHandle, ProviderMeta pending)
     {
         // Prepare subscription URL and download directly
         var url = Utils.GetPunycode(item.Url.TrimEx());
@@ -175,24 +177,18 @@ public static class SubscriptionHandler
         var changed = !string.Equals(item.SupportUrl, supportUrl, StringComparison.Ordinal);
         item.SupportUrl = supportUrl;
 
-        // Only an answer that carried a subscription says anything about routing: a failed or
-        // empty download must not wipe the profile the server sent last time.
+        // Only an answer that brought servers says anything about routing, usage and the title
+        // (see ApplyProviderMetaAsync): a failed, empty or "expired" answer must not wipe what
+        // the provider sent last time. They are held here until the servers are accepted.
         if (download?.Content.IsNotEmpty() == true)
         {
-            var routing = SvoRayServerRouting.FromSubscription(
+            pending.Routing = SvoRayServerRouting.FromSubscription(
                 download.GetHeaderValue(SvoRayServerRouting.HeaderName),
                 download.GetHeaderValue(SvoRayServerRouting.EnableHeaderName),
                 download.Content);
-            changed |= !string.Equals(item.RoutingProfile, routing, StringComparison.Ordinal);
-            item.RoutingProfile = routing;
-
-            var usage = SvoRaySubscriptionUsage.Parse(download.GetHeaderValue(SvoRaySubscriptionUsage.HeaderName))?.Serialize();
-            changed |= !string.Equals(item.UsageInfo, usage, StringComparison.Ordinal);
-            item.UsageInfo = usage;
-
-            var title = SvoRaySubscriptionLabel.ParseTitle(download.GetHeaderValue(SvoRaySubscriptionLabel.HeaderName));
-            changed |= !string.Equals(item.ProfileTitle, title, StringComparison.Ordinal);
-            item.ProfileTitle = title;
+            pending.Usage = SvoRaySubscriptionUsage.Parse(download.GetHeaderValue(SvoRaySubscriptionUsage.HeaderName))?.Serialize();
+            pending.Title = SvoRaySubscriptionLabel.ParseTitle(download.GetHeaderValue(SvoRaySubscriptionLabel.HeaderName));
+            pending.HasAnswer = true;
         }
 
         if (changed)
@@ -208,6 +204,41 @@ public static class SubscriptionHandler
         }
 
         return download?.Content ?? string.Empty;
+    }
+
+    /// <summary>What the main answer said about routing, usage and the title, until its servers are accepted.</summary>
+    private sealed class ProviderMeta
+    {
+        public bool HasAnswer { get; set; }
+        public string? Routing { get; set; }
+        public string? Usage { get; set; }
+        public string? Title { get; set; }
+    }
+
+    /// <summary>
+    /// Stores the provider's routing profile, usage and title once the answer's servers were
+    /// accepted, the same condition under which the server list is replaced. Written on a fresh
+    /// copy of the row, which the servers' import has touched meanwhile.
+    /// </summary>
+    private static async Task ApplyProviderMetaAsync(string id, ProviderMeta meta)
+    {
+        if (!meta.HasAnswer || await AppManager.Instance.GetSubItem(id) is not { } sub)
+        {
+            return;
+        }
+
+        var changed = !string.Equals(sub.RoutingProfile, meta.Routing, StringComparison.Ordinal)
+                      || !string.Equals(sub.UsageInfo, meta.Usage, StringComparison.Ordinal)
+                      || !string.Equals(sub.ProfileTitle, meta.Title, StringComparison.Ordinal);
+        if (!changed)
+        {
+            return;
+        }
+
+        sub.RoutingProfile = meta.Routing;
+        sub.UsageInfo = meta.Usage;
+        sub.ProfileTitle = meta.Title;
+        await SQLiteHelper.Instance.UpdateAsync(sub);
     }
 
     private static async Task<string> DownloadAdditionalSubscriptions(SubItem item, string mainResult, bool blProxy, DownloadService downloadHandle)

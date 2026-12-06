@@ -649,15 +649,20 @@ public static class SvoRayServerRouting
 
     /// <summary>
     /// A matcher, not free text: no spaces, quotes or control characters that could change the
-    /// meaning of the generated core config.
+    /// meaning of the generated core config. A backslash is allowed only in a <c>regexp:</c>
+    /// matcher (<c>regexp:\.ru$</c>); the configs are written by the JSON serializer, which
+    /// escapes it, and nothing builds a path or a command line from an entry.
     /// </summary>
     private static bool IsAcceptableEntry(string? entry)
     {
         // '#' marks a comment the generators skip; a rule left with only its port would match all.
-        return entry.IsNotEmpty()
-               && entry![0] != '#'
-               && entry.Length <= MaxEntryLength
-               && entry.All(c => c is > ' ' and < '\u007F' and not ('"' or '\'' or '\\' or '`' or ','));
+        if (entry.IsNullOrEmpty() || entry![0] == '#' || entry.Length > MaxEntryLength)
+        {
+            return false;
+        }
+        var regex = entry.StartsWith("regexp:", StringComparison.OrdinalIgnoreCase);
+        return entry.All(c => c is > ' ' and < '\u007F' and not ('"' or '\'' or '`' or ',')
+                              && (c != '\\' || regex));
     }
 
     private static string? HttpsUrl(string? value)

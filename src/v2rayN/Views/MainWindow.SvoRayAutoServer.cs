@@ -35,8 +35,18 @@ public partial class MainWindow
     /// <summary>The last round found no server of the subscription answering.</summary>
     private bool _autoNoneAnswered;
 
-    /// <summary>A subscription with the automatic choice on, its servers that take part, and the server in use.</summary>
-    private sealed record AutoServerContext(ProfileItem Server, SubItem Sub, List<ProfileItem> Candidates);
+    /// <summary>
+    /// A subscription with the automatic choice on, its servers that take part, the server in use,
+    /// and which of the servers run on the other core (a move to one restarts the core).
+    /// </summary>
+    private sealed record AutoServerContext(ProfileItem Server, SubItem Sub, List<ProfileItem> Candidates,
+        HashSet<string> OtherCoreIds)
+    {
+        /// <summary>The server in use and the servers its core can switch to in place.</summary>
+        public List<ProfileItem> SameCore => Candidates.Where(p => !OtherCoreIds.Contains(p.IndexId)).ToList();
+
+        public List<ProfileItem> OtherCore => Candidates.Where(p => OtherCoreIds.Contains(p.IndexId)).ToList();
+    }
 
     /// <summary>The subscriptions for <c>WhenActivated</c>: the "Auto" row was picked, a manual pick turned it off.</summary>
     private IEnumerable<IDisposable> SubscribeAutoServer()
@@ -91,8 +101,13 @@ public partial class MainWindow
     {
         if (_autoRoundTimer is null)
         {
-            _autoRoundTimer = new DispatcherTimer { Interval = SvoRayAutoServer.RoundInterval };
-            _autoRoundTimer.Tick += async (_, _) => await RunAutoRoundAsync(AutoTrigger.Timer);
+            _autoRoundTimer = new DispatcherTimer { Interval = SvoRayAutoServer.RoundIntervalFor(SvoRayMetered.IsMetered) };
+            _autoRoundTimer.Tick += async (_, _) =>
+            {
+                // A metered connection (a phone's hotspot) is measured a quarter as often.
+                _autoRoundTimer!.Interval = SvoRayAutoServer.RoundIntervalFor(SvoRayMetered.IsMetered);
+                await RunAutoRoundAsync(AutoTrigger.Timer);
+            };
         }
         if (_autoLiveTimer is null)
         {
@@ -164,9 +179,10 @@ public partial class MainWindow
         {
             return null;
         }
+        ECoreType CoreTypeOf(ProfileItem profile) => AppManager.Instance.GetCoreType(profile, profile.ConfigType);
         var candidates = SvoRayAutoServer.Candidates(sub.Id, await AppManager.Instance.ProfileItems(sub.Id) ?? [],
-            server, profile => AppManager.Instance.GetCoreType(profile, profile.ConfigType));
-        return new AutoServerContext(server, sub, candidates);
+            server, CoreTypeOf);
+        return new AutoServerContext(server, sub, candidates, SvoRayAutoServer.OtherCoreIds(candidates, server, CoreTypeOf));
     }
 
     /// <summary>
@@ -222,10 +238,14 @@ public partial class MainWindow
             var currentId = context.Server.IndexId;
             if (context.Candidates.All(p => p.IndexId != currentId))
             {
-                LogAuto($"round ({trigger}) skipped: the server in use does not take part (another core, WireGuard or not valid)");
+                LogAuto($"round ({trigger}) skipped: the server in use does not take part (WireGuard or not valid)");
                 return 0;
             }
-            if (context.Candidates.Count < 2)
+            // The other core's servers are only a way out of a dead server: a round for them alone
+            // runs only when the connection stopped answering, or the user asked.
+            var sameCore = context.SameCore;
+            var otherCore = context.OtherCore;
+            if (sameCore.Count < 2 && (otherCore.Count == 0 || trigger is not (AutoTrigger.Dead or AutoTrigger.Check)))
             {
                 _autoFirstRoundDone = true;
                 LogAuto($"round ({trigger}) skipped: no other server the running core can switch to");
@@ -237,7 +257,7 @@ public partial class MainWindow
             _autoRoundCts = cts;
             var token = cts.Token;
             _autoLastProbeUtc = DateTime.UtcNow;
-            var delays = await Task.Run(() => SvoRayAutoServerProbe.MeasureAsync(_config, context.Candidates, token));
+            var delays = await Task.Run(() => SvoRayAutoServerProbe.MeasureAsync(_config, sameCore, token));
             if (delays is null)
             {
                 LogAuto($"round ({trigger}) skipped: a measurement is already running");
@@ -270,13 +290,32 @@ public partial class MainWindow
 
             var ids = context.Candidates.Select(p => p.IndexId).ToList();
             var firstRound = !connected || !_autoFirstRoundDone;
-            var choice = SvoRayAutoServer.Decide(currentId, ids, delays, gameRunning: false, firstRound);
+            var choice = SvoRayAutoServer.Decide(currentId, ids, delays, gameRunning: false, firstRound, context.OtherCoreIds);
+            var otherCoreMeasured = false;
+            if (choice.Decision == ESvoRayAutoDecision.NoneAnswers && otherCore.Count > 0
+                && (!connected || _liveness.Failures >= SvoRayLiveness.FailuresForNoResponse))
+            {
+                // Nothing on the running core answers, the server in use included, and the
+                // running connection failed its checks too (MayMove's rule for a dead server): the
+                // other core's servers are measured now, and one that answers is moved to by a restart.
+                var more = await Task.Run(() => SvoRayAutoServerProbe.MeasureAsync(_config, otherCore, token));
+                if (more is not null)
+                {
+                    otherCoreMeasured = true;
+                    foreach (var (id, delay) in more)
+                    {
+                        delays[id] = delay;
+                        _autoDelays[id] = delay;
+                    }
+                    choice = SvoRayAutoServer.Decide(currentId, ids, delays, gameRunning: false, firstRound, context.OtherCoreIds);
+                }
+            }
             // A move for speed waits while a game is running; leaving a dead server never does.
             // Game mode itself holds nothing: it is usually left on for good.
             if (connected && choice.Reason == ESvoRayAutoReason.Faster
                 && await Task.Run(() => SvoRayRunningGames.IsAnyRunning(_config.SvoRayItem.CustomGameFolders, DateTime.UtcNow)))
             {
-                choice = SvoRayAutoServer.Decide(currentId, ids, delays, gameRunning: true, firstRound);
+                choice = SvoRayAutoServer.Decide(currentId, ids, delays, gameRunning: true, firstRound, context.OtherCoreIds);
             }
             // One noisy measurement must not move the server, and moves keep a minimum distance.
             var heldBack = false;
@@ -292,9 +331,14 @@ public partial class MainWindow
 
             foreach (var candidate in context.Candidates)
             {
+                var otherCoreServer = context.OtherCoreIds.Contains(candidate.IndexId);
+                if (otherCoreServer && !otherCoreMeasured)
+                {
+                    continue;
+                }
                 var delay = delays.GetValueOrDefault(candidate.IndexId, -1);
                 LogAuto($"  {DisplayNameOf(candidate)}: {(delay > 0 ? $"{delay} ms" : "no answer")}"
-                    + (candidate.IndexId == currentId ? " (in use)" : string.Empty));
+                    + (candidate.IndexId == currentId ? " (in use)" : otherCoreServer ? " (other core)" : string.Empty));
             }
             var summary = $"round ({trigger}{(firstRound ? ", first" : string.Empty)}): in use {DisplayNameOf(context.Server)} "
                 + (choice.CurrentDelay > 0 ? $"{choice.CurrentDelay} ms" : "no answer") + "; ";
@@ -318,7 +362,10 @@ public partial class MainWindow
                     return choice.CurrentDelay;
                 }
                 LogAuto(summary + $"switched to {name} ({choice.Delay} ms): "
-                    + (choice.Reason == ESvoRayAutoReason.CurrentDead ? "the server in use did not answer" : "clearly faster"));
+                    + (choice.Reason == ESvoRayAutoReason.CurrentDead ? "the server in use did not answer" : "clearly faster")
+                    + (context.OtherCoreIds.Contains(target)
+                        ? "; no server of the running core answered, so the core restarts for this one"
+                        : string.Empty));
                 await ViewModel!.ProfilesViewModel.SetDefaultServer(target, automatic: true);
                 _autoLastMoveUtc = DateTime.UtcNow;
                 _autoProbeFailures = 0;

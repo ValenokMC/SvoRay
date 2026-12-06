@@ -67,6 +67,12 @@ public static class AutoStartupHandler
         {
             var autoRunName = GetAutoRunNameWindows();
             var exePath = Utils.GetExePath();
+            if (SvoRayAutoStartRefusal(exePath) is { } refused)
+            {
+                Logging.SaveLog(refused);
+                NoticeManager.Instance.SendMessage(refused);
+                return Task.FromResult(false);
+            }
             if (Utils.IsAdministrator())
             {
                 AutoStartTaskService(autoRunName, exePath, "SvoRay: start in the tray and connect at logon", Global.AutoStartArg);
@@ -82,6 +88,19 @@ public static class AutoStartupHandler
             Logging.SaveLog(_tag, ex);
             return Task.FromResult(false);
         }
+    }
+
+    /// <summary>
+    /// SvoRay: why <paramref name="exePath"/> must not be started at logon, or null when it may.
+    /// The task runs it as administrator without asking, so, like a core
+    /// (<see cref="SvoRayCoreGuard"/>), never from a folder a program of the user could change:
+    /// a ZIP copy in Downloads could be swapped and would then run elevated at every logon.
+    /// </summary>
+    internal static string? SvoRayAutoStartRefusal(string exePath)
+    {
+        return SvoRayCoreGuard.FindProblem(exePath) is { } problem
+            ? string.Format(ResUI.SvoRayAutoStartUnprotected, problem)
+            : null;
     }
 
     /// <summary>

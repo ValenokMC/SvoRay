@@ -249,7 +249,7 @@ public class CoreFixtureConfigTests
         var profile = SvoRayServerRouting.Parse("""
             {"RouteOrder":"block-proxy-direct",
              "BlockSites":["domain:ads.example"],"ProxySites":["domain:video.example","keyword:stream"],
-             "ProxyIp":["198.51.100.0/24"],"DirectSites":["domain:bank.example","full:shop.example.ru"],
+             "ProxyIp":["198.51.100.0/24"],"DirectSites":["domain:bank.example","full:shop.example.ru","regexp:\\.ru$"],
              "DirectIp":["203.0.113.0/24","geoip:private"],
              "Rules":[
                {"Outbound":"block","Protocol":["bittorrent"]},
@@ -279,13 +279,48 @@ public class CoreFixtureConfigTests
                 RuleDomains = ["mine.example"],
             };
             var rules = JsonUtils.Serialize(SvoRayRoutingHandler.BuildRules(settings, inputs), false);
-            Write($"xray-server-routing{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.Xray, tun, ruleSet: rules));
-            Write($"singbox-server-routing{(tun ? "-tun" : "")}.json", Generate(node, ECoreType.sing_box, tun, ruleSet: rules));
+            var xray = Generate(node, ECoreType.Xray, tun, ruleSet: rules);
+            var singbox = Generate(node, ECoreType.sing_box, tun, ruleSet: rules);
+            // A Happ regexp with a backslash reaches both cores, escaped by the JSON serializer.
+            xray.Should().Contain("regexp:\\\\.ru$");
+            singbox.Should().Contain("\\\\.ru$");
+            Write($"xray-server-routing{(tun ? "-tun" : "")}.json", xray);
+            Write($"singbox-server-routing{(tun ? "-tun" : "")}.json", singbox);
+        }
+    }
+
+    /// <summary>
+    /// TUN on a network that carries less than 1500 bytes (PPPoE): the smaller TUN MTU
+    /// SvoRayTunMtu sets, with a UDP-based protocol for each core.
+    /// </summary>
+    [Test]
+    public void GeneratedConfigs_ShouldBuildWithSmallerTunMtu()
+    {
+        var mtu = SvoRayTunMtu.For(1492);
+        mtu.Should().BeLessThan(SvoRayTunMtu.Default);
+        foreach (var (name, xray, singbox) in new[] { ("hysteria2-salamander", true, true), ("tuic", false, true) })
+        {
+            var node = FmtHandler.ResolveConfig(Links().Single(l => l.Name == name).Link, out var msg);
+            node.Should().NotBeNull(msg);
+            node!.IndexId = $"{name}-mtu";
+            node.StreamSecurity = Global.StreamSecurity;
+            if (xray)
+            {
+                var content = Generate(node, ECoreType.Xray, true, mtu: mtu);
+                Regex.IsMatch(content, $"\"MTU\"\\s*:\\s*{mtu}\\b").Should().BeTrue();
+                Write($"xray-{name}-tun-mtu.json", content);
+            }
+            if (singbox)
+            {
+                var content = Generate(node, ECoreType.sing_box, true, mtu: mtu);
+                Regex.IsMatch(content, $"\"mtu\"\\s*:\\s*{mtu}\\b").Should().BeTrue();
+                Write($"singbox-{name}-tun-mtu.json", content);
+            }
         }
     }
 
     private static string Generate(ProfileItem node, ECoreType core, bool tun, string? customOutbound = null, bool directDns = false, bool lan = false,
-        int? localPort = null, string? ruleSet = null)
+        int? localPort = null, string? ruleSet = null, int mtu = SvoRayTunMtu.Default)
     {
         var config = CoreConfigTestFactory.CreateConfig(core);
         if (localPort is { } port)
@@ -300,7 +335,7 @@ public class CoreFixtureConfigTests
         config.CoreBasicItem.DefFingerprint = Global.DefaultFingerprint;
         config.HysteriaItem = new HysteriaItem { UpMbps = 0, DownMbps = 0, HopInterval = 30 };
         config.TunModeItem.EnableTun = tun;
-        config.TunModeItem.Mtu = 1500;
+        config.TunModeItem.Mtu = mtu;
         config.TunModeItem.Stack = "gvisor";
         if (lan)
         {

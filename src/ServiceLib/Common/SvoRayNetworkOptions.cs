@@ -66,6 +66,21 @@ public static class SvoRayNetworkOptions
         => preset is not null
            && ChineseResolverMarks.Any(mark => preset.Contains(mark, StringComparison.OrdinalIgnoreCase));
 
+    private static int _fragmentOnSingboxNoted;
+
+    /// <summary>
+    /// With sing-box the fragment switch only turns on its TLS fragmenting with sing-box's own
+    /// fixed parameters: the packets, lengths, intervals and max split are Xray's. Logged once per
+    /// run, the first time a sing-box config is built with fragment on.
+    /// </summary>
+    public static void NoteFragmentOnSingbox()
+    {
+        if (Interlocked.Exchange(ref _fragmentOnSingboxNoted, 1) == 0)
+        {
+            Logging.SaveLog("SvoRay: fragment is on with sing-box, which splits the TLS handshake with its own fixed settings; the packets, length, interval and max split settings apply to Xray only");
+        }
+    }
+
     /// <summary>
     /// The check v2rayN's settings window runs on the fragment parameters: each length and interval
     /// is a number or a range ("10-20"), the max split empty or a range from 0 to 10000.

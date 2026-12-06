@@ -11,7 +11,7 @@
 - [The server does not answer, or "Connection error"](#the-server-does-not-answer-or-connection-error)
 - [A bank, Gosuslugi or another Russian site does not open](#a-bank-gosuslugi-or-another-russian-site-does-not-open)
 - [A game or Discord does not go the way it should](#a-game-or-discord-does-not-go-the-way-it-should)
-- [FreeTurn asks for a captcha](#freeturn-asks-for-a-captcha)
+- [FreeTurn asks you to sign in to VK](#freeturn-asks-you-to-sign-in-to-vk)
 - [The window is gone](#the-window-is-gone)
 
 **Questions**
@@ -96,12 +96,12 @@ via VPN except the list" and press **"Russia preset"**, or add the site's domain
 - **A game has no internet with the Kill Switch on** in Proxy mode — that is expected; see
   [Kill Switch and Proxy mode](kill-switch.md#kill-switch-and-proxy-mode).
 
-## FreeTurn asks for a captcha
+## FreeTurn asks you to sign in to VK
 
-SvoRay opens a "VK captcha" window by itself; solve the captcha there and the window closes. If
-SvoRay is in the tray, click the notification or **"Open captcha"** on Home. Without WebView2 the
-captcha opens in your browser. See the
-[FreeTurn chapter](freeturn.md#captcha).
+Since version 5 the FreeTurn client joins the call from your VK account. SvoRay opens a "Sign in to
+VK" window by itself; sign in there and the window closes. If SvoRay is in the tray, click the
+notification or **"Sign in to VK"** on Home. A VK WorkSpace guest link needs no sign-in. See the
+[FreeTurn chapter](freeturn.md#sign-in-to-vk).
 
 ## The window is gone
 

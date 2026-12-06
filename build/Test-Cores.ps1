@@ -21,6 +21,9 @@ if (-not ($files | Where-Object Name -like 'xray-*') -or -not ($files | Where-Ob
     throw "No generated configs in $Fixtures. Run build\Verify-Build.ps1, which writes them first."
 }
 
+. (Join-Path $PSScriptRoot 'CoreWarnings.ps1')
+$allowlist = Join-Path $PSScriptRoot 'core-warnings-allowlist.txt'
+
 $env:XRAY_LOCATION_ASSET = $BinDir
 # The cores log warnings to stderr. Windows PowerShell turns redirected stderr into error records,
 # which 'Stop' would throw on: only the exit code and the output text decide here.
@@ -35,12 +38,22 @@ foreach ($file in $files) {
         $output = & $singbox check -c $file.FullName -D $BinDir 2>&1 | ForEach-Object { "$_" } | Out-String
         $ok = $LASTEXITCODE -eq 0
     }
+    # A sing-box "deprecated" message fails the gate unless core-warnings-allowlist.txt accepts it
+    # (with a reason): the option it names will stop working in a later core.
+    $deprecated = @()
+    if ($file.Name -like 'singbox-*') {
+        $deprecated = @(Get-UnallowedDeprecations $output $allowlist)
+        if ($ok -and $deprecated.Count -gt 0) { $ok = $false }
+    }
     $warn = ($output -split "`n" | Where-Object { $_ -match '(?i)deprecat|\[Warning\]|WARN' }) -join ' | '
     if ($ok) {
         Write-Host "ok    $($file.Name)$(if ($warn) { "  ($warn)" })"
     }
     else {
         Write-Host "FAIL  $($file.Name)`n$output"
+        if ($deprecated.Count -gt 0) {
+            Write-Host "Deprecated, and not accepted in build\core-warnings-allowlist.txt: $($deprecated -join ' | ')"
+        }
         $failed += $file.Name
     }
 }

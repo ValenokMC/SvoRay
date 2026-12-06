@@ -2424,6 +2424,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayAutoStartFailed" xml:space="preserve">
     <value>Autostart could not be changed</value>
   </data>
+  <data name="SvoRayAutoStartUnprotected" xml:space="preserve">
+    <value>SvoRay did not set up starting with Windows: {0} can be changed without administrator rights, so SvoRay could have been replaced, and Windows would start the replacement as administrator at every logon. Install SvoRay with its installer (into Program Files), or move SvoRay&apos;s folder somewhere only administrators can change.</value>
+  </data>
   <data name="menuAddCustomOutboundServer" xml:space="preserve">
     <value>Add a custom outbound</value>
   </data>
@@ -2479,7 +2482,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>FreeTurn links with AmneziaWG are not supported yet.</value>
   </data>
   <data name="SvoRayFreeTurnDescription" xml:space="preserve">
-    <value>Connects through the relay of VK calls. It works when the mobile operator lets only whitelisted sites through. You need a FreeTurn link from the server owner and a VK call link.</value>
+    <value>Connects through the relay of VK calls. It works when the mobile operator lets only whitelisted sites through. You need a FreeTurn link from the server owner, a VK call link and your VK account.</value>
   </data>
   <data name="SvoRayFreeTurnLinkLabel" xml:space="preserve">
     <value>FreeTurn link</value>
@@ -2500,7 +2503,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>VK call link</value>
   </data>
   <data name="SvoRayFreeTurnCallLinkHelp" xml:space="preserve">
-    <value>Start a call in VK, copy its link and do not end the call.</value>
+    <value>Start a call in VK, copy its link and do not end the call. A VK WorkSpace guest link (calls.myteam.mail.ru/join/…) works too and needs no VK sign-in.</value>
   </data>
   <data name="SvoRayFreeTurnCallLinkInvalid" xml:space="preserve">
     <value>A link like https://… is needed, without spaces.</value>
@@ -2523,9 +2526,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayFreeTurnStateStarting" xml:space="preserve">
     <value>Getting access to the VK relay…</value>
   </data>
-  <data name="SvoRayFreeTurnStateCaptcha" xml:space="preserve">
-    <value>VK asks for a captcha. Press “Open captcha” and solve it in the browser.</value>
-  </data>
   <data name="SvoRayFreeTurnStateConnected" xml:space="preserve">
     <value>Connected through the VK relay.</value>
   </data>
@@ -2537,9 +2537,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayFreeTurnLastError" xml:space="preserve">
     <value>Last error: {0}</value>
-  </data>
-  <data name="SvoRayFreeTurnOpenCaptcha" xml:space="preserve">
-    <value>Open captcha</value>
   </data>
   <data name="SvoRayFreeTurnMissingClient" xml:space="preserve">
     <value>The FreeTurn client is missing from the program folder. Reinstall SvoRay.</value>
@@ -2774,7 +2771,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Split the TLS handshake</value>
   </data>
   <data name="SvoRayBypassFragmentTip" xml:space="preserve">
-    <value>Sends the first packets of a connection in pieces, so the provider's filter cannot read the site name. The start of a connection may get a little slower.</value>
+    <value>Sends the first packets of a connection in pieces, so the provider's filter cannot read the site name. The start of a connection may get a little slower. The packet, length and interval settings below work with Xray only; sing-box splits with its own fixed settings.</value>
   </data>
   <data name="SvoRayBypassRangeTip" xml:space="preserve">
     <value>Bytes: a number or a range such as 50-100; several separated by commas.</value>
@@ -3455,15 +3452,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRaySubsNoLinkGroup" xml:space="preserve">
     <value>group without a link</value>
   </data>
-  <data name="SvoRayFreeTurnCaptchaAddress" xml:space="preserve">
-    <value>Or open this address in your browser:</value>
-  </data>
-  <data name="SvoRayFreeTurnCopy" xml:space="preserve">
-    <value>Copy</value>
-  </data>
-  <data name="SvoRayFreeTurnCopied" xml:space="preserve">
-    <value>Copied</value>
-  </data>
   <data name="SvoRayAppExpertGroupTitle" xml:space="preserve">
     <value>For experts</value>
   </data>
@@ -3758,18 +3746,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRaySupportCoresTip" xml:space="preserve">
     <value>SvoRay ships these cores at versions it pins and tests.</value>
   </data>
-  <data name="SvoRayFreeTurnCaptchaBanner" xml:space="preserve">
-    <value>VK asks for a captcha: solve it to connect through FreeTurn.</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaCopied" xml:space="preserve">
-    <value>Address copied: {0}. Open it in your browser.</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaNotifyTitle" xml:space="preserve">
-    <value>VK asks for a captcha</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaNotifyText" xml:space="preserve">
-    <value>Click to open it. FreeTurn connects once it is solved.</value>
-  </data>
   <data name="SvoRayValueDefault" xml:space="preserve">
     <value>Default</value>
   </data>
@@ -3957,8 +3933,8 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>1. Paste the FreeTurn link into “FreeTurn link” below and press “Add”.
 2. Start a call in VK and keep it going while you use FreeTurn.
 3. Copy the call’s link, paste it into “VK call link” and press “Save”.
-4. On the Home screen pick the server “FreeTurn · …” and connect.
-5. If VK asks for a captcha, the Home screen says so: press “Open captcha” and solve it.</value>
+4. Press “Sign in to VK” and sign in to your account: FreeTurn joins the call from it. A VK WorkSpace guest link needs no sign-in.
+5. On the Home screen pick the server “FreeTurn · …” and connect.</value>
   </data>
   <data name="SvoRayBypassMoreFreeTurn" xml:space="preserve">
     <value>More: FreeTurn</value>
@@ -3973,13 +3949,13 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Streams</value>
   </data>
   <data name="SvoRayFreeTurnStreamsTip" xml:space="preserve">
-    <value>Parallel streams through the VK relay, 1 to 64; 0 keeps the link’s (for VK the client takes 12). More streams can be faster and steadier, but need more VK logins, so captchas come more often.</value>
+    <value>Parallel streams through the VK relay, 1 to 64; 0 keeps the link’s (for VK the client takes 12). More streams can be faster and steadier, but mean more requests to VK from your account.</value>
   </data>
   <data name="SvoRayFreeTurnStreamsPerCred" xml:space="preserve">
     <value>Streams per VK login</value>
   </data>
   <data name="SvoRayFreeTurnStreamsPerCredTip" xml:space="preserve">
-    <value>How many streams share one VK login, 1 to 64; 0 keeps the link’s (the client takes 12). Fewer per login means more logins and more captchas.</value>
+    <value>How many streams share one set of VK relay credentials, 1 to 64; 0 keeps the link’s (the client takes 12). Fewer per set means more requests to VK from your account.</value>
   </data>
   <data name="SvoRayFreeTurnTransport" xml:space="preserve">
     <value>Transport to the VK relay</value>
@@ -4001,7 +3977,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayFreeTurnGuideProblems" xml:space="preserve">
     <value>• It does not connect: the VK call must still be on. If it ended, start a new one, paste its link and press “Save”.
-• VK asks for a captcha: press “Open captcha” on the Home screen and solve it; then it connects by itself.
+• It asks you to sign in to VK: the sign-in expired or VK turned it down. Press “Sign in to VK” on the Home screen and sign in again. If the VK page does not load, turn the VPN off or pick another server, then sign in.
 • The server does not let you in: the server owner has to allow your Client ID, shown in the status box below.
 • It is slow: with settings for experts on, try UDP or more streams under “More: FreeTurn”.</value>
   </data>
@@ -4053,21 +4029,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayAutoFailed" xml:space="preserve">
     <value>Could not change the auto choice</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaSolved" xml:space="preserve">
-    <value>Captcha solved: FreeTurn is connecting</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaSolvedTitle" xml:space="preserve">
-    <value>Captcha solved</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaSolvedText" xml:space="preserve">
-    <value>FreeTurn is connecting.</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaWindowTitle" xml:space="preserve">
-    <value>VK captcha</value>
-  </data>
-  <data name="SvoRayFreeTurnCaptchaLoading" xml:space="preserve">
-    <value>Loading the captcha…</value>
   </data>
   <data name="SvoRaySubscriptionNotUpdating" xml:space="preserve">
     <value>Subscription &quot;{0}&quot; is not updating (last success: {1})</value>
@@ -4156,5 +4117,59 @@ The password is also shown in Network, "Access from the local network".</value>
   </data>
   <data name="SvoRayRussiaOfferDone" xml:space="preserve">
     <value>Russian sites now go directly ({0} added)</value>
+  </data>
+  <data name="SvoRayFreeTurnStateVkLogin" xml:space="preserve">
+    <value>Sign in to VK: FreeTurn joins the call from your VK account. Press “Sign in to VK”.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLogin" xml:space="preserve">
+    <value>Sign in to VK</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLogout" xml:space="preserve">
+    <value>Sign out of VK</value>
+  </data>
+  <data name="SvoRayFreeTurnVkSignedIn" xml:space="preserve">
+    <value>Signed in to VK: FreeTurn joins the call from your account. The VK session is kept on this computer only.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkSignedOut" xml:space="preserve">
+    <value>Not signed in to VK. For a VK call FreeTurn needs your VK account.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoggedOut" xml:space="preserve">
+    <value>Signed out of VK in SvoRay. A FreeTurn connection that is up keeps going until it reconnects.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkNoWebView" xml:space="preserve">
+    <value>Signing in to VK needs the Microsoft Edge WebView2 Runtime. Install it from Microsoft’s website and restart SvoRay. A VK WorkSpace guest link needs no sign-in.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginBanner" xml:space="preserve">
+    <value>FreeTurn: sign in to VK to connect through the call.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginNotifyTitle" xml:space="preserve">
+    <value>Sign in to VK</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginNotifyText" xml:space="preserve">
+    <value>Click to sign in. FreeTurn connects once you have.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginDone" xml:space="preserve">
+    <value>Signed in to VK: FreeTurn is connecting</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginFailed" xml:space="preserve">
+    <value>The VK sign-in could not be saved. The log has the details.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginWindowTitle" xml:space="preserve">
+    <value>Sign in to VK</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginLoading" xml:space="preserve">
+    <value>Loading VK…</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginHint" xml:space="preserve">
+    <value>Sign in to your VK account: the window closes by itself, or press “Done”. Only VK sees your password and codes. If the page does not load, turn the VPN off or pick another server.</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginFinish" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="SvoRayFreeTurnVkLoginNothing" xml:space="preserve">
+    <value>No sign-in found: sign in to your VK account first.</value>
+  </data>
+  <data name="SvoRayForeignVpnRoute" xml:space="preserve">
+    <value>Another VPN ({0}) is on too</value>
   </data>
 </root>

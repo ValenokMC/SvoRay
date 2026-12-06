@@ -126,7 +126,7 @@ public static class ServerSwitchCandidates
     }
 
     /// <summary>The same checks the config generators make before they accept a server.</summary>
-    private static bool CoreCanRun(ECoreType coreType, ProfileItem profile)
+    public static bool CoreCanRun(ECoreType coreType, ProfileItem profile)
     {
         return coreType switch
         {

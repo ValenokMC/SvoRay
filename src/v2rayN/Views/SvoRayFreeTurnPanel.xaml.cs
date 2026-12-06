@@ -5,8 +5,8 @@ namespace v2rayN.Views;
 
 /// <summary>
 /// The FreeTurn section of the "Bypassing blocks" page: adds FreeTurn connections, keeps their VK
-/// call link and shows what the FreeTurn client is doing. The work is in
-/// <see cref="SvoRayFreeTurnSettings"/>; this only shows it.
+/// call link, signs in to VK and shows what the FreeTurn client is doing. The work is in
+/// <see cref="SvoRayFreeTurnSettings"/> and <see cref="SvoRayFreeTurnLogin"/>; this only shows it.
 /// </summary>
 public partial class SvoRayFreeTurnPanel : UserControl
 {
@@ -14,7 +14,6 @@ public partial class SvoRayFreeTurnPanel : UserControl
     private static event Action? Requested;
 
     private List<ProfileItem> _profiles = [];
-    private string? _captchaUrl;
 
     public SvoRayFreeTurnPanel()
     {
@@ -22,9 +21,16 @@ public partial class SvoRayFreeTurnPanel : UserControl
 
         btnAdd.Click += async (_, _) => await AddAsync();
         btnSave.Click += async (_, _) => await SaveAsync();
-        btnCaptcha.Click += (_, _) => OpenCaptcha();
-        btnCopyCaptcha.Click += (_, _) => CopyCaptchaAddress();
+        btnVkLogin.Click += (_, _) => SvoRayFreeTurnLogin.Open();
+        btnVkLogout.Click += (_, _) => SvoRayFreeTurnLogin.SignOut();
         cmbProfiles.SelectionChanged += (_, _) => ShowSelected();
+        txtCallLink.TextChanged += (_, _) =>
+        {
+            if (cmbProfiles.SelectedItem is ProfileItem selected)
+            {
+                ShowVkAccount(selected);
+            }
+        };
         // Fixed addresses only, as on the Support page; the guide in the language of the UI.
         btnGuideDocs.Click += (_, _) =>
             SvoRayUrlOpener.Open(SvoRaySupportLinks.FreeTurnGuide(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName));
@@ -33,6 +39,7 @@ public partial class SvoRayFreeTurnPanel : UserControl
         Loaded += async (_, _) =>
         {
             SvoRayFreeTurnManager.Instance.Changed += OnClientsChanged;
+            SvoRayVkSession.Instance.Changed += OnClientsChanged;
             Requested += OnRequested;
             borderMissingClient.Visibility = SvoRayFreeTurnManager.Instance.InstalledClientExe() is null
                 ? Visibility.Visible
@@ -47,6 +54,7 @@ public partial class SvoRayFreeTurnPanel : UserControl
         Unloaded += (_, _) =>
         {
             SvoRayFreeTurnManager.Instance.Changed -= OnClientsChanged;
+            SvoRayVkSession.Instance.Changed -= OnClientsChanged;
             Requested -= OnRequested;
         };
     }
@@ -153,40 +161,32 @@ public partial class SvoRayFreeTurnPanel : UserControl
             ESvoRayFreeTurnState.Failed => SvoRayPalette.Danger,
             _ => SvoRayPalette.Text,
         };
-        _captchaUrl = status?.State == ESvoRayFreeTurnState.WaitingForCaptcha ? status.CaptchaUrl : null;
-        var showCaptcha = _captchaUrl == SvoRayFreeTurnClient.CaptchaPageUrl;
-        panelCaptcha.Visibility = showCaptcha ? Visibility.Visible : Visibility.Collapsed;
-        if (!showCaptcha)
+        ShowVkAccount(profile);
+    }
+
+    /// <summary>The VK account part: only for a VK call, which is joined from the user's account.</summary>
+    private void ShowVkAccount(ProfileItem profile)
+    {
+        // The call link as typed counts too: a WorkSpace guest link needs no account.
+        var needed = SvoRayFreeTurnSettings.NeedsVkSession(profile, txtCallLink.Text);
+        panelVk.Visibility = needed ? Visibility.Visible : Visibility.Collapsed;
+        if (!needed)
         {
-            btnCopyCaptcha.Content = ResUI.SvoRayFreeTurnCopy;
+            return;
         }
-        else
-        {
-            txtCaptchaAddress.Text = SvoRayFreeTurnClient.CaptchaPageUrl;
-            // Explorer is started from a fixed path only; without it the button would do nothing.
-            btnCaptcha.Visibility = SvoRayFreeTurnCaptcha.CanOpen ? Visibility.Visible : Visibility.Collapsed;
-        }
+        var signedIn = SvoRayVkSession.Instance.Exists();
+        var canOpen = SvoRayFreeTurnLogin.CanOpen;
+        txtVkAccount.Text = signedIn ? ResUI.SvoRayFreeTurnVkSignedIn
+            : canOpen ? ResUI.SvoRayFreeTurnVkSignedOut
+            : ResUI.SvoRayFreeTurnVkSignedOut + Environment.NewLine + ResUI.SvoRayFreeTurnVkNoWebView;
+        txtVkAccount.Foreground = signedIn ? SvoRayPalette.TextSecondary : SvoRayPalette.Warning;
+        btnVkLogin.Visibility = canOpen ? Visibility.Visible : Visibility.Collapsed;
+        btnVkLogout.Visibility = signedIn ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnClientsChanged()
     {
         Dispatcher.BeginInvoke(ShowStatus);
-    }
-
-    private void OpenCaptcha()
-    {
-        // Windows on another drive: the address below with its copy button is the way then; no
-        // other launch is tried.
-        if (_captchaUrl == SvoRayFreeTurnClient.CaptchaPageUrl)
-        {
-            SvoRayFreeTurnCaptcha.Open();
-        }
-    }
-
-    private void CopyCaptchaAddress()
-    {
-        WindowsUtils.SetClipboardData(SvoRayFreeTurnClient.CaptchaPageUrl);
-        btnCopyCaptcha.Content = ResUI.SvoRayFreeTurnCopied;
     }
 
     private static void ShowResult(TextBlock target, string message, bool isError)

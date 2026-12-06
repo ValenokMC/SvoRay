@@ -52,7 +52,7 @@ public partial class CoreConfigV2rayService
                 tunInbound.settings.name = context.IsMacOS ? $"utun{new Random().Next(99)}" : "xray_tun";
                 tunInbound.settings.MTU = _config.TunModeItem.Mtu;
 
-                var address = _config.TunModeItem.IPv4Address.NullIfEmpty() ?? Global.TunIPv4Address.First();
+                var address = SvoRayTunAddress.ForThisComputer(_config.TunModeItem.IPv4Address);
                 tunInbound.settings.gateway = [address];
                 // Without ::/0, IPv6 bypasses the tunnel. Skip it only when the host has no global IPv6
                 // address and EnableIPv6Address is off; NAT66 hosts have only ULA addresses.
