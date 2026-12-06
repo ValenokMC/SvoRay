@@ -32,9 +32,10 @@ $rest = $text.Substring($start.Index + $start.Length)
 $next = [regex]::Match($rest, '(?m)^## ')
 $body = if ($next.Success) { $rest.Substring(0, $next.Index) } else { $rest }
 if ([string]::IsNullOrWhiteSpace($body)) {
-    $body = "`nCore and maintenance update."
+    $body = "`nCore and maintenance update.`n`nОбновление ядер и технические исправления."
 }
 
 $notes = "# SvoRay $Version`n`n" + $body.Trim() + "`n`n" +
-    "SvoRay offers this update by itself. Installer checksums: ``SHA256SUMS.txt``.`n"
+    "SvoRay offers this update by itself. Installer checksums: ``SHA256SUMS.txt``.`n`n" +
+    "SvoRay предложит это обновление сам. Контрольные суммы установщиков: ``SHA256SUMS.txt``.`n"
 Set-Content -LiteralPath $OutFile -Value $notes -Encoding utf8 -NoNewline

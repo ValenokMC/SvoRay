@@ -26,6 +26,22 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Changed
 
+- **Updates keep working when GitHub's API limit is used up.** GitHub allows 60 API requests an
+  hour to one address, and a shared address (an office, a mobile network) can use them all, which
+  used to look like "no update found". SvoRay now notes when the limit ends, stops asking the API
+  until then, and finds the latest release through its web page and downloads the installer from
+  the `releases/latest/download` address; the installer is still checked against `SHA256SUMS.txt`.
+- **The release gate fails on sing-box deprecation warnings.** A generated config that makes
+  `sing-box check` print "deprecated" now stops a release unless the message is listed, with a
+  reason, in `build/core-warnings-allowlist.txt`. The gate also runs on pull requests that change
+  the build scripts, the core pins or the config generation.
+- **Third-party GitHub Actions are pinned to a commit.** The workflows no longer follow a movable
+  tag. Release notes written by the bot are in Russian as well as English.
+- **The fragment setting says it is for Xray.** With sing-box the switch splits the TLS handshake
+  with sing-box's own fixed settings, and the packets, length and interval fields do not apply; the
+  hint on the Bypassing blocks page and the log now say so.
+- **The program declares Windows 10 and 11 support** in its manifest, so Windows no longer treats it
+  as an older program. Tests now also cover settings and updates in a Cyrillic folder.
 - **FreeTurn moves to free-turn-proxy 5.1.0 and signs in to VK instead of solving a captcha.**
   Client 5 no longer joins a VK call anonymously: it joins from your VK account. The first time a
   FreeTurn connection needs it (or when you press "Sign in to VK" in the FreeTurn section or on

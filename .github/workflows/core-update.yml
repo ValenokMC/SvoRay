@@ -85,7 +85,7 @@ jobs:
     steps:
       # No token stays in the checkout: the gate runs the tests and the new cores in it.
       - name: Check out the release branch
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.check.outputs.sha }}
           path: app
@@ -93,7 +93,7 @@ jobs:
 
       # The bot's own script from main, so it does not depend on the copy release has.
       - name: Check out the bot's scripts
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
           path: tools
@@ -121,7 +121,7 @@ jobs:
 
       - name: Hand on the patch
         if: steps.pins.outputs.changed == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cores-patch
           path: out/cores.patch
@@ -130,7 +130,7 @@ jobs:
 
       - name: Set up .NET 10
         if: steps.pins.outputs.changed == 'true'
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
 
@@ -163,13 +163,13 @@ jobs:
 
     steps:
       - name: Check out the release branch
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.check.outputs.sha }}
           persist-credentials: false
 
       - name: Fetch the patch
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cores-patch
           path: ${{ runner.temp }}/cores

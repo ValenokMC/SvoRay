@@ -1,0 +1,4 @@
+# sing-box "deprecated" messages the release gate (Test-Cores.ps1) accepts for now. Any other
+# deprecation in `sing-box check` of a generated config fails the gate.
+# One per line:  <text the message contains> :: <why it is accepted>
+# Remove a line when the config no longer triggers it.

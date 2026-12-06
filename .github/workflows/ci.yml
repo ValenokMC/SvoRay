@@ -26,10 +26,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up .NET 10
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
 
@@ -60,3 +60,56 @@ jobs:
       - name: Installer script tests
         shell: pwsh
         run: ./build/tests/Stop-SvoRayProcesses.Tests.ps1
+
+      # The silent update path: the installer script against the arguments the app passes it.
+      - name: Silent install script tests
+        shell: pwsh
+        run: ./build/tests/Installer-SilentPath.Tests.ps1
+
+      # The text the Release workflow publishes when no hand-written notes exist.
+      - name: Release notes script tests
+        shell: pwsh
+        run: ./build/tests/Get-ReleaseNotes.Tests.ps1
+
+      # Which core warnings fail the release gate.
+      - name: Core warning gate tests
+        shell: pwsh
+        run: ./build/tests/CoreWarnings.Tests.ps1
+
+  # The release gate (tests, publish with the pinned cores, every generated config through the
+  # cores) on pull requests that could change what it checks. Not a required check: it is slow
+  # and only matters when the build scripts, the core pins or the config generation change. The
+  # job always starts, so the pull request never waits for a check that is skipped; when no such
+  # file changed, its steps are skipped.
+  release-gate:
+    name: Release gate
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The merge commit and its first parent (the base branch), to see what the pull request changes.
+          fetch-depth: 2
+
+      - name: Find out if the gate is needed
+        id: scope
+        shell: pwsh
+        run: |
+          $changed = @(git diff --name-only HEAD^1 HEAD)
+          $needed = @($changed | Where-Object { $_ -like 'build/*' -or $_ -like 'src/ServiceLib/Services/CoreConfig/*' })
+          Write-Host "Changed files: $($changed.Count); touching the gate: $($needed.Count)"
+          "needed=$(if ($needed.Count -gt 0) { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
+
+      - name: Set up .NET 10
+        if: steps.scope.outputs.needed == 'true'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run the release gate
+        if: steps.scope.outputs.needed == 'true'
+        shell: powershell
+        run: .\build\Verify-Build.ps1 -Version 0.0.0
