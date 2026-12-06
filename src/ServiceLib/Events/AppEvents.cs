@@ -23,4 +23,11 @@ public static class AppEvents
     /// servers was picked by hand; carries the subscription's label (<see cref="SvoRayAutoServer"/>).
     /// </summary>
     public static readonly EventChannel<string> SvoRayAutoServerTurnedOff = new();
+
+    /// <summary>
+    /// One line of the running core's output (the main core only: not the pre-socks core, nor the
+    /// test cores of a delay test), for <see cref="SvoRayCoreTrouble"/>. Raised on the thread that
+    /// reads the core's output.
+    /// </summary>
+    public static readonly EventChannel<string> SvoRayCoreLineReceived = new();
 }

@@ -5,6 +5,21 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Changed
+
+- **A failing server is noticed sooner.** SvoRay now also reads the running core's log: when many
+  connections through the server fail within a few seconds (it cannot be reached, refuses, or its
+  TLS or REALITY handshake fails, for several different sites), the check that normally runs once a
+  minute runs at once, and a second one ten seconds later. The usual rules still decide what
+  follows: two failed checks in a row, the minimum time between moves, no moves for speed during a
+  game, and the longer intervals on a metered connection. With "Auto (fastest)" on, the move to a
+  server that answers comes sooner; without it, the "No response from the server" notice comes
+  sooner, and the server is never switched. Failures of direct and blocked routes and of names
+  that do not exist are not counted, and the early check runs at most once a minute (every four
+  minutes on a metered connection). sing-box reports these failures at its default log level;
+  Xray reports most of them only at the "info" level, so with Xray the minute check still finds
+  most of them.
+
 ## 0.8.2 — 6 December 2026
 
 ### Added

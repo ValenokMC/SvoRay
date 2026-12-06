@@ -477,6 +477,19 @@ public class CoreManager
         await _updateFunc?.Invoke(notify, msg);
     }
 
+    /// <summary>
+    /// The main core's output: to the log like every core's, and to SvoRay's watch for a failing
+    /// server (<see cref="AppEvents.SvoRayCoreLineReceived"/>).
+    /// </summary>
+    private Task MainCoreOutput(bool notify, string msg)
+    {
+        if (!notify)
+        {
+            AppEvents.SvoRayCoreLineReceived.Publish(msg);
+        }
+        return _updateFunc?.Invoke(notify, msg) ?? Task.CompletedTask;
+    }
+
     private static async Task WaitForProxyPort(CoreConfigContext? preContext)
     {
         if (preContext is null)
@@ -639,7 +652,7 @@ public class CoreManager
             displayLog: displayLog,
             redirectInput: false,
             environmentVars: environmentVars,
-            updateFunc: _updateFunc
+            updateFunc: configPath == Global.CoreConfigFileName ? MainCoreOutput : _updateFunc
         );
 
         await procService.StartAsync();
