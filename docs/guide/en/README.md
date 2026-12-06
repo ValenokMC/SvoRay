@@ -37,10 +37,6 @@ later).
 The menu is the strip on the left. Every section is an icon with a short name under it, always
 in view, and Home is at the top. Hover an icon to see the section's full name.
 
-<p align="center">
-  <img src="../../images/en/menu-dark.png" alt="SvoRay's section menu" width="380">
-</p>
-
 | Section | What is there |
 | --- | --- |
 | **Home** | The power button, Proxy/TUN, the server, game mode, Kill Switch, routing |
