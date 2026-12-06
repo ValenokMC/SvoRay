@@ -1,7 +1,51 @@
-﻿# Changelog
+# Changelog
 
 All notable changes to SvoRay. Dates are the release dates of the installer published under
 [Releases](../../releases). Detailed Russian notes live in [`docs/`](docs).
+
+## Unreleased
+
+### Added
+
+- **Game folders show where they are.** In the Routing page's "Game mode" group, every game,
+  library and launcher SvoRay found by itself now shows its folder path (cut in the middle when it
+  is long, the whole path in the tooltip, "Copy path" on right-click), with a button that opens
+  the folder in Explorer. A library found on several drives is one row with a line per folder.
+  Your own game folders have the same button, and a folder that is no longer there is marked
+  "Folder not found". A refresh button searches for games again. Folders open with your rights,
+  not SvoRay's administrator rights, and only existing folders on a local drive are opened.
+- **"Auto (fastest)" fails over inside the core.** For a subscription with "Auto (fastest)" on,
+  the VPN core now keeps up to three of the subscription's servers in reserve and checks them
+  every 30 seconds (every 2 minutes on a metered connection), each through the server itself.
+  When the server in use stops answering, new connections go through a reserve server at once:
+  no reconnect, no restart of the core and no gap in the kill switch. Home shows the server the
+  core actually uses, and SvoRay then makes it its choice; the moves to a clearly faster server
+  and the move to the other core's servers work as before. The kill switch lets the core reach
+  the reserve servers, on their own ports, and no other server. Xray uses a balancer that
+  prefers the chosen server, sing-box a URL-test group in front of the server selector. Not for
+  WireGuard, FreeTurn, WARP, chains or custom configs; with "Auto (fastest)" off the core's
+  config is exactly as before.
+
+### Changed
+
+- **The navigation rail shows a name under every icon.** The menu (☰) button and the panel that
+  slid out over the page are gone: the rail on the left is a little wider and each section is an
+  icon with a short name under it, always in view, the way Teams, Slack and Outlook do it. Home
+  is the first item at the top; Log, Support and Classic v2rayN, the update button and the
+  connection dot stay at the bottom. The full name is still the tooltip. The option to pin the
+  menu beside the page is removed with the panel; the version is on the Support page.
+- **A failing server is noticed sooner.** SvoRay now also reads the running core's log: when many
+  connections through the server fail within a few seconds (it cannot be reached, refuses, or its
+  TLS or REALITY handshake fails, for several different sites), the check that normally runs once a
+  minute runs at once, and a second one ten seconds later. The usual rules still decide what
+  follows: two failed checks in a row, the minimum time between moves, no moves for speed during a
+  game, and the longer intervals on a metered connection. With "Auto (fastest)" on, the move to a
+  server that answers comes sooner; without it, the "No response from the server" notice comes
+  sooner, and the server is never switched. Failures of direct and blocked routes and of names
+  that do not exist are not counted, and the early check runs at most once a minute (every four
+  minutes on a metered connection). sing-box reports these failures at its default log level;
+  Xray reports most of them only at the "info" level, so with Xray the minute check still finds
+  most of them.
 
 ## 0.8.2 — 6 December 2026
 

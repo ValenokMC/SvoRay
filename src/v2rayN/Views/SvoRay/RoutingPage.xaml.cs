@@ -35,6 +35,9 @@ public partial class RoutingPage
     /// <summary>Counts the scans for games, so only the latest one fills the list.</summary>
     private int _gamesScan;
 
+    /// <summary>The user's own folders as the list shows them, as last checked on disk.</summary>
+    private List<SvoRayFolderLine>? _gameFolderLines;
+
     public RoutingPage()
     {
         // v2rayN's domain strategies are config fields: they go through the binder and the save
@@ -45,7 +48,6 @@ public partial class RoutingPage
         SvoRayPanelDialogs.EnsureInstalled();
 
         lstDomains.ItemsSource = _draft.Domains;
-        lstGameFolders.ItemsSource = _draft.GameFolders;
         _draft.Changed += (_, _) =>
         {
             ShowDraft();
@@ -73,6 +75,7 @@ public partial class RoutingPage
             }
         };
         btnAddGameFolder.Click += (_, _) => AddGameFolder();
+        btnRescanGames.Click += (_, _) => ScanGames();
 
         RoutingUi.ForwardWheel(lstDomains, PageScroll);
         RoutingUi.ForwardWheel(lstRoutingSets, PageScroll);
@@ -120,6 +123,8 @@ public partial class RoutingPage
             LoadSets();
         }
         ReopenParked();
+        // A folder may have gone, or come back with its drive, while another section was shown.
+        ShowGameFolders(recheck: true);
         ScanGames();
     }
 
@@ -211,6 +216,24 @@ public partial class RoutingPage
         var listOff = _draft.Mode == ESvoRayRoutingMode.ListOff;
         bdListOff.Visibility = listOff ? Visibility.Visible : Visibility.Collapsed;
         bdDomains.Opacity = listOff ? 0.55 : 1;
+
+        ShowGameFolders(recheck: false);
+    }
+
+    /// <summary>
+    /// The user's own folders with their paths and whether each is still there. Checked again only
+    /// when the list changed or <paramref name="recheck"/> asks for it: the draft says it changed
+    /// for every domain too.
+    /// </summary>
+    private void ShowGameFolders(bool recheck)
+    {
+        if (!recheck && _gameFolderLines is { } shown
+            && shown.Select(line => line.Path).SequenceEqual(_draft.GameFolders, StringComparer.Ordinal))
+        {
+            return;
+        }
+        _gameFolderLines = _draft.GameFolders.Select(SvoRayFolderLine.Check).ToList();
+        lstGameFolders.ItemsSource = _gameFolderLines;
     }
 
     private void ClearDomains()
@@ -335,10 +358,48 @@ public partial class RoutingPage
     }
 
     /// <summary>
+    /// "Open folder" of a game folder, the button or the path's menu: Explorer with the user's
+    /// rights (SvoRayFolderOpener checks the path first). A folder that has gone since the list
+    /// was built is said so, and both lists are checked again.
+    /// </summary>
+    private void BtnOpenFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string folder })
+        {
+            return;
+        }
+        switch (SvoRayFolderOpener.Open(folder))
+        {
+            case ESvoRayFolderOpen.Opened:
+                break;
+
+            case ESvoRayFolderOpen.NotFound:
+                ShowStatus(ResUI.SvoRayFolderGone, true);
+                ShowGameFolders(recheck: true);
+                ScanGames();
+                break;
+
+            default:
+                ShowStatus(ResUI.SvoRayFolderOpenFailed, true);
+                break;
+        }
+    }
+
+    private void MenuCopyPath_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string folder } && folder.IsNotEmpty())
+        {
+            WindowsUtils.SetClipboardData(folder);
+            ShowStatus(ResUI.SvoRayPathCopied, false);
+        }
+    }
+
+    /// <summary>
     /// Fills the "found automatically" list off the UI thread: the scan reads the registry and the
     /// launchers' files, and checks every folder on disk. It is the call the routing makes on
     /// connect, with the saved folders of the user, so the list shows what the rule gets. The
-    /// previous list stays up while a new scan runs; only the first one says it is looking.
+    /// previous list stays up while a new scan runs; only the first one says it is looking. The
+    /// refresh button runs it again, for a game installed while the page is open.
     /// </summary>
     private async void ScanGames()
     {
@@ -348,25 +409,41 @@ public partial class RoutingPage
             txtFoundGamesState.Text = ResUI.SvoRayFoundGamesSearching;
             txtFoundGamesState.Visibility = Visibility.Visible;
         }
+        btnRescanGames.IsEnabled = false;
 
         var custom = _config.SvoRayItem.CustomGameFolders?.ToList() ?? [];
         List<SvoRayGameFolder> found;
+        Dictionary<string, SvoRayFolderLine> lines;
         try
         {
-            found = await Task.Run(() => SvoRayGames.FindGameFolderDetails(custom));
+            (found, lines) = await Task.Run(() =>
+            {
+                var folders = SvoRayGames.FindGameFolderDetails(custom);
+                // The disk is checked here too, not on the UI thread: a folder per line.
+                var checkedLines = new Dictionary<string, SvoRayFolderLine>(StringComparer.Ordinal);
+                foreach (var folder in folders.Where(folder => !folder.IsCustom))
+                {
+                    checkedLines[folder.Path] = SvoRayFolderLine.Check(folder.Path);
+                }
+                return (folders, checkedLines);
+            });
         }
         catch (Exception ex)
         {
             Logging.SaveLog("SvoRay found games", ex);
             found = [];
+            lines = [];
         }
         if (scan != _gamesScan)
         {
             return;
         }
+        btnRescanGames.IsEnabled = true;
 
-        // Named and sorted here, in the language of the window.
-        var rows = SvoRayGames.FoundAutomatically(found).Select(folder => new FoundGameRow(folder)).ToList();
+        // Named, grouped and sorted here, in the language of the window.
+        var rows = SvoRayGames.FoundGames(found, path => lines.TryGetValue(path, out var line) ? line : SvoRayFolderLine.Check(path))
+            .Select(game => new FoundGameRow(game))
+            .ToList();
         lstFoundGames.ItemsSource = rows;
         lstFoundGames.Visibility = rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         txtFoundGamesState.Text = ResUI.SvoRayFoundGamesEmpty;
@@ -815,19 +892,19 @@ public partial class RoutingPage
     #endregion For experts: v2rayN's rule sets
 }
 
-/// <summary>A folder SvoRay found by itself, as the game mode group shows it.</summary>
-public sealed class FoundGameRow(SvoRayGameFolder folder)
+/// <summary>A game, library or launcher SvoRay found by itself, as the game mode group shows it.</summary>
+public sealed class FoundGameRow(SvoRayFoundGame game)
 {
-    public string Name { get; } = folder.Name;
+    public string Name { get; } = game.Name;
 
-    public string Detail { get; } = folder.Detail;
+    public string Detail { get; } = game.Detail;
 
     public Visibility DetailVisibility => Detail.IsNullOrEmpty() ? Visibility.Collapsed : Visibility.Visible;
 
-    /// <summary>The full path, for the tooltip.</summary>
-    public string Path { get; } = folder.Path;
+    /// <summary>Its folders, each with its path and an "open" button.</summary>
+    public IReadOnlyList<SvoRayFolderLine> Folders { get; } = game.Folders;
 
-    public PackIconKind Icon { get; } = folder.Kind switch
+    public PackIconKind Icon { get; } = game.Kind switch
     {
         ESvoRayGameFolderKind.Library => PackIconKind.FolderMultipleOutline,
         ESvoRayGameFolderKind.Launcher => PackIconKind.RocketLaunchOutline,

@@ -36,12 +36,6 @@ public static class SvoRayWindowLayout
     public const string ClassicSizeKey = "MainWindow.Classic";
 
     /// <summary>
-    /// From this window width on, the navigation can be pinned beside the page. A narrower window
-    /// has no room for both, and a pinned navigation falls back to sliding out over the page.
-    /// </summary>
-    public const double DockedNavigationMinWidth = 820;
-
-    /// <summary>
     /// The bounds the window opens with: the size the user last left it at (or the default),
     /// kept within the minimum and the work area, and centred on the work area. On a work area
     /// smaller than the minimum (a tiny screen, a huge scale) the minimum shrinks to fit it.
@@ -111,15 +105,4 @@ public static class SvoRayWindowLayout
         }
         return width >= minWidth && height >= minHeight;
     }
-
-    /// <summary>
-    /// Whether the navigation stands beside the page: only when the user pinned it and the window
-    /// is wide enough. Otherwise it is the icon rail that slides out over the page.
-    /// </summary>
-    public static bool IsNavigationDocked(bool pinned, double windowWidth)
-        => pinned && CanDockNavigation(windowWidth);
-
-    /// <summary>Whether the window is wide enough to offer the pin at all.</summary>
-    public static bool CanDockNavigation(double windowWidth)
-        => double.IsFinite(windowWidth) && windowWidth >= DockedNavigationMinWidth;
 }

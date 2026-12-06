@@ -4,7 +4,9 @@ namespace v2rayN.Views;
 
 /// <summary>
 /// While connected, a light check every minute whether anything comes through the server in use
-/// (<see cref="SvoRayLiveness"/>), whether or not the automatic server choice is on. It only
+/// (<see cref="SvoRayLiveness"/>), whether or not the automatic server choice is on, and at once
+/// when the core's own log shows many connections through the server failing
+/// (<see cref="SvoRayCoreTrouble"/>). It only
 /// reports: after two failures in a row the home screen says so, with a way to reconnect or pick
 /// another server, and the notice goes when a check goes through again. It never switches a
 /// server; that is the automatic choice's job, and only for a subscription that turned it on.
@@ -88,9 +90,68 @@ public partial class MainWindow
     private void ResetLiveness()
     {
         _liveness.Reset();
+        _coreTrouble.Reset();
         _livenessNoGatewayLogged = false;
         bnrLiveness.Hide();
     }
+
+    #region Early check from the core's log
+
+    private readonly SvoRayCoreTrouble _coreTrouble = new();
+    private bool _earlyCheckRunning;
+
+    /// <summary>
+    /// The running core's lines go through <see cref="SvoRayCoreTrouble"/> as they arrive; when many
+    /// connections through the server fail at once, the liveness check runs now
+    /// (<see cref="RunEarlyLivenessCheckAsync"/>) instead of at its next minute.
+    /// </summary>
+    private void InitCoreTroubleWatch()
+    {
+        AppEvents.SvoRayCoreLineReceived
+            .AsObservable()
+            .Where(line => _coreTrouble.Feed(line, DateTime.UtcNow, () => SvoRayMetered.IsMetered))
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Subscribe(async _ => await RunEarlyLivenessCheckAsync());
+    }
+
+    /// <summary>
+    /// The check the minute timer would make, made now - and, when it fails once, a second one
+    /// <see cref="SvoRayCoreTrouble.ConfirmDelay"/> later, since only two failures in a row count.
+    /// Everything after it follows the usual rules (<see cref="CheckAutoLiveAsync"/>): the notice
+    /// after two failures; with the automatic choice on, a round, its backoff and the rules of a
+    /// move. Without the automatic choice nothing is ever switched.
+    /// </summary>
+    private async Task RunEarlyLivenessCheckAsync()
+    {
+        if (_earlyCheckRunning || _autoRoundRunning || !LivenessCheckAllowed())
+        {
+            return;
+        }
+        _earlyCheckRunning = true;
+        try
+        {
+            Logging.SaveLog("SvoRay liveness: many connections through the server failed at once, checking now");
+            await CheckAutoLiveAsync();
+            if (_liveness.Failures is > 0 and < SvoRayLiveness.FailuresForNoResponse)
+            {
+                await Task.Delay(SvoRayCoreTrouble.ConfirmDelay);
+                if (!_autoRoundRunning && LivenessCheckAllowed())
+                {
+                    await CheckAutoLiveAsync();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("SvoRay liveness early check", ex);
+        }
+        finally
+        {
+            _earlyCheckRunning = false;
+        }
+    }
+
+    #endregion Early check from the core's log
 
     private async Task UpdateLivenessNoticeAsync()
     {
@@ -135,6 +196,7 @@ public partial class MainWindow
     {
         bnrLiveness.PrimaryClicked += async (_, _) => await ReconnectFromNoticeAsync();
         bnrLiveness.SecondaryClicked += (_, _) => Navigate(SvoRayPageKey.Servers);
+        InitCoreTroubleWatch();
     }
 
     /// <summary>The notice's "Reconnect": the same path as after a change of network, the kill switch held through the gap.</summary>

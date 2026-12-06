@@ -2613,20 +2613,35 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayClassicNote" xml:space="preserve">
     <value>Classic v2rayN interface: every setting of the original. SvoRay sections are on the left.</value>
   </data>
-  <data name="SvoRayNavMenu" xml:space="preserve">
-    <value>Show sections</value>
+  <data name="SvoRayNavShortHome" xml:space="preserve">
+    <value>Home</value>
   </data>
-  <data name="SvoRayNavClose" xml:space="preserve">
-    <value>Hide sections</value>
+  <data name="SvoRayNavShortServers" xml:space="preserve">
+    <value>Servers</value>
   </data>
-  <data name="SvoRayNavPin" xml:space="preserve">
-    <value>Pin the menu beside the page</value>
+  <data name="SvoRayNavShortSubscriptions" xml:space="preserve">
+    <value>Subs</value>
   </data>
-  <data name="SvoRayNavUnpin" xml:space="preserve">
-    <value>Unpin the menu</value>
+  <data name="SvoRayNavShortRouting" xml:space="preserve">
+    <value>Routing</value>
   </data>
-  <data name="SvoRayNavVersion" xml:space="preserve">
-    <value>Version {0}</value>
+  <data name="SvoRayNavShortNetwork" xml:space="preserve">
+    <value>Network</value>
+  </data>
+  <data name="SvoRayNavShortBypass" xml:space="preserve">
+    <value>Bypass</value>
+  </data>
+  <data name="SvoRayNavShortAppSettings" xml:space="preserve">
+    <value>App</value>
+  </data>
+  <data name="SvoRayNavShortLog" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="SvoRayNavShortSupport" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="SvoRayNavShortClassic" xml:space="preserve">
+    <value>v2rayN</value>
   </data>
   <data name="SvoRayServersPageDescription" xml:space="preserve">
     <value>Your servers: the list, delay checks and adding new ones.</value>
@@ -3812,6 +3827,27 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayGameKindAntiCheat" xml:space="preserve">
     <value>Anti-cheat</value>
   </data>
+  <data name="SvoRayOpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="SvoRayCopyPath" xml:space="preserve">
+    <value>Copy path</value>
+  </data>
+  <data name="SvoRayPathCopied" xml:space="preserve">
+    <value>Path copied</value>
+  </data>
+  <data name="SvoRayFolderNotFound" xml:space="preserve">
+    <value>Folder not found</value>
+  </data>
+  <data name="SvoRayFolderGone" xml:space="preserve">
+    <value>That folder is no longer there: it may have been moved or deleted.</value>
+  </data>
+  <data name="SvoRayFolderOpenFailed" xml:space="preserve">
+    <value>Could not open the folder.</value>
+  </data>
+  <data name="SvoRayFoundGamesRefresh" xml:space="preserve">
+    <value>Search again</value>
+  </data>
   <data name="SvoRayAccentRed" xml:space="preserve">
     <value>Red</value>
   </data>
@@ -4041,6 +4077,12 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayAutoNowNoDelay" xml:space="preserve">
     <value>In use: {0}</value>
+  </data>
+  <data name="SvoRayAutoStandbyNow" xml:space="preserve">
+    <value>In use: {0} ({1} does not answer)</value>
+  </data>
+  <data name="SvoRayAutoFailoverMoved" xml:space="preserve">
+    <value>{0} does not answer; now {1}</value>
   </data>
   <data name="SvoRayAutoMeasuring" xml:space="preserve">
     <value>Looking for the fastest server…</value>

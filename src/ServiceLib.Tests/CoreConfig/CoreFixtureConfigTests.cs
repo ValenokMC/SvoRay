@@ -103,6 +103,67 @@ public class CoreFixtureConfigTests
         }
     }
 
+    /// <summary>Standby server port and probe target port of the failover smoke configs; Test-CoreSmoke.ps1 swaps them too.</summary>
+    public const int SmokeStandbyPort = 41002;
+
+    public const int SmokeProbePort = 41003;
+
+    /// <summary>
+    /// The core's own failover for an "Auto (fastest)" subscription (SvoRayAutoFailover): the
+    /// Xray balancer and the sing-box group, with and without TUN.
+    /// </summary>
+    [Test]
+    public void GeneratedConfigs_ShouldBuildWithAutoFailover()
+    {
+        var servers = new[] { "vless-tls-ws", "trojan-tls", "shadowsocks", "vless-reality-vision" }
+            .Select(name =>
+            {
+                var node = FmtHandler.ResolveConfig(Links().Single(l => l.Name == name).Link, out _)!;
+                node.IndexId = $"failover-{name}";
+                node.Subid = "failover";
+                node.Address = $"{name}.example.com";
+                return node;
+            })
+            .ToList();
+        foreach (var tun in new[] { false, true })
+        {
+            var xray = Generate(servers[1], ECoreType.Xray, tun, failoverCandidates: servers);
+            var singbox = Generate(servers[1], ECoreType.sing_box, tun, failoverCandidates: servers);
+            xray.Should().Contain(SvoRayAutoFailover.XrayBalancerTag).And.Contain(SvoRayAutoFailover.StandbyTag(2));
+            singbox.Should().Contain("urltest").And.Contain(SvoRayAutoFailover.SingboxSelectorTag);
+            Write($"xray-auto-failover{(tun ? "-tun" : "")}.json", xray);
+            Write($"singbox-auto-failover{(tun ? "-tun" : "")}.json", singbox);
+        }
+    }
+
+    /// <summary>
+    /// The client configs of Test-CoreSmoke.ps1's failover test: two Shadowsocks servers on
+    /// loopback in one "Auto" subscription, the first one chosen, both cores probing a local
+    /// target. The script stops the chosen server and expects the request to come back through
+    /// the other one without a restart.
+    /// </summary>
+    [Test]
+    public void GeneratedConfigs_ShouldBuildForFailoverSmokeTest()
+    {
+        var userInfo = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{SmokeMethod}:{Guid.NewGuid():N}"));
+        foreach (var core in new[] { ECoreType.Xray, ECoreType.sing_box })
+        {
+            var servers = new[] { ("smoke-a", SmokeServerPort), ("smoke-b", SmokeStandbyPort) }
+                .Select(s =>
+                {
+                    var node = FmtHandler.ResolveConfig($"ss://{userInfo}@127.0.0.1:{s.Item2}#{s.Item1}", out _)!;
+                    node.IndexId = s.Item1;
+                    node.Subid = "smoke";
+                    return node;
+                })
+                .ToList();
+            var content = Generate(servers[0], core, false, localPort: SmokeLocalPort, failoverCandidates: servers,
+                probeUrl: $"http://127.0.0.1:{SmokeProbePort}/");
+            content.Should().Contain(SmokeStandbyPort.ToString()).And.Contain(SmokeProbePort.ToString());
+            Write($"{(core == ECoreType.Xray ? "xray" : "singbox")}-failover-smoke.json", content);
+        }
+    }
+
     /// <summary>
     /// LAN access on (SvoRayLanAccess): the password port and the rule that keeps it off this
     /// computer, for both cores, with and without TUN.
@@ -330,9 +391,14 @@ public class CoreFixtureConfigTests
     }
 
     private static string Generate(ProfileItem node, ECoreType core, bool tun, string? customOutbound = null, bool directDns = false, bool lan = false,
-        int? localPort = null, string? ruleSet = null, int mtu = SvoRayTunMtu.Default)
+        int? localPort = null, string? ruleSet = null, int mtu = SvoRayTunMtu.Default,
+        List<ProfileItem>? failoverCandidates = null, string? probeUrl = null)
     {
         var config = CoreConfigTestFactory.CreateConfig(core);
+        if (probeUrl is not null)
+        {
+            config.SpeedTestItem.SpeedPingTestUrl = probeUrl;
+        }
         if (localPort is { } port)
         {
             config.Inbound[0].LocalPort = port;
@@ -371,6 +437,16 @@ public class CoreFixtureConfigTests
         if (ruleSet is not null)
         {
             context.RoutingItem.RuleSet = ruleSet;
+        }
+        if (failoverCandidates is not null)
+        {
+            foreach (var candidate in failoverCandidates)
+            {
+                candidate.CoreType = core;
+                CoreConfigContextBuilder.ResolveNodeAsync(context, candidate, false).GetAwaiter().GetResult();
+            }
+            context = ServerSwitchCandidates.WithCandidates(context, failoverCandidates, autoFailover: true);
+            SvoRayAutoFailover.Applies(context).Should().BeTrue();
         }
 
         var result = core == ECoreType.Xray

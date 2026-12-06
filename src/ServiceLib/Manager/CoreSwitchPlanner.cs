@@ -14,8 +14,14 @@ public enum ECoreSwitchKind
 /// selected server, reduced to a hash, and the selected server itself. For sing-box the selection
 /// is the outbound tag the server selector points at; for Xray it is the <see cref="Global.ProxyTag"/>
 /// outbound, as JSON, that the running core gets in place of its current one.
+/// <see cref="SelectorTag"/> is the sing-box selector to point at the selection: the proxy itself,
+/// or the selector under the automatic failover's group (<see cref="SvoRayAutoFailover"/>).
 /// </summary>
-public sealed record CoreConfigShape(string Fingerprint, string Selection);
+public sealed record CoreConfigShape(string Fingerprint, string Selection, string SelectorTag = Global.ProxyTag)
+{
+    /// <summary>sing-box: an <c>urltest</c> group of the failover holds the proxy tag above the selector.</summary>
+    public bool HasFailoverGroup => SelectorTag != Global.ProxyTag;
+}
 
 /// <summary>The core that is running now, the config it runs and how often it was switched in place.</summary>
 public sealed record RunningCoreState(ECoreType CoreType, CoreConfigShape Shape, int HotSwitches = 0);
@@ -38,8 +44,10 @@ public static class CoreSwitchPlanner
 
     /// <summary>
     /// Reads the switchable part of a sing-box config: the <see cref="Global.ProxyTag"/> selector
-    /// and its <c>default</c>. Returns null for configs without such a selector (a single server,
-    /// another core's config, a policy group with automatic selection), which always restart.
+    /// and its <c>default</c>, or with the automatic failover the <see cref="SvoRayAutoFailover.SingboxSelectorTag"/>
+    /// selector the failover's group starts with. Returns null for configs without such a selector
+    /// (a single server, another core's config, a policy group with automatic selection), which
+    /// always restart.
     /// </summary>
     public static CoreConfigShape? ReadSingboxShape(string? configJson)
     {
@@ -48,9 +56,17 @@ public static class CoreSwitchPlanner
             return null;
         }
 
+        var selectorTag = Global.ProxyTag;
+        var proxy = outbounds.OfType<JsonObject>().FirstOrDefault(o => (string?)o["tag"] == Global.ProxyTag);
+        if ((string?)proxy?["type"] == "urltest"
+            && proxy?["outbounds"] is JsonArray groupMembers
+            && groupMembers.Select(m => (string?)m).FirstOrDefault() == SvoRayAutoFailover.SingboxSelectorTag)
+        {
+            selectorTag = SvoRayAutoFailover.SingboxSelectorTag;
+        }
         var selector = outbounds
             .OfType<JsonObject>()
-            .FirstOrDefault(o => (string?)o["tag"] == Global.ProxyTag && (string?)o["type"] == "selector");
+            .FirstOrDefault(o => (string?)o["tag"] == selectorTag && (string?)o["type"] == "selector");
         var selectedTag = (string?)selector?["default"];
         if (selector is null || selectedTag.IsNullOrEmpty())
         {
@@ -65,14 +81,16 @@ public static class CoreSwitchPlanner
         }
 
         selector.Remove("default");
-        return new CoreConfigShape(Hash(root), selectedTag!);
+        return new CoreConfigShape(Hash(root), selectedTag!, selectorTag);
     }
 
     /// <summary>
     /// Reads the switchable part of an Xray config: the single <see cref="Global.ProxyTag"/>
     /// outbound, which the handler API can replace in the running core. Returns null when the
     /// config has no handler API to do that with, or when the proxy is not one plain outbound
-    /// (balancers, chains), which always restart.
+    /// (v2rayN's balancers, chains), which always restart. The automatic failover's balancer
+    /// (<see cref="SvoRayAutoFailover"/>) is the exception: it picks among the proxy and fixed
+    /// standbys by tag, so the proxy outbound is replaced in place as without it.
     /// </summary>
     public static CoreConfigShape? ReadXrayShape(string? configJson)
     {
@@ -87,7 +105,7 @@ public static class CoreSwitchPlanner
         {
             return null;
         }
-        if (root["routing"]?["balancers"] is JsonArray { Count: > 0 })
+        if (root["routing"]?["balancers"] is JsonArray { Count: > 0 } balancers && !IsFailoverBalancer(balancers))
         {
             return null;
         }
@@ -105,6 +123,25 @@ public static class CoreSwitchPlanner
         var selection = proxy.ToJsonString();
         outbounds.Remove(proxy);
         return new CoreConfigShape(Hash(root), selection);
+    }
+
+    private static bool IsFailoverBalancer(JsonArray balancers)
+    {
+        return balancers is [JsonObject balancer]
+            && (string?)balancer["tag"] == SvoRayAutoFailover.XrayBalancerTag
+            && balancer["selector"] is JsonArray selector
+            && selector.Select(s => (string?)s).SequenceEqual([Global.ProxyTag, SvoRayAutoFailover.StandbyPrefix]);
+    }
+
+    /// <summary>
+    /// sing-box with the failover's group: after the selector moved to the new server, whether the
+    /// group still sends traffic through the selector (<paramref name="groupNow"/> is the
+    /// selector), or through a standby that is the new server itself. Otherwise the group stays on
+    /// a standby it moved to earlier and the new choice would not take effect: the core restarts.
+    /// </summary>
+    public static bool GroupFollowsSelection(CoreConfigShape shape, string? groupNow)
+    {
+        return !shape.HasFailoverGroup || groupNow == shape.SelectorTag || groupNow == shape.Selection;
     }
 
     public static ECoreSwitchKind Decide(RunningCoreState? running, bool coreAlive, ECoreType newCoreType,

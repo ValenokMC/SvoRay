@@ -76,7 +76,7 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
 
             ret.Msg = string.Format(ResUI.SuccessfulConfiguration, "");
             ret.Success = true;
-            ret.Data = ApplyFinalConfigModifiers();
+            ret.Data = ApplySvoRayAutoFailover(ApplyFinalConfigModifiers());
             return ret;
         }
         catch (Exception ex)
