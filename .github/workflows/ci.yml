@@ -76,11 +76,22 @@ jobs:
         shell: pwsh
         run: ./build/tests/CoreWarnings.Tests.ps1
 
+      # Which Xray, sing-box and FreeTurn client releases the core update bot takes, and which
+      # FreeTurn release waits for a person (made-up releases, no network).
+      - name: Core update bot tests
+        shell: pwsh
+        run: ./build/tests/CoreUpdates.Tests.ps1
+
+      # The release gate's FreeTurn client check, against made-up clients.
+      - name: FreeTurn client check tests
+        shell: pwsh
+        run: ./build/tests/Test-FreeTurnClient.Tests.ps1
+
   # The release gate (tests, publish with the pinned cores, every generated config through the
   # cores) on pull requests that could change what it checks. Not a required check: it is slow
-  # and only matters when the build scripts, the core pins or the config generation change. The
-  # job always starts, so the pull request never waits for a check that is skipped; when no such
-  # file changed, its steps are skipped.
+  # and only matters when the build scripts, the core pins, the config generation or the FreeTurn
+  # client's command line change. The job always starts, so the pull request never waits for a
+  # check that is skipped; when no such file changed, its steps are skipped.
   release-gate:
     name: Release gate
     if: github.event_name == 'pull_request'
@@ -99,7 +110,7 @@ jobs:
         shell: pwsh
         run: |
           $changed = @(git diff --name-only HEAD^1 HEAD)
-          $needed = @($changed | Where-Object { $_ -like 'build/*' -or $_ -like 'src/ServiceLib/Services/CoreConfig/*' })
+          $needed = @($changed | Where-Object { $_ -like 'build/*' -or $_ -like 'src/ServiceLib/Services/CoreConfig/*' -or $_ -eq 'src/ServiceLib/Common/SvoRayFreeTurnLink.cs' })
           Write-Host "Changed files: $($changed.Count); touching the gate: $($needed.Count)"
           "needed=$(if ($needed.Count -gt 0) { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
 

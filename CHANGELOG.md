@@ -16,6 +16,28 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 - **"Delete all" for the domain list.** One button under the list empties it after a
   confirmation that says how many domains will go; like any other edit it applies on Save.
 
+### Changed
+
+- **FreeTurn client updates arrive like core updates.** The core update bot now also follows
+  free-turn-proxy: a new release of the same major version (5.x) that has been out for 48 hours is
+  pinned, checked and released by itself. The release gate runs the client's help (offline) and
+  stops a release whose client no longer takes a flag SvoRay passes. A new major version is never
+  shipped automatically; it opens an issue, because it may need changes in SvoRay, as client 5.0
+  did with the VK sign-in.
+- **Automatic updates (App → Updates).** Updates are still offered as before and install when you
+  click. If an offered update is still not installed a week after it was first offered ("Later"
+  does not restart the week), SvoRay installs it by itself: never while a game is running,
+  preferably when nobody has used the computer for a few minutes or SvoRay is in the tray, and
+  in any case within about a day. A short notification comes first. The installer is checked
+  against `SHA256SUMS.txt` exactly as for a click, and a failed install is tried again at the next
+  check (three times at most per version). On by default; switched off, updates install only
+  with a click.
+- **After an update SvoRay comes back as it was.** It returns to the tray if that is where it was,
+  and reconnects if the VPN was on, in the same mode and with the kill switch. During the few
+  seconds the installer runs the kill switch is down, as it always was during an update.
+
+## 0.8.1 — 6 December 2026
+
 ### Security
 
 - **The installer stops only SvoRay's own programs.** Before installing or uninstalling it used

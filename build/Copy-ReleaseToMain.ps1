@@ -6,8 +6,9 @@
 )
 
 # After a release from the release branch, main gets exactly two things from it, so the two do not
-# drift apart: the Xray and sing-box pins in build\cores.json (only where release's are newer) and
-# the CHANGELOG sections of releases main does not have yet, placed under main's "## Unreleased".
+# drift apart: the Xray, sing-box and FreeTurn client pins in build\cores.json (only where
+# release's are newer) and the CHANGELOG sections of releases main does not have yet, placed under
+# main's "## Unreleased".
 # What those sections list leaves main's Unreleased (a release made from main merged into release
 # lists main's own entries), so nothing shows twice; what did not ship stays there, and an
 # Unreleased with nothing left stays as an empty heading. Running it again changes nothing.
@@ -81,8 +82,9 @@ $releaseManifest = Get-Content -LiteralPath (Join-Path $ReleaseRoot 'build\cores
 $mainManifestPath = Join-Path $MainRoot 'build\cores.json'
 $mainManifest = Get-Content -LiteralPath $mainManifestPath -Raw | ConvertFrom-Json
 $pinsMoved = $false
-foreach ($key in 'xray', 'singbox') {
+foreach ($key in 'xray', 'singbox', 'freeturn') {
     $from = $releaseManifest.$key
+    if (-not $from -or -not $mainManifest.$key) { continue }
     if ([version]$from.version -gt [version]$mainManifest.$key.version) {
         Write-Host "${key}: $($mainManifest.$key.version) -> $($from.version)"
         $mainManifest.$key = $from

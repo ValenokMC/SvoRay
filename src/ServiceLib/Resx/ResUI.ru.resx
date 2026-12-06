@@ -3533,6 +3533,24 @@
   <data name="SvoRayAppRebootAsAdmin" xml:space="preserve">
     <value>Перезапустить от имени администратора</value>
   </data>
+  <data name="SvoRayAppAutoInstallUpdates" xml:space="preserve">
+    <value>Автообновление</value>
+  </data>
+  <data name="SvoRayAppAutoInstallUpdatesTip" xml:space="preserve">
+    <value>Обновление ставится по кнопке. Если его не поставили за неделю, SvoRay установит его сам</value>
+  </data>
+  <data name="SvoRayAutoUpdateNotifyTitle" xml:space="preserve">
+    <value>SvoRay обновляется до {0}</value>
+  </data>
+  <data name="SvoRayAutoUpdateNotifyText" xml:space="preserve">
+    <value>Через несколько секунд он вернётся, и VPN подключится сам.</value>
+  </data>
+  <data name="SvoRayUpdatedNotice" xml:space="preserve">
+    <value>SvoRay обновлён до {0}</value>
+  </data>
+  <data name="SvoRayUpdateNotInstalled" xml:space="preserve">
+    <value>Обновление до {0} не установилось. SvoRay попробует ещё раз позже.</value>
+  </data>
   <data name="SvoRayAppUpdates" xml:space="preserve">
     <value>Обновления</value>
   </data>

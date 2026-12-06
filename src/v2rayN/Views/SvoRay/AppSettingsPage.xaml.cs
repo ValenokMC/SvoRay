@@ -24,6 +24,7 @@ public partial class AppSettingsPage
     [
         SettingKey(nameof(Config.UiItem), nameof(UIItem.AutoHideStartup)),
         SettingKey(nameof(Config.GuiItem), nameof(GUIItem.AutoUpdateInterval)),
+        SettingKey(nameof(Config.SvoRayItem), nameof(SvoRayItem.AutoInstallUpdates)),
         SettingKey(nameof(Config.UiItem), nameof(UIItem.CurrentFontFamily)),
         SettingKey(nameof(Config.GuiItem), nameof(GUIItem.EnableHWA)),
         SettingKey(nameof(Config.ConstItem), nameof(ConstItem.GeoSourceUrl)),

@@ -3533,6 +3533,24 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayAppRebootAsAdmin" xml:space="preserve">
     <value>Restart as administrator</value>
   </data>
+  <data name="SvoRayAppAutoInstallUpdates" xml:space="preserve">
+    <value>Automatic updates</value>
+  </data>
+  <data name="SvoRayAppAutoInstallUpdatesTip" xml:space="preserve">
+    <value>Updates install when you click. If one is not installed within a week, SvoRay installs it by itself.</value>
+  </data>
+  <data name="SvoRayAutoUpdateNotifyTitle" xml:space="preserve">
+    <value>SvoRay is updating to {0}</value>
+  </data>
+  <data name="SvoRayAutoUpdateNotifyText" xml:space="preserve">
+    <value>It will be back in a few seconds and the VPN will reconnect by itself.</value>
+  </data>
+  <data name="SvoRayUpdatedNotice" xml:space="preserve">
+    <value>SvoRay has been updated to {0}</value>
+  </data>
+  <data name="SvoRayUpdateNotInstalled" xml:space="preserve">
+    <value>The update to {0} did not install. SvoRay will try again later.</value>
+  </data>
   <data name="SvoRayAppUpdates" xml:space="preserve">
     <value>Updates</value>
   </data>
