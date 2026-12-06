@@ -42,6 +42,24 @@ public class SvoRayServerSwitchApiTests
         }
         var response = $"HTTP/1.1 {status} {(status < 300 ? "OK" : "Unauthorized")}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
         await stream.WriteAsync(Encoding.ASCII.GetBytes(response), token);
+        await stream.FlushAsync(token);
+        // Close gently: shut the sending side and wait for the client to close its own. Disposing
+        // at once can reset the connection before the client has read the answer, which then
+        // reads as a failed switch (seen once in CI).
+        client.Client.Shutdown(SocketShutdown.Send);
+        try
+        {
+            using var drain = CancellationTokenSource.CreateLinkedTokenSource(token);
+            drain.CancelAfter(TimeSpan.FromSeconds(5));
+            var rest = new byte[256];
+            while (await stream.ReadAsync(rest, drain.Token) > 0)
+            {
+            }
+        }
+        catch (Exception ex) when (ex is IOException or OperationCanceledException)
+        {
+            // The client went away or kept the connection: the answer was sent either way.
+        }
         return new Request(line, headers, new string(body, 0, read));
     }
 
