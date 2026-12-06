@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:common="clr-namespace:v2rayN.Common"
+    xmlns:handler="clr-namespace:ServiceLib.Handler;assembly=ServiceLib"
     xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:svoray="clr-namespace:v2rayN.Views.SvoRay">
@@ -11,6 +12,22 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="RoutingStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!--  The menu of a game folder's path: copy it, or open it like the button beside it  -->
+            <ContextMenu
+                x:Key="Routing.FolderMenu"
+                x:Shared="False"
+                Style="{StaticResource SvoRay.ContextMenu}">
+                <MenuItem
+                    Click="MenuCopyPath_Click"
+                    Header="{x:Static resx:ResUI.SvoRayCopyPath}"
+                    Tag="{Binding Path}" />
+                <MenuItem
+                    Click="BtnOpenFolder_Click"
+                    Header="{x:Static resx:ResUI.SvoRayOpenFolder}"
+                    IsEnabled="{Binding Exists}"
+                    Tag="{Binding Path}" />
+            </ContextMenu>
         </ResourceDictionary>
     </svoray:SvoRayPage.Resources>
 
@@ -230,9 +247,10 @@
                         Margin="10,10,10,6"
                         Style="{StaticResource SvoRay.Caption}"
                         Text="{x:Static resx:ResUI.SvoRayCustomGameFoldersTip}" />
+                    <!--  The user's own folders (SvoRayFolderLine), each with "open" and "remove"  -->
                     <ItemsControl x:Name="lstGameFolders" Focusable="False">
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate>
+                            <DataTemplate DataType="{x:Type handler:SvoRayFolderLine}">
                                 <Grid>
                                     <Border Style="{StaticResource SvoRay.RowSeparator}" />
                                     <DockPanel Margin="10,4,2,4" LastChildFill="True">
@@ -243,12 +261,27 @@
                                             Click="BtnRemoveGameFolder_Click"
                                             DockPanel.Dock="Right"
                                             Style="{StaticResource SvoRay.IconButton}"
-                                            Tag="{Binding}"
+                                            Tag="{Binding Path}"
                                             ToolTip="{x:Static resx:ResUI.SvoRayRemoveFromList}">
                                             <materialDesign:PackIcon
                                                 Width="15"
                                                 Height="15"
                                                 Kind="Close" />
+                                        </Button>
+                                        <Button
+                                            Width="30"
+                                            Height="30"
+                                            AutomationProperties.Name="{x:Static resx:ResUI.SvoRayOpenFolder}"
+                                            Click="BtnOpenFolder_Click"
+                                            DockPanel.Dock="Right"
+                                            IsEnabled="{Binding Exists}"
+                                            Style="{StaticResource SvoRay.IconButton}"
+                                            Tag="{Binding Path}"
+                                            ToolTip="{x:Static resx:ResUI.SvoRayOpenFolder}">
+                                            <materialDesign:PackIcon
+                                                Width="15"
+                                                Height="15"
+                                                Kind="FolderOpenOutline" />
                                         </Button>
                                         <materialDesign:PackIcon
                                             Width="16"
@@ -258,12 +291,12 @@
                                             DockPanel.Dock="Left"
                                             Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
                                             Kind="FolderOutline" />
-                                        <TextBlock
-                                            VerticalAlignment="Center"
+                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource Routing.FolderState}" />
+                                        <common:SvoRayPathText
+                                            ContextMenu="{StaticResource Routing.FolderMenu}"
                                             FontSize="{common:SvoRayFontSize 12.5}"
-                                            Text="{Binding}"
-                                            TextTrimming="CharacterEllipsis"
-                                            ToolTip="{Binding}" />
+                                            Foreground="{x:Static common:SvoRayPalette.Text}"
+                                            Style="{StaticResource Routing.FolderPath}" />
                                     </DockPanel>
                                 </Grid>
                             </DataTemplate>
@@ -276,15 +309,33 @@
 
                     <!--
                         What SvoRay found by itself, from the same detection the routing runs on
-                        connect (SvoRayGames.FindGameFolderDetails). Read-only: nothing can be
-                        taken out of it, only folders added to the list above.
+                        connect (SvoRayGames.FindGameFolderDetails), with the folders of one game,
+                        library or launcher in one row (SvoRayGames.FoundGames). Read-only: nothing
+                        can be taken out of it, only folders added to the list above. Each folder
+                        shows its path and opens in Explorer (SvoRayFolderOpener).
                     -->
                     <Grid>
                         <Border Style="{StaticResource SvoRay.RowSeparator}" />
-                        <TextBlock
-                            Margin="10,12,10,4"
-                            Style="{StaticResource SvoRay.Label}"
-                            Text="{x:Static resx:ResUI.SvoRayFoundGamesCaption}" />
+                        <DockPanel Margin="10,6,2,0">
+                            <Button
+                                x:Name="btnRescanGames"
+                                Width="30"
+                                Height="30"
+                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayFoundGamesRefresh}"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource SvoRay.IconButton}"
+                                ToolTip="{x:Static resx:ResUI.SvoRayFoundGamesRefresh}">
+                                <materialDesign:PackIcon
+                                    Width="15"
+                                    Height="15"
+                                    Kind="Refresh" />
+                            </Button>
+                            <TextBlock
+                                Margin="0,6,0,4"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource SvoRay.Label}"
+                                Text="{x:Static resx:ResUI.SvoRayFoundGamesCaption}" />
+                        </DockPanel>
                     </Grid>
                     <TextBlock
                         Margin="10,0,10,6"
@@ -303,29 +354,60 @@
                         Visibility="Collapsed">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type svoray:FoundGameRow}">
-                                <Grid Background="Transparent" ToolTip="{Binding Path}">
+                                <Grid Background="Transparent">
                                     <Border Style="{StaticResource SvoRay.RowSeparator}" />
-                                    <DockPanel Margin="10,7,10,7" LastChildFill="True">
+                                    <DockPanel Margin="10,7,2,5" LastChildFill="True">
                                         <materialDesign:PackIcon
                                             Width="16"
                                             Height="16"
-                                            Margin="0,0,10,0"
-                                            VerticalAlignment="Center"
+                                            Margin="0,1,10,0"
+                                            VerticalAlignment="Top"
                                             DockPanel.Dock="Left"
                                             Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
                                             Kind="{Binding Icon}" />
-                                        <StackPanel VerticalAlignment="Center">
+                                        <StackPanel>
                                             <TextBlock
+                                                Margin="0,0,8,0"
                                                 FontSize="{common:SvoRayFontSize 12.5}"
                                                 Text="{Binding Name}"
                                                 TextTrimming="CharacterEllipsis" />
                                             <TextBlock
-                                                Margin="0,1,0,0"
+                                                Margin="0,1,8,0"
                                                 FontSize="{common:SvoRayFontSize 11.5}"
                                                 Foreground="{x:Static common:SvoRayPalette.TextMuted}"
                                                 Text="{Binding Detail}"
                                                 TextTrimming="CharacterEllipsis"
                                                 Visibility="{Binding DetailVisibility}" />
+                                            <!--  Every folder of the row: its path, a mark when it is gone, and "open"  -->
+                                            <ItemsControl Focusable="False" ItemsSource="{Binding Folders}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type handler:SvoRayFolderLine}">
+                                                        <DockPanel LastChildFill="True">
+                                                            <Button
+                                                                Width="28"
+                                                                Height="28"
+                                                                AutomationProperties.Name="{x:Static resx:ResUI.SvoRayOpenFolder}"
+                                                                Click="BtnOpenFolder_Click"
+                                                                DockPanel.Dock="Right"
+                                                                IsEnabled="{Binding Exists}"
+                                                                Style="{StaticResource SvoRay.IconButton}"
+                                                                Tag="{Binding Path}"
+                                                                ToolTip="{x:Static resx:ResUI.SvoRayOpenFolder}">
+                                                                <materialDesign:PackIcon
+                                                                    Width="15"
+                                                                    Height="15"
+                                                                    Kind="FolderOpenOutline" />
+                                                            </Button>
+                                                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Routing.FolderState}" />
+                                                            <common:SvoRayPathText
+                                                                ContextMenu="{StaticResource Routing.FolderMenu}"
+                                                                FontSize="{common:SvoRayFontSize 11.5}"
+                                                                Foreground="{x:Static common:SvoRayPalette.TextSecondary}"
+                                                                Style="{StaticResource Routing.FolderPath}" />
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
                                         </StackPanel>
                                     </DockPanel>
                                 </Grid>

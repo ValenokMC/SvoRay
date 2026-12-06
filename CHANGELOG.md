@@ -1,4 +1,4 @@
-﻿# Changelog
+# Changelog
 
 All notable changes to SvoRay. Dates are the release dates of the installer published under
 [Releases](../../releases). Detailed Russian notes live in [`docs/`](docs).
@@ -7,6 +7,13 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ### Added
 
+- **Game folders show where they are.** In the Routing page's "Game mode" group, every game,
+  library and launcher SvoRay found by itself now shows its folder path (cut in the middle when it
+  is long, the whole path in the tooltip, "Copy path" on right-click), with a button that opens
+  the folder in Explorer. A library found on several drives is one row with a line per folder.
+  Your own game folders have the same button, and a folder that is no longer there is marked
+  "Folder not found". A refresh button searches for games again. Folders open with your rights,
+  not SvoRay's administrator rights, and only existing folders on a local drive are opened.
 - **"Auto (fastest)" fails over inside the core.** For a subscription with "Auto (fastest)" on,
   the VPN core now keeps up to three of the subscription's servers in reserve and checks them
   every 30 seconds (every 2 minutes on a metered connection), each through the server itself.

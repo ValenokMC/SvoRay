@@ -3812,6 +3812,27 @@
   <data name="SvoRayGameKindAntiCheat" xml:space="preserve">
     <value>Античит</value>
   </data>
+  <data name="SvoRayOpenFolder" xml:space="preserve">
+    <value>Открыть папку</value>
+  </data>
+  <data name="SvoRayCopyPath" xml:space="preserve">
+    <value>Копировать путь</value>
+  </data>
+  <data name="SvoRayPathCopied" xml:space="preserve">
+    <value>Путь скопирован</value>
+  </data>
+  <data name="SvoRayFolderNotFound" xml:space="preserve">
+    <value>Папка не найдена</value>
+  </data>
+  <data name="SvoRayFolderGone" xml:space="preserve">
+    <value>Этой папки больше нет: возможно, её перенесли или удалили.</value>
+  </data>
+  <data name="SvoRayFolderOpenFailed" xml:space="preserve">
+    <value>Не удалось открыть папку.</value>
+  </data>
+  <data name="SvoRayFoundGamesRefresh" xml:space="preserve">
+    <value>Искать снова</value>
+  </data>
   <data name="SvoRayAccentRed" xml:space="preserve">
     <value>Красный</value>
   </data>

@@ -104,6 +104,29 @@ public sealed record SvoRayGameFolder(
 }
 
 /// <summary>
+/// One folder as the game mode group of the Routing page shows it: the path, and whether it can
+/// be opened in Explorer (<see cref="SvoRayFolderOpener"/>), which also says it is still there.
+/// </summary>
+public sealed record SvoRayFolderLine(string Path, bool Exists)
+{
+    /// <summary>A line for <paramref name="path"/>, checked on disk. Touches the disk: off the UI thread for long lists.</summary>
+    public static SvoRayFolderLine Check(string path) => new(path, SvoRayFolderOpener.Normalize(path) is not null);
+
+    /// <summary>The mark of a folder that is gone; empty while it is there.</summary>
+    public string State => Exists ? "" : ResUI.SvoRayFolderNotFound;
+}
+
+/// <summary>
+/// A game, a library, a launcher or an anti-cheat service of the "found automatically" list,
+/// with every folder of it: one Steam library per drive is one row with a line for each drive.
+/// </summary>
+public sealed record SvoRayFoundGame(
+    string Name,
+    string Detail,
+    ESvoRayGameFolderKind Kind,
+    IReadOnlyList<SvoRayFolderLine> Folders);
+
+/// <summary>
 /// The system folders the game sources read from. A record so tests can point every source at
 /// a scratch folder instead of the real machine.
 /// </summary>
@@ -254,6 +277,27 @@ public static class SvoRayGames
             .Where(folder => !folder.IsCustom)
             .OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(folder => folder.Path, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
+    /// The rows of the "found automatically" list: <see cref="FoundAutomatically"/> with the
+    /// folders of one game, library or launcher (same name, line under it and kind) together in
+    /// one row, each folder with its path and whether it is still there. Every folder of the rule
+    /// stays in the list; nothing is dropped. <paramref name="check"/> is
+    /// <see cref="SvoRayFolderLine.Check"/> unless a test gives its own.
+    /// </summary>
+    public static List<SvoRayFoundGame> FoundGames(IEnumerable<SvoRayGameFolder> folders, Func<string, SvoRayFolderLine>? check = null)
+    {
+        check ??= SvoRayFolderLine.Check;
+        return FoundAutomatically(folders)
+            .GroupBy(folder => (Name: folder.Name.ToUpperInvariant(), Detail: folder.Detail.ToUpperInvariant(), folder.Kind))
+            .Select(group =>
+            {
+                var first = group.First();
+                return new SvoRayFoundGame(first.Name, first.Detail, first.Kind,
+                    group.Select(folder => check(folder.Path)).ToList());
+            })
             .ToList();
     }
 

@@ -9291,6 +9291,48 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayOpenFolder {
+            get {
+                return ResourceManager.GetString("SvoRayOpenFolder", resourceCulture);
+            }
+        }
+
+        public static string SvoRayCopyPath {
+            get {
+                return ResourceManager.GetString("SvoRayCopyPath", resourceCulture);
+            }
+        }
+
+        public static string SvoRayPathCopied {
+            get {
+                return ResourceManager.GetString("SvoRayPathCopied", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFolderNotFound {
+            get {
+                return ResourceManager.GetString("SvoRayFolderNotFound", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFolderGone {
+            get {
+                return ResourceManager.GetString("SvoRayFolderGone", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFolderOpenFailed {
+            get {
+                return ResourceManager.GetString("SvoRayFolderOpenFailed", resourceCulture);
+            }
+        }
+
+        public static string SvoRayFoundGamesRefresh {
+            get {
+                return ResourceManager.GetString("SvoRayFoundGamesRefresh", resourceCulture);
+            }
+        }
+
         public static string SvoRayAccentRed {
             get {
                 return ResourceManager.GetString("SvoRayAccentRed", resourceCulture);
