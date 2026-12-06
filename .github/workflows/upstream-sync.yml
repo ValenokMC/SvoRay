@@ -937,6 +937,10 @@ jobs:
                   gh workflow run ci.yml --ref main
                   if ($LASTEXITCODE -ne 0) { Write-Host '::warning::Could not start CI on main after the merge.' }
                   gh api -X DELETE "repos/$env:GH_REPO/git/refs/heads/bot/upstream-$env:TO" --silent 2>$null
+                  # The pull_request run this token's pull request got waits for a person's
+                  # approval; the dispatched run met main's protection, so it is not needed.
+                  $waiting = @(gh run list --workflow ci.yml --branch $env:BRANCH --event pull_request --json databaseId,conclusion --jq '.[] | select(.conclusion == "action_required") | .databaseId')
+                  foreach ($id in $waiting) { gh api -X DELETE "repos/$env:GH_REPO/actions/runs/$id" --silent 2>$null }
                 }
               }
             }
