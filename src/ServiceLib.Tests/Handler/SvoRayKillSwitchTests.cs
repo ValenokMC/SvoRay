@@ -24,11 +24,13 @@ public class SvoRayKillSwitchTests : IDisposable
     private readonly Func<IReadOnlyList<string>> _apps = SvoRayKillSwitch.FindTrustedApps;
     private readonly Func<IReadOnlyList<(IPAddress Address, byte Prefix)>> _servers = SvoRayKillSwitch.FindServerNetworks;
     private readonly Func<IReadOnlyDictionary<IPAddress, IReadOnlyList<KillSwitchPort>>> _ports = SvoRayKillSwitch.FindServerPorts;
+    private readonly Func<bool> _ssh = SvoRayKillSwitch.ServerSsh;
     private readonly List<(IPAddress Address, byte Prefix)> _serverNetworks = [];
     private readonly Dictionary<IPAddress, IReadOnlyList<KillSwitchPort>> _serverPorts = [];
     private readonly List<FakeFirewall> _firewalls = [];
     private readonly Dictionary<string, ulong> _adapters = [];
     private bool _refuse;
+    private bool _serverSsh;
 
     public SvoRayKillSwitchTests()
     {
@@ -43,6 +45,7 @@ public class SvoRayKillSwitchTests : IDisposable
         SvoRayKillSwitch.FindTrustedApps = () => [App, Core];
         SvoRayKillSwitch.FindServerNetworks = () => _serverNetworks.ToList();
         SvoRayKillSwitch.FindServerPorts = () => new Dictionary<IPAddress, IReadOnlyList<KillSwitchPort>>(_serverPorts);
+        SvoRayKillSwitch.ServerSsh = () => _serverSsh;
     }
 
     public void Dispose()
@@ -53,6 +56,7 @@ public class SvoRayKillSwitchTests : IDisposable
         SvoRayKillSwitch.FindTrustedApps = _apps;
         SvoRayKillSwitch.FindServerNetworks = _servers;
         SvoRayKillSwitch.FindServerPorts = _ports;
+        SvoRayKillSwitch.ServerSsh = _ssh;
     }
 
     [Test]
@@ -129,6 +133,45 @@ public class SvoRayKillSwitchTests : IDisposable
         applied[1].Where(f => f is { Name: "VPN server", Layer: KillSwitchLayer.ConnectV4 })
             .Select(f => f.Conditions.OfType<KillSwitchCondition.RemotePort>().Single().Port)
             .Should().BeEquivalentTo(new ushort[] { 80, 443, 443, 8443 });
+    }
+
+    [Test]
+    public void Engage_ShouldAddSshToTheServerOnlyWhileTheUserAllowsIt()
+    {
+        var server = IPAddress.Parse("203.0.113.10");
+        _serverNetworks.Add((server, 32));
+        _serverPorts[server] = [new KillSwitchPort(KillSwitchPort.Udp, 51849)];
+
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+        _serverSsh = true;
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+        _serverSsh = false;
+        SvoRayKillSwitch.Engage().Should().BeTrue();
+
+        var applied = _firewalls.Single().Applied;
+        applied.Should().HaveCount(3, "the setting changes the plan each time it is switched, and only then");
+        static IEnumerable<string> Server(IReadOnlyList<KillSwitchFilter> plan) => plan
+            .Where(f => f is { Name: "VPN server", Layer: KillSwitchLayer.ConnectV4 })
+            .Select(f => $"{f.Conditions.OfType<KillSwitchCondition.Protocol>().Single().Number}/{f.Conditions.OfType<KillSwitchCondition.RemotePort>().Single().Port}");
+        Server(applied[0]).Should().BeEquivalentTo("6/80", "6/443", "17/443", "17/51849");
+        Server(applied[1]).Should().BeEquivalentTo("6/22", "6/80", "6/443", "17/443", "17/51849");
+        Server(applied[2]).Should().BeEquivalentTo("6/80", "6/443", "17/443", "17/51849");
+    }
+
+    [Test]
+    public void WithSsh_ShouldAddSshOnceAndOnlyWhenAsked()
+    {
+        var known = IPAddress.Parse("203.0.113.10");
+        var ports = new Dictionary<IPAddress, IReadOnlyList<KillSwitchPort>>
+        {
+            [known] = [new KillSwitchPort(KillSwitchPort.Tcp, 22), new KillSwitchPort(KillSwitchPort.Tcp, 8443)],
+        };
+
+        SvoRayKillSwitch.WithSsh(ports, false).Should().BeSameAs(ports);
+        var withSsh = SvoRayKillSwitch.WithSsh(ports, true);
+        withSsh.Keys.Should().Equal(known);
+        withSsh[known].Should().Equal(new KillSwitchPort(KillSwitchPort.Tcp, 22), new KillSwitchPort(KillSwitchPort.Tcp, 8443));
     }
 
     [Test]

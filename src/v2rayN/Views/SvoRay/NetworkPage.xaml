@@ -317,6 +317,15 @@
                             Tag="{x:Static resx:ResUI.SvoRayNetKillSwitchSame}" />
                     </StackPanel>
                 </HeaderedContentControl>
+                <Expander Header="{x:Static resx:ResUI.SvoRayNetKillSwitchMore}" Style="{StaticResource SvoRay.ExpertGroup}">
+                    <StackPanel>
+                        <ToggleButton
+                            Content="{x:Static resx:ResUI.SvoRayNetKillSwitchServerSsh}"
+                            IsChecked="{Binding Settings[SvoRayItem.KillSwitchServerSsh]}"
+                            Style="{StaticResource Net.Switch}"
+                            Tag="{x:Static resx:ResUI.SvoRayNetKillSwitchServerSshTip}" />
+                    </StackPanel>
+                </Expander>
             </StackPanel>
 
             <!--  ===== DNS =====  -->

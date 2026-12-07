@@ -2704,6 +2704,15 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayNetKillSwitchSame" xml:space="preserve">
     <value>The same switch as on the home screen. It applies at once.</value>
   </data>
+  <data name="SvoRayNetKillSwitchMore" xml:space="preserve">
+    <value>More about the kill switch</value>
+  </data>
+  <data name="SvoRayNetKillSwitchServerSsh" xml:space="preserve">
+    <value>SSH to the VPN server</value>
+  </data>
+  <data name="SvoRayNetKillSwitchServerSshTip" xml:space="preserve">
+    <value>With the kill switch on, other programs reach the VPN server's address only on the server's own port and on 80 and 443. Turn this on to also allow SSH (port 22) to that address, for example to manage your own server. SSH to the server goes past the VPN, in the open: whoever watches your line sees that the server's address also runs SSH, which can help to find and block it.</value>
+  </data>
   <data name="SvoRayNetDnsGroup" xml:space="preserve">
     <value>DNS</value>
   </data>

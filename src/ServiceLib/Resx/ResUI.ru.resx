@@ -2704,6 +2704,15 @@
   <data name="SvoRayNetKillSwitchSame" xml:space="preserve">
     <value>Тот же переключатель, что на главной. Действует сразу.</value>
   </data>
+  <data name="SvoRayNetKillSwitchMore" xml:space="preserve">
+    <value>Ещё о Kill Switch</value>
+  </data>
+  <data name="SvoRayNetKillSwitchServerSsh" xml:space="preserve">
+    <value>SSH к VPN-серверу</value>
+  </data>
+  <data name="SvoRayNetKillSwitchServerSshTip" xml:space="preserve">
+    <value>При включённом Kill Switch другие программы могут подключиться к адресу VPN-сервера только на порт самого сервера и на порты 80 и 443. Включите, чтобы пускать к этому адресу ещё и по SSH (порт 22), например чтобы управлять своим сервером. SSH к серверу идёт мимо VPN, в открытую: провайдер видит, что на адресе сервера работает SSH, и это может помочь его найти и заблокировать.</value>
+  </data>
   <data name="SvoRayNetDnsGroup" xml:space="preserve">
     <value>DNS</value>
   </data>

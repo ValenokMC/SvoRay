@@ -58,6 +58,8 @@ public partial class NetworkPage
             "TunModeItem.RouteExcludeAddress",
             "CoreBasicItem.BindInterface",
             "CoreBasicItem.SendThrough",
+            // Kill switch: SSH to the server's address, for experts
+            "SvoRayItem.KillSwitchServerSsh",
             // DNS
             "SimpleDNSItem.UseSystemHosts",
             "SimpleDNSItem.BlockAAAAQuery",
