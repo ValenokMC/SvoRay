@@ -186,6 +186,16 @@ public static class SvoRayKillSwitch
     /// </summary>
     public static Func<IReadOnlyDictionary<IPAddress, IReadOnlyList<KillSwitchPort>>> FindServerPorts { get; set; } = DefaultServerPorts;
 
+    /// <summary>
+    /// True when the user lets other programs reach the server's addresses over SSH as well
+    /// (<see cref="SvoRayItem.KillSwitchServerSsh"/>, for experts): <see cref="SshPort"/> joins the
+    /// known ports of every address. An address without known ports is open on every port anyway.
+    /// </summary>
+    public static Func<bool> ServerSsh { get; set; } = DefaultServerSsh;
+
+    /// <summary>SSH, for <see cref="ServerSsh"/>.</summary>
+    public static readonly KillSwitchPort SshPort = new(KillSwitchPort.Tcp, 22);
+
     private static readonly Lock _lock = new();
     private static IKillSwitchFirewall? _firewall;
     private static string? _appliedKey;
@@ -422,7 +432,7 @@ public static class SvoRayKillSwitch
                     .DistinctBy(n => (n.Address.ToString(), n.Prefix))
                     .OrderBy(n => n.Address.ToString(), StringComparer.Ordinal)
                     .ToList();
-                var ports = FindServerPorts();
+                var ports = WithSsh(FindServerPorts(), ServerSsh());
                 var key = string.Join('|', apps) + "#" + string.Join(',', tunnels)
                     + "#" + string.Join(',', servers.Select(n => $"{n.Address}/{n.Prefix}"
                         + (ports.TryGetValue(n.Address, out var p) && p is not null ? ":" + string.Join('+', p) : "")));
@@ -541,6 +551,21 @@ public static class SvoRayKillSwitch
     /// always belong to the same server; none while the ports are unknown. An address kept past
     /// TUN for an earlier server is not among them and stays allowed on every port.
     /// </summary>
+    private static bool DefaultServerSsh() => AppManager.Instance.Config?.SvoRayItem?.KillSwitchServerSsh == true;
+
+    /// <summary>The known ports, with <see cref="SshPort"/> added to each address when <paramref name="ssh"/> is set.</summary>
+    public static IReadOnlyDictionary<IPAddress, IReadOnlyList<KillSwitchPort>> WithSsh(
+        IReadOnlyDictionary<IPAddress, IReadOnlyList<KillSwitchPort>> ports, bool ssh)
+    {
+        if (!ssh)
+        {
+            return ports;
+        }
+        return ports.ToDictionary(
+            entry => entry.Key,
+            entry => (IReadOnlyList<KillSwitchPort>)(entry.Value ?? []).Append(SshPort).Distinct().ToList());
+    }
+
     private static IReadOnlyDictionary<IPAddress, IReadOnlyList<KillSwitchPort>> DefaultServerPorts()
     {
         var (addresses, ports) = SvoRayServerAddresses.CurrentWithPorts;

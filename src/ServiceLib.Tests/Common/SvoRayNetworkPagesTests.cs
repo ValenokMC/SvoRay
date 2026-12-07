@@ -154,6 +154,17 @@ public class SvoRayNetworkPagesTests
     }
 
     [Test]
+    public void SshToTheServer_ShouldBeForExpertsAndOffByDefault()
+    {
+        // The kill switch's own refresh reads it every 2 s, so a save needs no reload of the core.
+        var setting = SvoRaySettingsCatalog.Get(Key(nameof(Config.SvoRayItem), nameof(SvoRayItem.KillSwitchServerSsh)));
+        setting.Level.Should().Be(ESvoRaySettingLevel.Expert);
+        setting.IsEditable.Should().BeTrue();
+        setting.ReloadsCore.Should().BeFalse();
+        new SvoRayItem().KillSwitchServerSsh.Should().BeFalse();
+    }
+
+    [Test]
     public void ChineseResolvers_ShouldBeLeftOutOfThePresets()
     {
         SvoRayNetworkOptions.OutboundDnsAddresses.Where(SvoRayNetworkOptions.IsChineseResolver).Should().BeEmpty();
