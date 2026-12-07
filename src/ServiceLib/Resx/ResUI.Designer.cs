@@ -6858,66 +6858,6 @@ namespace ServiceLib.Resx {
             }
         }
 
-        public static string SvoRayNavShortHome {
-            get {
-                return ResourceManager.GetString("SvoRayNavShortHome", resourceCulture);
-            }
-        }
-
-        public static string SvoRayNavShortServers {
-            get {
-                return ResourceManager.GetString("SvoRayNavShortServers", resourceCulture);
-            }
-        }
-
-        public static string SvoRayNavShortSubscriptions {
-            get {
-                return ResourceManager.GetString("SvoRayNavShortSubscriptions", resourceCulture);
-            }
-        }
-
-        public static string SvoRayNavShortRouting {
-            get {
-                return ResourceManager.GetString("SvoRayNavShortRouting", resourceCulture);
-            }
-        }
-
-        public static string SvoRayNavShortNetwork {
-            get {
-                return ResourceManager.GetString("SvoRayNavShortNetwork", resourceCulture);
-            }
-        }
-
-        public static string SvoRayNavShortBypass {
-            get {
-                return ResourceManager.GetString("SvoRayNavShortBypass", resourceCulture);
-            }
-        }
-
-        public static string SvoRayNavShortAppSettings {
-            get {
-                return ResourceManager.GetString("SvoRayNavShortAppSettings", resourceCulture);
-            }
-        }
-
-        public static string SvoRayNavShortLog {
-            get {
-                return ResourceManager.GetString("SvoRayNavShortLog", resourceCulture);
-            }
-        }
-
-        public static string SvoRayNavShortSupport {
-            get {
-                return ResourceManager.GetString("SvoRayNavShortSupport", resourceCulture);
-            }
-        }
-
-        public static string SvoRayNavShortClassic {
-            get {
-                return ResourceManager.GetString("SvoRayNavShortClassic", resourceCulture);
-            }
-        }
-
         public static string SvoRayWindowMinimize {
             get {
                 return ResourceManager.GetString("SvoRayWindowMinimize", resourceCulture);

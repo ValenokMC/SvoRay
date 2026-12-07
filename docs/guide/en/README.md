@@ -34,8 +34,8 @@ later).
 
 ## The sections of the window
 
-The menu is the strip on the left. Every section is an icon with a short name under it, always
-in view, and Home is at the top. Hover an icon to see the section's full name.
+The menu is the strip of icons on the left. Every section is one icon, always in view, and Home
+is at the top. Hover an icon to see the section's name.
 
 | Section | What is there |
 | --- | --- |

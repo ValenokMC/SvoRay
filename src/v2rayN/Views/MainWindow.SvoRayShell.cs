@@ -12,8 +12,8 @@ namespace v2rayN.Views;
 
 /// <summary>
 /// The window as a shell: the navigation on the left and one section at a time on the right.
-/// The navigation is an 80 px rail that always shows every section as an icon with a short name
-/// under it. The window never changes its own size (SvoRayWindowLayout).
+/// The navigation is a 56 px rail of icons, every section always in view; the name of each is its
+/// tooltip. The window never changes its own size (SvoRayWindowLayout).
 /// </summary>
 /// <remarks>
 /// The sections and the contract a page follows are in Views/SvoRay (SvoRayPages, SvoRayPage).
@@ -147,44 +147,32 @@ public partial class MainWindow : ISvoRayShell
 
     #region Navigation
 
-    /// <summary>An item of the rail: the icon with the short one-line name under it (44 px high so that every item fits the minimum window height); the full name is the tooltip.</summary>
+    /// <summary>
+    /// An item of the rail: the icon alone, its section's name in the tooltip and for screen
+    /// readers. No text in the rail, so names of different lengths cannot make it uneven.
+    /// </summary>
     private RadioButton CreateNavItem(SvoRayPageInfo page)
     {
-        var label = new TextBlock
-        {
-            Margin = new Thickness(0, 2, 0, 0),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Text = page.ShortTitle,
-            TextAlignment = TextAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            TextWrapping = TextWrapping.NoWrap
-        };
-        label.SetBinding(TextBlock.FontSizeProperty, SvoRayTextScale.Bind(11));
-
-        var content = new StackPanel();
-        content.Children.Add(NavIcon(page.Icon));
-        content.Children.Add(label);
-
         var item = new RadioButton
         {
             GroupName = "SvoRayNavRail",
             Style = (Style)FindResource("SvoRay.NavRailItem"),
-            Content = content,
+            Content = new PackIcon
+            {
+                Kind = page.Icon,
+                Width = 22,
+                Height = 22,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            },
             ToolTip = page.Title
         };
         AutomationProperties.SetName(item, page.Title);
         ToolTipService.SetPlacement(item, PlacementMode.Right);
+        ToolTipService.SetInitialShowDelay(item, 300);
         item.Click += (_, _) => Navigate(page.Key);
         return item;
     }
-
-    private static PackIcon NavIcon(PackIconKind kind) => new()
-    {
-        Kind = kind,
-        Width = 20,
-        Height = 20,
-        HorizontalAlignment = HorizontalAlignment.Center
-    };
 
     /// <inheritdoc />
     public void Navigate(SvoRayPageKey key)
