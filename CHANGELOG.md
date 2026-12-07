@@ -5,6 +5,8 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+## 0.8.5 — 7 December 2026
+
 ### Added
 
 - **Kill switch: SSH to the VPN server, for experts.** With the kill switch on, other programs
