@@ -7074,6 +7074,24 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayNetKillSwitchMore {
+            get {
+                return ResourceManager.GetString("SvoRayNetKillSwitchMore", resourceCulture);
+            }
+        }
+
+        public static string SvoRayNetKillSwitchServerSsh {
+            get {
+                return ResourceManager.GetString("SvoRayNetKillSwitchServerSsh", resourceCulture);
+            }
+        }
+
+        public static string SvoRayNetKillSwitchServerSshTip {
+            get {
+                return ResourceManager.GetString("SvoRayNetKillSwitchServerSshTip", resourceCulture);
+            }
+        }
+
         public static string SvoRayNetDnsGroup {
             get {
                 return ResourceManager.GetString("SvoRayNetDnsGroup", resourceCulture);

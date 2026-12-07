@@ -123,6 +123,9 @@ public static class SvoRaySettingsCatalog
         // Not listed, on purpose: the kill switch (SvoRayItem.KillSwitch) is switched at once by the
         // home screen's handler, which also puts the filters up or down; the custom DNS of Xray and
         // sing-box are DNSItem rows in the database, not config fields (SvoRayCustomDnsEdit).
+        // Its allowance of SSH at the server's address is read by the kill switch's own 2-second
+        // refresh (SvoRayKillSwitch.ServerSsh), not by the core.
+        Expert(nameof(Config.SvoRayItem), nameof(SvoRayItem.KillSwitchServerSsh), reloadsCore: false),
         // Proxy mode: the system proxy is set again by the reload, so these reload too.
         Basic(nameof(Config.SystemProxyItem), nameof(SystemProxyItem.NotProxyLocalAddress)),
         Basic(nameof(Config.SystemProxyItem), nameof(SystemProxyItem.SystemProxyExceptions)),

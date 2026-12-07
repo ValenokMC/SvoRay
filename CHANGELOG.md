@@ -3,6 +3,18 @@
 All notable changes to SvoRay. Dates are the release dates of the installer published under
 [Releases](../../releases). Detailed Russian notes live in [`docs/`](docs).
 
+## Unreleased
+
+### Added
+
+- **Kill switch: SSH to the VPN server, for experts.** With the kill switch on, other programs
+  reach the VPN server's address only on the server's own port and on the web ports (80, 443),
+  which keeps SSH to one's own server out of reach. A new switch in Network → Kill switch →
+  "More about the kill switch" (shown with the settings for experts) also allows SSH (TCP 22) to
+  that address. It is off by default and applies within two seconds, without a reconnect. SSH to
+  the server then goes past the VPN in the open, which the switch's description says; other ports
+  and every other address stay blocked as before.
+
 ## 0.8.4 — 7 December 2026
 
 ### Changed

@@ -450,6 +450,14 @@ public class SvoRayItem
     public bool KillSwitch { get; set; }
 
     /// <summary>
+    /// For experts: with the kill switch on, other programs may also reach the VPN server's address
+    /// over SSH (TCP 22), not only on the server's own port and the web ports - to manage one's own
+    /// server. Off by default: SSH to the server goes past the tunnel, in the open, and shows
+    /// whoever watches the line that the address also runs SSH.
+    /// </summary>
+    public bool KillSwitchServerSsh { get; set; }
+
+    /// <summary>
     /// "Show settings for experts": off by default, so the pages show only what an ordinary user
     /// needs. Which setting is basic and which is for experts is in <see cref="SvoRaySettingsCatalog"/>.
     /// </summary>
