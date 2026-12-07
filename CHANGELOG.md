@@ -5,6 +5,8 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+## 0.8.4 — 7 December 2026
+
 ### Changed
 
 - **The navigation rail shows icons only.** The short names under the icons (0.8.3) came out in
