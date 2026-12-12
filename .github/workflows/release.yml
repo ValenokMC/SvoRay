@@ -467,9 +467,11 @@ jobs:
           # this commit, waits for it and merges. A failed CI run gets one rerun of its failed
           # jobs, so a flaky test does not keep the pull request open. Anything short of a clean
           # merge leaves the pull request open for a person, with a warning: the release is out.
+          # GitHub's branch/event query filters omit action_required runs; filter the CI workflow's
+          # runs client-side so runs awaiting approval are visible.
           function Find-CiRun([string]$RunEvent) {
             for ($i = 0; $i -lt 30; $i++) {
-              $id = @(gh run list --workflow ci.yml --branch $branch --event $RunEvent --json databaseId,headSha --jq ".[] | select(.headSha == `"$head`") | .databaseId")[0]
+              $id = @(gh api "repos/$env:GH_REPO/actions/workflows/ci.yml/runs?per_page=50" --jq ".workflow_runs[] | select(.head_sha == `"$head`" and .head_branch == `"$branch`" and .event == `"$RunEvent`") | .id")[0]
               if ($id) { return $id }
               Start-Sleep -Seconds 10
             }
@@ -490,10 +492,13 @@ jobs:
           elseif (-not (Wait-CiRun $dispatched)) { $state = 'ci-failed' }
           else {
             $prRun = Find-CiRun 'pull_request'
-            if ($prRun -and "$(gh run view $prRun --json conclusion --jq .conclusion)".Trim() -eq 'action_required') {
-              gh api -X POST "repos/$env:GH_REPO/actions/runs/$prRun/approve" --silent
-              if ($LASTEXITCODE -ne 0) { $state = 'needs-approval' }
-              else { Start-Sleep -Seconds 20 }
+            if ($prRun) {
+              $runInfo = gh run view $prRun --json status,conclusion | ConvertFrom-Json
+              if ($runInfo.status -eq 'action_required' -or $runInfo.conclusion -eq 'action_required') {
+                gh api -X POST "repos/$env:GH_REPO/actions/runs/$prRun/approve" --silent
+                if ($LASTEXITCODE -ne 0) { $state = 'needs-approval' }
+                else { Start-Sleep -Seconds 20 }
+              }
             }
             if ($state -eq 'merged' -and $prRun -and -not (Wait-CiRun $prRun)) { $state = 'ci-failed' }
             if ($state -eq 'merged') {
