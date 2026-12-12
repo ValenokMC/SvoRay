@@ -26,20 +26,12 @@ name: Upstream v2rayN sync
 #       - main clean but the version not on release (it conflicts there, or its gate or CI
 #         failed): branch bot/upstream-<version> and an issue to review and merge it; it ships when
 #         main is merged into release.
-#       - some files conflict on main with SvoRay's own changes, and the repository has a Claude
-#         subscription token (secret CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`): Claude
-#         Code resolves the conflicts. It may only read and edit files; this workflow checks that
-#         no conflict marker is left and nothing outside src/ changed, runs the same gate, pushes
-#         bot/upstream-<version>-claude and opens an issue with Claude's report.
-#         Claude gets one attempt per upstream version (Sonnet, at most 80 turns and 40 minutes):
-#         the weekly run does not try a version again; a manual run with "retry_claude" can.
-#       - conflicts without a token, or hunks that did not apply at all: an issue lists the
-#         files, with the patch attached to the run.
+#       - conflicts or rejected hunks on main: an issue lists the files, with the patch attached
+#         to the run and .github/prompts/upstream-merge.md as the local merge guide.
 #       - release conflicts while main already has the version: one issue per version says it
 #         ships when main is merged into release.
-#   A merge Claude resolved is never released by this workflow: it only ever reaches a branch for
-#   review. Only the clean replay on release, made and checked in this very run, lands on release.
-#   Each path has its own branch, so none of them overwrites another's.
+#   Only the clean replay on release, made and checked in this very run, lands on release. Each
+#   path has its own branch, so none of them overwrites another's.
 # Re-runs: a version release already carries is not replayed onto it again, and an issue already
 # open is not opened twice; the Release workflow refuses a commit that is already in the latest
 # release. A release that failed after the replay landed is not lost: while release carries a
@@ -47,91 +39,44 @@ name: Upstream v2rayN sync
 # update bot with its cores; a Release run by hand does the same at once). That includes a person
 # merging main into release: the merge is the decision to ship, and the next run releases it.
 # Triggers are the schedule and a manual run only. No issue, comment or pull request event can
-# start it, so nobody outside the repository decides when Claude runs or what ships.
+# start it, so nobody outside the repository decides what ships.
 #
 # Locks: the run as a whole only keeps two syncs apart. "land" and "release", the jobs that move
 # release and pick a version, take the "svoray-release" lock that the core update bot and the
-# Release workflow hold, so the hours of gates and Claude never block those. GitHub keeps one
-# waiting job per lock: when another one replaces ours, "publish" says so in an issue, and the next
-# run (or the owed release) picks it up. Between "land" and "release" the lock is free for a moment:
-# if a Release by hand or the core update bot ships the landed commit first, the Release this run
-# calls finds it already out, does nothing and succeeds, and main follows as usual.
+# Release workflow hold, so the hours of gates never block those. GitHub keeps one waiting job per
+# lock: when another one replaces ours, "publish" says so in an issue, and the next run (or the
+# owed release) picks it up. Between "land" and "release" the lock is free for a moment: if a
+# Release by hand or the core update bot ships the landed commit first, the Release this run calls
+# finds it already out, does nothing and succeeds, and main follows as usual.
 #
-# Least privilege: the jobs that build upstream's code or run Claude get a read-only token and
-# keep no credentials in the checkout. They hand their result on as a patch. "land" (environment
-# release; no builds, no repository scripts) checks the release patch against the paths it may
-# touch and against the tree the gate tested, pushes it, runs CI and fast-forwards release (its
-# ruleset allows nothing else). "publish" (no builds, no repository scripts) does the same for
-# main's branches and pull request, and reports every outcome in an issue.
+# Least privilege: the jobs that build upstream's code get a read-only token and keep no
+# credentials in the checkout. They hand their result on as a patch. "land" (environment release;
+# no builds, no repository scripts) checks the release patch against the paths it may touch and
+# against the tree the gate tested, pushes it, runs CI and fast-forwards release (its ruleset
+# allows nothing else). "publish" (no builds, no repository scripts) does the same for main's
+# branches and pull request, and reports every outcome in an issue.
 
 on:
   schedule:
     - cron: '41 5 * * 1'
   workflow_dispatch:
-    inputs:
-      retry_claude:
-        description: 'Let Claude try a version it already had a go at'
-        type: boolean
-        default: false
-      check_claude_token:
-        description: 'Only check that the Claude token works (one tiny request; no upstream sync)'
-        type: boolean
-        default: false
 
 permissions: {}
 
-# One sync at a time; "land" and "release" take the shared "svoray-release" lock themselves. The
-# token check has a group of its own, so it neither waits for a sync nor replaces a waiting one.
+# One sync at a time; "land" and "release" take the shared "svoray-release" lock themselves.
 concurrency:
-  group: ${{ inputs.check_claude_token && 'upstream-sync-token-check' || 'upstream-sync' }}
+  group: upstream-sync
   cancel-in-progress: false
 
 env:
-  # Pinned: a new Claude Code release does not change this bot until it is bumped here.
-  CLAUDE_CODE_VERSION: '2.1.326'
-  # Sonnet: enough for merging conflicts, and lighter on the subscription's limits than Opus.
-  CLAUDE_MODEL: claude-sonnet-5-5
-  # Hard stops for one attempt; past them the run ends and an issue says so.
-  CLAUDE_MAX_TURNS: '80'
   # Checked before anything is pushed or posted.
   TOKEN_PATTERN: 'sk-ant-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
 
 jobs:
-  # After the token is added or renewed: one one-word request, so a bad token shows now rather
-  # than at the next upstream release.
-  token-check:
-    name: Check the Claude token
-    if: inputs.check_claude_token == true
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 22
-
-      - name: Install Claude Code
-        run: npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
-
-      - name: Ask for one word
-        env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: |
-          test -n "$CLAUDE_CODE_OAUTH_TOKEN" || { echo '::error::CLAUDE_CODE_OAUTH_TOKEN is not set'; exit 1; }
-          answer=$(claude -p 'Reply with the single word OK and nothing else.' --model "$CLAUDE_MODEL" --max-turns 1 --output-format text 2>&1) || true
-          echo "Claude answered: $answer"
-          case "$answer" in
-            *OK*) echo 'The token works.' ;;
-            *) echo '::error::The token did not work; see the answer above.'; exit 1 ;;
-          esac
-
   # Where things stand, from the API alone: the newest v2rayN that may ship, what release, main and
   # the latest release carry, and whether release holds a v2rayN no release has shipped yet.
   check:
     name: Look for a newer v2rayN
-    if: inputs.check_claude_token != true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -218,23 +163,15 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
-      issues: read
     env:
-      HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
       TO: ${{ needs.check.outputs.to }}
       URL: ${{ needs.check.outputs.url }}
       SHA: ${{ needs.check.outputs.sha }}
     outputs:
-      # main: what the jobs after this one pick up, as before.
-      newer: ${{ needs.check.outputs.newer }}
+      # main: what "publish" picks up.
       clean: ${{ steps.apply.outputs.clean }}
-      for_claude: ${{ steps.apply.outputs.for_claude }}
       base: ${{ steps.apply.outputs.base }}
       tree: ${{ steps.apply.outputs.tree }}
-      from: ${{ needs.check.outputs.main_from }}
-      to: ${{ needs.check.outputs.to }}
-      url: ${{ needs.check.outputs.url }}
-      sha: ${{ needs.check.outputs.sha }}
       list: ${{ steps.apply.outputs.list }}
       passed: ${{ steps.gate.outcome == 'success' }}
       # release: the replay that may ship.
@@ -314,8 +251,6 @@ jobs:
         if: needs.check.outputs.newer == 'true'
         shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
-          RETRY_CLAUDE: ${{ inputs.retry_claude }}
           FROM: ${{ needs.check.outputs.main_from }}
         run: |
           git config user.name 'github-actions[bot]'
@@ -337,20 +272,6 @@ jobs:
           }
           if ($conflicts.Count -gt 0 -or $rejected.Count -gt 0) {
             "clean=false" >> $env:GITHUB_OUTPUT
-            # Claude gets conflicts only: a hunk that did not apply at all has no markers to
-            # resolve and needs a person.
-            $forClaude = $env:HAS_CLAUDE -eq 'true' -and $rejected.Count -eq 0
-            # One Claude attempt per upstream version: every attempt leaves an issue titled
-            # "v2rayN <version>: Claude ...", open or closed. The weekly run does not spend the
-            # subscription on the same version again; a manual run with "retry_claude" does.
-            if ($forClaude -and $env:RETRY_CLAUDE -ne 'true') {
-              $tried = gh issue list --state all --author app/github-actions --limit 1 --search "in:title `"v2rayN $env:TO: Claude`"" --json number --jq '.[0].number'
-              if ($tried) {
-                Write-Host "Claude already had a go at v2rayN $env:TO (issue #$tried); not running it again."
-                $forClaude = $false
-              }
-            }
-            "for_claude=$($forClaude.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
             $list = (@($conflicts | ForEach-Object { "- ``$_``" }) + @($rejected | ForEach-Object { "- $_" })) -join "`n"
             # A delimiter no file name can contain, so the list cannot end the value early.
             $delimiter = "LIST_$([guid]::NewGuid().ToString('N'))"
@@ -367,7 +288,6 @@ jobs:
           git diff --binary $base HEAD > result.patch
           "tree=$(git rev-parse 'HEAD^{tree}')" >> $env:GITHUB_OUTPUT
           "clean=true" >> $env:GITHUB_OUTPUT
-          "for_claude=false" >> $env:GITHUB_OUTPUT
 
       - name: Keep the patch
         if: always()
@@ -420,214 +340,6 @@ jobs:
       - name: Tests, publish and core checks
         id: gate
         if: steps.apply.outputs.clean == 'true'
-        continue-on-error: true
-        shell: powershell
-        run: |
-          .\build\Verify-Build.ps1 -Version 0.0.0
-          exit 0
-
-  resolve:
-    name: Resolve conflicts with Claude
-    needs: sync
-    if: needs.sync.outputs.for_claude == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    permissions:
-      contents: read
-
-    steps:
-      - name: Check out the same main
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ needs.sync.outputs.base }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Fetch the patch
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: upstream-patch
-          path: ${{ runner.temp }}/upstream
-
-      - name: Replay the upstream diff
-        env:
-          FROM: ${{ needs.sync.outputs.from }}
-          TO: ${{ needs.sync.outputs.to }}
-        run: |
-          # The three-way merge needs upstream's original files (the blobs the patch names):
-          # without them git falls back to a plain apply, and conflicts become rejected hunks.
-          git fetch --depth 1 --no-tags https://github.com/2dust/v2rayN.git "refs/tags/$FROM:refs/upstream/$FROM" "refs/tags/$TO:refs/upstream/$TO"
-          git apply -3 -p2 --directory=src "$RUNNER_TEMP/upstream/upstream.patch" 2>&1 | tee "$RUNNER_TEMP/apply.log" || true
-          # The same result as the Windows replay, or nothing for Claude to do here.
-          if grep -E '^error: ' "$RUNNER_TEMP/apply.log"; then
-            echo '::error::hunks did not apply (not conflicts); this needs a person'; exit 1
-          fi
-          git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts.txt"
-          test -s "$RUNNER_TEMP/conflicts.txt" || { echo 'No conflicts to resolve here.'; exit 1; }
-          # Upstream's two versions of each conflicting file, to read instead of running git:
-          # .upstream/old/<path> and .upstream/new/<path>, outside what git tracks.
-          echo '.upstream/' >> .git/info/exclude
-          while IFS= read -r file; do
-            rel="${file#src/}"
-            for side in old new; do
-              tag=$FROM; [ "$side" = new ] && tag=$TO
-              mkdir -p ".upstream/$side/$(dirname "$rel")"
-              git show "refs/upstream/$tag:v2rayN/$rel" > ".upstream/$side/$rel" 2>/dev/null || rm -f ".upstream/$side/$rel"
-            done
-          done < "$RUNNER_TEMP/conflicts.txt"
-          git status --porcelain | cut -c4- | sort > "$RUNNER_TEMP/before.txt"
-          echo "Conflicting files:"; cat "$RUNNER_TEMP/conflicts.txt"
-
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 22
-
-      - name: Install Claude Code
-        run: npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
-
-      - name: Resolve the conflicts
-        timeout-minutes: 40
-        env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          FROM: ${{ needs.sync.outputs.from }}
-          TO: ${{ needs.sync.outputs.to }}
-        run: |
-          prompt="$(cat .github/prompts/upstream-merge.md)
-
-          Upstream: v2rayN $FROM -> $TO.
-          Files with conflicts:
-          $(cat "$RUNNER_TEMP/conflicts.txt")"
-          # .git cannot be written while Claude runs: no hooks, no config that later git runs pick up.
-          chmod -R a-w .git
-          # Read and edit only: no shell at all (even git can write files, "git diff --output",
-          # or run a command an edited .git/config names), no web, no push. Edits only under src/.
-          # No reading of the process environment (the token is in it) or of tool settings in
-          # the home folder; the checkout itself is under the home folder, so not all of it.
-          # Upstream's versions of the files are in .upstream/. The report goes to a file for the
-          # issue, not to the public log.
-          claude -p "$prompt"             --model "$CLAUDE_MODEL"             --max-turns "$CLAUDE_MAX_TURNS"             --permission-mode acceptEdits             --allowedTools "Read,Glob,Grep,Edit(src/**),MultiEdit(src/**),Write(src/**)"             --disallowedTools "Bash,WebFetch,WebSearch,Read(//proc/**),Read(//sys/**),Read(~/.claude/**),Read(~/.claude.json),Read(~/.config/**),Read(~/.npmrc),Read(~/.gitconfig),Edit(.git/**),MultiEdit(.git/**),Write(.git/**)"             --output-format text > "$RUNNER_TEMP/resolution.md"
-          echo "Claude finished: $(wc -c < "$RUNNER_TEMP/resolution.md") bytes of report."
-
-      # From here on git runs without hooks or an fsmonitor, should anything have reached .git.
-      - name: Check what Claude left
-        run: |
-          chmod -R u+w .git
-          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
-          left=0
-          while IFS= read -r file; do
-            if grep -nE '^(<<<<<<<|=======|>>>>>>>)( |$)' "$file"; then
-              echo "::error file=$file::conflict markers left"; left=1
-            fi
-          done < "$RUNNER_TEMP/conflicts.txt"
-          # Anything changed outside src/ that the upstream patch did not already touch.
-          git status --porcelain | cut -c4- | sort > "$RUNNER_TEMP/after.txt"
-          outside=$(comm -13 "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/after.txt" | grep -v '^src/' || true)
-          if [ -n "$outside" ]; then
-            echo "::error::changed outside src/: $outside"; left=1
-          fi
-          exit $left
-
-      # Only src/ goes on, as a patch against main: nothing else Claude touched reaches a later job.
-      - name: Make the patch
-        run: |
-          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
-          git add -A -- src
-          git diff --cached --binary HEAD -- src/ > "$RUNNER_TEMP/claude.patch"
-          test -s "$RUNNER_TEMP/claude.patch" || { echo '::error::Claude left no change in src/'; exit 1; }
-
-      # Artifacts of a public repository can be downloaded by anyone signed in: a file that looks
-      # like it holds a token is dropped, not uploaded.
-      - name: Scan for tokens
-        if: always()
-        env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: |
-          leaked=0
-          for file in "$RUNNER_TEMP/claude.patch" "$RUNNER_TEMP/resolution.md"; do
-            [ -f "$file" ] || continue
-            if grep -qE 'sk-ant-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----' "$file" ||
-               { [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] && grep -qF -- "$CLAUDE_CODE_OAUTH_TOKEN" "$file"; }; then
-              echo "::error::$(basename "$file") contains something that looks like a token; it is not kept."
-              rm -f "$file"; leaked=1
-            fi
-          done
-          exit $leaked
-
-      - name: Hand on the patch
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: claude-patch
-          path: ${{ runner.temp }}/claude.patch
-
-      - name: Keep Claude's report
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: claude-resolution
-          path: ${{ runner.temp }}/resolution.md
-          if-no-files-found: ignore
-
-  verify:
-    name: Check Claude's merge
-    needs: [sync, resolve]
-    if: needs.resolve.result == 'success'
-    runs-on: windows-latest
-    timeout-minutes: 90
-    permissions:
-      contents: read
-    outputs:
-      tree: ${{ steps.apply.outputs.tree }}
-      passed: ${{ steps.gate.outcome == 'success' }}
-
-    steps:
-      - name: Check out the same main
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ needs.sync.outputs.base }}
-          persist-credentials: false
-
-      - name: Fetch Claude's patch
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: claude-patch
-          path: ${{ runner.temp }}/claude
-
-      - name: Apply it and move the pin
-        id: apply
-        shell: pwsh
-        env:
-          FROM: ${{ needs.sync.outputs.from }}
-          TO: ${{ needs.sync.outputs.to }}
-          URL: ${{ needs.sync.outputs.url }}
-          SHA: ${{ needs.sync.outputs.sha }}
-        run: |
-          git apply --index --binary (Join-Path $env:RUNNER_TEMP 'claude/claude.patch')
-          if ($LASTEXITCODE -ne 0) { throw "Claude's patch does not apply to main." }
-          $outside = @(git diff --cached --name-only --no-renames | Where-Object { $_ -notlike 'src/*' })
-          if ($outside) { throw "Claude's patch reaches outside src/: $($outside -join ', ')" }
-          # The pin and the READMEs are this workflow's, from main's own script.
-          ./build/Set-UpstreamPin.ps1 -From $env:FROM -To $env:TO -Url $env:URL -Sha256 $env:SHA
-          git add build/cores.json README.md README_RU.md
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' `
-            commit --quiet -m "Bring in upstream v2rayN $env:TO"
-          git diff --binary HEAD~1 HEAD > result.patch
-          "tree=$(git rev-parse 'HEAD^{tree}')" >> $env:GITHUB_OUTPUT
-
-      - name: Hand on the result
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: upstream-result
-          path: result.patch
-
-      - name: Set up .NET 10
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
-        with:
-          dotnet-version: 10.0.x
-
-      # A failed gate is a verdict: the branch is still pushed for a look, and the issue says so.
-      - name: Tests, publish and core checks
-        id: gate
         continue-on-error: true
         shell: powershell
         run: |
@@ -752,12 +464,12 @@ jobs:
       pull-requests: write
       issues: write
 
-  # Runs no build, no repository script and no Claude. It pushes a result the jobs above produced
-  # for main, after checking it, opens and merges main's pull request once the latest release
-  # carries the version, and reports every outcome in an issue.
+  # Runs no build and no repository script. It pushes a result the jobs above produced for main,
+  # after checking it, opens and merges main's pull request once the latest release carries the
+  # version, and reports every outcome in an issue.
   publish:
     name: Bring it to main and report
-    needs: [check, sync, resolve, verify, land, release]
+    needs: [check, sync, land, release]
     if: ${{ !cancelled() && needs.check.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -789,7 +501,6 @@ jobs:
           SYNC: ${{ needs.sync.result }}
           NEWER: ${{ needs.check.outputs.newer }}
           CLEAN: ${{ needs.sync.outputs.clean }}
-          FOR_CLAUDE: ${{ needs.sync.outputs.for_claude }}
           SYNC_PASSED: ${{ needs.sync.outputs.passed }}
           SYNC_TREE: ${{ needs.sync.outputs.tree }}
           SHIP_CLEAN: ${{ needs.sync.outputs.ship_clean }}
@@ -797,10 +508,6 @@ jobs:
           LAND: ${{ needs.land.result }}
           LANDED: ${{ needs.land.outputs.landed }}
           RELEASE: ${{ needs.release.result }}
-          RESOLVE: ${{ needs.resolve.result }}
-          VERIFY: ${{ needs.verify.result }}
-          VERIFY_PASSED: ${{ needs.verify.outputs.passed }}
-          VERIFY_TREE: ${{ needs.verify.outputs.tree }}
         run: |
           # shipping: what became of the replay onto release. The Release workflow reports its own
           # failures; a broken sync is reported once, as "broken" below. "lock-lost": GitHub
@@ -831,12 +538,7 @@ jobs:
             elif [ "$LANDED" = true ] || [ "$SHIP" != true ]; then outcome='wait'
             # Not on release (it conflicts there, or its gate or CI failed): offered for review.
             else outcome=clean; push=true; tree=$SYNC_TREE; passed=true; branch="bot/upstream-$TO"; fi
-          elif [ "$FOR_CLAUDE" != true ]; then outcome=manual
-          elif [ "$RESOLVE" != success ] || [ "$VERIFY" != success ] || [ -z "$VERIFY_TREE" ]; then outcome=claude-failed
-          else
-            outcome=claude; push=true; tree=$VERIFY_TREE; branch="bot/upstream-$TO-claude"
-            [ "$VERIFY_PASSED" = true ] && passed=true
-          fi
+          else outcome=manual; fi
           echo "release: $shipping (released: $released); main: $outcome (push: $push to ${branch:-nothing}, passed: $passed)"
           { echo "ship=$shipping"; echo "released=$released"; echo "outcome=$outcome"; echo "push=$push"; echo "tree=$tree"; echo "passed=$passed"; echo "branch=$branch"; } >> "$GITHUB_OUTPUT"
 
@@ -877,7 +579,6 @@ jobs:
           case "$OUTCOME" in
             follow) message="Replayed $FROM..$TO from 2dust/v2rayN by the upstream sync bot, after the same upstream release shipped from release." ;;
             clean) message="Replayed $FROM..$TO from 2dust/v2rayN by the upstream sync bot." ;;
-            *) message="Replayed $FROM..$TO from 2dust/v2rayN; conflicts resolved by Claude Code in the upstream sync bot. Review before merging." ;;
           esac
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit --quiet -m "Bring in upstream v2rayN $TO" -m "$message"
@@ -988,15 +689,6 @@ jobs:
           }
           $global:LASTEXITCODE = 0
 
-      - name: Fetch Claude's report
-        id: report
-        if: ${{ !cancelled() && (steps.decide.outputs.outcome == 'claude' || steps.decide.outputs.outcome == 'claude-failed') }}
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: claude-resolution
-          path: ${{ runner.temp }}/claude
-
       - name: Open issues
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -1004,7 +696,6 @@ jobs:
           SHIP: ${{ steps.decide.outputs.ship }}
           RELEASED: ${{ steps.decide.outputs.released }}
           OUTCOME: ${{ steps.decide.outputs.outcome }}
-          PASSED: ${{ steps.decide.outputs.passed }}
           BRANCH: ${{ steps.decide.outputs.branch }}
           PUSHED: ${{ steps.push.outcome == 'success' }}
           PUSH: ${{ steps.decide.outputs.push }}
@@ -1015,10 +706,6 @@ jobs:
           ATTEMPT: ${{ github.run_attempt }}
         run: |
           $compare = "$env:REPO/compare/main...$env:BRANCH"
-          $reportPath = Join-Path $env:RUNNER_TEMP 'claude/resolution.md'
-          $report = if (Test-Path $reportPath) { Get-Content $reportPath -Raw } else { '(no report)' }
-          if ($report -match $env:TOKEN_PATTERN) { $report = '(withheld: it contains something that looks like a token)' }
-          if ($report.Length -gt 40000) { $report = $report.Substring(0, 40000) + "`n…(cut; full report in the run's artifacts)" }
           function Get-FailedStep([string]$Job) {
             $steps = @(gh api "repos/$env:GH_REPO/actions/runs/$env:RUN_ID/attempts/$env:ATTEMPT/jobs" --paginate `
               --jq ".jobs[] | select(.conclusion == `"failure`") | select(`"$Job`" == `"`" or .name == `"$Job`") | .steps[] | select(.conclusion == `"failure`") | .name")
@@ -1107,24 +794,7 @@ jobs:
                 $issues += @{ fail = $false; title = "v2rayN $env:TO needs a manual merge"
                   body = "Upstream v2rayN $env:FROM..$env:TO touches files SvoRay changed too; these did not merge by themselves on main:`n`n$env:LIST`n`n$onRelease`n`n" +
                     "Nothing was pushed. The patch (``upstream.patch``) is attached to the run.`n`n" +
-                    "To redo it locally: ``git apply -3 -p2 --directory=src upstream.patch`` on a branch from main, then resolve the listed files." }
-              }
-              'claude' {
-                if ($env:PASSED -eq 'true') {
-                  $title = "v2rayN $env:TO: Claude resolved the conflicts, review before merging"
-                  $state = 'The tests, the release publish and every generated config through the pinned cores passed on the branch; CI was started on it.'
-                } else {
-                  $title = "v2rayN $env:TO: Claude's merge did not pass the checks"
-                  $state = 'The branch did not pass the tests or the release gate; see the log. It is kept for a look, not for merging.'
-                }
-                $issues += @{ fail = $env:PASSED -ne 'true'; title = $title
-                  body = "Upstream v2rayN $env:FROM..$env:TO conflicted on main in:`n`n$env:LIST`n`nClaude Code resolved them on ``$env:BRANCH``. $state This workflow never releases it: it ships only once a person merged it into main and main into release. $onRelease`n`n" +
-                    "Review and merge: $compare`n`n## Claude's report`n`n$report" }
-              }
-              'claude-failed' {
-                # "v2rayN <version>: Claude ..." marks the attempt, so the weekly run does not repeat it.
-                $issues += @{ fail = $true; title = "v2rayN $env:TO: Claude could not resolve the conflicts"
-                  body = "Claude Code could not finish the conflicts of v2rayN $env:TO on main (markers left, files outside src/ touched, a patch that does not apply, or the run failed). Nothing was pushed. $onRelease Conflicting files:`n`n$env:LIST`n`n## Claude's report`n`n$report" }
+                    "To redo it locally: ``git apply -3 -p2 --directory=src upstream.patch`` on a branch from main, then resolve the listed files using ``.github/prompts/upstream-merge.md``." }
               }
               'broken' {
                 $step = Get-FailedStep ''

@@ -1,12 +1,13 @@
 # SvoRay — Project Status
 
-Last updated: 2026-12-11. Also check live GitHub PRs/issues and `CHANGELOG.md` (`## Unreleased`).
+Last updated: 2026-12-12. Also check live GitHub PRs/issues and `CHANGELOG.md` (`## Unreleased`).
 
 ## Current state
 
-- **Latest local commit on `main`:** `6c069c3` (2026-12-07, `Merge pull request #150 from ValenokMC/bot/release-sync-0.8.5`).
-- **Releases shipped:** `0.8.0` (05.12), `0.8.1`–`0.8.2` (06.12), `0.8.3`–`0.8.5` (07.12).
+- **Latest local commit on `main`:** `0f153df` (2026-12-11, `docs: multi-model agent instructions (AGENTS.md, STATUS.md) (#153)`).
+- **Releases shipped:** `0.8.0` (05.12), `0.8.1`–`0.8.2` (06.12), `0.8.3`–`0.8.5` (07.12), `0.8.6` (08.12, core update bot).
   - Highlights in `0.8.0`–`0.8.5`: full audit P0/most P1 fixes, safe subscription parsing, Kill Switch improvements + expert `SSH to VPN server` toggle (`0.8.5`), core liveness & multi-standby failover, game folder display, icon-only navigation rail (`0.8.4`), FreeTurn 5.1 VK web sign-in, automatic 7-day delayed self-update, routing list off-mode.
+- **GitHub automation:** `core-update.yml`, `release.yml`, `ci.yml`, and clean replays in `upstream-sync.yml` run fully autonomously without AI. Claude Code conflict resolution has been removed from `upstream-sync.yml`; conflicts now open a manual-merge issue with `upstream.patch` attached and `.github/prompts/upstream-merge.md` as the local merge guide.
 - **Open GitHub PR:** PR #151 (`bot/release-sync-0.8.6` — `Bring SvoRay 0.8.6's core pins and notes from release`, opened 2026-12-08) is awaiting review/merge on GitHub.
 
 ## Where work stopped

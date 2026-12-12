@@ -95,10 +95,8 @@ jobs before the release bot gives up.
   too) as a pull request from `bot/upstream-<version>-follow`, which the bot merges once CI passes
   on it and then runs CI on `main` (auto-merge is off in this repository, so the bot waits for CI
   itself, and `main`'s protection still decides). Anything else waits for a person: a clean `main`
-  whose version did not ship goes to `bot/upstream-<version>` with an issue to review, conflicts go
-  to Claude Code on `bot/upstream-<version>-claude` with an issue for review (when the repository
-  has `CLAUDE_CODE_OAUTH_TOKEN`), and hunks that did not apply go to an issue with the patch. A merge
-  Claude resolved is never released by the bot.
+  whose version did not ship goes to `bot/upstream-<version>` with an issue to review; conflicts or
+  rejected hunks open an issue listing the files, with `upstream.patch` attached for a manual merge.
 
 ## Pull requests
 
