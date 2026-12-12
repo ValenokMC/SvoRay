@@ -47,7 +47,7 @@ dotnet test --project .\src\ServiceLib.Tests\ServiceLib.Tests.csproj -c Release
 
 ## Secrets
 
-- Repository secrets (e.g., `CLAUDE_CODE_OAUTH_TOKEN`) are configured by the owner in GitHub Settings; never read, ask for, or print them. Local runtime config/credentials live in `%LOCALAPPDATA%\SvoRay` (git-ignored).
+- Repository secrets are configured by the owner in GitHub Settings; never read, ask for, or print them. Local runtime config/credentials live in `%LOCALAPPDATA%\SvoRay` (git-ignored).
 
 ## Workflow
 
