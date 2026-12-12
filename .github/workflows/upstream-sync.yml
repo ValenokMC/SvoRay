@@ -620,10 +620,12 @@ jobs:
           }
           if ($pr -and $state -eq 'merged') {
             gh workflow run ci.yml --ref $env:BRANCH
+            # GitHub's branch/event query filters omit action_required runs; query the CI workflow
+            # without them and filter client-side so runs awaiting approval are visible.
             $run = $null
             for ($i = 0; $i -lt 30 -and -not $run; $i++) {
               Start-Sleep -Seconds 10
-              $run = @(gh run list --workflow ci.yml --branch $env:BRANCH --event workflow_dispatch --json databaseId,headSha --jq ".[] | select(.headSha == `"$env:SHA`") | .databaseId")[0]
+              $run = @(gh api "repos/$env:GH_REPO/actions/workflows/ci.yml/runs?per_page=50" --jq ".workflow_runs[] | select(.head_sha == `"$env:SHA`" and .head_branch == `"$env:BRANCH`" and .event == `"workflow_dispatch`") | .id")[0]
             }
             if (-not $run) { Write-Host 'CI run did not start.'; $state = 'ci-failed' }
             else {
@@ -634,13 +636,16 @@ jobs:
                 # waits for approval when this token opened the pull request: approve and wait.
                 $prRun = $null
                 for ($i = 0; $i -lt 30 -and -not $prRun; $i++) {
-                  $prRun = @(gh run list --workflow ci.yml --branch $env:BRANCH --event pull_request --json databaseId,headSha --jq ".[] | select(.headSha == `"$env:SHA`") | .databaseId")[0]
+                  $prRun = @(gh api "repos/$env:GH_REPO/actions/workflows/ci.yml/runs?per_page=50" --jq ".workflow_runs[] | select(.head_sha == `"$env:SHA`" and .head_branch == `"$env:BRANCH`" and .event == `"pull_request`") | .id")[0]
                   if (-not $prRun) { Start-Sleep -Seconds 10 }
                 }
-                if ($prRun -and "$(gh run view $prRun --json conclusion --jq .conclusion)".Trim() -eq 'action_required') {
-                  gh api -X POST "repos/$env:GH_REPO/actions/runs/$prRun/approve" --silent
-                  if ($LASTEXITCODE -ne 0) { $state = 'not-merged'; Write-Host '::warning::Could not approve the pull request CI run.' }
-                  else { Start-Sleep -Seconds 20 }
+                if ($prRun) {
+                  $runInfo = gh run view $prRun --json status,conclusion | ConvertFrom-Json
+                  if ($runInfo.status -eq 'action_required' -or $runInfo.conclusion -eq 'action_required') {
+                    gh api -X POST "repos/$env:GH_REPO/actions/runs/$prRun/approve" --silent
+                    if ($LASTEXITCODE -ne 0) { $state = 'not-merged'; Write-Host '::warning::Could not approve the pull request CI run.' }
+                    else { Start-Sleep -Seconds 20 }
+                  }
                 }
                 if ($state -eq 'merged' -and $prRun) {
                   gh run watch $prRun --exit-status --interval 30
