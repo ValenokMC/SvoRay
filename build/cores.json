@@ -10,9 +10,9 @@
     "sha256": "1262522266337b824f07beb8e1375786b437683b3890105469088f8e17e0a69d"
   },
   "singbox": {
-    "version": "1.14.9",
-    "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-windows-amd64.zip",
-    "sha256": "51fe912f6b357aca1863a747e9e521603c922fdc1557eecbef5f1271186c76f1"
+    "version": "1.14.10",
+    "url": "https://github.com/SagerNet/sing-box/releases/download/v1.14.10/sing-box-1.14.10-windows-amd64.zip",
+    "sha256": "d7511909646e200c4e37ca518755d9c111d890eb41db7314e88c92c5f8005a77"
   },
   "freeturn": {
     "version": "5.1.0",
