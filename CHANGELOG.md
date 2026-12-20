@@ -5,6 +5,14 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+## 0.8.8 — 20 December 2026
+
+### Cores
+
+Updated automatically after the generated configs passed the new cores.
+
+- **sing-box 1.14.10** (was 1.14.9): https://github.com/SagerNet/sing-box/releases/tag/v1.14.10
+
 ## 0.8.7 — 13 December 2026
 
 ### Cores
