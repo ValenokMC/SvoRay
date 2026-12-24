@@ -1,11 +1,15 @@
 # SvoRay — Project Status
 
-Last updated: 2026-12-12. Also check live GitHub PRs/issues and `CHANGELOG.md` (`## Unreleased`).
+Last updated: 2026-12-24. Also check live GitHub PRs/issues and `CHANGELOG.md` (`## Unreleased`).
 
 ## Current state
 
-- **Latest commit on `main` (before this PR):** `aa43589` (2026-12-12, `Merge pull request #151 from ValenokMC/bot/release-sync-0.8.6`).
-- **Releases shipped:** `0.8.0` (05.12), `0.8.1`–`0.8.2` (06.12), `0.8.3`–`0.8.5` (07.12), `0.8.6` (08.12, core update bot; synced to `main` via PR #151, issue #152 closed).
+- **Latest commit on `main` (before this PR):** `efce938` (2026-12-20, `Merge pull request #157 from ValenokMC/bot/release-sync-0.8.8`).
+- **In progress (branch `feat/torrent-direct-bypass`):**
+  - Default torrent bypass in Routing (`SvoRayItem.BypassTorrents = true`, toggle on `RoutingPage`). In TUN mode only, adds two independent `direct` rules ahead of domain and subscription rules: known torrent client processes (`SvoRayTorrents.ProcessNames`, 18 Windows executables) and `protocol: ["bittorrent"]`. Proxy mode adds neither rule so manual proxy settings in torrent clients are respected.
+  - Verified `SpeedPingTestUrl` defaults to `https://www.google.com/generate_204`; `www.apple.com` is only a manual dropdown option.
+  - Covered by unit/config tests (1691 passed, 0 failed) and Release WPF build; live torrent traffic and running WPF UI were not tested on the live PC.
+- **Releases shipped:** `0.8.0` (05.12), `0.8.1`–`0.8.2` (06.12), `0.8.3`–`0.8.5` (07.12), `0.8.6`–`0.8.8` (core update bot; synced to `main` via PR #151, #156, #157).
   - Highlights in `0.8.0`–`0.8.5`: full audit P0/most P1 fixes, safe subscription parsing, Kill Switch improvements + expert `SSH to VPN server` toggle (`0.8.5`), core liveness & multi-standby failover, game folder display, icon-only navigation rail (`0.8.4`), FreeTurn 5.1 VK web sign-in, automatic 7-day delayed self-update, routing list off-mode.
 - **GitHub automation:** `core-update.yml`, `release.yml`, `ci.yml`, and clean replays in `upstream-sync.yml` run fully autonomously without AI. Claude Code conflict resolution was removed from `upstream-sync.yml` (PR #154; conflicts open a manual-merge issue with `upstream.patch` and `.github/prompts/upstream-merge.md`), and `release.yml` / `upstream-sync.yml` filter CI runs client-side so `action_required` PR runs are found and approved automatically.
 - **Open GitHub PRs / issues:** none (PR #151 merged, issue #152 closed).

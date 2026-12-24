@@ -60,11 +60,11 @@ public class SvoRayGameModeAndServerRoutingTests
     }
 
     [Test]
-    public void GameModeOff_ShouldAddNoProcessRule()
+    public void GameModeOff_ShouldLeaveOnlyTorrentProcesses()
     {
         var rules = SvoRayRoutingHandler.BuildRules(new SvoRayItem { GameMode = false }, Inputs());
 
-        rules.Should().NotContain(r => r.Process != null && r.Process.Count > 0);
+        rules.Single(r => r.Process?.Count > 0).Process.Should().Equal(SvoRayTorrents.ProcessNames);
     }
 
     /// <summary>
@@ -80,6 +80,8 @@ public class SvoRayGameModeAndServerRoutingTests
 
         var tags = rules.Select(r => (r.OutboundTag, r.Network)).ToList();
         tags.Should().Equal(
+            (Global.DirectTag, null),                // torrent clients
+            (Global.DirectTag, null),                // detected BitTorrent
             (Global.DirectTag, null),                // the user's list
             (Global.BlockTag, null),                 // server: block
             (Global.BlockTag, "udp"),                // server: QUIC to the proxied group
@@ -90,10 +92,10 @@ public class SvoRayGameModeAndServerRoutingTests
             (Global.BlockTag, "udp"),                // QUIC on the tunnel
             (Global.ProxyTag, null));                // the rest
 
-        rules[1].Domain.Should().Equal("ext:svoray_geosite.dat:category-ads");
-        rules[3].Domain.Should().Equal("ext:svoray_geosite.dat:youtube", "domain:discord.com");
-        rules[4].Domain.Should().Equal("ext:svoray_geosite.dat:steam", "domain:bank.example");
-        rules[4].Ip.Should().Equal("ext:svoray_geoip.dat:direct");
+        rules[3].Domain.Should().Equal("ext:svoray_geosite.dat:category-ads");
+        rules[5].Domain.Should().Equal("ext:svoray_geosite.dat:youtube", "domain:discord.com");
+        rules[6].Domain.Should().Equal("ext:svoray_geosite.dat:steam", "domain:bank.example");
+        rules[6].Ip.Should().Equal("ext:svoray_geoip.dat:direct");
         rules.SelectMany(r => r.Domain ?? []).Should().NotContain(d => d.Contains("whitelist"));
     }
 

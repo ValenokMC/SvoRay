@@ -3,6 +3,7 @@
 [← Contents](README.md) · [Русский](../ru/routing.md)
 
 - [Rules from the server](#rules-from-the-server)
+- [Bypass VPN for torrents](#bypass-vpn-for-torrents)
 - [Your own domain list](#your-own-domain-list)
 - [The Russia preset](#the-russia-preset)
 - [Saving changes](#saving-changes)
@@ -24,6 +25,17 @@ game services go direct, ads are blocked, the rest goes through the VPN.
 
 Your own domain list wins over the server's rules. When the selected server's subscription sends
 no rules, the switch is shown faded: your choice is kept and applies once rules arrive.
+
+## Bypass VPN for torrents
+
+This switch is on by default, including after an update. It only applies in TUN mode.
+All traffic from known torrent clients such as qBittorrent and µTorrent goes direct,
+as does recognized BitTorrent traffic from other apps. In proxy mode, clients configured
+to use the local SOCKS or HTTP proxy follow the usual routing rules.
+
+The bypass takes priority over your domain list and server rules. Peers can see your public
+IP address on direct connections. To use normal routing rules, turn off **Bypass VPN for torrents**
+and click **Save**.
 
 ## Your own domain list
 

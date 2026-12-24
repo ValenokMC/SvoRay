@@ -330,6 +330,8 @@ public class SvoRayItem
     /// </summary>
     public bool UseServerRouting { get; set; } = true;
 
+    public bool BypassTorrents { get; set; } = true;
+
     /// <summary>
     /// Game mode: everything started from a game library or launcher folder goes direct, while
     /// Discord, the browser and the rest stay on the VPN. Off until the user switches it on.

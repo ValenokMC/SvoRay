@@ -6162,6 +6162,12 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayRuleTorrentsDirect {
+            get {
+                return ResourceManager.GetString("SvoRayRuleTorrentsDirect", resourceCulture);
+            }
+        }
+
         public static string SvoRayRuleServerBlock {
             get {
                 return ResourceManager.GetString("SvoRayRuleServerBlock", resourceCulture);
@@ -6231,6 +6237,18 @@ namespace ServiceLib.Resx {
         public static string SvoRayUseServerRoutingTip {
             get {
                 return ResourceManager.GetString("SvoRayUseServerRoutingTip", resourceCulture);
+            }
+        }
+
+        public static string SvoRayBypassTorrents {
+            get {
+                return ResourceManager.GetString("SvoRayBypassTorrents", resourceCulture);
+            }
+        }
+
+        public static string SvoRayBypassTorrentsTip {
+            get {
+                return ResourceManager.GetString("SvoRayBypassTorrentsTip", resourceCulture);
             }
         }
 

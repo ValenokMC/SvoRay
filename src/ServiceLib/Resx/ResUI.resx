@@ -2181,6 +2181,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="SvoRayRuleGamesDirect" xml:space="preserve">
     <value>SvoRay: games without VPN</value>
   </data>
+  <data name="SvoRayRuleTorrentsDirect" xml:space="preserve">
+    <value>SvoRay: torrents without VPN</value>
+  </data>
   <data name="SvoRayRuleServerBlock" xml:space="preserve">
     <value>SvoRay: blocked by the server profile</value>
   </data>
@@ -2216,6 +2219,12 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="SvoRayUseServerRoutingTip" xml:space="preserve">
     <value>Apply the routing rules sent by your subscription (the same as in Happ and INCY): local sites and game services connect directly, ads are blocked, all other traffic goes through the VPN. Your domain list takes priority.</value>
+  </data>
+  <data name="SvoRayBypassTorrents" xml:space="preserve">
+    <value>Bypass VPN for torrents</value>
+  </data>
+  <data name="SvoRayBypassTorrentsTip" xml:space="preserve">
+    <value>Only in TUN mode, send all traffic from known torrent clients and recognized BitTorrent traffic directly.</value>
   </data>
   <data name="SvoRayServerRulesSuffix" xml:space="preserve">
     <value> + server</value>

@@ -56,6 +56,7 @@ public partial class RoutingPage
         ShowDraft();
 
         togServerRouting.Click += (_, _) => _draft.UseServerRouting = togServerRouting.IsChecked == true;
+        togBypassTorrents.Click += (_, _) => _draft.BypassTorrents = togBypassTorrents.IsChecked == true;
         rdoBypassListed.Checked += (_, _) => SetMode(ESvoRayRoutingMode.BypassListed);
         rdoProxyListed.Checked += (_, _) => SetMode(ESvoRayRoutingMode.ProxyListed);
         rdoListOff.Checked += (_, _) => SetMode(ESvoRayRoutingMode.ListOff);
@@ -150,7 +151,7 @@ public partial class RoutingPage
         if (_draft.HasChanges)
         {
             var settings = _config.SvoRayItem;
-            var before = (settings.RoutingMode, settings.UseServerRouting, settings.RuleDomains, settings.CustomGameFolders);
+            var before = (settings.RoutingMode, settings.UseServerRouting, settings.BypassTorrents, settings.RuleDomains, settings.CustomGameFolders);
             _draft.ApplyTo(settings);
             try
             {
@@ -159,7 +160,7 @@ public partial class RoutingPage
             catch
             {
                 // Not saved: the config keeps what it had, the page keeps the edits and the bar.
-                (settings.RoutingMode, settings.UseServerRouting, settings.RuleDomains, settings.CustomGameFolders) = before;
+                (settings.RoutingMode, settings.UseServerRouting, settings.BypassTorrents, settings.RuleDomains, settings.CustomGameFolders) = before;
                 throw;
             }
             _draft.Load(settings);
@@ -199,6 +200,7 @@ public partial class RoutingPage
         try
         {
             togServerRouting.IsChecked = _draft.UseServerRouting;
+            togBypassTorrents.IsChecked = _draft.BypassTorrents;
             rdoBypassListed.IsChecked = _draft.Mode == ESvoRayRoutingMode.BypassListed;
             rdoProxyListed.IsChecked = _draft.Mode == ESvoRayRoutingMode.ProxyListed;
             rdoListOff.IsChecked = _draft.Mode == ESvoRayRoutingMode.ListOff;

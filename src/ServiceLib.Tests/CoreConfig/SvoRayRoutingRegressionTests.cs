@@ -327,7 +327,9 @@ public class SvoRayRoutingRegressionTests
         var node = core == ECoreType.Xray
             ? CoreConfigTestFactory.CreateVmessNode(core)
             : CoreConfigTestFactory.CreateSocksNode(core);
-        var (_, context) = Prepare(node, core, true, SvoRayRoutingHandler.BuildRules(Settings(true, gameMode: false), inputs));
+        var settings = Settings(true, gameMode: false);
+        settings.BypassTorrents = false; // Isolate the provider's rules from the local protocol-only rule.
+        var (_, context) = Prepare(node, core, true, SvoRayRoutingHandler.BuildRules(settings, inputs));
 
         var rules = Rules(Generate(context, core), core);
 
@@ -354,6 +356,46 @@ public class SvoRayRoutingRegressionTests
         }
     }
 
+    [Test]
+    [MethodDataSource(nameof(CoresAndModes))]
+    public void TorrentBypass_ShouldMatchProcessOrProtocolIndependently(ECoreType core, bool tun)
+    {
+        var settings = JsonUtils.Deserialize<SvoRayItem>("{}")!;
+        settings.BypassTorrents.Should().BeTrue();
+        settings.Mode = tun ? ESvoRayMode.Tun : ESvoRayMode.Proxy;
+        var node = core == ECoreType.Xray
+            ? CoreConfigTestFactory.CreateVmessNode(core)
+            : CoreConfigTestFactory.CreateSocksNode(core);
+        var process = core == ECoreType.Xray ? "process" : "process_name";
+
+        foreach (var enabled in new[] { true, false })
+        {
+            settings.BypassTorrents = enabled;
+            var expected = enabled && tun ? 1 : 0;
+            var items = SvoRayRoutingHandler.BuildRules(settings);
+            items.Count(r => r.Enabled && r.Remarks == ResUI.SvoRayRuleTorrentsDirect).Should().Be(2 * expected);
+            items.Count(r => r.Process?.Count > 0).Should().Be(expected);
+            items.Count(r => r.Protocol?.Contains("bittorrent") == true).Should().Be(expected);
+
+            var (_, context) = Prepare(node, core, tun, items);
+            var rules = Rules(Generate(context, core), core);
+            var clients = rules.Where(r => Strings(r[process]).Contains("qbittorrent.exe")).ToList();
+            var protocols = rules.Where(r => Strings(r["protocol"]).Contains("bittorrent")).ToList();
+            clients.Should().HaveCount(expected);
+            protocols.Should().HaveCount(expected);
+            foreach (var rule in clients)
+            {
+                Target(rule, core).Should().Be(Global.DirectTag);
+                Strings(rule["protocol"]).Should().BeEmpty();
+            }
+            foreach (var rule in protocols)
+            {
+                Target(rule, core).Should().Be(Global.DirectTag);
+                Strings(rule[process]).Should().BeEmpty();
+            }
+        }
+    }
+
     /// <summary>Rules from a full config sit between the user's list and the tail, with game mode first.</summary>
     [Test]
     public void GameMode_ShouldStayFirstWithRulesFromAFullConfig()
@@ -364,10 +406,14 @@ public class SvoRayRoutingRegressionTests
 
         rules[0].Remarks.Should().Be(ResUI.SvoRayRuleGamesDirect);
         rules[0].Process.Should().Contain(GameFolder);
-        rules[1].Domain.Should().Equal("domain:mine.example");
+        rules[1].Process.Should().Equal(SvoRayTorrents.ProcessNames);
+        rules[1].Protocol.Should().BeNullOrEmpty();
+        rules[2].Protocol.Should().Equal("bittorrent");
+        rules[2].Process.Should().BeNullOrEmpty();
+        rules[3].Domain.Should().Equal("domain:mine.example");
         rules.Last().OutboundTag.Should().Be(Global.ProxyTag);
         var serverRules = rules.FindIndex(r => r.Remarks == ResUI.SvoRayRuleServerBlock);
-        serverRules.Should().BeGreaterThan(1);
-        rules.Count(r => r.Process?.Count > 0).Should().Be(1);
+        serverRules.Should().BeGreaterThan(3);
+        rules.Count(r => r.Process?.Count > 0).Should().Be(2);
     }
 }
