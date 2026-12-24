@@ -332,6 +332,10 @@ public static class SvoRayRoutingHandler
     public static bool GamesBypassVpn(SvoRayItem settings) =>
         settings.GameMode && settings.Mode == ESvoRayMode.Tun;
 
+    // In proxy mode a client may explicitly use the local proxy. Honor that choice.
+    public static bool TorrentsBypassVpn(SvoRayItem settings) =>
+        settings.BypassTorrents && settings.Mode == ESvoRayMode.Tun;
+
     public static List<RulesItem> BuildRules(SvoRayItem settings)
     {
         return BuildRules(settings, new SvoRayRoutingInputs());
@@ -342,6 +346,7 @@ public static class SvoRayRoutingHandler
     /// <list type="number">
     /// <item>game mode - processes from game folders and launchers go direct, before anything
     /// else can send them into the tunnel or block their QUIC;</item>
+    /// <item>known torrent clients and detected BitTorrent traffic in TUN only;</item>
     /// <item>the user's own list, which outranks the server's - unless the list is switched off
     /// (<see cref="ESvoRayRoutingMode.ListOff"/>), when it is left out and nothing else changes;</item>
     /// <item>the server's block, proxy and direct groups in the order it asked for;</item>
@@ -359,6 +364,24 @@ public static class SvoRayRoutingHandler
                 Remarks = ResUI.SvoRayRuleGamesDirect,
                 OutboundTag = Global.DirectTag,
                 Process = [.. inputs.GameFolders, .. SvoRayGames.ProcessNames]
+            });
+        }
+
+        if (TorrentsBypassVpn(settings))
+        {
+            // Separate rules match either condition. Combining them would require both.
+            rules.Add(new RulesItem
+            {
+                Remarks = ResUI.SvoRayRuleTorrentsDirect,
+                OutboundTag = Global.DirectTag,
+                Process = [.. SvoRayTorrents.ProcessNames]
+            });
+
+            rules.Add(new RulesItem
+            {
+                Remarks = ResUI.SvoRayRuleTorrentsDirect,
+                OutboundTag = Global.DirectTag,
+                Protocol = ["bittorrent"]
             });
         }
 

@@ -155,7 +155,7 @@ public class SvoRayRoutingHandlerTests
             RuleDomains = [.. SvoRayRoutingHandler.RussiaPreset]
         });
 
-        var listed = rules.First();
+        var listed = rules.First(r => r.Domain?.Count > 0);
         listed.OutboundTag.Should().Be(Global.DirectTag);
         listed.Domain.Should().HaveCount(SvoRayRoutingHandler.RussiaPreset.Count);
         listed.Domain.Should().Contain("domain:gosuslugi.ru");
@@ -170,7 +170,7 @@ public class SvoRayRoutingHandlerTests
             RuleDomains = ["https://www.bank.example/login", "bank.example", "shop.example"]
         });
 
-        var listed = rules.First();
+        var listed = rules.First(r => r.Domain?.Count > 0);
         listed.OutboundTag.Should().Be(Global.DirectTag);
 
         // The two spellings of the same host must collapse into one matcher.

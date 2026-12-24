@@ -5,6 +5,11 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Added
+
+- In TUN mode, **Bypass VPN for torrents** sends known torrent clients and detected BitTorrent
+  traffic directly by default. Proxy mode keeps its usual routing rules.
+
 ## 0.8.8 — 20 December 2026
 
 ### Cores

@@ -46,6 +46,11 @@
                         Content="{x:Static resx:ResUI.SvoRayUseServerRouting}"
                         Style="{StaticResource SvoRay.SettingSwitch}"
                         Tag="{x:Static resx:ResUI.SvoRayUseServerRoutingTip}" />
+                    <ToggleButton
+                        x:Name="togBypassTorrents"
+                        Content="{x:Static resx:ResUI.SvoRayBypassTorrents}"
+                        Style="{StaticResource SvoRay.SettingSwitch}"
+                        Tag="{x:Static resx:ResUI.SvoRayBypassTorrentsTip}" />
                 </StackPanel>
             </HeaderedContentControl>
 
