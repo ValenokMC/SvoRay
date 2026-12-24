@@ -3,6 +3,13 @@
 All notable changes to SvoRay. Dates are the release dates of the installer published under
 [Releases](../../releases). Detailed Russian notes live in [`docs/`](docs).
 
+## Unreleased
+
+### Fixed
+
+- Older JSON subscriptions and saved custom configs with a single server per outbound
+  now use the flat settings required by Xray 26.12.22 and later.
+
 ## 0.8.9 — 24 December 2026
 
 ### Added

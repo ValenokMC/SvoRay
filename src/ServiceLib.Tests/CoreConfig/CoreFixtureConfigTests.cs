@@ -227,6 +227,48 @@ public class CoreFixtureConfigTests
         }
     }
 
+    [Test]
+    [Arguments("vless", "vnext", "", "\"id\":\"" + Uuid + "\",\"encryption\":\"none\"")]
+    [Arguments("vmess", "vnext", "", "\"id\":\"" + Uuid + "\",\"security\":\"auto\",\"alterId\":0")]
+    [Arguments("trojan", "servers", "\"password\":\"example\"", "")]
+    [Arguments("shadowsocks", "servers", """
+        "method":"aes-128-gcm","password":"example","uot":true,"uotVersion":2,"ivCheck":true
+        """, "")]
+    [Arguments("socks", "servers", "", "\"user\":\"example\",\"pass\":\"example\"")]
+    [Arguments("http", "servers", "\"headers\":{\"X-Test\":\"example\"}", "\"user\":\"example\",\"pass\":\"example\"")]
+    public void LegacyOutbound_ShouldGenerateFlatSettings(string protocol, string key, string serverFields, string userFields)
+    {
+        var expected = JsonNode.Parse("""{"address":"example.com","port":443}""")!.AsObject();
+        var server = expected.DeepClone().AsObject();
+        foreach (var (name, value) in JsonNode.Parse("{" + serverFields + "}")!.AsObject())
+        {
+            server[name] = value?.DeepClone();
+            expected[name] = value?.DeepClone();
+        }
+        if (userFields.Length > 0)
+        {
+            var user = JsonNode.Parse("{" + userFields + "}")!.AsObject();
+            server["users"] = new JsonArray(user);
+            foreach (var (name, value) in user)
+            {
+                expected[name] = value?.DeepClone();
+            }
+        }
+        var outbound = new JsonObject
+        {
+            ["protocol"] = protocol,
+            ["settings"] = new JsonObject { [key] = new JsonArray(server) },
+        };
+        if (protocol is "vless" or "trojan")
+        {
+            outbound["streamSettings"] = new JsonObject { ["security"] = "tls" };
+        }
+        var result = SvoRayCoreJson.SanitizeOutbound(outbound, ECoreType.Xray)!;
+        JsonNode.DeepEquals(result["settings"], expected).Should().BeTrue();
+        outbound["settings"]!.AsObject().ContainsKey(key).Should().BeTrue();
+        Write($"xray-legacy-{protocol}.json", new JsonObject { ["outbounds"] = new JsonArray(result) }.ToJsonString());
+    }
+
     /// <summary>
     /// A subscription that sends a whole config gives SvoRay its server only (SvoRayCoreJson);
     /// a custom config saved before that runs with its files, APIs and open listeners removed.
