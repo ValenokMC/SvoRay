@@ -123,8 +123,68 @@ public static class SvoRayCoreJson
                 result[key] = value?.DeepClone();
             }
         }
+        if (coreType != ECoreType.sing_box)
+        {
+            NormalizeXraySettings(result);
+        }
         StripFileFields(result);
         return result;
+    }
+
+    private static readonly Dictionary<string, (string Key, string[] Server, string[] User)> LegacyXrayFields =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["vless"] = ("vnext", ["address", "port"], ["id", "encryption", "flow", "level", "email", "reverse", "testpre", "testseed", "seed"]),
+            ["vmess"] = ("vnext", ["address", "port"], ["id", "security", "level", "email", "experiments", "alterId"]),
+            ["trojan"] = ("servers", ["address", "port", "password", "level", "email"], []),
+            ["shadowsocks"] = ("servers", ["address", "port", "method", "password", "level", "email", "uot", "uotVersion", "ivCheck"], []),
+            ["socks"] = ("servers", ["address", "port"], ["user", "pass", "level", "email"]),
+            ["http"] = ("servers", ["address", "port", "headers"], ["user", "pass", "level", "email"]),
+        };
+
+    private static void NormalizeXraySettings(JsonObject outbound)
+    {
+        if (outbound["protocol"] is not JsonValue value || !value.TryGetValue<string>(out var protocol)
+            || !LegacyXrayFields.TryGetValue(protocol, out var fields)
+            || outbound["settings"] is not JsonObject settings
+            || !settings.TryGetPropertyValue(fields.Key, out var legacy))
+        {
+            return;
+        }
+
+        // Xray 26.12.22 rejects even a null or empty legacy key. Never pick one of several entries.
+        if (legacy is null or JsonArray { Count: 0 })
+        {
+            settings.Remove(fields.Key);
+            return;
+        }
+        if (legacy is not JsonArray { Count: 1 } servers || servers[0] is not JsonObject server
+            || server["users"] is not (null or JsonArray { Count: <= 1 }))
+        {
+            return;
+        }
+
+        if (server["users"] is JsonArray { Count: 1 } users)
+        {
+            if (users[0] is not JsonObject user)
+            {
+                return;
+            }
+            CopyMissing(user, fields.User);
+        }
+        CopyMissing(server, fields.Server);
+        settings.Remove(fields.Key);
+
+        void CopyMissing(JsonObject source, string[] keys)
+        {
+            foreach (var key in keys)
+            {
+                if (!settings.ContainsKey(key) && source.TryGetPropertyValue(key, out var field))
+                {
+                    settings[key] = field?.DeepClone();
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -162,6 +222,11 @@ public static class SvoRayCoreJson
         }
         log["access"] = "none";
         result["log"] = log;
+
+        foreach (var outbound in Objects(result["outbounds"]))
+        {
+            NormalizeXraySettings(outbound);
+        }
 
         foreach (var inbound in Objects(result["inbounds"]))
         {
