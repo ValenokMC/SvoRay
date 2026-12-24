@@ -2223,6 +2223,9 @@
   <data name="SvoRayRuleGamesDirect" xml:space="preserve">
     <value>SvoRay: игры без VPN</value>
   </data>
+  <data name="SvoRayRuleTorrentsDirect" xml:space="preserve">
+    <value>SvoRay: торренты без VPN</value>
+  </data>
   <data name="SvoRayRuleServerBlock" xml:space="preserve">
     <value>SvoRay: блокировка по профилю сервера</value>
   </data>
@@ -2258,6 +2261,12 @@
   </data>
   <data name="SvoRayUseServerRoutingTip" xml:space="preserve">
     <value>Применять правила маршрутизации, которые передаёт подписка (те же, что в Happ и INCY): российские сайты и игровые сервисы — напрямую, реклама блокируется, остальной трафик — через VPN. Ваш список доменов имеет приоритет.</value>
+  </data>
+  <data name="SvoRayBypassTorrents" xml:space="preserve">
+    <value>Торренты напрямую</value>
+  </data>
+  <data name="SvoRayBypassTorrentsTip" xml:space="preserve">
+    <value>Только в режиме TUN пускать мимо VPN весь трафик известных торрент-клиентов и распознанный трафик BitTorrent.</value>
   </data>
   <data name="SvoRayServerRulesSuffix" xml:space="preserve">
     <value> + сервер</value>

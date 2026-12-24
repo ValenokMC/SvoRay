@@ -34,8 +34,10 @@ public sealed class SvoRayRoutingDraft
 {
     private ESvoRayRoutingMode _mode;
     private bool _useServerRouting;
+    private bool _bypassTorrents;
     private ESvoRayRoutingMode _savedMode;
     private bool _savedUseServerRouting;
+    private bool _savedBypassTorrents;
     private List<string> _savedDomains = [];
     private List<string> _savedGameFolders = [];
     private bool _loading;
@@ -79,10 +81,24 @@ public sealed class SvoRayRoutingDraft
         }
     }
 
+    public bool BypassTorrents
+    {
+        get => _bypassTorrents;
+        set
+        {
+            if (_bypassTorrents != value)
+            {
+                _bypassTorrents = value;
+                RaiseChanged();
+            }
+        }
+    }
+
     /// <summary>Whether anything differs from what was loaded last.</summary>
     public bool HasChanges =>
         _mode != _savedMode
         || _useServerRouting != _savedUseServerRouting
+        || _bypassTorrents != _savedBypassTorrents
         || !Domains.SequenceEqual(_savedDomains, StringComparer.Ordinal)
         || !GameFolders.SequenceEqual(_savedGameFolders, StringComparer.Ordinal);
 
@@ -94,11 +110,13 @@ public sealed class SvoRayRoutingDraft
         {
             _savedMode = settings.RoutingMode;
             _savedUseServerRouting = settings.UseServerRouting;
+            _savedBypassTorrents = settings.BypassTorrents;
             _savedDomains = [.. settings.RuleDomains ?? []];
             _savedGameFolders = [.. settings.CustomGameFolders ?? []];
 
             _mode = _savedMode;
             _useServerRouting = _savedUseServerRouting;
+            _bypassTorrents = _savedBypassTorrents;
             Replace(Domains, _savedDomains);
             Replace(GameFolders, _savedGameFolders);
         }
@@ -118,6 +136,7 @@ public sealed class SvoRayRoutingDraft
     {
         settings.RoutingMode = _mode;
         settings.UseServerRouting = _useServerRouting;
+        settings.BypassTorrents = _bypassTorrents;
         settings.RuleDomains = [.. Domains];
         settings.CustomGameFolders = [.. GameFolders];
     }

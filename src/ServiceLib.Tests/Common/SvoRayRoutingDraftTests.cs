@@ -40,6 +40,12 @@ public class SvoRayRoutingDraftTests
         draft.UseServerRouting = false;
         draft.HasChanges.Should().BeTrue();
         draft.UseServerRouting = true;
+        draft.HasChanges.Should().BeFalse();
+
+        draft.BypassTorrents = false;
+        draft.HasChanges.Should().BeTrue();
+        draft.BypassTorrents = true;
+        draft.HasChanges.Should().BeFalse();
 
         draft.RemoveDomain("example.org").Should().BeTrue();
         draft.HasChanges.Should().BeTrue();
@@ -60,9 +66,10 @@ public class SvoRayRoutingDraftTests
         draft.Load(Settings());
         raised.Should().Be(1, "a load fills both lists but is one change of the page");
 
+        draft.BypassTorrents = false;
         draft.AddDomains(["new.example"]);
         draft.Mode = ESvoRayRoutingMode.ProxyListed;
-        raised.Should().Be(3);
+        raised.Should().Be(4);
     }
 
     [Test]
@@ -85,12 +92,14 @@ public class SvoRayRoutingDraftTests
         draft.Load(settings);
         draft.Mode = ESvoRayRoutingMode.ProxyListed;
         draft.UseServerRouting = false;
+        draft.BypassTorrents = false;
         draft.AddDomains(["new.example"]);
 
         draft.ApplyTo(settings);
 
         settings.RoutingMode.Should().Be(ESvoRayRoutingMode.ProxyListed);
         settings.UseServerRouting.Should().BeFalse();
+        settings.BypassTorrents.Should().BeFalse();
         settings.RuleDomains.Should().Equal("example.com", "example.org", "new.example");
         settings.CustomGameFolders.Should().Equal(@"D:\Games\One");
         draft.HasChanges.Should().BeTrue("a save that fails after writing must keep the edits");
@@ -222,7 +231,7 @@ public class SvoRayRoutingDraftTests
     {
         string Key(string item, string property) => SvoRaySettingsCatalog.KeyOf(item, property);
 
-        foreach (var property in new[] { nameof(SvoRayItem.UseServerRouting), nameof(SvoRayItem.RoutingMode), nameof(SvoRayItem.RuleDomains), nameof(SvoRayItem.CustomGameFolders) })
+        foreach (var property in new[] { nameof(SvoRayItem.UseServerRouting), nameof(SvoRayItem.BypassTorrents), nameof(SvoRayItem.RoutingMode), nameof(SvoRayItem.RuleDomains), nameof(SvoRayItem.CustomGameFolders) })
         {
             var setting = SvoRaySettingsCatalog.Get(Key(nameof(Config.SvoRayItem), property));
             setting.Level.Should().Be(ESvoRaySettingLevel.Basic, property);
