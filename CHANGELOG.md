@@ -5,6 +5,13 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## 0.8.9 — 24 December 2026
 
+### Fixed
+
+- Older JSON subscriptions and saved custom configs with a single server per outbound
+  now use the flat settings required by Xray 26.12.22 and later.
+
+## 0.8.9 — 24 December 2026
+
 ### Added
 
 - In TUN mode, **Bypass VPN for torrents** sends known torrent clients and detected BitTorrent
