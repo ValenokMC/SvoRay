@@ -16,7 +16,7 @@ param(
 
 # Moves the v2rayN pin to a new upstream release once its code is in src/: the bundle in
 # build\cores.json and the version shown in the READMEs. Used by the upstream sync bot for a clean
-# replay and after Claude resolved the conflicts of one.
+# replay and by local manual merges.
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = [System.IO.Path]::GetFullPath($Root)
