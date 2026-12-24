@@ -5,6 +5,8 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+## 0.8.9 — 24 December 2026
+
 ### Added
 
 - In TUN mode, **Bypass VPN for torrents** sends known torrent clients and detected BitTorrent
