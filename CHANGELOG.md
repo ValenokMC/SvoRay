@@ -5,10 +5,18 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+## 0.8.10 — 24 December 2026
+
 ### Fixed
 
 - Older JSON subscriptions and saved custom configs with a single server per outbound
   now use the flat settings required by Xray 26.12.22 and later.
+
+### Cores
+
+Updated automatically after the generated configs passed the new cores.
+
+- **Xray 26.12.22** (was 26.11.9): https://github.com/XTLS/Xray-core/releases/tag/v26.12.22
 
 ## 0.8.9 — 24 December 2026
 
