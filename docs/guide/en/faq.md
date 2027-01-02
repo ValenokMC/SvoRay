@@ -73,6 +73,11 @@ certificate. Details are in the [install chapter](install.md#the-smartscreen-war
 
 ## The server does not answer, or "Connection error"
 
+**Windows TUN driver stuck.** Restart your PC. If **Reset driver** appears, you can try it
+once before restarting. SvoRay checks for other active Wintun adapters, removes the stopped
+driver service and retries the connection. If the error returns or the button is missing,
+restart Windows.
+
 1. Press **"Ping"** on the server. "No response": pick another server.
 2. Update the subscription (**"Update"** on Home): the provider may have changed its servers.
 3. The reason is under the "Connection error" title. Details are in the [Log](log-support.md#log).

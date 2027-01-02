@@ -132,7 +132,7 @@ public class ProcessService : IDisposable
             // next core needs; waiting for that is usually far shorter than a fixed delay.
             try
             {
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 await _process.WaitForExitAsync(cts.Token);
             }
             catch (OperationCanceledException) { }
@@ -164,17 +164,17 @@ public class ProcessService : IDisposable
         _process.OutputDataReceived += dataHandler;
         _process.ErrorDataReceived += dataHandler;
 
-        _process.Exited += (s, e) =>
+        // Exited can precede the final redirected lines. Keep both handlers until disposal.
+    }
+
+    public async Task DrainOutputAsync()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+        try
         {
-            try
-            {
-                _process.OutputDataReceived -= dataHandler;
-                _process.ErrorDataReceived -= dataHandler;
-            }
-            catch
-            {
-            }
-        };
+            await _process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException) { }
     }
 
     public void Dispose()

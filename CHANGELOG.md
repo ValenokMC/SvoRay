@@ -5,6 +5,11 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+### Fixed
+
+- TUN restarts now wait for Windows to release the adapter. When Wintun gets stuck,
+  SvoRay stops retrying and offers a one-time driver reset when safe, or asks for a PC restart.
+
 ## 0.8.13 — 2 January 2027
 
 ### Cores

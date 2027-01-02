@@ -4241,4 +4241,13 @@
   <data name="SvoRayForeignVpnRoute" xml:space="preserve">
     <value>Включён ещё один VPN: {0}</value>
   </data>
+  <data name="SvoRayWintunStuck" xml:space="preserve">
+    <value>Драйвер TUN в Windows завис. Обычно помогает перезагрузка ПК, либо можно попробовать сбросить драйвер.</value>
+  </data>
+  <data name="SvoRayWintunReboot" xml:space="preserve">
+    <value>Драйвер TUN в Windows завис — нужна перезагрузка компьютера.</value>
+  </data>
+  <data name="SvoRayWintunReset" xml:space="preserve">
+    <value>Сбросить драйвер</value>
+  </data>
 </root>

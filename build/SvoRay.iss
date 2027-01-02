@@ -113,7 +113,7 @@ begin
   end
   else
     Log('Stopping SvoRay skipped: ' + Script + ' is missing');
-  Sleep(1200);
+  Sleep(2000);
 end;
 
 procedure RemoveAutostart();
