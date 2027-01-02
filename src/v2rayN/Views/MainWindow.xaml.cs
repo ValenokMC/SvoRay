@@ -202,6 +202,10 @@ public partial class MainWindow
                 .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateSimpleConnectionState)
                 .DisposeWith(disposables);
+            this.WhenAnyValue(v => v.ViewModel.DriverRecovery)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
+                .Subscribe(_ => UpdateWintunBanner())
+                .DisposeWith(disposables);
             this.WhenAnyValue(v => v.ViewModel.StatusBarViewModel.HasProfiles)
                 .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateSimpleImportState)
@@ -1928,6 +1932,7 @@ public partial class MainWindow
     {
         var previous = _lastConnectionState;
         _lastConnectionState = state;
+        UpdateWintunBanner();
         UpdateNetworkWatch(previous);
         UpdateNavStatus(state);
         UpdateForwardingGuard(state);

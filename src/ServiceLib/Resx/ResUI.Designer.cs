@@ -10058,6 +10058,24 @@ namespace ServiceLib.Resx {
             }
         }
 
+        public static string SvoRayWintunStuck {
+            get {
+                return ResourceManager.GetString("SvoRayWintunStuck", resourceCulture);
+            }
+        }
+
+        public static string SvoRayWintunReboot {
+            get {
+                return ResourceManager.GetString("SvoRayWintunReboot", resourceCulture);
+            }
+        }
+
+        public static string SvoRayWintunReset {
+            get {
+                return ResourceManager.GetString("SvoRayWintunReset", resourceCulture);
+            }
+        }
+
         public static string SvoRayForeignVpnRoute {
             get {
                 return ResourceManager.GetString("SvoRayForeignVpnRoute", resourceCulture);

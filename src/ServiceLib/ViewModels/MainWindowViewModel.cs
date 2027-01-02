@@ -853,11 +853,12 @@ public partial class MainWindowViewModel : MyReactiveObject
     /// </summary>
     public Task ReloadIfChanged() => Reload(keepIfUnchanged: true);
 
-    private async Task Reload(bool keepIfUnchanged)
+    private async Task Reload(bool keepIfUnchanged, bool resetWintun = false)
     {
         //If there are unfinished reload job, marked with next job.
         if (!await _reloadSemaphore.WaitAsync(0))
         {
+            if (resetWintun) return;
             _hasNextReloadJob = true;
             _nextReloadForced |= !keepIfUnchanged;
             return;
@@ -871,6 +872,10 @@ public partial class MainWindowViewModel : MyReactiveObject
 
         try
         {
+            if (resetWintun && !await TryResetWintunAsync())
+            {
+                return;
+            }
             SwitchTiming.Continue("reload started");
             SetReloadEnabled(false);
 
@@ -916,7 +921,7 @@ public partial class MainWindowViewModel : MyReactiveObject
             {
                 // LoadCore returns once the new core answers on its proxy port (or the running
                 // core has switched server), so no fixed settling delay is needed here.
-                kept = await CoreManager.Instance.LoadCore(mainContext, allResult.PreSocksResult?.Context, keepIfUnchanged);
+                kept = await CoreManager.Instance.LoadCore(mainContext, allResult.PreSocksResult?.Context, keepIfUnchanged, resetWintun);
                 if (kept)
                 {
                     return;
@@ -939,6 +944,10 @@ public partial class MainWindowViewModel : MyReactiveObject
                     return;
                 }
 
+                if (result.Time > 0 && _config.TunModeItem.EnableTun && CoreManager.Instance.IsCoreRunning)
+                {
+                    _wintunResetAttempts = 0;
+                }
                 await ProfilesViewModel.SetSpeedTestResult(new()
                 {
                     IndexId = profileItem.IndexId,
@@ -990,12 +999,14 @@ public partial class MainWindowViewModel : MyReactiveObject
     {
         if (!IsSvoRayConnectionRequested(_config))
         {
+            DriverRecovery = null;
             StatusBarViewModel.SetConnectionState(ESvoRayConnectionState.Off);
             return;
         }
 
         if (CoreManager.Instance.IsCoreRunning)
         {
+            DriverRecovery = null;
             StatusBarViewModel.SetConnectionState(ESvoRayConnectionState.On);
             return;
         }
@@ -1004,6 +1015,8 @@ public partial class MainWindowViewModel : MyReactiveObject
         {
             return;
         }
+        if (ReportWintunFailure()) return;
+        DriverRecovery = null;
         StatusBarViewModel.SetConnectionState(ESvoRayConnectionState.Error, DescribeStartFailure());
     }
 
@@ -1041,7 +1054,12 @@ public partial class MainWindowViewModel : MyReactiveObject
         if (CoreManager.Instance.IsCoreRunning)
         {
             _coreUpSince ??= DateTime.UtcNow;
-            _coreRestartPolicy.ReportRunning(DateTime.UtcNow - _coreUpSince.Value);
+            var upFor = DateTime.UtcNow - _coreUpSince.Value;
+            _coreRestartPolicy.ReportRunning(upFor);
+            if (upFor >= SvoRayCoreRestartPolicy.HealthyRun && _config.TunModeItem.EnableTun)
+            {
+                _wintunResetAttempts = 0;
+            }
             return;
         }
         _coreUpSince = null;
@@ -1063,9 +1081,20 @@ public partial class MainWindowViewModel : MyReactiveObject
         {
             while (true)
             {
-                var delay = _coreRestartPolicy.NextAttempt(DateTime.UtcNow);
+                var cause = await CoreManager.Instance.ReadTunExitAsync();
+                if (!IsSvoRayConnectionRequested(_config) || CoreManager.Instance.IsCoreRunning)
+                {
+                    UpdateSvoRayConnectionState();
+                    return;
+                }
+                var delay = _coreRestartPolicy.NextAttempt(DateTime.UtcNow, cause);
                 if (delay is null)
                 {
+                    if (cause == SvoRayCoreExit.WintunStuck)
+                    {
+                        ReportWintunFailure();
+                        return;
+                    }
                     Logging.SaveLog("SvoRay: the core keeps exiting; not restarting it again");
                     StatusBarViewModel.SetConnectionState(ESvoRayConnectionState.Error, ResUI.SvoRayCoreRestartGaveUp);
                     AppEvents.TrayNoticeRequested.Publish((ResUI.SvoRayCoreRestartGaveUpTitle, ResUI.SvoRayCoreRestartGaveUp));
