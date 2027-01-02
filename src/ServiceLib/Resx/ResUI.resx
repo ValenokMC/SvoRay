@@ -4241,4 +4241,13 @@ The password is also shown in Network, "Access from the local network".</value>
   <data name="SvoRayForeignVpnRoute" xml:space="preserve">
     <value>Another VPN ({0}) is on too</value>
   </data>
+  <data name="SvoRayWintunStuck" xml:space="preserve">
+    <value>The Windows TUN driver is stuck. Restarting your PC usually helps, or you can try resetting the driver.</value>
+  </data>
+  <data name="SvoRayWintunReboot" xml:space="preserve">
+    <value>The Windows TUN driver is stuck. Restart your PC.</value>
+  </data>
+  <data name="SvoRayWintunReset" xml:space="preserve">
+    <value>Reset driver</value>
+  </data>
 </root>

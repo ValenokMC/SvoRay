@@ -1,8 +1,18 @@
 # SvoRay — Project Status
 
-Last updated: 2026-12-24. Also check live GitHub PRs/issues and `CHANGELOG.md` (`## Unreleased`).
+Last updated: 2027-01-02. Also check live GitHub PRs/issues and `CHANGELOG.md` (`## Unreleased`).
 
 ## Current state
+
+- **Local branch `fix/wintun-stuck-recovery`** adds marker-based adapter cleanup, bounded
+  release waits, Wintun exit detection and a guarded one-time service reset. Review fixes
+  use live device presence for switching, restore the reboot notice after reset failure,
+  suppress duplicate tray notices and recognize Russian Windows errors.
+  Release tests passed (1,736 passed, 5 skipped), and the WPF Release build succeeded.
+  Windows service and device operations were tested with a fake host only. Live VPN,
+  installer and banner behavior still need isolated Windows acceptance testing.
+
+## Previous status (2026-12-24)
 
 - **Latest commit on `main` (before this PR):** `fd47105` (2026-12-24, release sync #162 for 0.8.9).
 - **Current PR (`fix/xray-flat-outbound-settings`, addresses #163):** Convert legacy

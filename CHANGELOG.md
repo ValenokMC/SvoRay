@@ -31,6 +31,37 @@ Updated automatically after the generated configs passed the new cores.
 
 ### Fixed
 
+- TUN restarts now wait for Windows to release the adapter. When Wintun gets stuck,
+  SvoRay stops retrying and offers a one-time driver reset when safe, or asks for a PC restart.
+
+## 0.8.13 — 2 January 2027
+
+### Cores
+
+Updated automatically after the generated configs passed the new cores.
+
+- **Xray 26.12.31** (was 26.12.22): https://github.com/XTLS/Xray-core/releases/tag/v26.12.31
+
+## 0.8.12 — 30 December 2026
+
+### Cores
+
+Updated automatically after the generated configs passed the new cores.
+
+- **sing-box 1.14.12** (was 1.14.11): https://github.com/SagerNet/sing-box/releases/tag/v1.14.12
+
+## 0.8.11 — 25 December 2026
+
+### Cores
+
+Updated automatically after the generated configs passed the new cores.
+
+- **sing-box 1.14.11** (was 1.14.10): https://github.com/SagerNet/sing-box/releases/tag/v1.14.11
+
+## 0.8.10 — 24 December 2026
+
+### Fixed
+
 - Older JSON subscriptions and saved custom configs with a single server per outbound
   now use the flat settings required by Xray 26.12.22 and later.
 

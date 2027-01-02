@@ -3,7 +3,7 @@ namespace ServiceLib.Manager;
 /// <summary>
 /// Core process processing class
 /// </summary>
-public class CoreManager
+public partial class CoreManager
 {
     private static readonly Lazy<CoreManager> _instance = new(() => new());
     public static CoreManager Instance => _instance.Value;
@@ -18,7 +18,8 @@ public class CoreManager
     /// True while the core process is actually alive. Used to report a truthful
     /// connection state instead of merely echoing the requested TUN flag.
     /// </summary>
-    public bool IsCoreRunning => _processService is { HasExited: false };
+    public bool IsCoreRunning => _processService is { HasExited: false }
+        && (!_tunInPreCore || _processPreService is { HasExited: false });
     private ProcessService? _processPreService;
 
     /// <summary>True when the last start failed because the core's program is not in its folder.</summary>
@@ -50,11 +51,6 @@ public class CoreManager
     /// </summary>
     private string? _runningConfigDigest;
 
-    /// <summary>
-    /// Whether a Wintun adapter from an earlier core may still be around: until the first TUN
-    /// start of this session succeeds, and after a core died on its own.
-    /// </summary>
-    private bool _tunDeviceMayBeStale = true;
     private Func<bool, string, Task>? _updateFunc;
     private const string _tag = "CoreHandler";
 
@@ -156,9 +152,10 @@ public class CoreManager
     /// True for a reload nobody asked for by hand: when the new config is the one the core
     /// already runs, the core is left alone instead of being restarted.
     /// </param>
+    /// <param name="afterWintunReset">Device cleanup already ran. Make just one launch attempt.</param>
     /// <returns>True when the running core was left as it was.</returns>
     public async Task<bool> LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext,
-        bool keepIfUnchanged = false)
+        bool keepIfUnchanged = false, bool afterWintunReset = false)
     {
         if (mainContext == null)
         {
@@ -227,23 +224,13 @@ public class CoreManager
         await UpdateFunc(false, $"{Utils.GetRuntimeInfo()}");
         await UpdateFunc(false, string.Format(ResUI.StartService, DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss")));
         SwitchTiming.MarkGapStart("stopping old core");
-        if (_processService is { HasExited: true })
-        {
-            // The core died on its own, so it may have left its adapter behind.
-            _tunDeviceMayBeStale = true;
-        }
+        var stoppedTun = TunProcess is { HasExited: false };
         await StopProcesses();
         AwgRelayManager.Instance.StopStale();
         SvoRayFreeTurnManager.Instance.StopStale();
         SwitchTiming.Mark("old core stopped");
 
-        var removedTunDevices = false;
-        if (Utils.IsWindows() && CoreSwitchPlanner.ShouldRemoveTunDevices(isWindows: true, isTun, _tunDeviceMayBeStale))
-        {
-            await WindowsUtils.RemoveTunDevice();
-            removedTunDevices = true;
-            SwitchTiming.Mark("tun devices removed (pnputil)");
-        }
+        var removedTunDevices = afterWintunReset || await PrepareTunAsync(isTun, stoppedTun);
 
         await CoreStart(mainContext);
         SwitchTiming.Mark("core process started");
@@ -251,7 +238,8 @@ public class CoreManager
         if (preContext is null)
         {
             var ready = await WaitForCoreReady(mainContext);
-            if (!ready && !IsCoreRunning && isTun && Utils.IsWindows() && !removedTunDevices)
+            if (!ready && !IsCoreRunning && isTun && Utils.IsWindows() && !removedTunDevices
+                && await ReadTunExitAsync() != SvoRayCoreExit.WintunStuck)
             {
                 // A Wintun adapter left from an earlier run can make the new one fail to come up.
                 SwitchTiming.Mark("core exited while starting; removing tun devices and retrying");
@@ -276,9 +264,9 @@ public class CoreManager
 
         AppManager.Instance.RunningCoreType = preContext?.RunCoreType ?? mainContext.RunCoreType;
 
-        if (isTun && IsCoreRunning)
+        if (isTun)
         {
-            _tunDeviceMayBeStale = false;
+            await RecordTunStartAsync();
         }
 
         if (_processService != null)
@@ -428,17 +416,16 @@ public class CoreManager
 
             if (_processService != null)
             {
-                await _processService.StopAsync();
-                _processService.Dispose();
+                await StopCoreProcessAsync(_processService);
                 _processService = null;
             }
 
             if (_processPreService != null)
             {
-                await _processPreService.StopAsync();
-                _processPreService.Dispose();
+                await StopCoreProcessAsync(_processPreService);
                 _processPreService = null;
             }
+            ClearTunState();
         }
         catch (Exception ex)
         {
@@ -645,7 +632,11 @@ public class CoreManager
                 return await CoreAdminManager.Instance.RunProcessAsLinuxSudo(fileName, coreInfo, configPath);
             }
 
-            return await RunProcessNormal(fileName, coreInfo, configPath, displayLog);
+            if (Utils.IsWindows() && isTunLaunch)
+            {
+                BeginTun(configPath == Global.CorePreConfigFileName);
+            }
+            return await RunProcessNormal(fileName, coreInfo, configPath, displayLog, isTunLaunch);
         }
         catch (Exception ex)
         {
@@ -655,7 +646,7 @@ public class CoreManager
         }
     }
 
-    private async Task<ProcessService?> RunProcessNormal(string fileName, CoreInfo? coreInfo, string configPath, bool displayLog)
+    private async Task<ProcessService?> RunProcessNormal(string fileName, CoreInfo? coreInfo, string configPath, bool displayLog, bool isTunLaunch)
     {
         var environmentVars = new Dictionary<string, string>();
         foreach (var kv in coreInfo.Environment)
@@ -667,18 +658,23 @@ public class CoreManager
             fileName: fileName,
             arguments: string.Format(coreInfo.Arguments, coreInfo.AbsolutePath ? Utils.GetBinConfigPath(configPath).AppendQuotes() : configPath),
             workingDirectory: Utils.GetBinConfigPath(),
-            displayLog: displayLog,
+            displayLog: displayLog || (isTunLaunch && Utils.IsWindows()),
             redirectInput: false,
             environmentVars: environmentVars,
-            updateFunc: configPath == Global.CoreConfigFileName ? MainCoreOutput : _updateFunc
+            updateFunc: !displayLog ? null : configPath == Global.CoreConfigFileName ? MainCoreOutput : _updateFunc
         );
 
         await procService.StartAsync();
 
         await Task.Delay(100);
 
-        if (procService is null or { HasExited: true })
+        if (procService.HasExited)
         {
+            if (isTunLaunch && Utils.IsWindows())
+            {
+                await CaptureTunExitAsync(procService);
+            }
+            procService.Dispose();
             throw new Exception(ResUI.FailedToRunCore);
         }
         AddProcessJob(procService.Handle);

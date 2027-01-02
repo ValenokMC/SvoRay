@@ -22,8 +22,13 @@ public sealed class SvoRayCoreRestartPolicy
     public int Attempts => _attempts.Count;
 
     /// <summary>The pause before the next attempt, which is counted; null when the attempts of the window are used up.</summary>
-    public TimeSpan? NextAttempt(DateTime now)
+    public TimeSpan? NextAttempt(DateTime now, SvoRayCoreExit cause = SvoRayCoreExit.Unknown)
     {
+        if (cause == SvoRayCoreExit.WintunStuck)
+        {
+            return null;
+        }
+
         _attempts.RemoveAll(t => now - t >= Window);
         if (_attempts.Count >= MaxAttempts)
         {

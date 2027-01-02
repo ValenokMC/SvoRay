@@ -1,3 +1,4 @@
+using ServiceLib.Services;
 using v2rayN.Views.SvoRay;
 
 namespace v2rayN.Views;
@@ -14,6 +15,30 @@ namespace v2rayN.Views;
 /// </summary>
 public partial class MainWindow
 {
+    private void UpdateWintunBanner()
+    {
+        if (_lastConnectionState != ESvoRayConnectionState.Error || ViewModel?.DriverRecovery is not { } recovery)
+        {
+            bnrWintun.Hide();
+            return;
+        }
+        var reset = recovery == WintunRecovery.ShowReset;
+        bnrWintun.Show(reset ? ResUI.SvoRayWintunStuck : ResUI.SvoRayWintunReboot, null,
+            reset ? ResUI.SvoRayWintunReset : null, null);
+    }
+
+    private async void ResetWintunClicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (ViewModel != null) await ViewModel.ResetWintunAsync();
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("Wintun reset", ex);
+        }
+    }
+
     private readonly SvoRayLiveness _liveness = new();
     private bool _livenessChecking;
     private bool _livenessNoGatewayLogged;
@@ -194,6 +219,7 @@ public partial class MainWindow
 
     private void InitLiveness()
     {
+        bnrWintun.PrimaryClicked += ResetWintunClicked;
         bnrLiveness.PrimaryClicked += async (_, _) => await ReconnectFromNoticeAsync();
         bnrLiveness.SecondaryClicked += (_, _) => Navigate(SvoRayPageKey.Servers);
         InitCoreTroubleWatch();
