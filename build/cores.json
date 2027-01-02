@@ -5,9 +5,9 @@
     "sha256": "9b94718c2a214a246b04dec84b9a27f1f0ced8489c2dd25eb80a0fbb806bd13f"
   },
   "xray": {
-    "version": "26.12.22",
-    "url": "https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-windows-64.zip",
-    "sha256": "911102b2e68f91e38c44a54081657c25c586a1f4119a809b68e24c2e382a369d"
+    "version": "26.12.31",
+    "url": "https://github.com/XTLS/Xray-core/releases/download/v26.12.31/Xray-windows-64.zip",
+    "sha256": "541f954e95784443e84a0fe5fd09d636d139e155273b095cd810adc008bcd4b3"
   },
   "singbox": {
     "version": "1.14.12",

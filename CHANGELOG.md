@@ -5,6 +5,14 @@ All notable changes to SvoRay. Dates are the release dates of the installer publ
 
 ## Unreleased
 
+## 0.8.13 — 2 January 2027
+
+### Cores
+
+Updated automatically after the generated configs passed the new cores.
+
+- **Xray 26.12.31** (was 26.12.22): https://github.com/XTLS/Xray-core/releases/tag/v26.12.31
+
 ## 0.8.12 — 30 December 2026
 
 ### Cores
